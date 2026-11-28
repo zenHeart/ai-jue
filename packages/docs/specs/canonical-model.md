@@ -220,15 +220,34 @@ mcp?: {
 
 ### 5.1 Claude
 
-- `context.global` -> 根目录 `AGENTS.md` + 通过 `@AGENTS.md` 引用它的 `CLAUDE.md`
-- `rules` -> `.claude/rules/*.md`
-- `commands` -> `.claude/skills/*/SKILL.md`
-- `skills` -> `.claude/skills/*/SKILL.md`
+声明能力（`packages/ai-jue-adapter-claude/src/index.ts`）：`rules`、`commands`、`skills`、`agents`、`hooks`、`mcp` 均为 `supported`；`supportedScopes: ["project", "user"]`。
+
+#### 5.1.1 Project（含 user scope）
+
+- `context.global` -> 根目录 `CLAUDE.md`（project scope，托管块直写）或 `~/.claude/CLAUDE.md`（user scope）；读取时解析 `@<path>` 引用（最多 5 层）
+- `rules` -> `.claude/rules/*.md`（`globs` 映射为 `paths` frontmatter）
+- `commands` -> `.claude/commands/*.md`
+- `skills` -> `.claude/skills/*/SKILL.md`（含 `references/`、`scripts/`、`assets/`、`files`）
 - `agents` -> `.claude/agents/*.md`
-- `hooks` -> `.claude/settings.json`
-- `mcp.servers` -> `.mcp.json`（project scope）；user/local scope 需明确说明或降级
+- `hooks` -> `.claude/settings.json`（`hooks` 字段）
+- `mcp.servers` -> `.mcp.json`（project scope）或 `~/.claude.json` 的 `mcpServers` 字段（user scope）
+- target-specific settings -> `tools.claude` 合并写入 `.claude/settings.json`
+
+#### 5.1.2 Plugin（仅 project scope）
+
+- manifest -> `.claude-plugin/plugin.json`
+- `rules` -> `rules/*.md`
+- `commands` -> `commands/*.md`
+- `skills` -> `skills/*/SKILL.md`
+- `agents` -> `agents/*.md`
+- `hooks` -> `hooks/hooks.json`（`{ hooks }`）
+- `mcp.servers` -> 根目录 `.mcp.json`
+
+Plugin 不含 `context.global` 与 project-only `tools.claude` 设置面。
 
 ### 5.2 Cursor
+
+声明能力（`packages/ai-jue-adapter-cursor/src/index.ts`）：`rules`、`commands`、`skills`、`agents`、`hooks`、`mcp` 均为 `supported`；`supportedScopes` 缺省为 `["project"]`。
 
 #### 5.2.1 Project
 
@@ -252,6 +271,61 @@ mcp?: {
 - `mcp.servers` -> 根目录 `mcp.json`
 
 Plugin 不含 `context.global` 与 `tools.cursor` project 设置面。
+
+### 5.3 Codex
+
+声明能力（`packages/ai-jue-adapter-codex/src/index.ts`）：`skills`、`agents`、`hooks` 为 `supported`；`rules`、`commands`、`mcp` 为 `degraded`；`supportedScopes` 缺省为 `["project"]`。
+
+#### 5.3.1 Project
+
+- `context.global` -> 根目录 `AGENTS.md`（托管块）
+- `rules` -> `degraded`（无独立 rules 目录，规则正文通过 `context.global` 汇入 `AGENTS.md`）
+- `commands` -> `degraded`（无独立持久命令文件，read/write 为 no-op）
+- `skills` -> `.agents/skills/*/SKILL.md`（含 `references/`、`scripts/`、`assets/`、`files`）
+- `agents` -> `.codex/agents/*.toml`
+- `hooks` -> `.codex/hooks.json`（`hooks` 字段，支持 `commandWindows`）
+- `mcp.servers` -> `degraded`（读取 `.codex/config.toml` 的 `[mcp_servers.*]` 表并校验凭据，project 形态写入为 no-op）
+
+#### 5.3.2 Plugin
+
+- manifest -> `.codex-plugin/plugin.json`
+- `skills` -> `skills/*/SKILL.md`
+- `mcp.servers` -> 根目录 `.mcp.json`（仅支持 `project` scope）
+- `agents`、`hooks` 沿用对应映射；Plugin 不含 `context.global`。
+
+### 5.4 OpenClaw
+
+声明能力（`packages/ai-jue-adapter-openclaw/src/index.ts`）：`skills`、`hooks` 为 `supported`；`rules`、`commands`、`agents`、`mcp` 为 `degraded`；`supportedScopes` 缺省为 `["project"]`。
+
+#### 5.4.1 Workspace
+
+- `context.global` -> 根目录 `AGENTS.md`（托管块）
+- `skills` -> `skills/*/SKILL.md`（含 `references/`、`scripts/`、`assets/`、`files`）
+- `hooks` -> `hooks/<name>/HOOK.md` + `handler.js`（shell 命令 hook 包装为合法 CommonJS handler）
+- `rules` / `commands` / `agents` -> `degraded`（无 per-workspace 对应目录，read/write 为 no-op）
+- `mcp.servers` -> `degraded`（只读解析 `openclaw.json` 中的 `mcp.servers` 并校验凭据，不回写全局配置）
+
+#### 5.4.2 Compatible Bundle
+
+- 按 `tools.openclaw.bundleFormat`（`auto` | `claude` | `codex` | `cursor`；`auto` 仅在 Claude 与 Codex 间选择，含 hooks 时选 Codex）委托目标 Plugin 布局写出可安装 Bundle；委托 Codex 且存在 hooks 时保留 OpenClaw 原生 `hooks/<name>/HOOK.md` + `handler.js`。
+
+### 5.5 Hermes
+
+声明能力（`packages/ai-jue-adapter-hermes/src/index.ts`）：`skills`、`mcp` 为 `supported`；`commands`、`agents` 为 `degraded`；`rules`、`hooks` 为 `unsupported`；`supportedScopes` 缺省为 `["project"]`。
+
+#### 5.5.1 Workspace
+
+- `context.global` -> 根目录 `MEMORY.md`（托管块）
+- `skills` -> `skills/<category>/<name>/SKILL.md`（含 `references/`、`scripts/`、`assets/`；扁平 key 回退到 `general` 分类并在读取时对称还原）
+- `mcp.servers` -> `config.yaml` 的 `mcp.servers` 键（YAML 深度合并，保留未托管字段）
+- `commands` / `agents` -> `degraded`（per-workspace 映射为 no-op）
+- `rules` / `hooks` -> `unsupported`
+- target-specific settings -> `tools.hermes.cron` 经 `WriteContext.toolsConfig` / `ReadContext.tools` 透传至 `cron/jobs.json`
+
+#### 5.5.2 Skill Plugin
+
+- manifest 与入口 -> `plugin.yaml` + 托管 `__init__.py`（仅注册 skills）
+- `skills` -> 扁平 `skills/<name>/SKILL.md`
 
 ## 6. 校验策略
 

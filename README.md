@@ -15,8 +15,8 @@
 [**📖 为什么叫 ai-jue (AI 诀)？**](#为什么叫-ai-jue-ai-诀)
 
 ```bash
-npm install -D ai-jue jue-preset-base
-npx jue apply
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
+npx jue apply --all
 ```
 
 </div>
@@ -87,7 +87,7 @@ npx jue apply
 ### 1. 安装
 
 ```bash
-npm install -D ai-jue jue-preset-base
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
 ```
 
 ### 2. 创建配置
@@ -283,39 +283,43 @@ ai.config.js          →  加载预设 & 合并配置  →  适配器插件生�
 
 ## CLI 命令
 
-目标 CLI 统一采用一条转换流程；未实现能力在
+新项目统一使用核心命令 `jue init`、`jue apply`、`jue inspect`（以及按需使用 `jue capability update`、`jue extension validate`）；未实现能力在
 [实现状态](packages/docs/developer/implementation-status.md)中标记，不能据此
 假定运行时已经可用。
 
 ```bash
 npx jue init              # 交互式初始化配置
-npx jue inspect           # 只读发现来源、目标与产物（规划）
-npx jue apply --target codex --dry-run # 预览变化（Claude/Codex/Cursor/OpenClaw/Hermes 已实现，经 Core 执行器）
-npx jue apply --target codex  # 生成指定目标（目标合同，当前部分实现）
+npx jue inspect --diagnostics # 只读诊断项目层 Skill 链接（一般筛选参数仍在规划中）
+npx jue inspect --extension <pkg> --diagnostics # 深度诊断指定 Extension 与 apply 就绪状态
+npx jue apply --adapter codex --dry-run # 预览变化（Claude/Codex/Cursor/OpenClaw/Hermes 已实现，经 Core 执行器）
+npx jue apply --adapter codex # 为指定适配器生成产物
 npx jue apply -a          # 生成全部已发现适配器（等同 --all）
 npx jue apply             # 未显式传参时，按 .cursor/.codex/.claude 等痕迹自动识别
 npx jue apply --adapter cursor --artifact plugin  # 生成 Cursor 可分发 Plugin
 npx jue apply --adapter claude --scope user # 安装 Claude 用户级能力
 npx jue apply --lang zh   # 运行时覆盖语言（等同 AI_JUE_LANG=zh）
 npx jue apply --all --watch  # 监听变化自动重新生成（显式适配器）
-npx jue apply --target codex --check # CI 校验、漂移和确认（Claude/Codex/Cursor/OpenClaw/Hermes 已实现）
-npx jue inspect --extension <pkg> --diagnostics # 深度诊断（已实现，需指定 --extension；不带 --extension 的裸 inspect 仍是规划）
-npx jue capability update # 更新外部 external Capability reference
-npx jue preset create <n> # 创建新的预设项目结构（规划）
+npx jue apply --adapter codex --check # CI 校验、漂移和确认（Claude/Codex/Cursor/OpenClaw/Hermes 已实现）
+npx jue capability update # 更新外部 Capability reference
+npx jue extension validate <path-or-pkg> [--load] # 校验 Extension 包元数据与加载
 ```
+
+> **历史命令（deprecated）**：`jue format`、`jue validate`、`jue check`、`jue list`、`jue create-preset` 均已标注 deprecated，运行时会输出废弃告警，并计划在**下一主版本移除**。新项目请统一使用 `jue init`、`jue apply`（含 `--check`）与 `jue inspect`。
 
 ---
 
 ## 创建自己的预设
 
+Preset 是一个标准的 npm 包（包含 `package.json` 与能力目录，完整规范见 [creating-a-preset.md](packages/docs/guide/creating-a-preset.md)）。当前也可暂时使用历史脚手架命令 `create-preset`（**deprecated**，将在下一主版本移除）：
+
 ```bash
-npx jue preset create my-team-preset
+npx jue create-preset my-team
 ```
 
 生成的预设结构：
 
 ```
-my-team-preset/
+jue-preset-my-team/
 ├── package.json
 ├── AGENTS.md            # 全局系统上下文/强约束
 ├── skills/              # 技能资产
@@ -357,12 +361,14 @@ npm run release-gate:v1.1
 门禁检查包含：
 
 1. 全仓构建（`npm run build`）
-2. 核心配置测试（`packages/ai-jue/test/config.test.ts`）
+2. 全量测试（`npm test`）
 3. 文档构建（`npm run docs:build`）
 4. 包一致性检查（`check-consistency`）
 5. base 双语结构检查（`check-base-i18n`）
 6. base/internal 自举 smoke（`smoke-apply`）
-7. 发布必要文件检查（`release-note.md`、`packages/ai-jue/CHANGELOG.md`）
+7. 发布包隐私扫描（`npm run privacy-scan:release`）
+8. 生产依赖安全审计（`npm audit --audit-level=high --omit=dev`）
+9. 发布必要文件检查（`release-note.md`、`packages/ai-jue/CHANGELOG.md`）
 
 门禁通过后，`release` 命令继续自动完成：
 
@@ -384,7 +390,8 @@ npm run release-gate:v1.1
 - [x] **v0.1** — MVP：`apply` 命令 + 项目自举
 - [x] **v0.2** — `init` / `check` / `extends` / 官方预设
 - [x] **v1.0** — `create-preset` 命令 + 完整文档
-- [x] **v2.0** — `--watch` 模式 + VS Code 扩展
+- [x] **v2.0** — `--watch` 模式 + 多 Adapter 统一执行器
+- [ ] **VS Code 扩展** — 仓库内存在 `private` 未发布原型（`packages/vscode-extension`），尚未正式发布
 - [ ] **未来** — 可视化配置工具、高级配置语言、更多工具集成
 
 > 完整路线图见 [TODO.md](TODO.md)

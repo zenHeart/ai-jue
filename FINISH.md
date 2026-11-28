@@ -1,7 +1,11 @@
-# 已完成任务
+# 已完成任务（历史归档）
 
-> 更新时间：2026-03-07
-> 本文件归档所有在 `TODO.md` 中已完成的事项。
+> [!NOTE]
+> **归档声明**：本文件已于 **2026-03-07** 停止更新，仅作为早期阶段的历史记录保留。
+> 现行实现状态、架构合同与交付进展请以 [`packages/docs/developer/`](packages/docs/developer/)（尤其是 [`implementation-status.md`](packages/docs/developer/implementation-status.md)）为准。
+
+> 归档停更时间：2026-03-07
+> 本文件归档早期 `TODO.md` 中已完成的事项。
 
 ---
 

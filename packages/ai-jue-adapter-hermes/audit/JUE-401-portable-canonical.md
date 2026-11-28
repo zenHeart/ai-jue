@@ -12,14 +12,15 @@ verified by direct read of each Adapter's source:
 
 | Capability   | Claude | Codex  | OpenClaw | Hermes | Why it's portable |
 |--------------|--------|--------|-----------|--------|--------------------|
-| `context`    | ✓ (CLAUDE.md managed-block) | ✓ (AGENTS.md managed-block) | ✓ (AGENTS.md managed-block) | ✓ (MEMORY.md managed-block) | All 4 R3 Adapters read a workspace-root single-file "user instruction" surface via the same `extractManagedContent` + `managedMarkdownFile` factory. |
-| `skills`     | ✓ (1-level `skills/<name>/SKILL.md`) | ✓ (1-level `.agents/skills/<name>/SKILL.md`) | ✓ (1-level `skills/<name>/SKILL.md`) | ✓ (3-level `skills/<cat>/<name>/SKILL.md`) | All 4 use `directoryPerItem` (claude/codex/openclaw) or a hand-written equivalent (hermes), mapping to a `record(string, SkillSchema)` Canonical shape. |
-| `mcp`        | ✓ (`.mcp.json` top-level `mcpServers`) | △ (`.codex/config.toml` `[mcp_servers]`, degraded) | ✗ (global-only, no-op read) | ✓ (`config.yaml` `mcp.servers`) | Only Claude and Hermes handle the portable shape; Codex reads but doesn't write; OpenClaw doesn't handle (its MCP is global-only). |
-| `cron`       | ✗ | ✗ | ✗ | ✓ (`cron/jobs.json`) | Hermes-only. |
-| `commands`   | △ (deprecated) | △ (deprecated) | △ (deprecated) | ✗ (no per-workspace) | All 4 mark as `degraded` or no-op — not portable. |
-| `agents`     | △ (per-workspace `.claude/agents/<name>.md`) | △ (per-workspace `.codex/agents/<name>.toml`) | ✗ (no per-workspace agents) | ✗ (config.yaml only) | Only claude/codex have any project-scoped agents shape; both kept for symmetry. |
-| `hooks`      | ✓ (`.claude/settings.json` hooks key) | ✓ (`.codex/hooks.json`) | ✓ (`hooks/<name>/HOOK.md+handler.js`) | ✗ (real install's `hooks/` is empty) | Hermes has the global config-level `hooks_auto_accept` block, not per-workspace hooks. |
-| `rules`      | ✗ (no per-workspace rules) | ✗ (no per-workspace rules) | ✗ (no per-workspace rules) | ✗ (no per-workspace rules) | All 4 mark as `unsupported` — not portable. |
+| `context`    | ✓ (`CLAUDE.md` managed-block) | ✓ (`AGENTS.md` managed-block) | ✓ (`AGENTS.md` managed-block) | ✓ (`MEMORY.md` managed-block) | All 4 R3 Adapters read a workspace-root single-file "user instruction" surface via the same `extractManagedContent` + `managedMarkdownFile` factory. |
+| `skills`     | ✓ (1-level `.claude/skills/<name>/SKILL.md`, plugin `skills/<name>/SKILL.md`) | ✓ (1-level `.agents/skills/<name>/SKILL.md`, plugin `skills/<name>/SKILL.md`) | ✓ (1-level `skills/<name>/SKILL.md`) | ✓ (3-level `skills/<cat>/<name>/SKILL.md`, flat keys fall back to `general/`) | All 4 declare `skills: "supported"` and map to the same `record(string, SkillSchema)` Canonical shape. |
+| `mcp`        | ✓ (`.mcp.json` project / `~/.claude.json` user) | △ (`.codex/config.toml` `[mcp_servers]`, degraded in project; `.mcp.json` in plugin) | △ (`openclaw.json` global-only, read-only degraded) | ✓ (`config.yaml` `mcp.servers`) | Only Claude and Hermes declare `mcp: "supported"` in project/workspace mode; Codex and OpenClaw mark `mcp: "degraded"`. |
+| `commands`   | ✓ (`.claude/commands/<name>.md`) | △ (deprecated, no-op) | △ (no per-workspace commands, no-op) | △ (no per-workspace commands, no-op) | Supported in Claude only; Codex, OpenClaw, and Hermes mark `commands: "degraded"` — not portable across all 4. |
+| `agents`     | ✓ (`.claude/agents/<name>.md`) | ✓ (`.codex/agents/<name>.toml`) | △ (no per-workspace agents, no-op) | △ (`config.yaml` global only, no-op) | Supported in Claude and Codex; OpenClaw and Hermes mark `agents: "degraded"` — not portable across all 4. |
+| `hooks`      | ✓ (`.claude/settings.json` / `hooks/hooks.json`) | ✓ (`.codex/hooks.json`) | ✓ (`hooks/<name>/HOOK.md+handler.js`) | ✗ (real install's `hooks/` is empty) | Supported in Claude, Codex, and OpenClaw; Hermes marks `hooks: "unsupported"` — not portable across all 4. |
+| `rules`      | ✓ (`.claude/rules/<name>.md`) | △ (no separate rules dir; folded via `AGENTS.md`) | △ (no separate rules dir) | ✗ (no per-workspace rules) | Supported in Claude only; Codex and OpenClaw mark `rules: "degraded"`, Hermes marks `rules: "unsupported"` — not portable across all 4. |
+
+Note: Hermes `cron` (`cron/jobs.json`) is target-private under `tools.hermes.cron` rather than a Canonical Capability.
 
 Legend: ✓ = `supported` in `Adapter.capabilities`; △ = `degraded` (round-trips
 with caveats); ✗ = `unsupported` (no-op or absent).
@@ -30,8 +31,9 @@ Given the Canonical schema `context + skills` (the two-`✓` row), the
 projected native shape per target is:
 
 - **Claude Code**: `CLAUDE.md` (managed block, kept by
-  `extractManagedContent`) + `skills/<name>/SKILL.md` (frontmatter
-  `name`/`description` from the `directoryPerItem` mapping).
+  `extractManagedContent`) + `.claude/skills/<name>/SKILL.md` (project layout;
+  `skills/<name>/SKILL.md` in Plugin layout; frontmatter `name`/`description`
+  from the `directoryPerItem` mapping).
 - **Codex CLI**: `AGENTS.md` (managed block) + `.agents/skills/<name>/SKILL.md`
   (frontmatter same as Claude; codex uses `.agents/` not `.claude/`).
 - **OpenClaw**: `AGENTS.md` (managed block) + `skills/<name>/SKILL.md`

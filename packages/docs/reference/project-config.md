@@ -5,7 +5,7 @@
 > `scope` 只包含 `project | user`；CLI `--scope` 优先于 target 配置，默认
 > `project`。Adapter 必须显式声明支持 `user` 才能获得用户目录写入权限。
 
-项目唯一配置文件是根目录 `ai.config.js`。它选择 Preset、Extension 和 Target，并
+推荐的项目配置文件是根目录 `ai.config.js`（同时也通过 `cosmiconfig` 支持多种常见配置文件名，见下方「配置发现与错误」）。它选择 Preset、Extension 和 Target，并
 提供项目最高优先级覆盖；Preset 包的 `package.json#ai` 是另一种容器，见
 [Preset Manifest](preset-manifest.md)。
 
@@ -67,21 +67,23 @@ compatible-bundle 与 skill-plugin 不能和 user scope 组合。
 
 ## Extension 加载
 
-安装依赖不等于信任。配置中声明 `extensions` 即启用信任白名单：只有 `extensions`
-显式列出的 Extension/Adapter 包才加载可执行入口，未列出的已安装包会被跳过并给出
-可见提示。未声明 `extensions` 时，保持对已安装 Adapter 的自动发现。Extension 请求
-的实际副作用由 `apply` 在执行前逐项展示和授权。
+安装依赖不等于信任。配置中声明 `extensions` 即启用信任白名单（支持包名或内置短别名）：
+只有 `extensions` 显式列出的 Extension/Adapter 包才允许加载可执行入口，未列出的已安装包会在
+发现阶段跳过并给出可见告警，显式通过 `--adapter` 请求未列入白名单的包时退出 `1`。
+未声明 `extensions` 时，保持对已安装 Adapter 的自动发现。Extension 请求的实际副作用由
+`apply` 在执行前逐项展示和授权。
 
 ## 合并顺序
 
-低到高：
+低到高（与 `packages/ai-jue/src/resolver.ts` 实际解析顺序一致）：
 
 1. `presets` 按数组顺序递归展开；
-2. 项目 `capabilities`；
-3. 项目 `.ai/`；
-4. 根 `AGENTS.md`；
-5. 项目内联 Canonical 字段；
-6. 将 `tools.<target>` 作为当前目标的独立 Adapter 配置。
+2. 项目本地资产目录 `.ai/`（若 `.ai/` 不存在则兼容回退 `.jue/`）；
+3. 根 `AGENTS.md`（去除托管块后的用户内容，合并进 `context.global`）；
+4. `extends` 声明的本地扩展文件；
+5. 项目 `capabilities` 外部引用；
+6. 项目配置文件中的内联 Canonical 字段；
+7. 将 `tools.<target>` 作为当前目标的独立 Adapter 配置。
 
 `context.global` 分层追加；结构化能力按 ID 深合并；类型冲突失败；每次覆盖记录
 provenance。Target、Extension、Artifact 选择和 `tools.<target>` 不进入
@@ -89,6 +91,10 @@ Canonical DSL。
 
 ## 配置发现与错误
 
-Core 只从 `--config` 或 `<cwd>/ai.config.js` 加载项目配置。配置加载失败、
-未知字段、重复 ID、无效 Target、Extension API 不兼容均退出 `1`，且不得部分
-执行 `apply`。
+Core 通过 `cosmiconfig("ai")` 从当前工作目录起按以下优先级搜索项目配置：
+
+`ai.config.{js,cjs,json}` → `.airc.{js,cjs,json}` → `jue.config.{js,cjs,json}` →
+`.juerc.{js,cjs,json}` → `package.json#ai`。
+
+配置校验失败、未知字段、重复 ID、无效 Target、Extension API 不兼容均退出 `1`，
+且不得部分执行 `apply`。

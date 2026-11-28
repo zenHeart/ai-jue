@@ -8,18 +8,49 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/zenHeart/ai-jue/actions/workflows/ci.yml/badge.svg)](https://github.com/zenHeart/ai-jue/actions/workflows/ci.yml)
 
-[English](README.en.md) | [简体中文](README.md)
+**English** | [简体中文](README.md)
 
 Standardize project AI capabilities (Prompts, Skills, MCP Servers), automatically adapting to Claude Code / Cursor / Codex.
 
 [**📖 Why the name ai-jue (AI 诀)?**](#why-the-name-ai-jue-ai-诀)
 
 ```bash
-npm install -D ai-jue jue-preset-base
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
 npx jue apply --all
 ```
 
 </div>
+
+---
+
+<!-- TABLE OF CONTENTS -->
+<details>
+<summary>📖 Table of Contents</summary>
+
+- [ai-jue](#ai-jue)
+  - [Why the name ai-jue (AI 诀)?](#why-the-name-ai-jue-ai-诀)
+  - [Why ai-jue?](#why-ai-jue)
+  - [Quick Start](#quick-start)
+    - [1. Installation](#1-installation)
+    - [2. Create Configuration](#2-create-configuration)
+    - [3. Generate Config Files](#3-generate-config-files)
+  - [Core Features](#core-features)
+    - [Minimal Knowledge Principle](#minimal-knowledge-principle)
+    - [🎯 Multi-Preset Composition](#-multi-preset-composition)
+    - [📁 Local Asset Extension](#-local-asset-extension)
+    - [🔌 MCP Server Distribution](#-mcp-server-distribution)
+    - [👀 Watch Mode](#-watch-mode)
+    - [🛡️ Intelligent Coexistence](#️-intelligent-coexistence)
+  - [Official Presets](#official-presets)
+  - [How it Works](#how-it-works)
+  - [CLI Commands](#cli-commands)
+  - [Creating Your Own Preset](#creating-your-own-preset)
+  - [Release Flow](#release-flow)
+  - [Roadmap](#roadmap)
+  - [Contributing](#contributing)
+  - [License](#license)
+
+</details>
 
 ---
 
@@ -54,7 +85,7 @@ npx jue apply --all
 ### 1. Installation
 
 ```bash
-npm install -D ai-jue jue-preset-base
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
 ```
 
 ### 2. Create Configuration
@@ -78,10 +109,18 @@ This guided flow does not create an empty `.ai` scaffold by default; `.ai` is cr
 Done! `ai-jue` generates tool files automatically:
 
 ```
-✓ CLAUDE.md / .claude/*              — Claude Code
+✓ CLAUDE.md / .claude/*              — Claude Code (project)
 ✓ AGENTS.md / .cursor/*              — Cursor (project, default)
 ✓ AGENTS.md / .codex/*               — Codex CLI (project)
 ```
+
+Install Claude Code user-scope capabilities from the current project configuration:
+
+```bash
+npx jue apply --adapter claude --scope user
+```
+
+Configuration is still resolved from the current project while Artifacts are written to Claude Code's native user paths (such as `~/.claude/skills/`). `--scope` takes precedence over `targets.<adapter>.scope`, and the default remains `project`. Currently only the Claude Adapter declares `user` scope; other built-in Adapters return an explicit error before writing.
 
 To generate a **distributable Plugin** (Claude / Codex / Cursor):
 
@@ -188,6 +227,14 @@ npx jue apply --all --watch
 
 ---
 
+## Official Presets
+
+| Preset | Description | Install |
+| --- | --- | --- |
+| **jue-preset-base** | General best practices (code review, Git workflow, error handling) | `npm i -D jue-preset-base` |
+
+---
+
 ## How it Works
 
 ```
@@ -197,44 +244,50 @@ ai.config.js          →  Load Presets & Merge Config  →  Adapter Plugins Gen
 │ mcp: {...}    │      │  (Micro-kernel)    │    │ adapter-cursor → AGENTS.md + .cursor/* (project) or Plugin tree (--artifact plugin) │
 │ commands: {}  │      │  Merge & Normalize │    │ adapter-codex  → AGENTS.md + .codex/*  │
 └──────────────┘       └───────────────────┘    └─────────────────────────────────────────┘
-                                                └─────────────────────────────────┘
 ```
+
+> Detailed architecture: [architecture/index.md](packages/docs/en/architecture/index.md)
 
 ---
 
 ## CLI Commands
 
-The target CLI uses one conversion flow. Planned behavior is tracked in
+New projects use the core commands `jue init`, `jue apply`, and `jue inspect` (plus `jue capability update` and `jue extension validate` when needed). Planned capabilities are tracked in
 [Implementation Status](packages/docs/en/developer/implementation-status.md).
 
 ```bash
 npx jue init              # Interactive configuration initialization
-npx jue inspect           # Read-only discovery (Planned)
-npx jue apply --target codex --dry-run # Preview changes (Implemented for Claude/Codex/Cursor/OpenClaw/Hermes via the Core executor)
-npx jue apply --target codex # Target contract; currently Partial
+npx jue inspect --diagnostics # Read-only diagnostics for project-layer Skill links (general filters are Planned)
+npx jue inspect --extension <pkg> --diagnostics # Inspect an Extension and project apply readiness
+npx jue apply --adapter codex --dry-run # Preview changes (Implemented for Claude/Codex/Cursor/OpenClaw/Hermes via the Core executor)
+npx jue apply --adapter codex # Apply a specific target adapter
 npx jue apply -a          # Apply all discovered adapters (same as --all)
 npx jue apply             # Auto-detect adapters from existing tool footprints
 npx jue apply --adapter cursor --artifact plugin  # Generate a distributable Cursor Plugin
+npx jue apply --adapter claude --scope user # Install Claude user-scope capabilities
 npx jue apply --lang zh   # Runtime language override (same as AI_JUE_LANG=zh)
 npx jue apply --all --watch  # Watch and re-apply with explicit adapters
-npx jue apply --target codex --check # CI and native confirmation (Implemented for Claude/Codex/Cursor/OpenClaw/Hermes)
-npx jue inspect --extension <pkg> --diagnostics # Deep diagnostics (Implemented, requires --extension; bare inspect without it is still Planned)
-npx jue capability update # Update external external Capability references
-npx jue preset create <n> # Create a Preset project (Planned)
+npx jue apply --adapter codex --check # CI drift check and native confirmation (Implemented for Claude/Codex/Cursor/OpenClaw/Hermes)
+npx jue capability update # Update external Capability references
+npx jue extension validate <path-or-pkg> [--load] # Validate Extension package metadata and loading
 ```
+
+> **Legacy commands (deprecated)**: `jue format`, `jue validate`, `jue check`, `jue list`, and `jue create-preset` are deprecated, emit a deprecation warning at runtime, and are scheduled for removal in the **next major release**. New projects should use `jue init`, `jue apply` (including `--check`), and `jue inspect`.
 
 ---
 
 ## Creating Your Own Preset
 
+A Preset is a standard npm package containing `package.json` and capability directories (see [creating-a-preset.md](packages/docs/en/guide/creating-a-preset.md)). You can also temporarily use the legacy scaffold command `create-preset` (**deprecated**, scheduled for removal in the next major release):
+
 ```bash
-npx jue preset create my-team-preset
+npx jue create-preset my-team
 ```
 
 Generated preset structure:
 
 ```
-my-team-preset/
+jue-preset-my-team/
 ├── package.json
 ├── AGENTS.md
 ├── skills/
@@ -246,6 +299,18 @@ my-team-preset/
     ├── codex/
     └── cursor/
 ```
+
+Once published to npm, team members install and enable it with:
+
+```bash
+npm install -D jue-preset-my-team
+# ai.config.js → presets: ['my-team']
+npx jue apply --all
+```
+
+> Full guide: [creating-a-preset.md](packages/docs/en/guide/creating-a-preset.md)
+
+---
 
 ## Release Flow
 
@@ -264,12 +329,14 @@ npm run release-gate:v1.1
 The release gate checks:
 
 1. Workspace build (`npm run build`)
-2. Critical config test (`packages/ai-jue/test/config.test.ts`)
+2. Full test suite (`npm test`)
 3. Docs build (`npm run docs:build`)
 4. Package metadata consistency (`check-consistency`)
 5. Base preset i18n structure (`check-base-i18n`)
 6. Bootstrap smoke for base/internal (`smoke-apply`)
-7. Required release files (`release-note.md`, `packages/ai-jue/CHANGELOG.md`)
+7. Release package privacy scan (`npm run privacy-scan:release`)
+8. Production dependency security audit (`npm audit --audit-level=high --omit=dev`)
+9. Required release files (`release-note.md`, `packages/ai-jue/CHANGELOG.md`)
 
 After the gate passes, `release` continues to:
 
@@ -283,6 +350,35 @@ Publish workflow is triggered when:
 2. The commit includes `release-note.md` changes (see `.github/workflows/release.yml`)
 
 Then GitHub Actions performs npm publish via OIDC trusted publishing.
+
+---
+
+## Roadmap
+
+- [x] **v0.1** — MVP: `apply` command + repository self-hosting
+- [x] **v0.2** — `init` / `check` / `extends` / official presets
+- [x] **v1.0** — `create-preset` command + full documentation
+- [x] **v2.0** — `--watch` mode + unified Core executor across Adapters
+- [ ] **VS Code Extension** — Private unpublished prototype in-repo (`packages/vscode-extension`), not yet released
+- [ ] **Future** — Visual configuration tooling, advanced config expressions, more tool integrations
+
+> Full roadmap: [TODO.md](TODO.md) and [roadmap.md](packages/docs/en/developer/roadmap.md)
+
+---
+
+## Contributing
+
+Contributions are welcome! See **[DEVELOPER.md](DEVELOPER.md)** for local setup, building, testing, and debugging instructions.
+
+1. Fork this repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+- 🐛 [Report an Issue](https://github.com/zenHeart/ai-jue/issues)
+- 💡 [Feature Discussions](https://github.com/zenHeart/ai-jue/discussions)
+- 📦 [Create a Preset](packages/docs/en/guide/creating-a-preset.md)
 
 ---
 

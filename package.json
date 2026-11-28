@@ -12,6 +12,7 @@
     "test:security-scan": "node --test scripts/security-scan.test.js",
     "privacy-scan:release": "node scripts/package-privacy-scan.js",
     "test:release-privacy": "node --test scripts/package-privacy-scan.test.js",
+    "pretest": "npm run build",
     "test": "vitest run",
     "build": "turbo run build",
     "docs:dev": "npm run docs:dev -w docs",

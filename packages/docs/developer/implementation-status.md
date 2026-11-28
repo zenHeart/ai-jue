@@ -1,16 +1,21 @@
 # 实现状态
 
-> 快照日期：2026-08-21。Architecture 与 Reference 是目标合同；本页是当前事实。
+> 快照日期：2026-11-28。Architecture 与 Reference 是目标合同；本页是当前事实。
+>
+> 当前测试基线（2026-11-28，Linux 全量实测）：`npm test` 667 通过、3 跳过、0 失败（共 670 条）
+> （覆盖 5 个内置 Adapter 合同测试套件、跨 Adapter 交叉转换回归与文档契约测试）。
 >
 > 当前实现主线：R1（Claude）与 R2（Scale Gate）已完成；R3 并行迁移
-> （Codex、OpenClaw、Hermes）与 R4 的 JUE-401 可移植子集矩阵均已完成，详见
+> （Codex、OpenClaw、Hermes）、Cursor 双布局（JUE-304）与 R4 的 JUE-401 可移植子集矩阵均已完成，详见
 > delivery-plan.md。RFC-0002：`jue apply --artifact` / `targets.*.artifact` 已接线；
 > OpenClaw `compatible-bundle` 与 Hermes thin `skill-plugin` 已落地（见 Agent 画像）。
 > RFC-0003：`jue apply --scope project|user` 与 `targets.*.scope` 已接线；Claude
 > Code 支持 user，其他内置 Adapter 明确为 project-only。Core 为 read/write/
-> confirm 解析唯一的 `scope + artifactRoot + artifactKind` 目标上下文；dry-run/check
-> 不初始化配置、不安装 Adapter、不更新 lock，也不写 Artifact。
-> 下一步是 R4 剩余任务（JUE-402 两两交叉转换起）。
+> confirm 解析唯一的 `scope + artifactRoot + artifactKind` 目标上下文，并在 apply 与
+> `--check`（`no-change`）后接入原生 `confirm()`（`packages/ai-jue/src/core-apply.ts`）；
+> dry-run/check 不初始化配置、不安装 Adapter、不更新 lock，也不写 Artifact。
+> 跨 Adapter 交叉转换回归测试（Claude/Cursor/Codex）已落地；Hermes `cron` 已迁入
+> `tools.hermes.cron`，保持六类原子 Capability 封闭。
 
 ## CLI
 
@@ -38,8 +43,8 @@
 | Claude Code | 已实现 | 已实现 | 已实现（`confirm()` 已导出并组装为 `defineExtension()`，JUE-203；Plugin 走真实 `claude plugin validate --strict`，project 无原生校验工具故如实返回 `unconfirmed`） |
 | Codex | 已实现 | 已实现 | 已实现（`packages/ai-jue-adapter-codex/`，JUE-301）——能力声明如实标注三个"不支持"边界：`commands: "degraded"`（Codex 旧 custom-commands 机制已废弃，见 JUE-104/105/JUE-301 Phase 1）、`mcp: "degraded"`（plugin 形态写根级 `.mcp.json`；project 形态保持 TOML 降级，配在 `.codex/config.toml` 的 `[mcp_servers.*]` 表里）、`rules: "degraded"`（无独立 rules 目录，rules 归入 AGENTS.md 通过 `context` 映射实现）。原生确认：Codex 0.145.0 无 `codex plugin validate`。`confirm()` 对非 plugin 形态立即返回 `unconfirmed`；plugin 形态走真实 `codex plugin marketplace add <local>` + `codex plugin add <name> --marketplace <name>` + `codex plugin list --json`（隔离 CODEX_HOME），确认 Plugin 真被 codex 装上、出现在 inventory 且 `installed: true, enabled: true`，是 Codex 0.145.0 提供的最强原生确认路径。`scripts/verify-codex-native.js`（可重放）以 `artifactKind: "project"` 调用 `confirm()`，只验证了 read/write/confirm 函数在本机可加载运行、project 形态返回 `unconfirmed` 的代码路径，未调用真实 codex CLI |
 | Cursor | 已实现 | 已实现 | 已实现（`packages/ai-jue-adapter-cursor/`）——project 与 Plugin 两种 Artifact；Skills/Subagents/Commands 保留 frontmatter；Project hooks 使用 `{ version: 1, hooks }`、Plugin hooks 使用 `{ hooks }`；MCP 命令型 server 自动补 `type: "stdio"`；`variables` 经 `tools.cursor.pluginManifest` 透传。`confirm()` 无官方 headless 校验，project/plugin 均返回 `unconfirmed`（plugin 附带结构证据） |
-| OpenClaw | 已实现 | 已实现 | 已实现（`packages/ai-jue-adapter-openclaw/`，JUE-302）——`capabilities` 公开声明 `rules/commands/agents/mcp: "degraded"` 四个真实的"unsupported"边界（OpenClaw 无 per-workspace `commands/`/`agents/`/`rules/` 目录，`openclaw agents add/list/delete` 管理 user home 下的隔离 workspace；MCP 全局唯一在 `openclaw.json` 上），仅 `skills`/`hooks` 是 `supported`（`~/.openclaw/workspace-jue-probe/` 已实测确认的 `skills/<name>/SKILL.md` + `hooks/<name>/HOOK.md+handler.js` 形式）。原生确认走真实 `openclaw --profile jue-302-verify-<pid>-<ts> config validate --json`（隔离 `--profile` 防全局污染，实测通过），独立脚本 `scripts/verify-openclaw-native.js` 跑。**已发现并记录 openclaw 0.145.0 的一个怪癖**：`spawnSync`/`execFileSync` 在 vitest worker 里调 `openclaw config validate --json` 会产生空 stdout（手工 shell 调用正常），所以合同套件里**不**调用 `confirmNatively`（按 honest-degraded 原则），把真实原生确认放到了独立脚本里。`npm test`（285 通过，新增 5 项） |
-| Hermes | 已实现 | 已实现 | 已实现（`packages/ai-jue-adapter-hermes/`，JUE-303）——`capabilities` 如实标注 `rules: "unsupported"`、`hooks: "unsupported"`（真实安装的 `~/.hermes/hooks/` 为空目录，证据不足）、`commands: "degraded"`、`agents: "degraded"`（均为 no-op 直通，`config.yaml` 同名块是全局运行时策略）、`skills: "supported"`、`mcp: "supported"`。原生确认：真实 `tirith config validate <artifactRoot>`（`tirith` 二进制，隔离临时 `HOME`），`scripts/verify-hermes-native.js` 可重放，但需要真实 `tirith` 二进制在 `PATH` 上。修正三处真实实现 bug：①`confirm.ts` 此前把可执行文件名与参数拼成一个字符串传给 `execFileSync(cmd, options)`——`execFileSync` 从不调用 shell 分词，会把整个含空格的字符串当作字面可执行文件名，无论 `tirith` 是否存在都必然 `ENOENT`；已改为 `execFileSync("tirith", ["config", "validate", artifactRoot], options)`。②`capabilities/skills.ts` 的 `write()` 此前对不含 `<category>/<name>` 斜杠的 Canonical skill key 直接抛错——但 Canonical 的 `skills` schema 就是无格式约束的 `record(string, SkillSchema)`，任何来自 Claude/Codex/OpenClaw 风格 Preset 的扁平 key（这三者的原生 skills 目录都是一层）都会让 `jue apply --adapter hermes` 直接崩溃；已改为无斜杠时回退到 `general` 分类而不是拒绝，真实 `ai-assets` 仓库（27 个 agent、9 个 skill）以此验证通过。③同一文件里 `references` 附件文件名此前要求单一安全路径段，遇到嵌套路径（如 `references/nested/guide.md`，Claude/Codex 的 `bundleKeys` 机制支持这种嵌套）会拒绝写入；已复用 `ai-jue-core` 已导出的 `resolveSupportFilePath`（与其余 Adapter 的 `directoryPerItem` 工厂同一份防路径穿越逻辑）允许安全的嵌套子目录。另有一个未决架构问题：Adapter 在 `CanonicalDocumentSchema` 上新增了 `cron` 字段（`cron/jobs.json` 整文件直通），不属于六类原子 Capability 中的任何一类，是否需要正式收编（第七类原子 Capability，或改走 `tools.hermes` target-private 字段）尚未经 RFC 决定，见下方"尚未实现的关键合同" |
+| OpenClaw | 已实现 | 已实现 | 已实现（`packages/ai-jue-adapter-openclaw/`，JUE-302）——`capabilities` 公开声明 `rules/commands/agents/mcp: "degraded"` 四个真实的"unsupported"边界（OpenClaw 无 per-workspace `commands/`/`agents/`/`rules/` 目录，`openclaw agents add/list/delete` 管理 user home 下的隔离 workspace；MCP 全局唯一在 `openclaw.json` 上），仅 `skills`/`hooks` 是 `supported`（`~/.openclaw/workspace-jue-probe/` 已实测确认的 `skills/<name>/SKILL.md` + `hooks/<name>/HOOK.md+handler.js` 形式）。原生确认走真实 `openclaw --profile jue-302-verify-<pid>-<ts> config validate --json`（隔离 `--profile` 防全局污染，实测通过），独立脚本 `scripts/verify-openclaw-native.js` 跑。**已发现并记录 openclaw 0.145.0 的一个怪癖**：`spawnSync`/`execFileSync` 在 vitest worker 里调 `openclaw config validate --json` 会产生空 stdout（手工 shell 调用正常），所以合同套件里**不**调用 `confirmNatively`（按 honest-degraded 原则），把真实原生确认放到了独立脚本里 |
+| Hermes | 已实现 | 已实现 | 已实现（`packages/ai-jue-adapter-hermes/`，JUE-303）——`capabilities` 如实标注 `rules: "unsupported"`、`hooks: "unsupported"`（真实安装的 `~/.hermes/hooks/` 为空目录，证据不足）、`commands: "degraded"`、`agents: "degraded"`（均为 no-op 直通，`config.yaml` 同名块是全局运行时策略）、`skills: "supported"`、`mcp: "supported"`。原生确认：真实 `tirith config validate <artifactRoot>`（`tirith` 二进制，隔离临时 `HOME`），`scripts/verify-hermes-native.js` 可重放，但需要真实 `tirith` 二进制在 `PATH` 上。修正三处真实实现 bug：①`confirm.ts` 此前把可执行文件名与参数拼成一个字符串传给 `execFileSync(cmd, options)`——`execFileSync` 从不调用 shell 分词，会把整个含空格的字符串当作字面可执行文件名，无论 `tirith` 是否存在都必然 `ENOENT`；已改为 `execFileSync("tirith", ["config", "validate", artifactRoot], options)`。②`capabilities/skills.ts` 的 `write()` 此前对不含 `<category>/<name>` 斜杠的 Canonical skill key 直接抛错——但 Canonical 的 `skills` schema 就是无格式约束的 `record(string, SkillSchema)`，任何来自 Claude/Codex/OpenClaw 风格 Preset 的扁平 key（这三者的原生 skills 目录都是一层）都会让 `jue apply --adapter hermes` 直接崩溃；已改为无斜杠时回退到 `general` 分类并在读取时对称剥离，真实 `ai-assets` 仓库（27 个 agent、9 个 skill）以此验证通过。③同一文件里 `references` 附件文件名此前要求单一安全路径段，遇到嵌套路径（如 `references/nested/guide.md`，Claude/Codex 的 `bundleKeys` 机制支持这种嵌套）会拒绝写入；已复用 `ai-jue-core` 已导出的 `resolveSupportFilePath`（与其余 Adapter 的 `directoryPerItem` 工厂同一份防路径穿越逻辑）允许安全的嵌套子目录。Hermes 私有 `cron`（`cron/jobs.json`）已迁出 `CanonicalDocumentSchema`，改由目标私有字段 `tools.hermes.cron` 经 `WriteContext.toolsConfig` / `ReadContext.tools` 透传 |
 
 OpenClaw compatible-bundle 与 Hermes skill-plugin 的确认现在都先校验受管文件的
 regular-file/realpath 边界，使用最小环境与隔离状态，并要求原生 inventory 包含安装
@@ -224,7 +229,7 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
     `ArtifactChange` 验证；单次 `jue apply` 调用内 `write()` 与
     `applyExecution` 紧邻执行、之间没有真实时间窗口，因此无法也不需要在
     CLI 级别重现外部并发修改触发漂移的场景。
-  - `npm test`（282 通过，含新增 17 项 `core-executor.test.ts` 断言）。
+  - 新增 `core-executor.test.ts`（17 项断言）。
 - Claude 原生可用性验证（JUE-109，`scripts/verify-claude-native.js`，可从
   干净 worktree 重放）：用真实 `write()`/`applyChangesOrThrow()` 在隔离临时
   目录生成一个只含单个确定性 command 的最小 Plugin；`claude plugin validate
@@ -246,8 +251,8 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   usability verification"一节。范围说明：fixture 刻意只含 command，未覆盖
   `agents`/`mcp.servers` 在 `--bare` headless 下的 inventory（已知 `--bare`
   会丢失二者，见 JUE-104/105 记录）——这两类的 read()/write() 正反等价已由
-  JUE-106/107 的单测覆盖，只是未过这一关；`confirm()` 方法本身与
-  `defineExtension()` 组装不在本任务验收范围内，仍未开始。
+  JUE-106/107 的单测覆盖，只是未过这一关；`confirm()` 方法与
+  `defineExtension()` 组装于后续 JUE-203 完成，并已接入 `core-apply.ts`。
 - Claude MVP Gate（JUE-110，`scripts/verify-claude-mvp-gate.js`，一条命令，
   可从干净临时目录重放）：用真实 `project/` 原生 fixture（与 JUE-105/106/
   107 测试同一份，非另造样本）串起完整 R1 链路——`read()` 得到 Canonical 并
@@ -284,7 +289,7 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   要分别核实的独立问题、外部进程引用损坏不一定阻塞 headless）泛化为任意
   目标 Agent 通用的模板。Phase 2 新增"聚合 Artifact 调查"，引用
   adapter-standardization.md 的粒度取舍判据。此变更是文档/方法论资产更新，
-  未新增测试用例；`npm test`（282 通过，无回归）。
+  未新增测试用例。
 - 共享合同测试套件（JUE-202，`packages/ai-jue-core/src/
   adapter-contract-kit.ts`）：`defineAdapterContractSuite(options)` 通过
   `options.testApi` 接收调用方从 Vitest ESM 导入的 `describe`、`expect`、`it`，一次调用
@@ -302,8 +307,6 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   （6 项重复断言，已删除），并将 `read.test.ts` 中重复的敏感凭据拒绝测试
   迁移进共享套件的 `securityRejectionCases`（该测试从 `read.test.ts` 移除）；
   `adapter-creator/SKILL.md` 升至 v6.1.0，Phase 5 改为指向该共享套件。
-  `npm test`（283 通过，净增 1：282 − 6（删除 write.test.ts）+ 8（新增
-  contract.test.ts）− 1（read.test.ts 去重）= 283）。
 - 作者 CLI 支持（JUE-203）：前置发现并修复了一个真实缺口——
   `jue extension validate ai-jue-adapter-claude` 此前必然失败，该包只有
   `dependencies.ai-jue-core`，缺 JUE-103 校验要求的
@@ -326,9 +329,8 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   `core-executor.ts`（JUE-108）的 `checkExecution` 报告对该项目的 apply
   就绪状态，从不写入；在仓库自身根目录实测发现 17 项待处理变更（真实、非
   伪造结果），`git status` 确认零写入。`--capability`/`--preset`/
-  `--target`/`--artifact` 筛选未实现，已在本文件的 CLI 表中标为规划。
-  `npm test`（293 通过：新增 `confirm.test.ts` 3 项、
-  `extension-fixtures.test.ts` 4 项、`inspect.test.ts` 3 项）。
+  `--target`/`--artifact` 筛选未实现，已在本文件的 CLI 表中标为规划
+  （新增 `confirm.test.ts`、`extension-fixtures.test.ts`、`inspect.test.ts`）。
 - 中性第二 Adapter 验证（JUE-204）：中性 Adapter 建成仓库内测试 fixture
   `packages/ai-jue-core/test/fixtures/neutral-adapter/`，而非
   `packages/ai-jue-adapter-*` 独立包——`jue apply` 的 `findAdapters()` 用
@@ -350,9 +352,8 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   JUE-202 的 `defineAdapterContractSuite`（6 项断言，零 Claude 专属代码）。
   已核实 `canonical-document.ts`/`capability-mapping.ts`/`core-executor.ts`/
   `extension-host.ts` 四个文件实现前后 md5 完全一致；`check-consistency`/
-  `smoke-apply.js` 均确认未新增真实包、未被 `jue apply` 发现。`npm test`
-  （299 通过，新增 6 项）。
-- R2 Scale Gate（JUE-205）：全量回归复核（`npm test` 299 通过、
+  `smoke-apply.js` 均确认未新增真实包、未被 `jue apply` 发现。
+- R2 Scale Gate（JUE-205）：全量回归复核（`npm test`、
   `npm run build`、`npm run check-consistency`、
   `npm --prefix packages/docs run docs:build`、`git diff --check` 全部通过）。
   冻结模板（`adapter-creator/SKILL.md` v6.2.0）、输入契约（能力矩阵+最小全量
@@ -374,7 +375,7 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   worker 内调用有空 stdout 的经验性怪癖，故合同套件内不调用
   `confirmNatively`，原生确认改在独立脚本 `scripts/verify-openclaw-native.js`
   跑）；Hermes 走真实 `tirith config validate`（`scripts/verify-hermes-native.js`）。
-  `npm test` 当前 292 通过。JUE-401（四 Adapter 可移植子集矩阵）也已完成，
+  JUE-401（四 Adapter 可移植子集矩阵）也已完成，
   详见 delivery-plan.md R4 与 `packages/ai-jue-adapter-hermes/audit/
   JUE-401-portable-canonical.md`。
 - 真实 ai-assets 仓库四 Agent 验收：`scripts/smoke-local-preset.js`（此前只跑
@@ -410,7 +411,7 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   并在 ai-assets 侧把版本改为真实存在的 `2026.7.10`，复核 `.mcp.json` 输出
   确认指向真实包名而非虚构 stub。新增回归测试
   `packages/ai-jue/test/capability-source.test.ts`"honors AI_JUE_CACHE_DIR
-  when options.cacheDir is not supplied"（`npm test` 293 通过，净增 1）。
+  when options.cacheDir is not supplied"。
 - 修正两处 `packages/ai-jue/src/commands/apply.ts` 里 OpenClaw/Hermes 短名解析
   的真实 bug：①`ADAPTER_ALIAS_MAP` 此前没有 `openclaw`/`hermes` 条目，
   `jue apply --adapter openclaw` 会把短名直接当 npm 包名去装——在全新项目里
@@ -422,6 +423,21 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   `--adapter`）在毫不相关的项目里误判并静默触发
   `npm install -D ai-jue-adapter-hermes` 与一次错误的 apply；已改为
   `MEMORY.md`，与其余 Adapter 探测文件（如 `CLAUDE.md`）的特异性对齐。
+- 五个内置 Adapter 合同与安全加固（2026-11-28 基线）：
+  - `packages/ai-jue/src/core-apply.ts` 已在 `apply`（`applied`/`no-change`）与
+    `--check`（`no-change`）后接入原生 `confirm()` 生命周期，并对终端回显的确认证据
+    做控制字符清理与敏感信息脱敏。
+  - 五个内置 Adapter（Claude Code、Codex、Cursor、OpenClaw、Hermes）均已接入共享
+    合同套件 `defineAdapterContractSuite`（各自的 `test/contract.test.ts` 覆盖往返、
+    幂等、未托管字段保留与凭据拒绝），并补齐跨 Adapter 交叉转换回归测试
+    （`packages/ai-jue/test/cross-conversion.test.ts`）。
+  - Hermes `cron`（`cron/jobs.json`）已从 `CanonicalDocumentSchema` 顶层迁出至目标私有
+    字段 `tools.hermes.cron`（经 `WriteContext.toolsConfig` 与 `ReadContext.tools`
+    对称往返），保持六类原子 Capability 封闭。
+  - Capability Source 已接入 SRI `integrity`（`sha256`/`sha384`/`sha512`）校验与
+    `--frozen` lock 哈希比对；`jue apply` 已接入 `extensions` 信任白名单、内置 Adapter
+    受限自动安装（`--ignore-scripts`）与降级能力告警；根 `package.json` 已加 `pretest`
+    自动构建，`scripts/release-gate-v1.1.js` 已升级为全量测试与发布包隐私扫描门禁。
 
 ## Cursor 后续工作
 
@@ -447,16 +463,8 @@ OpenClaw `compatible-bundle` 可通过显式 `tools.openclaw.bundleFormat: "curs
   `toCanonicalDocument(config)`，尚未让 `resolveFinalConfig` 本身统一产出
   `CanonicalDocument` 供全部 Adapter 共用。Claude/Codex/Cursor/OpenClaw/Hermes
   的默认 Extension 均提供 Adapter `write()` 并接入 Core 执行器（Cursor project + plugin，[JUE-304](delivery-plan.md)）。
-- Hermes Adapter（[JUE-303](delivery-plan.md)）在 `CanonicalDocumentSchema` 上新增了一个 `cron`
-  字段（`packages/ai-jue-core/src/canonical-document.ts`，`cron/jobs.json`
-  整文件直通），不属于本文件其余各处反复强调"冻结"的六类原子 Capability
-  （`rule`/`command`/`skill`/`agent`/`hook`/`mcp`）之一。这是先诚实暴露一个
-  真实存在的 Hermes 原生表面，但尚未经过 RFC 决定其架构地位：应作为第七类
-  原子 Capability 正式收编、还是改走 `tools.hermes` target-private 字段、
-  还是维持现状，是一个需要显式决策而非默认接受的公共合同缺口。
-- `jue apply` 已统一通过 `defineExtension()` 默认导出的 Adapter 对象调用
-  `write()`；写入后的原生 `confirm()` 生命周期仍未接入 apply。
-- `capabilities` 的 `integrity` 字段已可提供但未对远程来源强制校验。
+- `capabilities` 的 `integrity` 字段在声明时已对 `npm:`/`github:` 归档源强制执行
+  SRI 校验，但远程来源目前仍允许省略该字段（未强制要求所有远程来源必须提供）。
 - Preset、Extension、Adapter、Artifact 四个概念中，Extension/Adapter 已有
   `ExtensionDefinition`/`Adapter` 公开类型；Preset、Artifact 仍无独立公开
   类型。
@@ -464,13 +472,12 @@ OpenClaw `compatible-bundle` 可通过显式 `tools.openclaw.bundleFormat: "curs
   require 链直接调用的 fs/子进程/网络/`process.exit`），不是 OS 或 VM 级别的
   沙箱：无法阻止原生插件绕过这些模块、无法限制 CPU/内存耗尽、也无法对同步
   死循环设置超时。真正的隔离边界（独立进程或 VM）仍是待办。
-- 四个 Agent 的往返、幂等和未托管字段保留测试。
 - Claude Code 能力发现中，Monitor、Theme、Channel、`bin/`、`userConfig` 的
   运行时行为，`claude plugin eval`，marketplace 私有/企业分发路径，以及
   managed/enterprise scope 仍未实测验证（本机无 managed settings、无法安装
   真实 Plugin 走完整交互会话）；JUE-105 的 fixture 已按此边界构造，`themes/`
   与 `workflows/` 样本仅作为文档来源的保留字段样本，未附带运行时验证。
-- 后续原生确认（JUE-109）与其他 Agent 迁移必须使用
+- 后续新增 Agent 迁移与原生确认脚本必须继续沿用
   `packages/ai-jue-adapter-claude/fixtures/README.md` 记录的经过实测的字段
   形状（`hooks.json` 外层 `hooks` 键、`dependencies` 数组形状、
   `userConfig.title` 必填等），不得复用 JUE-104 报告中未经复核的原始断言。

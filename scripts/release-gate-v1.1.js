@@ -33,12 +33,13 @@ function ensureDocsBuildIdempotent() {
 
 function main() {
   run("npm", ["run", "build"]);
-  run("npm", ["test", "--", "packages/ai-jue/test/config.test.ts"]);
+  run("npm", ["test"]);
   ensureDocsBuildIdempotent();
   run("npm", ["run", "docs:build"]);
   run("node", ["scripts/check-consistency.js"]);
   run("node", ["scripts/check-base-i18n.js"]);
   run("node", ["scripts/smoke-apply.js"]);
+  run("npm", ["run", "privacy-scan:release"]);
   run("npm", ["audit", "--audit-level=high", "--omit=dev"]);
 
   assertFile(path.resolve(__dirname, "../release-note.md"), "Missing release-note.md");

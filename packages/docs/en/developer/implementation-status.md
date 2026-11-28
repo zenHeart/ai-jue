@@ -1,19 +1,27 @@
 # Implementation Status
 
-> Snapshot: 2026-08-21. Architecture and Reference are target contracts; this
+> Snapshot: 2026-11-28. Architecture and Reference are target contracts; this
 > page records current facts.
 >
+> Current test baseline (2026-11-28, Linux full-suite run): `npm test` passes
+> 667, skips 3, fails 0 (670 total; covering all five built-in Adapter contract suites,
+> cross-Adapter conversion regression, and documentation contract tests).
+>
 > Current implementation path: R1 (Claude) and R2 (Scale Gate) are done; the
-> R3 parallel migration (Codex, OpenClaw, Hermes) and R4's JUE-401 portable
-> subset matrix are also done — see delivery-plan.md. RFC-0002: `jue apply
-> --artifact` / `targets.*.artifact` are wired; OpenClaw `compatible-bundle`
-> and Hermes thin `skill-plugin` have landed (see Agent profiles). Next up is
-> the rest of R4 (starting with JUE-402 cross-conversion).
-> RFC-0003 wires `jue apply --scope project|user` and `targets.*.scope`;
-> Claude Code supports user scope and every other built-in Adapter explicitly
-> remains project-only. Core resolves one `scope + artifactRoot + artifactKind`
-> target context for read/write/confirm; dry-run/check do not initialize config,
-> install Adapters, update the lock, or write Artifacts.
+> R3 parallel migration (Codex, OpenClaw, Hermes), Cursor dual-layout support
+> (JUE-304), and R4's JUE-401 portable subset matrix are also done — see
+> delivery-plan.md. RFC-0002: `jue apply --artifact` / `targets.*.artifact`
+> are wired; OpenClaw `compatible-bundle` and Hermes thin `skill-plugin` have
+> landed (see Agent profiles). RFC-0003 wires `jue apply --scope project|user`
+> and `targets.*.scope`; Claude Code supports user scope and every other
+> built-in Adapter explicitly remains project-only. Core resolves one
+> `scope + artifactRoot + artifactKind` target context for read/write/confirm
+> and runs post-apply / `--check` (`no-change`) native `confirm()` in
+> `packages/ai-jue/src/core-apply.ts`; dry-run/check do not initialize config,
+> install Adapters, update the lock, or write Artifacts. Pairwise
+> cross-Adapter conversion regression tests (Claude/Cursor/Codex) have landed,
+> and Hermes `cron` has moved into `tools.hermes.cron` so the six atomic
+> Capabilities stay frozen.
 
 ## CLI
 
@@ -38,10 +46,11 @@ historical implementation to converge, not target architecture.
 
 | Agent | Read to Canonical DSL | Write Artifact | Native confirmation |
 | --- | --- | --- | --- |
+| Claude Code | Done | Done | Done (`confirm()` exported and assembled as `defineExtension()`, JUE-203; Plugin runs real `claude plugin validate --strict`; project has no native validator so it honestly returns `unconfirmed`) |
 | Codex | Done | Done | Done (`packages/ai-jue-adapter-codex/`, JUE-301) — capability declaration honest about the three unsupported boundaries: `commands: "degraded"` (Codex's custom-commands mechanism deprecated per JUE-104/105/JUE-301 Phase 1), `mcp: "degraded"` (plugin writes a root `.mcp.json`; project keeps the `[mcp_servers.*]` TOML tables in `.codex/config.toml`), `rules: "degraded"` (no separate rules directory; rules fold into AGENTS.md via the `context` mapping). Native confirmation: Codex 0.145.0 has no `codex plugin validate`. `confirm()` immediately returns `unconfirmed` for non-plugin Artifacts; for plugin Artifacts it runs the real `codex plugin marketplace add <local>` + `codex plugin add <name> --marketplace <name>` + `codex plugin list --json` round-trip (isolated CODEX_HOME), asserting the Plugin is installed with `installed: true, enabled: true` — the strongest native confirmation Codex currently offers. `scripts/verify-codex-native.js` (replayable) calls `confirm()` with `artifactKind: "project"`, so it only exercises loading read/write/confirm and the project-scope `unconfirmed` path; it never invokes the real codex CLI. |
 | Cursor | Done | Done | Done (`packages/ai-jue-adapter-cursor/`) — project and Plugin Artifacts; Skills/Subagents/Commands keep frontmatter; project hooks use `{ version: 1, hooks }`, plugin hooks use `{ hooks }`; command MCP servers get `type: "stdio"`; `variables` passthrough via `tools.cursor.pluginManifest`. `confirm()` returns `unconfirmed` for both kinds (plugin includes structural evidence) |
-| OpenClaw | Done | Done | Done (`packages/ai-jue-adapter-openclaw/`, JUE-302) — `capabilities` honestly declares `rules/commands/agents/mcp: "degraded"` — the four real unsupported boundaries (OpenClaw has no per-workspace `commands/`/`agents/`/`rules/` directory; `openclaw agents add/list/delete` manages isolated workspaces under the user home, not as project files; MCP is global-only on `openclaw.json`). Only `skills`/`hooks` are `supported` (verified shape `~/.openclaw/workspace-jue-probe/skills/<name>/SKILL.md` + `hooks/<name>/HOOK.md+handler.js`). Native confirmation uses real `openclaw --profile jue-302-verify-<pid>-<ts> config validate --json` (isolated `--profile` to prevent global pollution, empirically passing). **One openclaw 0.145.0 quirk found and documented**: `spawnSync`/`execFileSync` from inside the vitest worker process produce empty stdout for `openclaw config validate --json` (works fine from a normal shell), so the contract suite **does not** call `confirmNatively` per the honest-degraded-stance principle; real native confirmation lives in the standalone `scripts/verify-openclaw-native.js`. `npm test` (285 passing, 5 new) |
-| Hermes | Done | Done | Done (`packages/ai-jue-adapter-hermes/`, JUE-303) — `capabilities` honestly declares `rules: "unsupported"`, `hooks: "unsupported"` (the real install's `~/.hermes/hooks/` is empty — insufficient evidence), `commands: "degraded"`, `agents: "degraded"` (all no-op pass-throughs; the like-named block in `config.yaml` is global runtime policy), `skills: "supported"`, `mcp: "supported"`. Native confirmation uses the real `tirith config validate <artifactRoot>` (the `tirith` binary, run against an isolated temp HOME); `scripts/verify-hermes-native.js` replays it but requires the real `tirith` binary on PATH. Fixed three real implementation bugs in the process: (1) `confirm.ts` previously concatenated the executable name and its arguments into one string passed to `execFileSync(cmd, options)` — `execFileSync` never tokenizes via a shell, so it would treat the whole spaced string as a literal executable name and always throw ENOENT regardless of whether `tirith` exists; now calls `execFileSync("tirith", ["config", "validate", artifactRoot], options)`. (2) `capabilities/skills.ts`'s `write()` previously threw on any Canonical skill key without a `<category>/<name>` slash — but Canonical's `skills` schema is an unconstrained `record(string, SkillSchema)`, so any flat key coming from a Claude/Codex/OpenClaw-shaped Preset (all three use a one-level native skills directory) would make `jue apply --adapter hermes` crash outright; now falls back to a `general` category instead of rejecting, verified against the real `ai-assets` repository (27 agents, 9 skills). (3) In the same file, `references` attachment filenames previously required a single safe path segment and rejected nested paths (e.g. `references/nested/guide.md`, a shape Claude/Codex's `bundleKeys` mechanism supports); now reuses `ai-jue-core`'s already-exported `resolveSupportFilePath` (the same path-traversal-safe logic the other Adapters' `directoryPerItem` factory uses) to allow safe nested subdirectories. One open architecture question remains: the Adapter adds a `cron` field to `CanonicalDocumentSchema` (a full-file pass-through of `cron/jobs.json`) that is not one of the six atomic Capability types; whether to formally adopt it (as a seventh atomic Capability, or as a `tools.hermes` target-private field instead) has not been decided via an RFC — see "Not yet implemented" below |
+| OpenClaw | Done | Done | Done (`packages/ai-jue-adapter-openclaw/`, JUE-302) — `capabilities` honestly declares `rules/commands/agents/mcp: "degraded"` — the four real unsupported boundaries (OpenClaw has no per-workspace `commands/`/`agents/`/`rules/` directory; `openclaw agents add/list/delete` manages isolated workspaces under the user home, not as project files; MCP is global-only on `openclaw.json`). Only `skills`/`hooks` are `supported` (verified shape `~/.openclaw/workspace-jue-probe/skills/<name>/SKILL.md` + `hooks/<name>/HOOK.md+handler.js`). Native confirmation uses real `openclaw --profile jue-302-verify-<pid>-<ts> config validate --json` (isolated `--profile` to prevent global pollution, empirically passing). **One openclaw 0.145.0 quirk found and documented**: `spawnSync`/`execFileSync` from inside the vitest worker process produce empty stdout for `openclaw config validate --json` (works fine from a normal shell), so the contract suite **does not** call `confirmNatively` per the honest-degraded-stance principle; real native confirmation lives in the standalone `scripts/verify-openclaw-native.js` |
+| Hermes | Done | Done | Done (`packages/ai-jue-adapter-hermes/`, JUE-303) — `capabilities` honestly declares `rules: "unsupported"`, `hooks: "unsupported"` (the real install's `~/.hermes/hooks/` is empty — insufficient evidence), `commands: "degraded"`, `agents: "degraded"` (all no-op pass-throughs; the like-named block in `config.yaml` is global runtime policy), `skills: "supported"`, `mcp: "supported"`. Native confirmation uses the real `tirith config validate <artifactRoot>` (the `tirith` binary, run against an isolated temp HOME); `scripts/verify-hermes-native.js` replays it but requires the real `tirith` binary on PATH. Fixed three real implementation bugs in the process: (1) `confirm.ts` previously concatenated the executable name and its arguments into one string passed to `execFileSync(cmd, options)` — `execFileSync` never tokenizes via a shell, so it would treat the whole spaced string as a literal executable name and always throw ENOENT regardless of whether `tirith` exists; now calls `execFileSync("tirith", ["config", "validate", artifactRoot], options)`. (2) `capabilities/skills.ts`'s `write()` previously threw on any Canonical skill key without a `<category>/<name>` slash — but Canonical's `skills` schema is an unconstrained `record(string, SkillSchema)`, so any flat key coming from a Claude/Codex/OpenClaw-shaped Preset (all three use a one-level native skills directory) would make `jue apply --adapter hermes` crash outright; now falls back to a `general` category on write and strips it symmetrically on read, verified against the real `ai-assets` repository (27 agents, 9 skills). (3) In the same file, `references` attachment filenames previously required a single safe path segment and rejected nested paths (e.g. `references/nested/guide.md`, a shape Claude/Codex's `bundleKeys` mechanism supports); now reuses `ai-jue-core`'s already-exported `resolveSupportFilePath` (the same path-traversal-safe logic the other Adapters' `directoryPerItem` factory uses) to allow safe nested subdirectories. Hermes-private `cron` (`cron/jobs.json`) has moved out of `CanonicalDocumentSchema` into the target-private `tools.hermes.cron` field via `WriteContext.toolsConfig` / `ReadContext.tools` |
 
 OpenClaw compatible-bundle and Hermes skill-plugin confirmation now validate
 managed regular-file/realpath boundaries before execution, use minimal
@@ -271,8 +280,7 @@ Partial means local code or tests exist, not complete Agent support. See
     time gap between them, so there is no window in which an external
     concurrent edit could be reproduced at the CLI level — nor is one
     needed for this task's acceptance bar.
-  - `npm test` (282 passing, including 17 new `core-executor.test.ts`
-    assertions).
+  - Added `core-executor.test.ts` (17 assertions).
 - Claude native usability verification (JUE-109,
   `scripts/verify-claude-native.js`, replayable from a clean worktree):
   builds a minimal Plugin with a single deterministic command through the
@@ -303,8 +311,8 @@ Partial means local code or tests exist, not complete Agent support. See
   headless (a known gap where `--bare` drops both — see JUE-104/105); their
   read()/write() round-trip equivalence is already covered by JUE-106/107's
   unit tests, just not through this `--bare` headless gate. `confirm()`
-  itself and `defineExtension()` assembly are out of this task's acceptance
-  scope and still haven't started.
+  itself and `defineExtension()` assembly were completed later in JUE-203 and
+  wired into `core-apply.ts`.
 - Claude MVP Gate (JUE-110, `scripts/verify-claude-mvp-gate.js`, one command,
   replayable from a clean temp directory): strings together the full R1
   chain using the real `project/` native fixture (the same one JUE-105/106/
@@ -354,8 +362,7 @@ Partial means local code or tests exist, not complete Agent support. See
   invocation) into a template for any target Agent. Phase 2 gained an
   "aggregate-Artifact investigation" step pointing at
   adapter-standardization.md's granularity trade-off test. This is a
-  documentation/methodology asset change with no new test cases;
-  `npm test` (282 passing, no regressions).
+  documentation/methodology asset change with no new test cases.
 - Shared contract-test suite (JUE-202,
   `packages/ai-jue-core/src/adapter-contract-kit.ts`):
   `defineAdapterContractSuite(options)` receives the caller's ESM-imported
@@ -379,9 +386,7 @@ Partial means local code or tests exist, not complete Agent support. See
   sensitive-credential-rejection test in `read.test.ts` moved into the
   shared suite's `securityRejectionCases` (removed from `read.test.ts`);
   `adapter-creator/SKILL.md` bumped to v6.1.0, Phase 5 now points at this
-  shared suite. `npm test` (283 passing, net +1: 282 − 6 (deleted
-  write.test.ts) + 8 (new contract.test.ts) − 1 (de-duplicated in
-  read.test.ts) = 283).
+  shared suite.
 - Author CLI support (JUE-203): found and fixed a real prerequisite gap —
   `jue extension validate ai-jue-adapter-claude` was previously guaranteed to
   fail, since the package only had `dependencies.ai-jue-core`, missing the
@@ -409,9 +414,8 @@ Partial means local code or tests exist, not complete Agent support. See
   never writes; running it against this repo's own root found 17 real
   pending changes (a genuine result, not fabricated), with `git status`
   confirming zero writes. `--capability`/`--preset`/`--target`/`--artifact`
-  filters are not implemented, marked as planned in this file's CLI table.
-  `npm test` (293 passing: 3 new in `confirm.test.ts`, 4 in
-  `extension-fixtures.test.ts`, 3 in `inspect.test.ts`).
+  filters are not implemented, marked as planned in this file's CLI table
+  (added `confirm.test.ts`, `extension-fixtures.test.ts`, and `inspect.test.ts`).
 - Neutral second Adapter verification (JUE-204): the neutral Adapter is
   built as an in-repo test fixture,
   `packages/ai-jue-core/test/fixtures/neutral-adapter/`, not a standalone
@@ -444,8 +448,8 @@ Partial means local code or tests exist, not complete Agent support. See
   `canonical-document.ts`/`capability-mapping.ts`/`core-executor.ts`/
   `extension-host.ts` have identical md5 hashes before and after;
   `check-consistency`/`smoke-apply.js` both confirm no new real package was
-  added and `jue apply` never discovers it. `npm test` (299 passing, 6 new).
-- R2 Scale Gate (JUE-205): full regression review (`npm test` 299 passing,
+  added and `jue apply` never discovers it.
+- R2 Scale Gate (JUE-205): full regression review (`npm test`,
   `npm run build`, `npm run check-consistency`,
   `npm --prefix packages/docs run docs:build`, `git diff --check` all
   pass). Frozen the template (`adapter-creator/SKILL.md` v6.2.0), the input
@@ -472,9 +476,9 @@ Partial means local code or tests exist, not complete Agent support. See
   quirk produces empty stdout inside a vitest worker, so the contract
   suite doesn't call `confirmNatively` in-suite; native confirmation lives
   in the standalone `scripts/verify-openclaw-native.js`); Hermes uses real
-  `tirith config validate` (`scripts/verify-hermes-native.js`). `npm test`
-  currently passes 292. JUE-401 (the four-Adapter portable subset matrix)
-  is also done — see delivery-plan.md's R4 and
+  `tirith config validate` (`scripts/verify-hermes-native.js`). JUE-401
+  (the four-Adapter portable subset matrix) is also done — see
+  delivery-plan.md's R4 and
   `packages/ai-jue-adapter-hermes/audit/JUE-401-portable-canonical.md`.
 - Real ai-assets four-Agent acceptance: `scripts/smoke-local-preset.js`
   (previously only exercised Codex/Claude Code) was extended to also run
@@ -521,8 +525,7 @@ Partial means local code or tests exist, not complete Agent support. See
   `2026.7.10`; re-verified `.mcp.json` now points at the real package name,
   not the synthetic stub. Added a regression test in
   `packages/ai-jue/test/capability-source.test.ts` ("honors AI_JUE_CACHE_DIR
-  when options.cacheDir is not supplied") — `npm test` now passes 293 (net
-  +1).
+  when options.cacheDir is not supplied").
 - Fixed two real short-name-resolution bugs in
   `packages/ai-jue/src/commands/apply.ts` for OpenClaw/Hermes: (1)
   `ADAPTER_ALIAS_MAP` previously had no `openclaw`/`hermes` entries, so
@@ -539,6 +542,25 @@ Partial means local code or tests exist, not complete Agent support. See
   `jue apply` is invoked without an explicit `--adapter`; changed to
   `MEMORY.md`, matching the specificity of the other Adapters' indicator
   files (e.g. `CLAUDE.md`).
+- Five-Adapter contract and security hardening (2026-11-28 baseline):
+  - `packages/ai-jue/src/core-apply.ts` wires post-apply (`applied`/
+    `no-change`) and `--check` (`no-change`) native `confirm()` execution,
+    with control-character stripping and secret redaction on terminal evidence.
+  - All five built-in Adapters (Claude Code, Codex, Cursor, OpenClaw, Hermes)
+    run the shared `defineAdapterContractSuite` (`test/contract.test.ts`)
+    covering round-trip equivalence, idempotency, unmanaged-field
+    preservation, and credential rejection, alongside pairwise cross-Adapter
+    conversion regression (`packages/ai-jue/test/cross-conversion.test.ts`).
+  - Hermes `cron` (`cron/jobs.json`) moved out of `CanonicalDocumentSchema`
+    into target-private `tools.hermes.cron` (round-tripping symmetrically via
+    `WriteContext.toolsConfig` and `ReadContext.tools`), keeping the six
+    atomic Capability types frozen.
+  - Capability Source enforces SRI `integrity` (`sha256`/`sha384`/`sha512`)
+    verification and `--frozen` lock hash comparison; `jue apply` wires the
+    `extensions` trust allowlist, built-in-only auto-install with
+    `--ignore-scripts`, and degraded-capability warnings; root `package.json`
+    adds `pretest` auto-build and `scripts/release-gate-v1.1.js` runs the full
+    test suite plus release package privacy scan.
 
 ## Cursor follow-up
 
@@ -560,49 +582,44 @@ See [`agents/cursor.md` §5](../agents/cursor.md#5-follow-up-work-github-issues)
 
 ## Critical gaps
 
-`resolveFinalConfig` still returns a `MergedConfig` mixing ProjectConfig
-fields, not a `CanonicalDocument`; each Core-executor entry point calls
-`toCanonicalDocument(config)` on its own rather than `resolveFinalConfig`
-itself producing a `CanonicalDocument` every Adapter shares. Claude, Codex,
-Cursor, OpenClaw, and Hermes all provide Adapter `write()` through their default Extension and route through the Core
-executor (Cursor project + plugin, [JUE-304](delivery-plan.md)). The Hermes Adapter ([JUE-303](delivery-plan.md)) adds a `cron`
-field to `CanonicalDocumentSchema` (`packages/ai-jue-core/src/
-canonical-document.ts`, a full-file pass-through of `cron/jobs.json`) that is
-not one of the six atomic Capability types this document elsewhere repeatedly
-calls "frozen" (`rule`/`command`/`skill`/`agent`/`hook`/`mcp`). This honestly
-exposes a real Hermes-native surface, but its architecture status has not
-been settled via an RFC: whether it should be formally adopted as a seventh
-atomic Capability, moved to a `tools.hermes` target-private field, or left
-as-is is an open public-contract question, not a default acceptance. `jue
-apply` now invokes `write()` through the Adapter object from the
-`defineExtension()` default export. Post-write native `confirm()` is not yet
-wired into the apply lifecycle. A
-Marketplace/aggregate-index Artifact (packaging several Plugins for
-distribution) is not implemented and not in scope for the current Gate; it
-becomes relevant only if R5's ai-assets migration actually needs to ship
-several Presets as one distributable unit — see the trade-off recorded in
-`packages/docs/architecture/adapter-standardization.md`. Same-runtime Skill
-collision planning is [RFC-0006](rfcs/0006-skill-same-runtime-collision.md)
-(Proposed); Adapter discovery evidence and Core planning are not wired, and
-Antigravity coverage follows #30. The
-`capabilities` `integrity` field can be supplied but is not yet enforced for
-remote sources. Of Preset, Extension, Adapter, and Artifact, Extension/Adapter
-now have dedicated `ExtensionDefinition`/`Adapter` public types; Preset and
-Artifact still have none. `loadExtensionGuarded`'s isolation
-is in-process API guarding (it intercepts and blocks fs/child-process/network/
-`process.exit` calls made directly through the require chain), not an OS or VM
-sandbox: it cannot stop a native addon from bypassing these modules, cannot
-bound CPU/memory exhaustion, and cannot time out a synchronous infinite loop.
-A real process/VM isolation boundary remains open work. Four-Agent
-round-trip/idempotency/preservation tests remain open. Within the Claude Code
-capability discovery, Monitor, Theme, Channel, `bin/`, and `userConfig`
-runtime behavior, `claude plugin eval`, private/enterprise marketplace
-distribution, and managed/enterprise scope remain unverified (no managed
-settings on this machine, and no full interactive session installing a real
-Plugin); the JUE-105 fixture is built around that boundary, and its
-`themes/`/`workflows/` samples are documentation-sourced preservation
-samples only, with no runtime check behind them. Later native confirmation
-(JUE-109) and other Agent migrations must use the field shapes verified in
-`packages/ai-jue-adapter-claude/fixtures/README.md` (the outer `hooks` key,
-the `dependencies` array shape, required `userConfig.title`, etc.), not the
-original unreviewed JUE-104 report claims.
+- `resolveFinalConfig` still returns a `MergedConfig` mixing ProjectConfig
+  fields, not a `CanonicalDocument`; each Core-executor entry point calls
+  `toCanonicalDocument(config)` on its own rather than `resolveFinalConfig`
+  itself producing a `CanonicalDocument` every Adapter shares. Claude, Codex,
+  Cursor, OpenClaw, and Hermes all provide Adapter `write()` through their
+  default Extension and route through the Core executor (Cursor project +
+  plugin, [JUE-304](delivery-plan.md)).
+- Declared `capabilities` `integrity` values are verified via SRI for
+  archive-backed `npm:`/`github:` sources, though omitting `integrity` on
+  remote sources is still permitted rather than required by default.
+- Of Preset, Extension, Adapter, and Artifact, Extension and Adapter have
+  dedicated `ExtensionDefinition`/`Adapter` public types; Preset and Artifact
+  still have none.
+- `loadExtensionGuarded`'s isolation is in-process API guarding (it intercepts
+  and blocks fs/child-process/network/`process.exit` calls made directly
+  through the require chain), not an OS or VM sandbox: it cannot stop a native
+  addon from bypassing these modules, cannot bound CPU/memory exhaustion, and
+  cannot time out a synchronous infinite loop. A real process/VM isolation
+  boundary remains open work.
+- Within the Claude Code capability discovery, Monitor, Theme, Channel,
+  `bin/`, and `userConfig` runtime behavior, `claude plugin eval`,
+  private/enterprise marketplace distribution, and managed/enterprise scope
+  remain unverified (no managed settings on this machine, and no full
+  interactive session installing a real Plugin); the JUE-105 fixture is built
+  around that boundary, and its `themes/`/`workflows/` samples are
+  documentation-sourced preservation samples only, with no runtime check
+  behind them.
+- Future Agent migrations and native confirmation scripts must continue using
+  the empirically verified field shapes recorded in
+  `packages/ai-jue-adapter-claude/fixtures/README.md` (the outer `hooks` key,
+  the `dependencies` array shape, required `userConfig.title`, etc.), not the
+  original unreviewed JUE-104 report claims.
+- A Marketplace/aggregate-index Artifact (packaging several Plugins for
+  distribution) is not implemented and not in scope for the current Gate; it
+  becomes relevant only if R5's ai-assets migration actually needs to ship
+  several Presets as one distributable unit — see the trade-off recorded in
+  `packages/docs/architecture/adapter-standardization.md`.
+- Same-runtime Skill collision planning is
+  [RFC-0006](rfcs/0006-skill-same-runtime-collision.md) (Proposed); Adapter
+  discovery evidence and Core planning are not wired, and Antigravity coverage
+  follows #30.

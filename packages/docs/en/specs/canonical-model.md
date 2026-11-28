@@ -223,15 +223,34 @@ This is additive, not replace semantics.
 
 ### 5.1 Claude
 
-- `context.global` -> root `AGENTS.md` + `CLAUDE.md` with `@AGENTS.md`
-- `rules` -> `.claude/rules/*.md`
-- `commands` -> `.claude/skills/*/SKILL.md`
-- `skills` -> `.claude/skills/*/SKILL.md`
+Declared capabilities (`packages/ai-jue-adapter-claude/src/index.ts`): `rules`, `commands`, `skills`, `agents`, `hooks`, and `mcp` are all `supported`; `supportedScopes: ["project", "user"]`.
+
+#### 5.1.1 Project (and user scope)
+
+- `context.global` -> root `CLAUDE.md` (project scope, written directly in a managed block) or `~/.claude/CLAUDE.md` (user scope); read resolves `@<path>` imports up to 5 levels deep
+- `rules` -> `.claude/rules/*.md` (`globs` maps to `paths` frontmatter)
+- `commands` -> `.claude/commands/*.md`
+- `skills` -> `.claude/skills/*/SKILL.md` (with `references/`, `scripts/`, `assets/`, and `files`)
 - `agents` -> `.claude/agents/*.md`
-- `hooks` -> `.claude/settings.json`
-- `mcp.servers` -> `.mcp.json` (project scope) and note/degradation for user/local scope
+- `hooks` -> `.claude/settings.json` (`hooks` key)
+- `mcp.servers` -> `.mcp.json` (project scope) or the `mcpServers` key in `~/.claude.json` (user scope)
+- target-specific settings -> `tools.claude` merged into `.claude/settings.json`
+
+#### 5.1.2 Plugin (project scope only)
+
+- manifest -> `.claude-plugin/plugin.json`
+- `rules` -> `rules/*.md`
+- `commands` -> `commands/*.md`
+- `skills` -> `skills/*/SKILL.md`
+- `agents` -> `agents/*.md`
+- `hooks` -> `hooks/hooks.json` (`{ hooks }`)
+- `mcp.servers` -> root `.mcp.json`
+
+Plugins omit `context.global` and project-only `tools.claude` settings.
 
 ### 5.2 Cursor
+
+Declared capabilities (`packages/ai-jue-adapter-cursor/src/index.ts`): `rules`, `commands`, `skills`, `agents`, `hooks`, and `mcp` are all `supported`; `supportedScopes` defaults to `["project"]`.
 
 #### 5.2.1 Project
 
@@ -255,6 +274,61 @@ This is additive, not replace semantics.
 - `mcp.servers` -> root `mcp.json`
 
 Plugins omit `context.global` and project-only `tools.cursor` settings.
+
+### 5.3 Codex
+
+Declared capabilities (`packages/ai-jue-adapter-codex/src/index.ts`): `skills`, `agents`, and `hooks` are `supported`; `rules`, `commands`, and `mcp` are `degraded`; `supportedScopes` defaults to `["project"]`.
+
+#### 5.3.1 Project
+
+- `context.global` -> root `AGENTS.md` (managed block)
+- `rules` -> `degraded` (no separate rules directory; rules fold into `AGENTS.md` via `context.global`)
+- `commands` -> `degraded` (no standalone persisted command files; read/write no-op)
+- `skills` -> `.agents/skills/*/SKILL.md` (with `references/`, `scripts/`, `assets/`, and `files`)
+- `agents` -> `.codex/agents/*.toml`
+- `hooks` -> `.codex/hooks.json` (`hooks` key; supports `commandWindows`)
+- `mcp.servers` -> `degraded` (reads `[mcp_servers.*]` from `.codex/config.toml` with credential checks; project write is a no-op)
+
+#### 5.3.2 Plugin
+
+- manifest -> `.codex-plugin/plugin.json`
+- `skills` -> `skills/*/SKILL.md`
+- `mcp.servers` -> root `.mcp.json` (`project` scope only)
+- `agents` and `hooks` follow their standard mappings; Plugins omit `context.global`.
+
+### 5.4 OpenClaw
+
+Declared capabilities (`packages/ai-jue-adapter-openclaw/src/index.ts`): `skills` and `hooks` are `supported`; `rules`, `commands`, `agents`, and `mcp` are `degraded`; `supportedScopes` defaults to `["project"]`.
+
+#### 5.4.1 Workspace
+
+- `context.global` -> root `AGENTS.md` (managed block)
+- `skills` -> `skills/*/SKILL.md` (with `references/`, `scripts/`, `assets/`, and `files`)
+- `hooks` -> `hooks/<name>/HOOK.md` + `handler.js` (shell command hooks are wrapped as valid CommonJS handlers)
+- `rules` / `commands` / `agents` -> `degraded` (no per-workspace directories; read/write no-op)
+- `mcp.servers` -> `degraded` (reads `mcp.servers` from `openclaw.json` with credential checks; does not write global config)
+
+#### 5.4.2 Compatible Bundle
+
+- Delegates to a target Plugin layout per `tools.openclaw.bundleFormat` (`auto` | `claude` | `codex` | `cursor`; `auto` selects only Claude or Codex, picking Codex when hooks are present). When delegating to Codex with hooks, emits OpenClaw-native `hooks/<name>/HOOK.md` + `handler.js`.
+
+### 5.5 Hermes
+
+Declared capabilities (`packages/ai-jue-adapter-hermes/src/index.ts`): `skills` and `mcp` are `supported`; `commands` and `agents` are `degraded`; `rules` and `hooks` are `unsupported`; `supportedScopes` defaults to `["project"]`.
+
+#### 5.5.1 Workspace
+
+- `context.global` -> root `MEMORY.md` (managed block)
+- `skills` -> `skills/<category>/<name>/SKILL.md` (with `references/`, `scripts/`, `assets/`; flat keys fall back to the `general` category on write and strip symmetrically on read)
+- `mcp.servers` -> `mcp.servers` key in `config.yaml` (YAML deep merge preserving unmanaged keys)
+- `commands` / `agents` -> `degraded` (per-workspace no-op)
+- `rules` / `hooks` -> `unsupported`
+- target-specific settings -> `tools.hermes.cron` passed via `WriteContext.toolsConfig` / `ReadContext.tools` to `cron/jobs.json`
+
+#### 5.5.2 Skill Plugin
+
+- manifest and entry -> `plugin.yaml` + managed `__init__.py` (registers skills only)
+- `skills` -> flat `skills/<name>/SKILL.md`
 
 ## 6. Validation Policy
 

@@ -17,7 +17,7 @@ npm run build
 |---|---|---|
 | `ai-jue` | `packages/ai-jue` | CLI 主包（`jue` 命令） |
 | `ai-jue-core` | `packages/ai-jue-core` | 核心工具库（deepMerge、generateMarkdownFile 等） |
-| `ai-jue-adapter-*` | `packages/ai-jue-adapter-*` | 适配器（Claude / Cursor / Codex） |
+| `ai-jue-adapter-*` | `packages/ai-jue-adapter-*` | 适配器（Claude / Cursor / Codex / OpenClaw / Hermes） |
 | `jue-preset-base` | `packages/jue-preset-base` | 基础预设 |
 | `jue-preset-internal` | `packages/jue-preset-internal` | 内部自举预设 |
 
@@ -55,7 +55,7 @@ npx vitest --watch packages/ai-jue/test/resolver-root-agents.test.ts
 
 ## 在外部项目中本地调试
 
-修改代码后，若需在真实项目（如 `agent-evaluation`）中验证效果，有两种方式。
+修改代码后，若需在外部真实项目中验证效果，有两种方式。
 
 ### 方式 A：`npm link`（推荐日常开发）
 
@@ -138,9 +138,9 @@ npm run release-gate:v1.1
 
 ### 新增适配器能力
 
-1. 在目标适配器包中实现 `generate(config, outputDir)` 的变更
-2. 运行 `npx vitest run packages/ai-jue/test/adapter-matrix.test.ts` 验证跨适配器一致性
-3. 更新对应的 snapshot 测试
+1. 在目标适配器包中按现行 Extension 合同（`defineExtension({ adapters: [{ id, capabilities, read, write, confirm }] })`，见 [`packages/docs/reference/extension-api.md`](packages/docs/reference/extension-api.md)）更新 `read` / `write` / `confirm` 与对应 `capabilities/*` 映射
+2. 运行目标包的合同测试（`npx vitest run packages/ai-jue-adapter-<target>/test/`）与跨适配器测试（`npx vitest run packages/ai-jue/test/adapter-matrix.test.ts`）
+3. 如涉及能力矩阵快照变更，更新对应的 snapshot 测试并运行 `npm test` 验证全量回归
 
 ### 修改核心逻辑（resolver / merge / preset 加载）
 
