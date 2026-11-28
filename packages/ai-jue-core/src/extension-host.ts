@@ -16,7 +16,15 @@ export interface ArtifactTargetContext {
   artifactKind?: string;
 }
 
-export interface ReadContext extends ArtifactTargetContext {}
+export interface ReadContext extends ArtifactTargetContext {
+  /**
+   * Optional target-private output container supplied by the caller.
+   * Adapters with target-private native surfaces (such as Hermes `cron/jobs.json`)
+   * populate `tools.<target>` here so round-trips stay lossless while the returned
+   * `CanonicalDocument` remains strictly closed to context and the six Capabilities.
+   */
+  tools?: Record<string, Record<string, unknown>>;
+}
 
 export interface WriteContext extends ArtifactTargetContext {
   toolsConfig?: Record<string, unknown>;

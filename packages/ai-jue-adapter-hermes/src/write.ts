@@ -5,7 +5,7 @@ import type {
   WriteContext as CoreWriteContext,
 } from "ai-jue-core";
 import { context } from "./capabilities/context";
-import { cron } from "./capabilities/cron";
+import { cron, extractHermesCron } from "./capabilities/cron";
 import { mcp } from "./capabilities/mcp";
 import { writeSkillPlugin } from "./capabilities/skill-plugin";
 import { skills } from "./capabilities/skills";
@@ -16,7 +16,7 @@ const TARGET = "hermes";
 
 /**
  * Hermes Adapter write (RFC-0002):
- * - workspace: MEMORY.md / skills/<cat>/<name> / config.yaml mcp / cron
+ * - workspace: MEMORY.md / skills/<cat>/<name> / config.yaml mcp / cron (via tools.hermes.cron)
  * - skill-plugin: plugin.yaml + __init__.py + flat skills/ (skills only)
  */
 export async function write(
@@ -48,7 +48,6 @@ export async function write(
       agents: { read: () => undefined, write: () => [] },
       mcp: mcp(),
       skills: skills(),
-      cron: cron(),
     },
     canonical as unknown as Record<string, unknown>,
     writeContext.artifactRoot,
@@ -62,6 +61,15 @@ export async function write(
         { global: (canonical.context as { global?: string }).global ?? "" },
         TARGET,
       ),
+    );
+  }
+
+  // Hermes cron is target-private (`tools.hermes.cron`), passed out-of-band
+  // via `writeContext.toolsConfig` rather than on `CanonicalDocument`.
+  const cronJobs = extractHermesCron(writeContext.toolsConfig);
+  if (cronJobs !== undefined) {
+    result.push(
+      ...cron().write(writeContext.artifactRoot, cronJobs, TARGET, writeContext.scope),
     );
   }
 

@@ -7,9 +7,9 @@
 > （[RFC-0002](../developer/rfcs/0002-plugin-artifact-apply.md) Phase B）已实现，
 > 并沿用 Hermes 的官方 plugin.yaml surface。`capabilities` 如实声明
 > `rules/hooks: "unsupported"`、`commands/agents: "degraded"`、
-> `skills/mcp: "supported"`。额外 `cron`（`cron/jobs.json`）作为 Hermes 专属
-> pass-through 字段提供，映射边界见
-> [implementation-status](../developer/implementation-status.md)。
+> `skills/mcp: "supported"`。Hermes 专属的 `cron/jobs.json` 通过目标私有逃生舱
+> `tools.hermes.cron` 读写，保持 Canonical 顶层仅含 `context` 与六类原子 Capability，
+> 实现状态见 [implementation-status](../developer/implementation-status.md)。
 >
 > 官方依据：[Plugins](https://hermes-agent.nousresearch.com/docs/user-guide/features/plugins)、
 > [Build a Hermes Plugin](https://hermes-agent.nousresearch.com/docs/guides/build-a-hermes-plugin)、
@@ -33,10 +33,9 @@ Adapter 实现状态见 [implementation-status](../developer/implementation-stat
 | `context.global` | `MEMORY.md`（managed block） |
 | `skills` | `skills/<category>/<name>/SKILL.md`（三层），保留 `references/`、`scripts/`、`assets/` 支持文件 |
 | `mcp.servers` | `config.yaml` 的 `mcp.servers` |
-| `cron`（Hermes 专属附加字段，与六类原子 Capability 并列） | `cron/jobs.json` 整文件直通 |
 | `rules` / `hooks` | 诚实 `unsupported`：无 per-workspace 承载面 |
 | `commands` / `agents` | 诚实 `degraded`：`config.yaml` 里的同名块是全局运行时策略，读写均为 no-op |
-| target-specific settings | `tools.hermes` |
+| target-specific settings | `tools.hermes`（其中 `tools.hermes.cron` 整文件直通 `cron/jobs.json`） |
 | Artifact | `workspace`（skills+mcp）；`skill-plugin`（`plugin.yaml` + 仅 `register_skill` 的 `__init__.py` + flat `skills/`；mcp 仍走 workspace） |
 | Confirm | Workspace：存在 `tirith` 时运行 `tirith config validate`，命令不可用时返回 `unconfirmed`；skill-plugin：结构校验（`plugin.yaml` / `register_skill` initializer / skill 目录） |
 
@@ -49,8 +48,7 @@ Adapter 实现状态见 [implementation-status](../developer/implementation-stat
 - ACP、Gateway 和 HTTP API 是 Transport/Runtime 面，与 Capability 集合并列。
 - Hermes 自学习、memory、profile 和 session 状态属于 Agent runtime state，通用 Preset
   继续聚焦可迁移 Capability。
-- `cron` 是本 Adapter 的 Agent-specific pass-through 字段；implementation-status
-  记录其映射边界。
+- `cron/jobs.json` 是 Hermes 专属运行面，通过目标私有逃生舱 `tools.hermes.cron` 整文件直通读写；已有项目若曾将 `cron` 写在顶层，请迁移到 `tools.hermes.cron`，生成的 `cron/jobs.json` 产物保持不变。
 
 ## 4. 当前差距
 

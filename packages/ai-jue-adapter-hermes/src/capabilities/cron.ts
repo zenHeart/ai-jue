@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { createHash } from "crypto";
+import { hashArtifactContent } from "ai-jue-core";
 import type { ArtifactChange, CapabilityMapping } from "ai-jue-core";
 
 /**
@@ -8,15 +8,15 @@ import type { ArtifactChange, CapabilityMapping } from "ai-jue-core";
  * against a redacted Hermes `cron/jobs.json` fixture — a top-level JSON
  * object mapping job_id → {name, prompt, schedule, repeat, deliver,
  * enabled, model, provider, base_url, skills, created_at}). Each
- * schedule is a standard cron string (e.g. "0 23 * * *"). Per the
- * JUE-303 honest-stance principle, the `cron` mapping is a full-file
- * pass-through (not per-job); the round-trip is byte-exact.
+ * schedule is a standard cron string (e.g. "0 23 * * *").
+ *
+ * `cron` is Hermes-private and lives under the target-private escape hatch
+ * `tools.hermes.cron` (passed into `write()` via `WriteContext.toolsConfig`
+ * and populated back onto `ReadContext.tools.hermes.cron` on `read()`), not
+ * on the closed six-capability `CanonicalDocument` top level. The mapping
+ * remains a full-file pass-through so the round-trip stays byte-exact.
  */
-function sha256(s: string): string {
-  return createHash("sha256").update(s).digest("hex");
-}
-
-interface JobEntry {
+export interface HermesCronJobEntry {
   name?: string;
   prompt?: string;
   schedule?: string;
@@ -31,20 +31,45 @@ interface JobEntry {
   [key: string]: unknown;
 }
 
-export function cron(): CapabilityMapping<Record<string, unknown>> {
+export type HermesCronJobs = Record<string, HermesCronJobEntry>;
+
+export interface HermesToolsConfig {
+  cron?: HermesCronJobs;
+  [key: string]: unknown;
+}
+
+/**
+ * Extracts and validates `tools.hermes.cron` from `WriteContext.toolsConfig`.
+ * Fails explicitly when `cron` is present with a non-object value instead of
+ * silently dropping or writing malformed JSON.
+ */
+export function extractHermesCron(
+  toolsConfig: Record<string, unknown> | undefined,
+): HermesCronJobs | undefined {
+  if (!toolsConfig || toolsConfig.cron === undefined) return undefined;
+  const value = toolsConfig.cron;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(
+      'Hermes "tools.hermes.cron" must be a JSON object mapping job_id to job entries.',
+    );
+  }
+  return value as HermesCronJobs;
+}
+
+export function cron(): CapabilityMapping<HermesCronJobs> {
   return {
     read(root) {
       const filePath = path.join(root, "cron", "jobs.json");
       if (!fs.existsSync(filePath)) return undefined;
       try {
-        const parsed = JSON.parse(fs.readFileSync(filePath, "utf8")) as Record<string, unknown>;
-        if (!parsed || typeof parsed !== "object") return undefined;
-        return parsed;
+        const parsed = JSON.parse(fs.readFileSync(filePath, "utf8")) as unknown;
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+        return parsed as HermesCronJobs;
       } catch {
         return undefined;
       }
     },
-    write(root, value, target): ArtifactChange[] {
+    write(root, value, target, scope = "project"): ArtifactChange[] {
       const filePath = path.join(root, "cron", "jobs.json");
       const exists = fs.existsSync(filePath);
       const existingRaw = exists ? fs.readFileSync(filePath, "utf8") : undefined;
@@ -55,10 +80,10 @@ export function cron(): CapabilityMapping<Record<string, unknown>> {
           target,
           kind: exists ? "update" : "create",
           ownership: "full",
-          scope: "project",
+          scope,
           path: "cron/jobs.json",
-          beforeHash: existingRaw === undefined ? null : sha256(existingRaw),
-          afterHash: sha256(newRaw),
+          beforeHash: existingRaw === undefined ? null : hashArtifactContent(existingRaw),
+          afterHash: hashArtifactContent(newRaw),
           content: newRaw,
           risk: "low",
           requiresApproval: false,

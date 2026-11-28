@@ -46,6 +46,30 @@ describe('toCanonicalDocument', () => {
 
   it('rejects a top-level field outside the closed Canonical key set', () => {
     expect(() => CanonicalDocumentSchema.parse({ tools: {} })).toThrow();
+    expect(() =>
+      CanonicalDocumentSchema.parse({
+        cron: {
+          'demo-job': { name: 'demo', prompt: 'echo demo', schedule: '0 12 * * *' },
+        },
+      }),
+    ).toThrow();
+  });
+
+  it('strips top-level cron in toCanonicalDocument because cron is Hermes-private under tools.hermes', () => {
+    const canonical = toCanonicalDocument({
+      context: { global: 'kept' },
+      cron: {
+        'demo-job': {
+          name: 'demo-fixture-job',
+          prompt: 'echo demo',
+          schedule: '0 12 * * *',
+          enabled: true,
+        },
+      },
+    });
+
+    expect(canonical).not.toHaveProperty('cron');
+    expect(canonical).toEqual({ context: { global: 'kept' } });
   });
 
   it('produces an empty document for an empty config', () => {

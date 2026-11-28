@@ -32,19 +32,6 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
       prompt: "Demo skill body.",
     },
   },
-  // cron is a full-file pass-through.
-  cron: {
-    "demo-job": {
-      name: "demo-fixture-job",
-      prompt: "cd /tmp && echo demo",
-      schedule: "0 12 * * *",
-      repeat: 1,
-      deliver: "origin",
-      enabled: true,
-      skills: [],
-      created_at: "2026-07-26T00:00:00",
-    },
-  },
 };
 
 defineAdapterContractSuite({

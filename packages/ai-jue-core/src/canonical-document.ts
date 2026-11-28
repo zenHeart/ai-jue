@@ -110,25 +110,6 @@ const CanonicalDocumentSchema = z.object({
   agents: z.record(z.string(), AgentSchema).optional(),
   hooks: z.record(z.string(), HookSchema).optional(),
   mcp: z.object({ servers: z.record(z.string(), McpServerSchema).optional() }).optional(),
-  // Hermes-only: full-file pass-through for `cron/jobs.json`. The
-  // value is `record(string, JobEntry)` (one entry per job_id);
-  // the schema is loose (we don't enumerate every cron-job field here,
-  // since Hermes adds fields and we shouldn't constrain them).
-  cron: z
-    .record(
-      z.string(),
-      z
-        .object({
-          name: z.string().optional(),
-          prompt: z.string().optional(),
-          schedule: z.string().optional(),
-          repeat: z.number().optional(),
-          deliver: z.string().optional(),
-          enabled: z.boolean().optional(),
-        })
-        .passthrough(),
-    )
-    .optional(),
 }).strict();
 
 export type CanonicalDocument = z.infer<typeof CanonicalDocumentSchema>;
@@ -141,7 +122,6 @@ const CANONICAL_KEYS: ReadonlyArray<keyof CanonicalDocument> = [
   'agents',
   'hooks',
   'mcp',
-  'cron',
 ];
 
 /**
