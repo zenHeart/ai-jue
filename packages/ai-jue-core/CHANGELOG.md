@@ -1,3 +1,9 @@
+## [2.1.1](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.1.0...ai-jue-core@v2.1.1) (2026-11-28)
+
+### Bug fixes
+
+- Upgraded zod from 3.25.76 to 4.6.7, clearing GHSA-mrhx-c7xc-m3w5 (zod 3.x has no patch). Canonical schema validation semantics are unchanged — identical accept/reject results, issue paths, and unknown-key handling, verified by a cross-version probe and the full test suite; only zod 4's native issue code names differ in error output (`invalid_enum_value` is now `invalid_value`, `invalid_string` is now `invalid_format`).
+
 ## [2.1.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.0.4...ai-jue-core@v2.1.0) (2026-11-28)
 
 ### Features

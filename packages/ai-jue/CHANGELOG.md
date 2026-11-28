@@ -1,3 +1,9 @@
+## [2.2.1](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.2.0...ai-jue@v2.2.1) (2026-11-28)
+
+### Bug fixes
+
+- Upgraded zod from 3.25.76 to 4.6.7, clearing GHSA-mrhx-c7xc-m3w5 (zod 3.x has no patch). Project config validation semantics are unchanged — identical accept/reject results and issue paths; configuration error reporting now reads `ZodError.issues` under zod 4.
+
 ## [2.2.0](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.1.4...ai-jue@v2.2.0) (2026-11-28)
 
 ### Features

@@ -1,3 +1,9 @@
+## [2.1.1](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-cursor@v2.1.0...ai-jue-adapter-cursor@v2.1.1) (2026-11-28)
+
+### Bug fixes
+
+- Align the Core peer range with ai-jue-core 2.1.1 (zod 4.6.7).
+
 ## [2.1.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-cursor@v2.0.4...ai-jue-adapter-cursor@v2.1.0) (2026-11-28)
 
 ### Bug fixes
