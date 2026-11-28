@@ -1,3 +1,15 @@
+## [2.1.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.0.4...ai-jue-core@v2.1.0) (2026-11-28)
+
+### Features
+
+- Canonical hook schema gains optional `commandWindows` for lossless Codex hook round-trips, plus a Windows POSIX-inline-env diagnostic for targets without a native equivalent.
+
+### Bug fixes
+
+- MCP credential checks now also run on the write path: literal credentials in env, headers, or args are rejected for every adapter; only `${...}` runtime references are allowed.
+- Directory artifacts roll back from real backups outside the artifact root when apply fails; capability item names are validated as single path segments.
+- Hermes `cron` moved from the Canonical top level to target-private `tools.hermes.cron` (byte-identical `cron/jobs.json` output).
+
 ## [2.0.4](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.0.3...ai-jue-core@v2.0.4) (2026-09-20)
 
 ### Features

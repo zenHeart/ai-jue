@@ -1,3 +1,20 @@
+## [2.2.0](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.1.4...ai-jue@v2.2.0) (2026-11-28)
+
+### Features
+
+- Capability sources verify SRI integrity (sha256/384/512) for npm and GitHub artifacts and lockfiles; `--frozen` compares the lockfile content hash and never rewrites the lockfile.
+- Adapter auto-install is restricted to the five built-in adapter packages and always runs with `--ignore-scripts`; declaring `config.extensions` (including an empty array) now acts as the adapter allowlist.
+- Structured degraded/unsupported-capability warnings are printed to stderr before apply writes; confirmation evidence is printed redacted.
+- Cross-target conversion contract tests (Claude/Cursor/Codex) guard the portable canonical subset.
+
+### Bug fixes
+
+- `--help`/`--version` no longer execute project config; unknown commands and options fail under yargs strict mode; the i18next support banner is removed.
+- `init` templates generate valid config (`presets: [...]`, no dead `@type` import); the default content language resolves to `en` consistently.
+- Legacy commands print deprecation notices; `format` only comments Markdown; `list` is read-only; `validate` no longer double-prefixes preset names.
+- Top-level `cron` in project config is rejected with a migration hint; Hermes cron moved to `tools.hermes.cron`.
+- The release gate now runs the full test suite and the release privacy scan; root `pretest` builds first.
+
 ## [2.1.4](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.1.3...ai-jue@v2.1.4) (2026-09-20)
 
 ### Features

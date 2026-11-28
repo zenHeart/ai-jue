@@ -1,3 +1,10 @@
+## [2.1.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-cursor@v2.0.4...ai-jue-adapter-cursor@v2.1.0) (2026-11-28)
+
+### Bug fixes
+
+- MCP write path rejects literal credentials in env, headers, and args.
+- Rule and skill item names are validated as single path segments on write.
+
 ## [2.0.4](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-cursor@v2.0.3...ai-jue-adapter-cursor@v2.0.4) (2026-09-20)
 
 ### Bug fixes

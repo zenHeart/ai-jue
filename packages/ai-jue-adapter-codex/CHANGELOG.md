@@ -1,3 +1,15 @@
+## [0.4.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-codex@v0.3.4...ai-jue-adapter-codex@v0.4.0) (2026-11-28)
+
+### Features
+
+- Hook `commandWindows` round-trips losslessly.
+
+### Bug fixes
+
+- MCP write path rejects literal credentials, including values serialized through the JSON config.
+- Native confirmation validates the real plugin artifact (parses the manifest, installs the artifact copy with a minimal environment, cleans up temp dirs) instead of probing a synthetic plugin; missing or invalid artifacts report `failed` with evidence.
+- `config.toml` is parsed with a real TOML parser.
+
 ## [0.3.4](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-codex@v0.3.3...ai-jue-adapter-codex@v0.3.4) (2026-09-20)
 
 ### Bug fixes

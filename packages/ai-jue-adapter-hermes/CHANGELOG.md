@@ -1,3 +1,15 @@
+## [0.4.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-hermes@v0.3.5...ai-jue-adapter-hermes@v0.4.0) (2026-11-28)
+
+### Features
+
+- Hermes cron configuration now lives in target-private `tools.hermes.cron`, read and written symmetrically with byte-identical `cron/jobs.json` output.
+
+### Bug fixes
+
+- MCP write path rejects literal credentials in env, headers, and args.
+- Native confirmation uses structured result matching.
+- Skill keys round-trip symmetrically (the synthetic `general/` prefix is stripped on read) with a write-side collision guard.
+
 ## [0.3.5](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-hermes@v0.3.4...ai-jue-adapter-hermes@v0.3.5) (2026-09-20)
 
 ### Bug fixes

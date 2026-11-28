@@ -1,3 +1,10 @@
+## [0.4.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-openclaw@v0.3.5...ai-jue-adapter-openclaw@v0.4.0) (2026-11-28)
+
+### Bug fixes
+
+- MCP write path rejects literal credentials in env, headers, and args.
+- Shell hooks now render as a valid CommonJS handler wrapper instead of raw shell text in `handler.js`.
+
 ## [0.3.5](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-openclaw@v0.3.4...ai-jue-adapter-openclaw@v0.3.5) (2026-09-20)
 
 ### Bug fixes
