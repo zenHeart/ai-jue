@@ -1,13 +1,28 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("child_process", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("child_process")>();
+  const execFileSync = vi.fn(actual.execFileSync);
+  return {
+    ...actual,
+    default: { ...actual, execFileSync },
+    execFileSync,
+  };
+});
+
+import { execFileSync } from "child_process";
 import { confirm } from "../src/confirm";
 import { MANAGED_INIT_SOURCE } from "../src/capabilities/layout";
 
 describe("hermes skill-plugin confirmation", () => {
   const roots: string[] = [];
-  afterEach(() => {
+  afterEach(async () => {
+    const actual = await vi.importActual<typeof import("child_process")>("child_process");
+    vi.mocked(execFileSync).mockReset();
+    vi.mocked(execFileSync).mockImplementation(actual.execFileSync as any);
     for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
     roots.length = 0;
   });
@@ -76,5 +91,81 @@ describe("hermes skill-plugin confirmation", () => {
     } finally {
       process.env.PATH = originalPath;
     }
+  });
+
+  it("matches installed plugin identity structurally rather than by JSON substring", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-hermes-inv-"));
+    roots.push(root);
+    fs.writeFileSync(path.join(root, "plugin.yaml"), "name: demo\nversion: 0.1.0\n");
+    fs.writeFileSync(path.join(root, "__init__.py"), MANAGED_INIT_SOURCE);
+
+    // Substring-only match in another plugin name / description must fail.
+    vi.mocked(execFileSync).mockImplementation(((file: string, args?: readonly string[]) => {
+      if (file === "hermes" && args?.[1] === "list") {
+        return JSON.stringify({
+          plugins: [{ name: "other-demo-plugin", description: "mentions demo" }],
+        });
+      }
+      return "";
+    }) as any);
+
+    await expect(
+      confirm([], { scope: "project", artifactRoot: root, artifactKind: "skill-plugin" }),
+    ).resolves.toMatchObject({
+      target: "hermes",
+      status: "failed",
+      evidence: expect.stringContaining("missing the installed identity"),
+    });
+
+    // Exact structured entry must pass.
+    vi.mocked(execFileSync).mockImplementation(((file: string, args?: readonly string[]) => {
+      if (file === "hermes" && args?.[1] === "list") {
+        return JSON.stringify({ plugins: [{ name: "demo", version: "0.1.0" }] });
+      }
+      return "";
+    }) as any);
+
+    await expect(
+      confirm([], { scope: "project", artifactRoot: root, artifactKind: "skill-plugin" }),
+    ).resolves.toMatchObject({
+      target: "hermes",
+      status: "confirmed",
+    });
+  });
+
+  it("does not false-positive when tirith exit-0 output contains error/fail in config names or '0 errors'", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-hermes-error-handler-"));
+    roots.push(root);
+    vi.mocked(execFileSync).mockReturnValueOnce(
+      "Validated /tmp/failover/error-handler/config.yaml: OK (0 errors, 0 failures)\n" as any,
+    );
+
+    await expect(
+      confirm([], { scope: "project", artifactRoot: root, artifactKind: "workspace" }),
+    ).resolves.toMatchObject({
+      target: "hermes",
+      status: "confirmed",
+    });
+  });
+
+  it("fails when tirith exit-0 output reports an explicit validation error or invalid JSON status", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-hermes-tirith-fail-"));
+    roots.push(root);
+
+    vi.mocked(execFileSync).mockReturnValueOnce("error: unknown field in config.yaml\n" as any);
+    await expect(
+      confirm([], { scope: "project", artifactRoot: root, artifactKind: "workspace" }),
+    ).resolves.toMatchObject({
+      target: "hermes",
+      status: "failed",
+    });
+
+    vi.mocked(execFileSync).mockReturnValueOnce(JSON.stringify({ valid: false, errors: ["bad key"] }) as any);
+    await expect(
+      confirm([], { scope: "project", artifactRoot: root, artifactKind: "workspace" }),
+    ).resolves.toMatchObject({
+      target: "hermes",
+      status: "failed",
+    });
   });
 });

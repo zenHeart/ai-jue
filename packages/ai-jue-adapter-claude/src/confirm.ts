@@ -33,6 +33,13 @@ export async function confirm(_results: ArtifactResult[], context: ConfirmContex
     }
     return { target: TARGET, status: "confirmed", evidence: output.trim() };
   } catch (error) {
+    if (error && typeof error === "object" && (error as NodeJS.ErrnoException).code === "ENOENT") {
+      return {
+        target: TARGET,
+        status: "unconfirmed",
+        evidence: "claude CLI is unavailable on PATH; native plugin validation was not run",
+      };
+    }
     const message = error instanceof Error ? error.message : String(error);
     return { target: TARGET, status: "failed", evidence: message.slice(0, 500) };
   }

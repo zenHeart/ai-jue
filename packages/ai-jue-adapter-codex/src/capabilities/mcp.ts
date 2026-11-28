@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { parse as parseToml } from "@iarna/toml";
 import { assertNoLiteralCredentials, mergedJsonFile } from "ai-jue-core";
 import type { CapabilityMapping } from "ai-jue-core";
 import type { CodexArtifactKind } from "./layout";
@@ -60,17 +61,22 @@ export function mcp(artifactKind: CodexArtifactKind = "project"): CapabilityMapp
       const filePath = path.join(root, ".codex", "config.toml");
       if (!fs.existsSync(filePath)) return undefined;
       const raw = fs.readFileSync(filePath, "utf8");
-      let parsed: { mcpServers?: Record<string, unknown> };
+      let parsed: Record<string, unknown>;
       try {
-        parsed = JSON.parse(raw) as { mcpServers?: Record<string, unknown> };
+        parsed = parseToml(raw) as Record<string, unknown>;
       } catch {
         return undefined;
       }
-      const servers = parsed.mcpServers;
-      if (servers) {
-        assertCodexMcpServers(servers);
+      const rawServers = parsed.mcp_servers;
+      if (!rawServers || typeof rawServers !== "object" || Array.isArray(rawServers)) {
+        return undefined;
       }
-      return servers ? { servers } : undefined;
+      const servers = rawServers as Record<string, unknown>;
+      if (Object.keys(servers).length === 0) {
+        return undefined;
+      }
+      assertCodexMcpServers(servers);
+      return { servers };
     },
     write(_root, value, _target) {
       if (!value || typeof value !== "object") return [];

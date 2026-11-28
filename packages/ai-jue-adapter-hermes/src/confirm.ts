@@ -13,6 +13,70 @@ export interface ConfirmContext extends CoreConfirmContext {
 
 const TARGET = "hermes";
 const SAFE_IDENTITY = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const INVENTORY_IDENTITY_FIELDS = ["name", "id", "plugin", "plugin_id", "pluginId"] as const;
+const INVENTORY_CONTAINER_FIELDS = ["plugins", "installed", "user", "items", "entries", "data", "results"] as const;
+const TIRITH_NON_CLEAN_LINE =
+  /^\s*(?:(?:error|fatal|fail|failed|invalid)\s*(?:$|[:!\-\]])|\[(?:error|fatal|fail|failed|invalid)\]|invalid\s+(?:config|configuration|yaml|json|toml|schema|syntax|value|field|key|format|file|setting|option)\b|failed\s+to\b)|:\s*(?:error|fatal|invalid|failed)\s*:|\b(?:config(?:uration)?|validation|schema)\s+(?:is\s+)?(?:invalid|failed)\b|\b[1-9]\d*\s+(?:errors?|failures?)\b/i;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+/**
+ * Checks whether a parsed `hermes plugins list --user --json` inventory contains
+ * an exact plugin entry matching `identity`, avoiding false positives from
+ * substring matches inside unrelated plugin names, descriptions, or paths.
+ */
+function inventoryHasIdentity(value: unknown, identity: string): boolean {
+  if (Array.isArray(value)) {
+    return value.some((item) => {
+      if (typeof item === "string") return item === identity;
+      if (!isPlainRecord(item)) return false;
+      return INVENTORY_IDENTITY_FIELDS.some((field) => item[field] === identity);
+    });
+  }
+  if (!isPlainRecord(value)) return false;
+
+  if (INVENTORY_IDENTITY_FIELDS.some((field) => value[field] === identity)) {
+    return true;
+  }
+  for (const field of INVENTORY_CONTAINER_FIELDS) {
+    if (field in value && inventoryHasIdentity(value[field], identity)) {
+      return true;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(value, identity) && isPlainRecord(value[identity])) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Inspects exit-0 stdout from `tirith config validate` for explicit validation
+ * failure signals (structured JSON or diagnostic lines) without false-positiving
+ * on config paths/names that happen to contain words like `error` or `fail`, or
+ * clean summaries like `0 errors`.
+ */
+function hasTirithValidationError(output: string): boolean {
+  const trimmed = output.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      if (isPlainRecord(parsed)) {
+        if (parsed.valid === false || parsed.ok === false) return true;
+        if (typeof parsed.status === "string" && /^(?:invalid|error|fail|failed)$/i.test(parsed.status.trim())) {
+          return true;
+        }
+        if (Array.isArray(parsed.errors) && parsed.errors.length > 0) return true;
+        if (parsed.valid === true || parsed.ok === true) return false;
+      }
+    } catch {
+      // Fall through to line-based diagnostic inspection for non-JSON stdout.
+    }
+  }
+  return trimmed.split(/\r?\n/).some((line) => TIRITH_NON_CLEAN_LINE.test(line));
+}
 
 function minimalEnvironment(home: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { HOME: home, USERPROFILE: home, HERMES_HOME: home };
@@ -131,7 +195,7 @@ export async function confirm(
         timeout: 10_000,
       });
       const inventory = JSON.parse(listOutput);
-      if (!JSON.stringify(inventory).includes(manifestIdentity)) {
+      if (!inventoryHasIdentity(inventory, manifestIdentity)) {
         return { target: TARGET, status: "failed", evidence: "Hermes plugin inventory is missing the installed identity" };
       }
       return { target: TARGET, status: "confirmed", evidence: "Hermes isolated install and inventory confirmed the skill-plugin" };
@@ -163,7 +227,7 @@ export async function confirm(
       stdio: ["ignore", "pipe", "pipe"],
       timeout: 10_000,
     });
-    if (/invalid|error|fail/i.test(result)) {
+    if (hasTirithValidationError(result)) {
       return {
         target: TARGET,
         status: "failed",

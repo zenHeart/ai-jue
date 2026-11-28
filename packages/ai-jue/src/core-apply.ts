@@ -1,5 +1,6 @@
 import pc from "picocolors";
 import os from "os";
+import { stripVTControlCharacters } from "node:util";
 import {
   applyExecution,
   assertConfirmation,
@@ -95,6 +96,54 @@ function reportPlan(
   }
 }
 
+const MAX_CONFIRMATION_EVIDENCE_LENGTH = 300;
+
+const EVIDENCE_SECRET_PATTERNS: ReadonlyArray<[RegExp, string]> = [
+  // PEM private key blocks (closed or truncated).
+  [/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/g, "[REDACTED]"],
+  [/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----[\s\S]*/g, "[REDACTED]"],
+  // Credentials embedded in URL authority or sensitive query parameters.
+  [/([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)[^/@\s"']+:[^/@\s"']+@/g, "$1[REDACTED]@"],
+  [/([?&](?:access_?token|api_?key|auth|password|secret|token)=)[^&\s"'#]+/gi, "$1[REDACTED]"],
+  // Authorization schemes with literal tokens (preserving `${VAR}` / `${user_config.KEY}` placeholders).
+  [/\b(Bearer|Basic|Token|SSWS)\s+(?!\$\{[A-Za-z0-9_.]+\})[^\s"',;}\]]+/gi, "$1 [REDACTED]"],
+  // Known provider key prefixes, JWTs, and access tokens.
+  [/\bsk-(?:(?:live|test|proj|ant|or|svcacct)[-_][A-Za-z0-9_-]{3,}|[A-Za-z0-9_-]{8,})\b/g, "[REDACTED]"],
+  [/\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{6,}\b/g, "[REDACTED]"],
+  [/\b(?:gh[pousr]_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,})\b/g, "[REDACTED]"],
+  [/\bgl(?:pat|oas|rt)-[A-Za-z0-9_-]{8,}\b/g, "[REDACTED]"],
+  [/\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g, "[REDACTED]"],
+  [/\bA(?:KIA|SIA)[0-9A-Z]{16}\b/g, "[REDACTED]"],
+  [/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[REDACTED]"],
+  [/\b(?:npm|hf)_[A-Za-z0-9]{16,}\b/g, "[REDACTED]"],
+  [/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[REDACTED]"],
+  // Generic sensitive key=value / key: value pairs (preserving placeholders and already-redacted values).
+  [
+    /(\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|secret(?:[_-]?key)?|password|passwd|private[_-]?key|client[_-]?secret|authorization|cookie|token)["']?\s*[:=]\s*["']?)(?!\$\{[A-Za-z0-9_.]+\}|\[REDACTED\]|(?:Bearer|Basic|Token|SSWS)\s+(?:\$\{[A-Za-z0-9_.]+\}|\[REDACTED\]))([^\s"',;}\]]+)/gi,
+    "$1[REDACTED]",
+  ],
+];
+
+/**
+ * Sanitizes Adapter confirmation evidence before printing it to the terminal:
+ * strips ANSI/control characters, redacts potential secrets, collapses
+ * multiline output to a concise summary, and enforces a maximum length.
+ */
+function sanitizeConfirmationEvidence(raw: string): string {
+  let sanitized = stripVTControlCharacters(raw);
+  for (const [pattern, replacement] of EVIDENCE_SECRET_PATTERNS) {
+    sanitized = sanitized.replace(pattern, replacement);
+  }
+  sanitized = sanitized
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (sanitized.length > MAX_CONFIRMATION_EVIDENCE_LENGTH) {
+    return `${sanitized.slice(0, MAX_CONFIRMATION_EVIDENCE_LENGTH - 3)}...`;
+  }
+  return sanitized;
+}
+
 async function confirmTarget(
   adapter: Adapter,
   results: ArtifactResult[],
@@ -111,8 +160,16 @@ async function confirmTarget(
     logger.success(pc.green(t("commands.apply.core.confirmed", { name: adapter.id })));
   } else if (confirmation.status === "unconfirmed") {
     logger.warn(pc.yellow(t("commands.apply.core.unconfirmed", { name: adapter.id })));
+    const evidence = confirmation.evidence ? sanitizeConfirmationEvidence(confirmation.evidence) : "";
+    if (evidence) {
+      logger.warn(pc.dim(`  ${evidence}`));
+    }
   } else {
     logger.error(pc.red(t("commands.apply.core.confirm_failed", { name: adapter.id })));
+    const evidence = confirmation.evidence ? sanitizeConfirmationEvidence(confirmation.evidence) : "";
+    if (evidence) {
+      logger.error(pc.dim(`  ${evidence}`));
+    }
   }
   return confirmation;
 }

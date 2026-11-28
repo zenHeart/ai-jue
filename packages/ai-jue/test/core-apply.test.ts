@@ -267,6 +267,10 @@ describe("runCoreAdapter apply scope", () => {
 
   it("fails a converged check when native confirmation returns failed", async () => {
     const artifactRoot = tempRoot("jue-project-root-");
+    const errors: string[] = [];
+    vi.spyOn(logger, "error").mockImplementation((message) => {
+      errors.push(stripVTControlCharacters(String(message)));
+    });
     const adapter = fakeAdapter({
       async confirm() {
         return { target: "fake", status: "failed", evidence: "invalid native state" };
@@ -278,6 +282,90 @@ describe("runCoreAdapter apply scope", () => {
     });
 
     expect(exitCode).toBe(1);
+    expect(errors.some((line) => line.includes("invalid native state"))).toBe(true);
+  });
+
+  it("prints unconfirmed evidence without failing and keeps confirmed output concise", async () => {
+    const artifactRoot = tempRoot("jue-project-root-");
+    const warnings: string[] = [];
+    const successes: string[] = [];
+    vi.spyOn(logger, "warn").mockImplementation((message) => {
+      warnings.push(stripVTControlCharacters(String(message)));
+    });
+    vi.spyOn(logger, "success").mockImplementation((message) => {
+      successes.push(stripVTControlCharacters(String(message)));
+    });
+
+    const unconfirmedAdapter = fakeAdapter({
+      async confirm() {
+        return {
+          target: "fake",
+          status: "unconfirmed",
+          evidence: "cli binary is unavailable on PATH",
+        };
+      },
+    });
+    const exitUnconfirmed = await runCoreAdapter(unconfirmedAdapter, {} as MergedConfig, artifactRoot, {
+      check: true,
+    });
+    expect(exitUnconfirmed).toBe(0);
+    expect(warnings.some((line) => line.includes("cli binary is unavailable on PATH"))).toBe(true);
+
+    const confirmedAdapter = fakeAdapter({
+      async confirm() {
+        return {
+          target: "fake",
+          status: "confirmed",
+          evidence: "verbose internal confirmation detail",
+        };
+      },
+    });
+    const exitConfirmed = await runCoreAdapter(confirmedAdapter, {} as MergedConfig, artifactRoot, {
+      check: true,
+    });
+    expect(exitConfirmed).toBe(0);
+    expect(successes.some((line) => line.includes("verbose internal confirmation detail"))).toBe(false);
+  });
+
+  it("redacts secrets and truncates overly long confirmation evidence before logging", async () => {
+    const artifactRoot = tempRoot("jue-project-root-");
+    const errors: string[] = [];
+    vi.spyOn(logger, "error").mockImplementation((message) => {
+      errors.push(stripVTControlCharacters(String(message)));
+    });
+    const longPadding = "x".repeat(400);
+    const adapter = fakeAdapter({
+      async confirm() {
+        return {
+          target: "fake",
+          status: "failed",
+          evidence:
+            `Authorization: Bearer super-secret-bearer ` +
+            `API_KEY=plain-secret-val ` +
+            `token=sk-live-secret12345678 ` +
+            `SAFE=\${API_KEY} ` +
+            `https://alice:hunter2@example.com/hook?api_key=rawq ` +
+            longPadding,
+        };
+      },
+    });
+
+    const exitCode = await runCoreAdapter(adapter, {} as MergedConfig, artifactRoot, {
+      check: true,
+    });
+
+    expect(exitCode).toBe(1);
+    const evidenceLine = errors.find((line) => line.trimStart().startsWith("Authorization:"));
+    expect(evidenceLine).toBeDefined();
+    expect(evidenceLine).not.toContain("super-secret-bearer");
+    expect(evidenceLine).not.toContain("plain-secret-val");
+    expect(evidenceLine).not.toContain("sk-live-secret12345678");
+    expect(evidenceLine).not.toContain("hunter2");
+    expect(evidenceLine).not.toContain("rawq");
+    expect(evidenceLine).toContain("[REDACTED]");
+    expect(evidenceLine).toContain("${API_KEY}");
+    expect(evidenceLine!.trim().length).toBeLessThanOrEqual(300);
+    expect(evidenceLine!.trim().endsWith("...")).toBe(true);
   });
 
   it("rejects literal MCP credentials at the Canonical boundary before invoking adapter.write", async () => {

@@ -1,9 +1,21 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyChangesOrThrow } from "ai-jue-core";
 import { hasCli } from "../../ai-jue-core/test/has-cli";
+
+vi.mock("child_process", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("child_process")>();
+  const execFileSync = vi.fn(actual.execFileSync);
+  return {
+    ...actual,
+    default: { ...actual, execFileSync },
+    execFileSync,
+  };
+});
+
+import { execFileSync } from "child_process";
 import { confirm } from "../src/confirm";
 import { write } from "../src/write";
 import type { CanonicalDocument } from "ai-jue-core";
@@ -16,7 +28,10 @@ function tempDir(): string {
   tempDirs.push(dir);
   return dir;
 }
-afterEach(() => {
+afterEach(async () => {
+  const actual = await vi.importActual<typeof import("child_process")>("child_process");
+  vi.mocked(execFileSync).mockReset();
+  vi.mocked(execFileSync).mockImplementation(actual.execFileSync as any);
   for (const dir of tempDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -36,6 +51,32 @@ describe("confirm()", () => {
 
     const confirmation = await confirm([], { scope: "project", artifactRoot: root, artifactKind: "project" });
     expect(confirmation).toEqual({ target: "claude-code", status: "unconfirmed" });
+  });
+
+  it("reports 'unconfirmed' when spawning claude throws ENOENT", async () => {
+    const root = tempDir();
+    vi.mocked(execFileSync).mockImplementationOnce(() => {
+      const err = Object.assign(new Error("spawnSync claude ENOENT"), { code: "ENOENT" });
+      throw err;
+    });
+
+    const confirmation = await confirm([], { scope: "project", artifactRoot: root, artifactKind: "plugin" });
+    expect(confirmation.target).toBe("claude-code");
+    expect(confirmation.status).toBe("unconfirmed");
+    expect(confirmation.evidence).toContain("unavailable");
+  });
+
+  it("keeps reporting 'failed' when claude exits with a non-ENOENT error", async () => {
+    const root = tempDir();
+    vi.mocked(execFileSync).mockImplementationOnce(() => {
+      const err = Object.assign(new Error("Command failed: claude plugin validate"), { status: 1 });
+      throw err;
+    });
+
+    const confirmation = await confirm([], { scope: "project", artifactRoot: root, artifactKind: "plugin" });
+    expect(confirmation.target).toBe("claude-code");
+    expect(confirmation.status).toBe("failed");
+    expect(confirmation.evidence).toContain("Command failed");
   });
 
   it.skipIf(process.platform === "win32")(

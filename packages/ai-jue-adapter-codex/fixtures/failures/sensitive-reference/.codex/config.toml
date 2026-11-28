@@ -1,9 +1,6 @@
-{
-  "mcpServers": {
-    "leaky": {
-      "command": "node",
-      "args": ["server.js"],
-      "env": { "TOKEN": "sk-live-not-a-real-secret-example-1234567890" }
-    }
-  }
-}
+[mcp_servers.leaky]
+command = "node"
+args = ["server.js"]
+
+[mcp_servers.leaky.env]
+TOKEN = "sk-live-not-a-real-secret-example-1234567890"
