@@ -29,6 +29,8 @@ export interface WriteContext extends ArtifactTargetContext {
   };
   /** Active project/runtime output language (e.g. "en" | "zh") for adapter diagnostics. */
   language?: string;
+  /** Target platform for adapter diagnostics; defaults to `process.platform`. */
+  platform?: NodeJS.Platform;
 }
 
 export interface ConfirmContext extends ArtifactTargetContext {}

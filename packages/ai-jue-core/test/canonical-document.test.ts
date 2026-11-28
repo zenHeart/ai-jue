@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CanonicalDocumentSchema, toCanonicalDocument } from '../src/canonical-document';
+import {
+  CanonicalDocumentSchema,
+  HookObjectSchema,
+  toCanonicalDocument,
+  type HookObject,
+} from '../src/canonical-document';
 
 describe('toCanonicalDocument', () => {
   it('keeps only context and the six atomic Capabilities', () => {
@@ -99,5 +104,60 @@ describe('toCanonicalDocument', () => {
       },
     });
     expect(canonical.mcp?.servers?.safe?.command).toBe('npx');
+  });
+
+  it('preserves optional commandWindows on single and array hook objects while keeping older hooks valid', () => {
+    const singleHook: HookObject = {
+      script: 'FOO=bar ./scripts/check.sh',
+      commandWindows: 'powershell -NoProfile -File .\\scripts\\check.ps1',
+      matcher: 'Bash',
+      type: 'command',
+      async: true,
+      timeout: 30,
+    };
+
+    const canonical = toCanonicalDocument({
+      hooks: {
+        PreToolUse: singleHook,
+        PostToolUse: [
+          {
+            script: 'NODE_ENV=test npm run lint',
+            commandWindows: 'cmd /c "set NODE_ENV=test && npm run lint"',
+            matcher: 'Write',
+            type: 'command',
+          },
+          {
+            script: 'echo done',
+            type: 'command',
+          },
+        ],
+        SessionStart: 'echo started',
+      },
+    });
+
+    expect(canonical.hooks?.PreToolUse).toEqual(singleHook);
+    expect(canonical.hooks?.PostToolUse).toEqual([
+      {
+        script: 'NODE_ENV=test npm run lint',
+        commandWindows: 'cmd /c "set NODE_ENV=test && npm run lint"',
+        matcher: 'Write',
+        type: 'command',
+      },
+      {
+        script: 'echo done',
+        type: 'command',
+      },
+    ]);
+    expect(canonical.hooks?.SessionStart).toBe('echo started');
+    expect(HookObjectSchema.parse({ script: 'echo ok' })).toEqual({ script: 'echo ok' });
+  });
+
+  it('rejects non-string commandWindows values in HookObjectSchema', () => {
+    expect(() =>
+      HookObjectSchema.parse({
+        script: 'echo ok',
+        commandWindows: 123,
+      }),
+    ).toThrow();
   });
 });

@@ -69,12 +69,15 @@ const CommandSchema = PromptLikeAssetSchema.extend({
 
 const HookObjectSchema = z.object({
   script: z.string(),
+  commandWindows: z.string().optional(),
   matcher: z.string().optional(),
   tools: StringListSchema.optional(),
   type: z.string().optional(),
   async: z.boolean().optional(),
   timeout: z.number().int().positive().optional(),
 }).passthrough();
+
+export type HookObject = z.infer<typeof HookObjectSchema>;
 
 const HookSchema = z.union([
   z.string(),

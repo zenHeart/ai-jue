@@ -21,11 +21,18 @@ import type { CapabilityMapping } from "ai-jue-core";
 
 interface NativeHookEntry {
   matcher?: string;
-  hooks?: Array<{ type?: string; command?: string; async?: boolean; timeout?: number }>;
+  hooks?: Array<{
+    type?: string;
+    command?: string;
+    commandWindows?: string;
+    async?: boolean;
+    timeout?: number;
+  }>;
 }
 
 interface CanonicalHookEntry {
   script?: string;
+  commandWindows?: string;
   matcher?: string;
   type?: string;
   async?: boolean;
@@ -39,6 +46,7 @@ function toCanonicalHooks(native: Record<string, NativeHookEntry[]>): Record<str
     const entries = matchers.flatMap((matcher) =>
       (matcher.hooks ?? []).map((inner) => {
         const entry: CanonicalHookEntry = { script: inner.command };
+        if (inner.commandWindows !== undefined) entry.commandWindows = inner.commandWindows;
         if (matcher.matcher !== undefined) entry.matcher = matcher.matcher;
         if (inner.type !== undefined) entry.type = inner.type;
         if (inner.async !== undefined) entry.async = inner.async;
@@ -66,6 +74,7 @@ function toNativeHooks(canonical: Record<string, any>): Record<string, NativeHoo
         {
           type: entry.type ?? "command",
           command: entry.script,
+          ...(entry.commandWindows !== undefined ? { commandWindows: entry.commandWindows } : {}),
           ...(entry.async !== undefined ? { async: entry.async } : {}),
           ...(entry.timeout !== undefined ? { timeout: entry.timeout } : {}),
         },

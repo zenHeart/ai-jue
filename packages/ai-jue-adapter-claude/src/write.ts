@@ -1,5 +1,11 @@
 import path from "path";
-import { computeMergedJson, hashArtifactContent, mergedJsonFile, writeCapabilities } from "ai-jue-core";
+import {
+  computeMergedJson,
+  hashArtifactContent,
+  mergedJsonFile,
+  warnWindowsPosixHooks,
+  writeCapabilities,
+} from "ai-jue-core";
 import type {
   ApplyScope,
   ArtifactChange,
@@ -86,6 +92,17 @@ export async function write(canonical: CanonicalDocument, writeContext: WriteCon
     changes.push(
       ...writePluginManifest(root, writeContext.pluginManifest as PluginManifest, TARGET),
     );
+  }
+
+  if (canonical.hooks) {
+    warnWindowsPosixHooks(canonical.hooks, {
+      target: TARGET,
+      platform: writeContext.platform,
+      language: writeContext.language,
+      // Claude Code's native hook schema has no `commandWindows` field, so
+      // `command` still runs on Windows even if Canonical carries one.
+      supportsCommandWindows: false,
+    });
   }
 
   return changes;

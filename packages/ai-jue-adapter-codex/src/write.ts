@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { writeCapabilities } from "ai-jue-core";
+import { warnWindowsPosixHooks, writeCapabilities } from "ai-jue-core";
 import type {
   ArtifactChange,
   CanonicalDocument,
@@ -95,6 +95,15 @@ export async function write(
     changes.push(
       ...writeCodexPluginManifest(writeContext.artifactRoot, manifest, TARGET),
     );
+  }
+
+  if (canonical.hooks) {
+    warnWindowsPosixHooks(canonical.hooks, {
+      target: TARGET,
+      platform: writeContext.platform,
+      language: writeContext.language,
+      supportsCommandWindows: true,
+    });
   }
 
   return changes;

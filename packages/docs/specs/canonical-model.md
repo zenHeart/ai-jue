@@ -141,6 +141,7 @@ hooks?: Record<string,
   string |
   {
     script: string
+    commandWindows?: string
     matcher?: string
     tools?: string[]
     type?: string
@@ -149,6 +150,7 @@ hooks?: Record<string,
   } |
   Array<{
     script: string
+    commandWindows?: string
     matcher?: string
     tools?: string[]
     type?: string
