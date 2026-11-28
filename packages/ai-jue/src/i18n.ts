@@ -211,6 +211,8 @@ const resources = {
           success: "✨ Preset {{name}} created successfully at {{path}}",
           failed: "Failed to create preset: {{message}}",
           ask_name: "Enter preset name: ",
+          invalid_name:
+            "Invalid preset name \"{{name}}\". Use only letters, digits, hyphens, or underscores, starting with a letter or digit (no path separators or '..').",
         },
         format: {
           describe: "Migrate existing AI tool configs to .ai directory",
@@ -446,6 +448,8 @@ const resources = {
           success: "✨ 预设 {{name}} 已成功创建于 {{path}}",
           failed: "创建预设失败: {{message}}",
           ask_name: "请输入预设名称: ",
+          invalid_name:
+            "无效的预设名称 \"{{name}}\"：仅允许字母、数字、连字符或下划线，且须以字母或数字开头（禁止路径分隔符与 '..'）。",
         },
         format: {
           describe: "将现有 AI 工具配置迁移到 .ai 目录",
@@ -497,6 +501,7 @@ export async function initI18n(lang?: string) {
   await i18next.init({
     lng: detectLang(),
     fallbackLng: "en",
+    showSupportNotice: false,
     resources,
     interpolation: {
       escapeValue: false,

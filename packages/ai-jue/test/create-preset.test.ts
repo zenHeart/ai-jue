@@ -12,18 +12,30 @@ vi.mock('../src/logger', () => ({
   },
 }));
 
-import { handler } from '../src/commands/create-preset';
+import { handler, isValidPresetName } from '../src/commands/create-preset';
 import { logger } from '../src/logger';
 
 const originalCwd = process.cwd();
+const tempDirs: string[] = [];
+
+function makeTempDir(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jue-create-preset-'));
+  tempDirs.push(dir);
+  return dir;
+}
 
 afterEach(() => {
   process.chdir(originalCwd);
+  process.exitCode = 0;
+  vi.clearAllMocks();
+  for (const dir of tempDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 describe('create-preset', () => {
   it('scaffolds the canonical preset package contract without a runtime entrypoint', async () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jue-create-preset-'));
+    const tempDir = makeTempDir();
     process.chdir(tempDir);
 
     await handler({ name: 'example', _: [], $0: 'jue' } as any);
@@ -54,5 +66,49 @@ describe('create-preset', () => {
       ),
     ).toContain('Run the example command workflow.');
     expect(logger.warn).toHaveBeenCalled();
+  });
+
+  it('validates safe preset identifiers', () => {
+    for (const valid of ['example', 'my-team', 'team_2', 'React19', 'a']) {
+      expect(isValidPresetName(valid), valid).toBe(true);
+    }
+    for (const invalid of [
+      '',
+      '   ',
+      '../escape',
+      '..',
+      '.',
+      'a/b',
+      'a\\b',
+      'foo..bar',
+      '-leading-dash',
+      '_leading_underscore',
+      'has space',
+      '@scope/pkg',
+    ]) {
+      expect(isValidPresetName(invalid), invalid).toBe(false);
+    }
+  });
+
+  it.each([
+    '../escape',
+    'nested/dir',
+    'win\\sep',
+    'a..b',
+    '-leading',
+    '',
+    'with space',
+  ])('rejects unsafe preset name %j without creating directories', async (unsafeName) => {
+    const parentDir = makeTempDir();
+    const workDir = path.join(parentDir, 'workspace');
+    fs.mkdirSync(workDir, { recursive: true });
+    process.chdir(workDir);
+
+    await handler({ name: unsafeName, _: [], $0: 'jue' } as any);
+
+    expect(process.exitCode).toBe(1);
+    expect(logger.error).toHaveBeenCalled();
+    expect(fs.readdirSync(workDir)).toEqual([]);
+    expect(fs.readdirSync(parentDir)).toEqual(['workspace']);
   });
 });

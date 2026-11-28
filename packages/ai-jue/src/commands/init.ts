@@ -88,13 +88,52 @@ function installPresetPackage(presetName: string): boolean {
   return result.status === 0;
 }
 
+/**
+ * Renders the initial `ai.config.js` template matching the project's module
+ * format (`export default` for `"type": "module"` projects, `module.exports`
+ * otherwise). Deliberately omits a `@type {import('ai-jue').Config}` JSDoc
+ * annotation because `ai-jue` is a CLI-only package with no library type entry.
+ */
+export function renderConfigTemplate(presetName: string, esm: boolean): string {
+  const normalizedPreset = presetName.trim() || "base";
+  const exportPrefix = esm ? "export default" : "module.exports =";
+  return `${exportPrefix} {
+  // Ordered presets to load
+  presets: [${JSON.stringify(normalizedPreset)}],
+
+  // Language for generated artifacts ("en" | "zh", default: "en")
+  language: "en",
+
+  // MCP Servers configuration (distributed to Cursor, Claude Code, etc.)
+  mcp: {
+    servers: {
+      // Example: SQLite MCP Server
+      // "sqlite": {
+      //   command: "npx",
+      //   args: ["-y", "@modelcontextprotocol/server-sqlite", "--db", "path/to/db"]
+      // }
+    },
+  },
+
+  // Agents configuration
+  agents: {
+    // Example: Specialized Agent
+    // "test-expert": {
+    //   prompt: "You are a specialized agent for writing unit tests.",
+    //   skills: ["unit-testing"]
+    // }
+  },
+};
+`;
+}
+
 export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> {
   const promptForAiDir = options.promptForAiDir ?? true;
   const ensurePresetInstalled = options.ensurePresetInstalled ?? true;
 
   logger.info(t("commands.init.running"));
   const esm = isEsmProject();
-  const configFileName = esm ? "ai.config.cjs" : "ai.config.js";
+  const configFileName = "ai.config.js";
   const configPath = path.join(process.cwd(), configFileName);
   let selectedPreset = "base";
 
@@ -120,35 +159,8 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
 
   if (createConfig) {
     const preset = await askQuestion(t("commands.init.ask_preset"));
-    selectedPreset = (preset || "base").trim();
-    const content = `/** @type {import('ai-jue').Config} */
-module.exports = {
-  // Primary preset to use
-  preset: '${selectedPreset}',
-
-  // Language for generated artifacts (en, zh)
-  language: 'en',
-
-  // MCP Servers configuration (distributed to Cursor, Claude Code, etc.)
-  mcp: {
-    servers: {
-      // Example: SQLite MCP Server
-      // "sqlite": {
-      //   command: "npx",
-      //   args: ["-y", "@modelcontextprotocol/server-sqlite", "--db", "path/to/db"]
-      // }
-    }
-  },
-
-  // Agents configuration
-  agents: {
-    // Example: Specialized Agent
-    // "test-expert": {
-      //   prompt: "You are a specialized agent for writing unit tests.",
-      //   skills: ["unit-testing"]
-    // }
-  }
-};\n`;
+    selectedPreset = (preset || "base").trim() || "base";
+    const content = renderConfigTemplate(selectedPreset, esm);
     fs.writeFileSync(configPath, content);
     logger.success(t("commands.init.created_config"));
   }

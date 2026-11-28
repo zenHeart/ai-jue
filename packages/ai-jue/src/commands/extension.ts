@@ -51,7 +51,7 @@ export async function runExtensionFixtureCheck(
   return results;
 }
 
-export const command = "extension <subcommand>";
+export const command = "extension";
 export const describe = ""; // Set in cli.ts for dynamic translation, matching other commands.
 
 export interface ExtensionValidateResult {
@@ -171,7 +171,8 @@ export const builder: CommandBuilder = (yargs) =>
         }
       },
     )
-    .demandCommand(1);
+    .demandCommand(1)
+    .strict();
 
 export const handler = () => {
   // yargs dispatches to the `validate` subcommand above; this top-level

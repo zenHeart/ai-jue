@@ -228,11 +228,41 @@ function parseMarkdownWithFrontmatter(raw: string): FrontmatterResult {
   };
 }
 
+/** Default generated-content language documented in reference/project-config.md. */
+export const DEFAULT_CONTENT_LANGUAGE = 'en';
+
+/**
+ * Normalizes an optional configured content language and falls back to
+ * `DEFAULT_CONTENT_LANGUAGE` ("en") when omitted or blank so bilingual presets
+ * match the documented English default instead of silently falling back to an
+ * un-suffixed non-English file.
+ */
+export function resolveContentLanguage(language?: string): string {
+  if (typeof language === 'string') {
+    const trimmed = language.trim();
+    if (trimmed.length > 0) return trimmed;
+  }
+  return DEFAULT_CONTENT_LANGUAGE;
+}
+
+function buildLocaleCandidates(language: string): string[] {
+  const candidates = [language];
+  const dashIndex = language.indexOf('-');
+  if (dashIndex > 0) {
+    const baseLang = language.slice(0, dashIndex);
+    if (baseLang && !candidates.includes(baseLang)) {
+      candidates.push(baseLang);
+    }
+  }
+  return candidates;
+}
+
 function findLocalizedFile(baseDir: string, fileNames: string[], userLanguage?: string): string | null {
-  if (userLanguage) {
+  const candidateLocales = buildLocaleCandidates(resolveContentLanguage(userLanguage));
+  for (const locale of candidateLocales) {
     for (const fileName of fileNames) {
       const parsed = path.parse(fileName);
-      const localized = path.join(baseDir, `${parsed.name}.${userLanguage}${parsed.ext}`);
+      const localized = path.join(baseDir, `${parsed.name}.${locale}${parsed.ext}`);
       if (fs.existsSync(localized)) return localized;
     }
   }
@@ -254,9 +284,11 @@ function selectFlatMarkdownEntries(
   entries: fs.Dirent[],
   userLanguage?: string,
 ): FlatMarkdownEntry[] {
+  const candidateLocales = buildLocaleCandidates(resolveContentLanguage(userLanguage));
   const markdownFiles = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.md'));
   const fileNames = new Set(markdownFiles.map((entry) => entry.name));
   const selected = new Map<string, fs.Dirent>();
+  const selectedPriority = new Map<string, number>();
 
   for (const entry of markdownFiles) {
     const stem = entry.name.slice(0, -3);
@@ -265,7 +297,14 @@ function selectFlatMarkdownEntries(
       const baseName = stem.slice(0, localeSeparator);
       const locale = stem.slice(localeSeparator + 1);
       if (fileNames.has(`${baseName}.md`)) {
-        if (locale === userLanguage) selected.set(baseName, entry);
+        const priority = candidateLocales.indexOf(locale);
+        if (priority !== -1) {
+          const prev = selectedPriority.get(baseName);
+          if (prev === undefined || priority < prev) {
+            selected.set(baseName, entry);
+            selectedPriority.set(baseName, priority);
+          }
+        }
         continue;
       }
     }

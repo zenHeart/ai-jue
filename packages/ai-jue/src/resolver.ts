@@ -1,5 +1,9 @@
 import { ConfigSchema, MergedConfig } from './config';
-import { loadPresetWithLock, loadAssetsFromDir } from './preset';
+import {
+  loadPresetWithLock,
+  loadAssetsFromDir,
+  resolveContentLanguage,
+} from './preset';
 import path from 'path';
 import fs from 'fs';
 import { normalizeConfig } from './normalize';
@@ -82,6 +86,7 @@ export async function resolveFinalConfig(
     }
     let finalConfig: MergedConfig = { };
     const locks = [];
+    const contentLanguage = resolveContentLanguage(userConfig.language);
 
     let presets: string[] = [];
     if (userConfig.presets && Array.isArray(userConfig.presets)) {
@@ -101,7 +106,7 @@ export async function resolveFinalConfig(
       for (const presetName of presets) {
          const preset = await loadPresetWithLock(
            presetName,
-           userConfig.language,
+           contentLanguage,
            capabilitySourceOptions,
          );
          finalConfig = mergeConfigWithLayeredContext(finalConfig, preset.config);
@@ -113,10 +118,10 @@ export async function resolveFinalConfig(
     const localJueDir = path.join(process.cwd(), '.jue');
 
     if (fs.existsSync(localAiDir)) {
-      const localAssets = await loadAssetsFromDir(localAiDir, userConfig.language);
+      const localAssets = await loadAssetsFromDir(localAiDir, contentLanguage);
       finalConfig = mergeConfigWithLayeredContext(finalConfig, localAssets);
     } else if (fs.existsSync(localJueDir)) {
-      const localAssets = await loadAssetsFromDir(localJueDir, userConfig.language);
+      const localAssets = await loadAssetsFromDir(localJueDir, contentLanguage);
       finalConfig = mergeConfigWithLayeredContext(finalConfig, localAssets);
     }
     
@@ -142,7 +147,7 @@ export async function resolveFinalConfig(
     const rootCapabilities = await loadCapabilityRefs(
       userConfig.capabilities,
       process.cwd(),
-      userConfig.language,
+      contentLanguage,
       capabilitySourceOptions,
     );
     finalConfig = mergeConfigWithLayeredContext(

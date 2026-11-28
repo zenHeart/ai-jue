@@ -65,10 +65,54 @@ describe("init command", () => {
 
     expect(fs.writeFileSync).toHaveBeenCalledWith(
       expect.stringContaining("ai.config.js"),
-      expect.stringContaining("preset: 'base'"),
+      expect.stringContaining('presets: ["base"]'),
     );
+    const writtenConfigCall = (fs.writeFileSync as any).mock.calls.find(
+      ([filePath]: [string]) => filePath.endsWith("ai.config.js"),
+    );
+    expect(writtenConfigCall).toBeDefined();
+    expect(writtenConfigCall[1]).toContain("module.exports = {");
+    expect(writtenConfigCall[1]).not.toContain("@type");
+    expect(writtenConfigCall[1]).not.toContain("import('ai-jue')");
     expect(fs.mkdirSync).toHaveBeenCalledWith(expect.stringContaining(".ai"));
     expect(logger.success).toHaveBeenCalledWith("commands.init.created_config");
+  });
+
+  it("should generate ESM export default in ai.config.js when package.json has type module", async () => {
+    (fs.existsSync as any).mockImplementation((p: string) =>
+      String(p).endsWith("package.json"),
+    );
+    (fs.readFileSync as any).mockReturnValue(JSON.stringify({ type: "module" }));
+
+    const promise = initHandler({} as any);
+
+    // 1. Create ai.config.js?
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    questionCallback("Y");
+
+    // 2. Preset name (uninstalled preset triggers install prompt)
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    questionCallback("team");
+
+    // 3. Install preset jue-preset-team?
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    questionCallback("n");
+
+    // 4. Create .ai directory?
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    questionCallback("n");
+
+    await promise;
+
+    const writtenConfigCall = (fs.writeFileSync as any).mock.calls.find(
+      ([filePath]: [string]) => filePath.endsWith("ai.config.js"),
+    );
+    expect(writtenConfigCall).toBeDefined();
+    expect(writtenConfigCall[0]).not.toMatch(/ai\.config\.cjs$/);
+    expect(writtenConfigCall[1]).toContain("export default {");
+    expect(writtenConfigCall[1]).not.toContain("module.exports");
+    expect(writtenConfigCall[1]).toContain('presets: ["team"]');
+    expect(writtenConfigCall[1]).not.toContain("@type");
   });
 
   it("should skip creation if user answers n", async () => {

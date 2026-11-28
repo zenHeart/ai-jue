@@ -8,7 +8,7 @@ import { CapabilitySourceOptions } from "../capability-source";
 import { logger } from "../logger";
 import { initI18n, t } from "../i18n";
 
-export const command = "capability <subcommand>";
+export const command = "capability";
 export const describe = ""; // Set in cli.ts for dynamic translation, matching other commands.
 
 export interface CapabilityUpdateResult {
@@ -96,7 +96,8 @@ export const builder: CommandBuilder = (yargs) =>
         }
       },
     )
-    .demandCommand(1);
+    .demandCommand(1)
+    .strict();
 
 export const handler = () => {
   // yargs dispatches to the `update` subcommand above; this top-level

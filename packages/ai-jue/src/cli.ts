@@ -194,6 +194,7 @@ export async function runCli(
         defaultValue: "You need at least one command before moving on",
       }),
     )
+    .strict()
     .help();
 
   if (options.exitProcess === false) {

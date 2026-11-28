@@ -8,6 +8,18 @@ import { warnDeprecatedCommand } from "./deprecated";
 export const command = "create-preset <name>";
 export const describe = "";
 
+/**
+ * Restricts `<name>` to a safe single-segment identifier (ASCII letters,
+ * digits, hyphens, and underscores, starting with an alphanumeric character)
+ * so `path.join(cwd, "jue-preset-" + name)` cannot traverse outside `cwd` or
+ * create malformed package directories.
+ */
+const SAFE_PRESET_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+export function isValidPresetName(name: unknown): name is string {
+  return typeof name === "string" && SAFE_PRESET_NAME_PATTERN.test(name);
+}
+
 export const builder: CommandBuilder = (yargs) => {
   return yargs.positional("name", {
     describe: t("commands.create-preset.ask_name"),
@@ -18,9 +30,29 @@ export const builder: CommandBuilder = (yargs) => {
 
 export const handler = async (argv: Arguments) => {
   warnDeprecatedCommand("create-preset", "jue init");
-  const name = argv.name as string;
+  const name = argv.name;
+  if (!isValidPresetName(name)) {
+    logger.error(
+      t("commands.create-preset.invalid_name", {
+        name: String(name ?? ""),
+      }),
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const cwd = path.resolve(process.cwd());
   const packageName = `jue-preset-${name}`;
-  const targetDir = path.join(process.cwd(), packageName);
+  const targetDir = path.resolve(cwd, packageName);
+  if (path.dirname(targetDir) !== cwd) {
+    logger.error(
+      t("commands.create-preset.invalid_name", {
+        name,
+      }),
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   if (fs.existsSync(targetDir)) {
     logger.error(t("commands.init.already_exists")); // Reusing for directory exists
