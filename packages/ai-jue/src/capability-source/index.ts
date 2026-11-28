@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import zlib from 'zlib';
 import { spawnSync, SpawnSyncReturns } from 'child_process';
 import {
   assertCapabilityRef,
@@ -28,6 +29,10 @@ export interface CapabilityLockEntry {
 export interface CapabilitySourceOptions {
   cacheDir?: string;
   fetch?: typeof fetch;
+  /** Timeout in milliseconds for remote archive fetches (default: 30_000). */
+  fetchTimeoutMs?: number;
+  /** Maximum archive size in bytes for remote fetches (default: 64 MiB). */
+  maxArchiveBytes?: number;
   frozen?: boolean;
   mirrorDir?: string;
   /** For dry-run/check/diagnostics: permit direct files and populated caches only. */
@@ -41,7 +46,242 @@ export interface LoadedCapabilities {
   lock: { version: 1; capabilities: Record<string, CapabilityLockEntry> };
 }
 
-const SAFE_ARCHIVE_ENTRY = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$)).+$/;
+const SAFE_ARCHIVE_ENTRY = /^(?!\/)(?!.*\\)(?!.*(?:^|\/)\.\.(?:\/|$)).+$/;
+const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
+const DEFAULT_MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
+
+const SRI_ALGORITHMS = {
+  sha256: { bytes: 32, rank: 1 },
+  sha384: { bytes: 48, rank: 2 },
+  sha512: { bytes: 64, rank: 3 },
+} as const;
+type SriAlgorithm = keyof typeof SRI_ALGORITHMS;
+
+interface ParsedSriToken {
+  algorithm: SriAlgorithm;
+  digest: Buffer;
+}
+
+/**
+ * Parses an SRI integrity string (e.g. `sha256-<base64>`). Rejects malformed
+ * syntax, unknown/weak hash algorithms, and truncated base64 digests upfront
+ * so invalid declarations fail before network or cache reuse.
+ */
+function parseIntegrity(name: string, integrity: unknown): ParsedSriToken[] {
+  if (typeof integrity !== 'string' || integrity.trim().length === 0) {
+    throw new Error(
+      `Capability "${name}" integrity must be a non-empty SRI string (e.g. sha256-<base64>)`,
+    );
+  }
+  const tokens = integrity.trim().split(/\s+/);
+  const parsed: ParsedSriToken[] = [];
+  for (const token of tokens) {
+    const match = token.match(/^(sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})$/);
+    if (!match) {
+      throw new Error(
+        `Capability "${name}" has an invalid or unsupported integrity value`,
+      );
+    }
+    const algorithm = match[1] as SriAlgorithm;
+    const encoded = match[2];
+    const digest = Buffer.from(encoded, 'base64');
+    const expectedBytes = SRI_ALGORITHMS[algorithm].bytes;
+    const normalizedEncoded = encoded.replace(/=+$/, '');
+    const normalizedDecoded = digest.toString('base64').replace(/=+$/, '');
+    if (digest.length !== expectedBytes || normalizedDecoded !== normalizedEncoded) {
+      throw new Error(
+        `Capability "${name}" has an invalid or unsupported integrity value`,
+      );
+    }
+    parsed.push({ algorithm, digest });
+  }
+  return parsed;
+}
+
+/**
+ * Verifies archive bytes against a declared SRI integrity string using
+ * constant-time digest comparison on the strongest declared algorithm.
+ */
+function assertIntegrity(name: string, integrity: unknown, bytes: Buffer): void {
+  const tokens = parseIntegrity(name, integrity);
+  const maxRank = Math.max(...tokens.map((t) => SRI_ALGORITHMS[t.algorithm].rank));
+  const strongest = tokens.filter((t) => SRI_ALGORITHMS[t.algorithm].rank === maxRank);
+  const algorithm = strongest[0].algorithm;
+  const actual = crypto.createHash(algorithm).update(bytes).digest();
+  const matched = strongest.some(
+    (token) =>
+      token.digest.length === actual.length && crypto.timingSafeEqual(actual, token.digest),
+  );
+  if (!matched) {
+    throw new Error(
+      `Capability "${name}" failed integrity verification (expected ${String(integrity).trim()})`,
+    );
+  }
+}
+
+function writeCachedArchive(targetPath: string, bytes: Buffer): void {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  const tmpPath = `${targetPath}.tmp-${process.pid}-${Date.now()}`;
+  try {
+    fs.writeFileSync(tmpPath, bytes);
+    fs.renameSync(tmpPath, targetPath);
+  } catch (error) {
+    fs.rmSync(tmpPath, { force: true });
+    throw error;
+  }
+}
+
+function findCachedArchive(ref: CapabilityRef, destination: string): string | null {
+  const candidates = ref.source.startsWith('github:')
+    ? [path.join(destination, 'source.tgz'), `${destination}.tgz`]
+    : [`${destination}.tgz`, path.join(destination, 'source.tgz')];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+/**
+ * Verifies the cached archive bytes on a cache hit whenever `ref.integrity`
+ * is declared, preventing stale or tampered cache entries from bypassing SRI.
+ */
+function verifyCachedArchiveIntegrity(
+  name: string,
+  ref: CapabilityRef,
+  destination: string,
+): void {
+  if (ref.integrity === undefined) return;
+  const archivePath = findCachedArchive(ref, destination);
+  if (!archivePath) {
+    throw new Error(
+      `Capability "${name}" cached archive is missing; cannot verify integrity`,
+    );
+  }
+  assertIntegrity(name, ref.integrity, fs.readFileSync(archivePath));
+}
+
+function resolvePositiveLimit(
+  value: number | undefined,
+  fallback: number,
+  label: string,
+): number {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new Error(`${label} must be a positive finite number`);
+  }
+  return value;
+}
+
+function isAbortOrTimeoutError(error: unknown, signal: AbortSignal): boolean {
+  if (signal.aborted) return true;
+  if (error && typeof error === 'object' && 'name' in error) {
+    const errName = String((error as { name?: unknown }).name);
+    return errName === 'TimeoutError' || errName === 'AbortError';
+  }
+  return false;
+}
+
+function awaitWithAbort<T>(
+  promise: Promise<T>,
+  signal: AbortSignal,
+  timeoutMs: number,
+  onAbortCleanup?: () => void,
+): Promise<T> {
+  if (signal.aborted) {
+    onAbortCleanup?.();
+    return Promise.reject(
+      new Error(`Timed out fetching github: Capability archive after ${timeoutMs}ms`),
+    );
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      onAbortCleanup?.();
+      reject(new Error(`Timed out fetching github: Capability archive after ${timeoutMs}ms`));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort);
+        if (isAbortOrTimeoutError(error, signal)) {
+          reject(
+            new Error(`Timed out fetching github: Capability archive after ${timeoutMs}ms`),
+          );
+        } else {
+          reject(error);
+        }
+      },
+    );
+  });
+}
+
+/**
+ * Reads a remote archive response body while enforcing both a byte cap
+ * (checking Content-Length upfront and streaming chunks) and an abort signal,
+ * so oversized or stalled responses fail before exhausting memory.
+ */
+async function readResponseWithinLimit(
+  response: Response,
+  maxBytes: number,
+  signal: AbortSignal,
+  timeoutMs: number,
+): Promise<Buffer> {
+  const contentLengthHeader = response.headers?.get?.('content-length');
+  if (contentLengthHeader !== null && contentLengthHeader !== undefined) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      await response.body?.cancel?.().catch(() => {});
+      throw new Error(
+        `github: Capability archive exceeds maximum allowed size of ${maxBytes} bytes`,
+      );
+    }
+  }
+
+  if (response.body && typeof response.body.getReader === 'function') {
+    const reader = response.body.getReader();
+    const chunks: Buffer[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await awaitWithAbort(
+          reader.read(),
+          signal,
+          timeoutMs,
+          () => {
+            void reader.cancel().catch(() => {});
+          },
+        );
+        if (done) break;
+        if (!value) continue;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          throw new Error(
+            `github: Capability archive exceeds maximum allowed size of ${maxBytes} bytes`,
+          );
+        }
+        chunks.push(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
+      }
+      return Buffer.concat(chunks, total);
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
+  const raw = await awaitWithAbort(response.arrayBuffer(), signal, timeoutMs);
+  const archive = Buffer.from(raw);
+  if (archive.byteLength > maxBytes) {
+    throw new Error(
+      `github: Capability archive exceeds maximum allowed size of ${maxBytes} bytes`,
+    );
+  }
+  return archive;
+}
 
 function sha256(value: string | Buffer): string {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -103,17 +343,139 @@ function runTar(args: string[], cwd?: string): string {
   return result.stdout;
 }
 
+const DEFAULT_MAX_UNCOMPRESSED_ARCHIVE_BYTES = 256 * 1024 * 1024;
+
+interface TarHeaderEntry {
+  name: string;
+  typeflag: string;
+}
+
+function parsePaxRecords(data: Buffer): Record<string, string> {
+  const records: Record<string, string> = {};
+  let pos = 0;
+  while (pos < data.length) {
+    const spaceIdx = data.indexOf(0x20, pos);
+    if (spaceIdx === -1) break;
+    const len = Number.parseInt(data.subarray(pos, spaceIdx).toString('ascii'), 10);
+    if (!Number.isSafeInteger(len) || len <= 0 || pos + len > data.length) break;
+    const record = data.subarray(spaceIdx + 1, pos + len).toString('utf8');
+    const trimmed = record.endsWith('\n') ? record.slice(0, -1) : record;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx > 0) {
+      records[trimmed.slice(0, eqIdx)] = trimmed.slice(eqIdx + 1);
+    }
+    pos += len;
+  }
+  return records;
+}
+
+function parseTarSize(header: Buffer): number {
+  if ((header[124] & 0x80) !== 0) {
+    let size = header[124] & 0x7f;
+    for (let i = 125; i < 136; i++) {
+      size = size * 256 + header[i];
+    }
+    return size;
+  }
+  const raw = header.subarray(124, 136).toString('ascii').replace(/\0.*$/, '').trim();
+  return raw ? Number.parseInt(raw, 8) : 0;
+}
+
+/**
+ * Inspects raw `.tgz` headers directly in UTF-8 without going through locale-
+ * dependent `tar -t` quoting. Under POSIX/C locales GNU tar octal-escapes
+ * valid UTF-8 filenames (inserting `\350...` backslashes), which would either
+ * break legitimate UTF-8 Skills or obscure literal backslash path traversal.
+ */
+function listTarEntries(archivePath: string): TarHeaderEntry[] {
+  let tar: Buffer;
+  try {
+    tar = zlib.gunzipSync(fs.readFileSync(archivePath), {
+      maxOutputLength: DEFAULT_MAX_UNCOMPRESSED_ARCHIVE_BYTES,
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Unable to read Capability archive: ${detail}`);
+  }
+
+  const entries: TarHeaderEntry[] = [];
+  let offset = 0;
+  let nextLongName: string | null = null;
+  let nextPax: Record<string, string> = {};
+
+  while (offset + 512 <= tar.length) {
+    const header = tar.subarray(offset, offset + 512);
+    if (header.every((byte) => byte === 0)) break;
+
+    const typeflag = header[156] === 0 ? '0' : String.fromCharCode(header[156]);
+    const paxSize = nextPax.size !== undefined ? Number(nextPax.size) : undefined;
+    const size =
+      typeflag !== 'x' && typeflag !== 'g' && paxSize !== undefined && Number.isSafeInteger(paxSize)
+        ? paxSize
+        : parseTarSize(header);
+    if (!Number.isSafeInteger(size) || size < 0 || offset + 512 + size > tar.length) {
+      throw new Error('Unable to read Capability archive: invalid tar header size');
+    }
+
+    const data = tar.subarray(offset + 512, offset + 512 + size);
+    const dataBlocks = Math.ceil(size / 512) * 512;
+    offset += 512 + dataBlocks;
+
+    if (typeflag === 'L') {
+      nextLongName = data.toString('utf8').replace(/\0+$/, '');
+      continue;
+    }
+    if (typeflag === 'K') {
+      continue;
+    }
+    if (typeflag === 'x') {
+      nextPax = { ...nextPax, ...parsePaxRecords(data) };
+      continue;
+    }
+    if (typeflag === 'g') {
+      continue;
+    }
+
+    const rawName = header.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
+    const magic = header.subarray(257, 262).toString('ascii');
+    const prefix =
+      magic === 'ustar'
+        ? header.subarray(345, 500).toString('utf8').replace(/\0.*$/, '')
+        : '';
+    const defaultName = prefix ? `${prefix}/${rawName}` : rawName;
+    const name = nextPax.path ?? nextLongName ?? defaultName;
+    nextLongName = null;
+    nextPax = {};
+    entries.push({ name, typeflag });
+  }
+
+  return entries;
+}
+
 function extractArchive(archivePath: string, destination: string): string {
-  const entries = runTar(['-tzf', archivePath])
-    .split('\n')
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-  if (entries.length === 0 || entries.some((entry) => !SAFE_ARCHIVE_ENTRY.test(entry))) {
+  const tarEntries = listTarEntries(archivePath);
+  if (
+    tarEntries.length === 0 ||
+    tarEntries.some((entry) => !SAFE_ARCHIVE_ENTRY.test(entry.name))
+  ) {
     throw new Error('Capability archive contains an invalid or unsafe path');
+  }
+  if (tarEntries.some((entry) => entry.typeflag === '1' || entry.typeflag === '2')) {
+    throw new Error('Capability archive must not contain symbolic or hard links');
+  }
+  if (
+    tarEntries.some(
+      (entry) => entry.typeflag === '3' || entry.typeflag === '4' || entry.typeflag === '6',
+    )
+  ) {
+    throw new Error('Capability archive must not contain device or FIFO entries');
   }
   const verboseEntries = runTar(['-tvzf', archivePath]).split('\n').filter(Boolean);
   if (verboseEntries.some((entry) => /^[lh]/.test(entry))) {
     throw new Error('Capability archive must not contain symbolic or hard links');
+  }
+  if (verboseEntries.some((entry) => /^[cbp]/.test(entry))) {
+    throw new Error('Capability archive must not contain device or FIFO entries');
   }
   // Extract into a sibling temp directory and only rename it into place once
   // extraction fully succeeds. If the process dies mid-extraction (Ctrl-C, CI
@@ -161,6 +523,7 @@ function resolveFile(ref: CapabilityRef, baseDir: string): string {
 }
 
 function resolveLocalNpmArchive(
+  name: string,
   ref: CapabilityRef,
   baseDir: string,
   cacheDir: string,
@@ -171,7 +534,13 @@ function resolveLocalNpmArchive(
   if (!fs.existsSync(archivePath) || !archivePath.endsWith('.tgz')) {
     throw new Error('Local npm Capability source must reference an existing .tgz file');
   }
-  return extractArchive(archivePath, cacheDir);
+  const archiveBytes = fs.readFileSync(archivePath);
+  if (ref.integrity !== undefined) {
+    assertIntegrity(name, ref.integrity, archiveBytes);
+  }
+  const root = extractArchive(archivePath, cacheDir);
+  writeCachedArchive(`${cacheDir}.tgz`, archiveBytes);
+  return root;
 }
 
 function parseExactNpmSpecifier(specifier: string): { name: string; version: string } | null {
@@ -310,17 +679,19 @@ function runNpmPack(specifier: string, packDir: string): SpawnSyncReturns<string
 }
 
 function resolveNpm(
+  name: string,
   ref: CapabilityRef,
   baseDir: string,
   cacheDir: string,
   options: CapabilitySourceOptions,
 ): string {
-  const local = resolveLocalNpmArchive(ref, baseDir, cacheDir);
+  const local = resolveLocalNpmArchive(name, ref, baseDir, cacheDir);
   if (local) return local;
 
   const specifier = ref.source.slice('npm:'.length);
   assertExactNpmSpecifier(specifier);
   if (!options.forceRefresh && isPopulated(cacheDir)) {
+    verifyCachedArchiveIntegrity(name, ref, cacheDir);
     return extractedRoot(cacheDir);
   }
   const packDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-jue-npm-pack-'));
@@ -340,7 +711,14 @@ function resolveNpm(
     if (typeof filename !== 'string') {
       throw new Error(`npm pack for Capability "${specifier}" did not return an archive filename`);
     }
-    return extractArchive(path.join(packDir, filename), cacheDir);
+    const archivePath = path.join(packDir, filename);
+    const archiveBytes = fs.readFileSync(archivePath);
+    if (ref.integrity !== undefined) {
+      assertIntegrity(name, ref.integrity, archiveBytes);
+    }
+    const root = extractArchive(archivePath, cacheDir);
+    writeCachedArchive(`${cacheDir}.tgz`, archiveBytes);
+    return root;
   } finally {
     fs.rmSync(packDir, { recursive: true, force: true });
   }
@@ -367,6 +745,7 @@ async function resolveGithub(
   }
   const unpackedDir = path.join(cacheDir, 'unpacked');
   if (!options.forceRefresh && isPopulated(unpackedDir)) {
+    verifyCachedArchiveIntegrity(name, ref, cacheDir);
     return extractedRoot(unpackedDir);
   }
   const revision = ref.ref || 'HEAD';
@@ -374,18 +753,44 @@ async function resolveGithub(
   if (typeof fetchImpl !== 'function') {
     throw new Error('github: Capability resolution requires a fetch implementation');
   }
-  const response = await fetchImpl(
-    `https://codeload.github.com/${repository}/tar.gz/${encodeURIComponent(revision)}`,
-    { method: 'GET', redirect: 'error' },
+  const timeoutMs = resolvePositiveLimit(
+    options.fetchTimeoutMs,
+    DEFAULT_FETCH_TIMEOUT_MS,
+    'fetchTimeoutMs',
+  );
+  const maxArchiveBytes = resolvePositiveLimit(
+    options.maxArchiveBytes,
+    DEFAULT_MAX_ARCHIVE_BYTES,
+    'maxArchiveBytes',
+  );
+  const signal = AbortSignal.timeout(timeoutMs);
+  const response = await awaitWithAbort(
+    fetchImpl(
+      `https://codeload.github.com/${repository}/tar.gz/${encodeURIComponent(revision)}`,
+      { method: 'GET', redirect: 'error', signal },
+    ),
+    signal,
+    timeoutMs,
   );
   if (!response.ok) {
     throw new Error(`Unable to fetch github: Capability archive (${response.status})`);
   }
-  const archive = Buffer.from(await response.arrayBuffer());
+  const archive = await readResponseWithinLimit(response, maxArchiveBytes, signal, timeoutMs);
+  if (ref.integrity !== undefined) {
+    assertIntegrity(name, ref.integrity, archive);
+  }
   const archivePath = path.join(cacheDir, 'source.tgz');
+  const tmpArchivePath = `${archivePath}.tmp-${process.pid}-${Date.now()}`;
   fs.mkdirSync(cacheDir, { recursive: true });
-  fs.writeFileSync(archivePath, archive);
-  return extractArchive(archivePath, path.join(cacheDir, 'unpacked'));
+  fs.writeFileSync(tmpArchivePath, archive);
+  try {
+    const root = extractArchive(tmpArchivePath, unpackedDir);
+    fs.renameSync(tmpArchivePath, archivePath);
+    return root;
+  } catch (error) {
+    fs.rmSync(tmpArchivePath, { force: true });
+    throw error;
+  }
 }
 
 async function resolveSource(
@@ -394,6 +799,14 @@ async function resolveSource(
   baseDir: string,
   options: CapabilitySourceOptions,
 ): Promise<string> {
+  if (ref.integrity !== undefined) {
+    parseIntegrity(name, ref.integrity);
+    if (ref.source.startsWith('file:')) {
+      throw new Error(
+        `Capability "${name}" integrity is only supported for archive-backed sources (npm: and github:)`,
+      );
+    }
+  }
   // `AI_JUE_CACHE_DIR` mirrors `AI_JUE_SOURCE_MIRROR_DIR`: without it, a test
   // run using an offline mirror (synthetic/stub archives) still extracts
   // into the real, globally-shared `~/.cache/ai-jue`, keyed only by
@@ -408,7 +821,8 @@ async function resolveSource(
     ? path.join(mirrorDir, `${path.basename(destination)}.tgz`)
     : '';
 
-  const installedRoot = tryResolveInstalledNpm(ref, baseDir);
+  const installedRoot =
+    ref.integrity === undefined ? tryResolveInstalledNpm(ref, baseDir) : null;
   if (installedRoot) {
     const selected = ref.path ? safeChild(installedRoot, ref.path) : installedRoot;
     if (!fs.existsSync(selected)) {
@@ -432,6 +846,7 @@ async function resolveSource(
         'Read-only Capability resolution requires a populated cache; run jue apply first',
       );
     }
+    verifyCachedArchiveIntegrity(name, ref, destination);
     const root = extractedRoot(cachedRoot);
     const selected = ref.path ? safeChild(root, ref.path) : root;
     if (!fs.existsSync(selected)) {
@@ -442,11 +857,16 @@ async function resolveSource(
 
   let root: string;
   if (mirrorArchive && fs.existsSync(mirrorArchive)) {
+    const archiveBytes = fs.readFileSync(mirrorArchive);
+    if (ref.integrity !== undefined) {
+      assertIntegrity(name, ref.integrity, archiveBytes);
+    }
     root = extractArchive(mirrorArchive, destination);
+    writeCachedArchive(`${destination}.tgz`, archiveBytes);
   } else if (ref.source.startsWith('file:')) {
     root = resolveFile(ref, baseDir);
   } else if (ref.source.startsWith('npm:')) {
-    root = resolveNpm(ref, baseDir, destination, options);
+    root = resolveNpm(name, ref, baseDir, destination, options);
   } else {
     root = await resolveGithub(name, ref, destination, options);
   }
@@ -557,4 +977,92 @@ export function mergeCapabilityLocks(
     version: 1,
     capabilities: Object.assign({}, ...locks.map((lock) => lock.capabilities)),
   };
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Reads and validates an existing `ai-jue.lock` file before frozen resolution.
+ * Returns `null` when no lock file exists; throws on malformed JSON or schema
+ * corruption so `--frozen` never trusts a damaged lock.
+ */
+export function readCapabilityLock(lockPath: string): LoadedCapabilities['lock'] | null {
+  if (!fs.existsSync(lockPath)) {
+    return null;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Unable to parse ai-jue.lock: ${detail}`);
+  }
+  if (
+    !isPlainObject(parsed) ||
+    parsed.version !== 1 ||
+    !isPlainObject(parsed.capabilities)
+  ) {
+    throw new Error(
+      'Invalid ai-jue.lock format: expected version 1 with a capabilities object',
+    );
+  }
+  for (const [name, entry] of Object.entries(parsed.capabilities)) {
+    if (
+      !isPlainObject(entry) ||
+      typeof entry.contentHash !== 'string' ||
+      entry.contentHash.length === 0
+    ) {
+      throw new Error(`Invalid ai-jue.lock entry for Capability "${name}"`);
+    }
+  }
+  return parsed as unknown as LoadedCapabilities['lock'];
+}
+
+/**
+ * Verifies every resolved Capability entry against the pre-read `ai-jue.lock`
+ * under `--frozen`. Blocks on missing lock, missing entry, or hash/metadata drift.
+ */
+export function verifyCapabilityLock(
+  resolved: LoadedCapabilities['lock'],
+  expected: LoadedCapabilities['lock'] | null,
+): void {
+  const resolvedEntries = Object.entries(resolved.capabilities);
+  if (resolvedEntries.length === 0) {
+    return;
+  }
+  if (!expected) {
+    throw new Error(
+      'Frozen resolution requires an existing ai-jue.lock; run jue apply without --frozen first',
+    );
+  }
+  for (const [name, actual] of resolvedEntries) {
+    const locked = expected.capabilities[name];
+    if (!locked) {
+      throw new Error(
+        `Frozen resolution failed: Capability "${name}" is missing from ai-jue.lock`,
+      );
+    }
+    if (locked.contentHash !== actual.contentHash) {
+      throw new Error(
+        `Frozen resolution failed: Capability "${name}" contentHash does not match ai-jue.lock`,
+      );
+    }
+    if (locked.locatorHash !== undefined && locked.locatorHash !== actual.locatorHash) {
+      throw new Error(
+        `Frozen resolution failed: Capability "${name}" locatorHash does not match ai-jue.lock`,
+      );
+    }
+    if (locked.type !== undefined && locked.type !== actual.type) {
+      throw new Error(
+        `Frozen resolution failed: Capability "${name}" type does not match ai-jue.lock`,
+      );
+    }
+    if (locked.sourceType !== undefined && locked.sourceType !== actual.sourceType) {
+      throw new Error(
+        `Frozen resolution failed: Capability "${name}" sourceType does not match ai-jue.lock`,
+      );
+    }
+  }
 }

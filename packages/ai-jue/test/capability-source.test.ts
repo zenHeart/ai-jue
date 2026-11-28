@@ -1,9 +1,64 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import zlib from 'zlib';
 import { execFileSync } from 'child_process';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadCapabilityRefs, capabilityCacheDestination } from '../src/capability-source';
+
+function sri(bytes: Buffer, algorithm: 'sha256' | 'sha384' | 'sha512' = 'sha256'): string {
+  return `${algorithm}-${crypto.createHash(algorithm).update(bytes).digest('base64')}`;
+}
+
+interface RawTarEntry {
+  name: string;
+  content?: Buffer;
+  typeflag?: string;
+  devmajor?: number;
+  devminor?: number;
+}
+
+/**
+ * Builds a minimal POSIX ustar `.tgz` archive in memory so security tests can
+ * craft backslash paths and device/FIFO nodes without root privileges.
+ */
+function createRawTgz(entries: RawTarEntry[]): Buffer {
+  const blocks: Buffer[] = [];
+  for (const entry of entries) {
+    const data = entry.content ?? Buffer.alloc(0);
+    const header = Buffer.alloc(512, 0);
+    header.write(entry.name, 0, 100, 'utf8');
+    header.write('0000644\0', 100, 8, 'ascii');
+    header.write('0000000\0', 108, 8, 'ascii');
+    header.write('0000000\0', 116, 8, 'ascii');
+    header.write(`${data.length.toString(8).padStart(11, '0')}\0`, 124, 12, 'ascii');
+    header.write('00000000000\0', 136, 12, 'ascii');
+    header.fill(0x20, 148, 156);
+    header.write(entry.typeflag ?? '0', 156, 1, 'ascii');
+    header.write('ustar\0', 257, 6, 'ascii');
+    header.write('00', 263, 2, 'ascii');
+    if (entry.devmajor !== undefined) {
+      header.write(`${entry.devmajor.toString(8).padStart(7, '0')}\0`, 329, 8, 'ascii');
+    }
+    if (entry.devminor !== undefined) {
+      header.write(`${entry.devminor.toString(8).padStart(7, '0')}\0`, 337, 8, 'ascii');
+    }
+    let checksum = 0;
+    for (let i = 0; i < 512; i++) checksum += header[i];
+    header.write(`${checksum.toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii');
+    blocks.push(header);
+    if (data.length > 0) {
+      blocks.push(data);
+      const remainder = data.length % 512;
+      if (remainder !== 0) {
+        blocks.push(Buffer.alloc(512 - remainder, 0));
+      }
+    }
+  }
+  blocks.push(Buffer.alloc(1024, 0));
+  return zlib.gzipSync(Buffer.concat(blocks));
+}
 
 const tempDirs: string[] = [];
 
@@ -661,4 +716,453 @@ describe('Capability Source', () => {
       else process.env.AI_JUE_CACHE_DIR = previousEnv;
     }
   }, 30_000);
+
+  it('verifies SRI integrity on github: fresh fetch and cache hits, blocking mismatches', async () => {
+    const root = tempDir();
+    const archiveRoot = path.join(root, 'archive', 'neutral-repo-v1', 'skill');
+    writeSkill(archiveRoot);
+    const archivePath = path.join(root, 'fixture.tgz');
+    execFileSync('tar', [
+      '-czf',
+      archivePath,
+      '-C',
+      path.join(root, 'archive'),
+      'neutral-repo-v1',
+    ]);
+    const archive = fs.readFileSync(archivePath);
+    const validSha256 = sri(archive, 'sha256');
+    const validSha512 = sri(archive, 'sha512');
+    const wrongSha256 = sri(Buffer.from('tampered-archive-bytes'), 'sha256');
+    const fetchSpy = vi.fn(async () =>
+      new Response(archive, {
+        status: 200,
+        headers: { 'content-type': 'application/gzip' },
+      }),
+    );
+    const badCacheDir = path.join(root, 'cache-bad');
+
+    // Wrong integrity must reject fresh fetch without populating the cache.
+    await expect(
+      loadCapabilityRefs(
+        {
+          'neutral-skill': {
+            source: 'github:example/neutral-repo',
+            ref: 'v1.0.0',
+            path: 'skill',
+            type: 'skill',
+            integrity: wrongSha256,
+          },
+        },
+        root,
+        undefined,
+        { cacheDir: badCacheDir, fetch: fetchSpy as unknown as typeof fetch },
+      ),
+    ).rejects.toThrow(/failed integrity verification/);
+    expect(fs.existsSync(badCacheDir)).toBe(false);
+
+    // Invalid/unsupported integrity syntax must reject before fetching.
+    fetchSpy.mockClear();
+    await expect(
+      loadCapabilityRefs(
+        {
+          'neutral-skill': {
+            source: 'github:example/neutral-repo',
+            ref: 'v1.0.0',
+            path: 'skill',
+            type: 'skill',
+            integrity: 'md5-AAAAAAAAAAAAAAAAAAAAAA==',
+          },
+        },
+        root,
+        undefined,
+        { cacheDir: badCacheDir, fetch: fetchSpy as unknown as typeof fetch },
+      ),
+    ).rejects.toThrow(/invalid or unsupported integrity/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // Correct integrity succeeds on fresh fetch and on cache hit (including readOnly).
+    const cacheDir = path.join(root, 'cache-good');
+    const first = await loadCapabilityRefs(
+      {
+        'neutral-skill': {
+          source: 'github:example/neutral-repo',
+          ref: 'v1.0.0',
+          path: 'skill',
+          type: 'skill',
+          integrity: validSha256,
+        },
+      },
+      root,
+      undefined,
+      { cacheDir, fetch: fetchSpy as unknown as typeof fetch },
+    );
+    expect(first.config.skills?.['neutral-skill']?.content).toContain('neutral workflow');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    const cached = await loadCapabilityRefs(
+      {
+        'neutral-skill': {
+          source: 'github:example/neutral-repo',
+          ref: 'v1.0.0',
+          path: 'skill',
+          type: 'skill',
+          integrity: validSha512,
+        },
+      },
+      root,
+      undefined,
+      { cacheDir, fetch: fetchSpy as unknown as typeof fetch, readOnly: true },
+    );
+    expect(cached.config.skills?.['neutral-skill']?.content).toContain('neutral workflow');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Wrong integrity on cache hit (both normal and readOnly) must block without re-fetching.
+    await expect(
+      loadCapabilityRefs(
+        {
+          'neutral-skill': {
+            source: 'github:example/neutral-repo',
+            ref: 'v1.0.0',
+            path: 'skill',
+            type: 'skill',
+            integrity: wrongSha256,
+          },
+        },
+        root,
+        undefined,
+        { cacheDir, fetch: fetchSpy as unknown as typeof fetch },
+      ),
+    ).rejects.toThrow(/failed integrity verification/);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Tampering with the cached source.tgz must also fail integrity verification on cache hit.
+    const dest = capabilityCacheDestination(
+      { source: 'github:example/neutral-repo', ref: 'v1.0.0', path: 'skill' },
+      cacheDir,
+    );
+    fs.writeFileSync(path.join(dest, 'source.tgz'), Buffer.from('corrupted-cache'));
+    await expect(
+      loadCapabilityRefs(
+        {
+          'neutral-skill': {
+            source: 'github:example/neutral-repo',
+            ref: 'v1.0.0',
+            path: 'skill',
+            type: 'skill',
+            integrity: validSha256,
+          },
+        },
+        root,
+        undefined,
+        { cacheDir, fetch: fetchSpy as unknown as typeof fetch, readOnly: true },
+      ),
+    ).rejects.toThrow(/failed integrity verification/);
+  }, 30_000);
+
+  it('verifies SRI integrity on npm: local tarballs and npm: cache hits', async () => {
+    const root = tempDir();
+    const packageDir = path.join(root, 'package');
+    fs.mkdirSync(packageDir);
+    fs.writeFileSync(
+      path.join(packageDir, 'package.json'),
+      JSON.stringify({
+        name: 'neutral-mcp-integrity',
+        version: '1.0.0',
+        bin: { neutral: 'server.js' },
+      }),
+    );
+    fs.writeFileSync(path.join(packageDir, 'server.js'), '');
+    const archivePath = path.join(root, 'neutral-mcp-integrity-1.0.0.tgz');
+    execFileSync('tar', ['-czf', archivePath, '-C', root, 'package']);
+    const archiveBytes = fs.readFileSync(archivePath);
+    const validSri = sri(archiveBytes, 'sha256');
+    const wrongSri = sri(Buffer.from('wrong-npm-tarball'), 'sha256');
+
+    const badCacheDir = path.join(root, 'npm-cache-bad');
+    await expect(
+      loadCapabilityRefs(
+        {
+          neutral: {
+            source: `npm:file:${archivePath}`,
+            type: 'mcp',
+            integrity: wrongSri,
+          },
+        },
+        root,
+        undefined,
+        { cacheDir: badCacheDir },
+      ),
+    ).rejects.toThrow(/failed integrity verification/);
+    expect(fs.existsSync(badCacheDir)).toBe(false);
+
+    const cacheDir = path.join(root, 'npm-cache-good');
+    const loaded = await loadCapabilityRefs(
+      {
+        neutral: {
+          source: `npm:file:${archivePath}`,
+          type: 'mcp',
+          integrity: validSri,
+        },
+      },
+      root,
+      undefined,
+      { cacheDir },
+    );
+    expect(loaded.config.mcp?.servers?.neutral?.command).toBe('npx');
+
+    // Verify readOnly cache hit passes with matching integrity and fails with mismatched integrity.
+    const cachedHit = await loadCapabilityRefs(
+      {
+        neutral: {
+          source: `npm:file:${archivePath}`,
+          type: 'mcp',
+          integrity: validSri,
+        },
+      },
+      root,
+      undefined,
+      { cacheDir, readOnly: true },
+    );
+    expect(cachedHit.config.mcp?.servers?.neutral?.command).toBe('npx');
+
+    await expect(
+      loadCapabilityRefs(
+        {
+          neutral: {
+            source: `npm:file:${archivePath}`,
+            type: 'mcp',
+            integrity: wrongSri,
+          },
+        },
+        root,
+        undefined,
+        { cacheDir, readOnly: true },
+      ),
+    ).rejects.toThrow(/failed integrity verification/);
+
+    // Verify exact npm:<pkg>@<ver> cache-hit path validates cached .tgz bytes without running npm pack.
+    const exactRef = {
+      source: 'npm:@ai-jue-test/integrity-cached@1.0.0' as const,
+      type: 'mcp' as const,
+      integrity: validSri,
+    };
+    const exactDest = capabilityCacheDestination(exactRef, cacheDir);
+    fs.mkdirSync(exactDest, { recursive: true });
+    fs.writeFileSync(
+      path.join(exactDest, 'mcp.json'),
+      JSON.stringify({ servers: { neutral: { command: 'npx', args: ['-y', 'neutral'] } } }),
+    );
+    fs.writeFileSync(`${exactDest}.tgz`, archiveBytes);
+
+    const exactHit = await loadCapabilityRefs({ neutral: exactRef }, root, undefined, {
+      cacheDir,
+    });
+    expect(exactHit.config.mcp?.servers?.neutral).toEqual({
+      command: 'npx',
+      args: ['-y', 'neutral'],
+    });
+
+    await expect(
+      loadCapabilityRefs(
+        { neutral: { ...exactRef, integrity: wrongSri } },
+        root,
+        undefined,
+        { cacheDir },
+      ),
+    ).rejects.toThrow(/failed integrity verification/);
+  }, 30_000);
+
+  it('rejects archive entries containing backslashes before extraction', async () => {
+    const root = tempDir();
+    const archive = createRawTgz([
+      {
+        name: 'neutral-repo/sub\\evil.txt',
+        content: Buffer.from('backslash payload'),
+      },
+    ]);
+    const cacheDir = path.join(root, 'cache');
+
+    await expect(
+      loadCapabilityRefs(
+        {
+          neutral: {
+            source: 'github:example/neutral-repo',
+            ref: 'v1.0.0',
+            type: 'skill',
+          },
+        },
+        root,
+        undefined,
+        {
+          cacheDir,
+          fetch: (async () => new Response(archive)) as typeof fetch,
+        },
+      ),
+    ).rejects.toThrow(/invalid or unsafe path/);
+
+    const dest = capabilityCacheDestination(
+      { source: 'github:example/neutral-repo', ref: 'v1.0.0' },
+      cacheDir,
+    );
+    expect(fs.existsSync(path.join(dest, 'unpacked'))).toBe(false);
+  }, 30_000);
+
+  it.each([
+    ['character device', '3', 1, 3],
+    ['block device', '4', 8, 0],
+    ['FIFO pipe', '6', undefined, undefined],
+  ])('rejects archive %s entries before extraction', async (_label, typeflag, devmajor, devminor) => {
+    const root = tempDir();
+    const archive = createRawTgz([
+      {
+        name: 'neutral-repo/SKILL.md',
+        content: Buffer.from('---\ndescription: fixture\n---\nBody'),
+      },
+      {
+        name: 'neutral-repo/special-node',
+        typeflag,
+        devmajor,
+        devminor,
+      },
+    ]);
+    const cacheDir = path.join(root, 'cache');
+
+    await expect(
+      loadCapabilityRefs(
+        {
+          neutral: {
+            source: 'github:example/neutral-repo',
+            ref: 'v1.0.0',
+            type: 'skill',
+          },
+        },
+        root,
+        undefined,
+        {
+          cacheDir,
+          fetch: (async () => new Response(archive)) as typeof fetch,
+        },
+      ),
+    ).rejects.toThrow(/device or FIFO/);
+
+    const dest = capabilityCacheDestination(
+      { source: 'github:example/neutral-repo', ref: 'v1.0.0' },
+      cacheDir,
+    );
+    expect(fs.existsSync(path.join(dest, 'unpacked'))).toBe(false);
+  }, 30_000);
+
+  it('aborts and rejects github: fetch when fetchTimeoutMs elapses', async () => {
+    const root = tempDir();
+    let receivedSignal: AbortSignal | undefined;
+    const hangingFetch = vi.fn(
+      (_input: unknown, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          receivedSignal = init?.signal ?? undefined;
+          init?.signal?.addEventListener('abort', () => {
+            reject(init.signal?.reason ?? new Error('aborted'));
+          });
+        }),
+    );
+
+    await expect(
+      loadCapabilityRefs(
+        {
+          neutral: {
+            source: 'github:example/neutral-repo',
+            ref: 'v1.0.0',
+            type: 'skill',
+          },
+        },
+        root,
+        undefined,
+        {
+          cacheDir: path.join(root, 'cache'),
+          fetch: hangingFetch as unknown as typeof fetch,
+          fetchTimeoutMs: 50,
+        },
+      ),
+    ).rejects.toThrow(/Timed out fetching github: Capability archive/);
+
+    expect(receivedSignal).toBeInstanceOf(AbortSignal);
+    expect(receivedSignal?.aborted).toBe(true);
+  });
+
+  it('rejects oversized github: archives by Content-Length and while streaming', async () => {
+    const root = tempDir();
+
+    // 1. Declared Content-Length over limit fails before reading body.
+    let streamReadCount = 0;
+    const declaredOversizeFetch = vi.fn(async () => {
+      const body = new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            streamReadCount += 1;
+            controller.enqueue(new Uint8Array(1024));
+          },
+        },
+        { highWaterMark: 0 },
+      );
+      return new Response(body, {
+        status: 200,
+        headers: { 'content-length': '2048' },
+      });
+    });
+
+    await expect(
+      loadCapabilityRefs(
+        {
+          neutral: {
+            source: 'github:example/neutral-repo',
+            ref: 'v1.0.0',
+            type: 'skill',
+          },
+        },
+        root,
+        undefined,
+        {
+          cacheDir: path.join(root, 'cache-header'),
+          fetch: declaredOversizeFetch as unknown as typeof fetch,
+          maxArchiveBytes: 1024,
+        },
+      ),
+    ).rejects.toThrow(/exceeds maximum allowed size/);
+    expect(streamReadCount).toBe(0);
+
+    // 2. Chunked stream without Content-Length stops once cumulative bytes exceed maxArchiveBytes.
+    let chunksEmitted = 0;
+    const streamingOversizeFetch = vi.fn(async () => {
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          chunksEmitted += 1;
+          if (chunksEmitted > 20) {
+            controller.close();
+            return;
+          }
+          controller.enqueue(new Uint8Array(512));
+        },
+      });
+      return new Response(body, { status: 200 });
+    });
+
+    await expect(
+      loadCapabilityRefs(
+        {
+          neutral: {
+            source: 'github:example/neutral-repo',
+            ref: 'v1.0.0',
+            type: 'skill',
+          },
+        },
+        root,
+        undefined,
+        {
+          cacheDir: path.join(root, 'cache-stream'),
+          fetch: streamingOversizeFetch as unknown as typeof fetch,
+          maxArchiveBytes: 1024,
+        },
+      ),
+    ).rejects.toThrow(/exceeds maximum allowed size/);
+    expect(chunksEmitted).toBeLessThan(20);
+  });
 });

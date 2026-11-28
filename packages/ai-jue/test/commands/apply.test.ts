@@ -174,4 +174,57 @@ describe("runAdapterList per-adapter isolation", () => {
       }
     },
   );
+
+  it("blocks apply --frozen with a non-zero exit code when capability content drifts from ai-jue.lock", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-frozen-drift-"));
+    const projectRoot = path.join(root, "project");
+    const userHome = path.join(root, "home");
+    const skillRoot = path.join(projectRoot, "vendor", "neutral-skill");
+    fs.mkdirSync(skillRoot, { recursive: true });
+    fs.mkdirSync(userHome, { recursive: true });
+    fs.writeFileSync(
+      path.join(skillRoot, "SKILL.md"),
+      "---\ndescription: Neutral\n---\nTrusted skill body\n",
+    );
+    fs.writeFileSync(
+      path.join(projectRoot, "ai.config.cjs"),
+      'module.exports={capabilities:{neutral:{source:"file:./vendor/neutral-skill",type:"skill"}}};\n',
+    );
+    const originalCwd = process.cwd();
+    process.chdir(projectRoot);
+    try {
+      // Initial non-frozen apply writes ai-jue.lock.
+      await handler({ adapter: ["claude"] } as any, { userHome });
+      expect(process.exitCode ?? 0).toBe(0);
+      const lockPath = path.join(projectRoot, "ai-jue.lock");
+      const lockBefore = fs.readFileSync(lockPath, "utf8");
+
+      // Matching frozen apply exits 0 and keeps ai-jue.lock unchanged.
+      process.exitCode = 0;
+      await handler({ adapter: ["claude"], frozen: true } as any, { userHome });
+      expect(process.exitCode).toBe(0);
+      expect(fs.readFileSync(lockPath, "utf8")).toBe(lockBefore);
+
+      // Tamper with source content; frozen apply must fail non-zero and not apply tampered content.
+      fs.writeFileSync(
+        path.join(skillRoot, "SKILL.md"),
+        "---\ndescription: Neutral\n---\nTampered skill body\n",
+      );
+      vi.spyOn(logger, "error").mockImplementation(() => {});
+      process.exitCode = 0;
+      await handler({ adapter: ["claude"], frozen: true } as any, { userHome });
+      expect(process.exitCode).toBe(1);
+      expect(fs.readFileSync(lockPath, "utf8")).toBe(lockBefore);
+      const appliedSkill = fs.readFileSync(
+        path.join(projectRoot, ".claude", "skills", "neutral", "SKILL.md"),
+        "utf8",
+      );
+      expect(appliedSkill).toContain("Trusted skill body");
+      expect(appliedSkill).not.toContain("Tampered skill body");
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
 });

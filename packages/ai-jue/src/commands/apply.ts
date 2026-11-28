@@ -769,9 +769,10 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       }
       logger.debug(pc.dim(t("commands.apply.loaded_config")));
 
+      const frozen = Boolean((argv as Arguments<{ frozen?: boolean }>).frozen);
       const finalConfig = await resolveFinalConfig(config, {
-        frozen: Boolean((argv as Arguments<{ frozen?: boolean }>).frozen),
-        persistLock: !readOnly,
+        frozen,
+        persistLock: !readOnly && !frozen,
         readOnly,
       });
 

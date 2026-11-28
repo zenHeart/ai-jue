@@ -8,6 +8,8 @@ import { stripManagedBlock } from 'ai-jue-core';
 import {
   loadCapabilityRefs,
   mergeCapabilityLocks,
+  readCapabilityLock,
+  verifyCapabilityLock,
   CapabilitySourceOptions,
 } from './capability-source';
 
@@ -62,6 +64,22 @@ export async function resolveFinalConfig(
   sourceOptions: ResolveFinalConfigOptions = {},
 ): Promise<MergedConfig> {
     const { persistLock = true, ...capabilitySourceOptions } = sourceOptions;
+    const lockPath = path.join(process.cwd(), 'ai-jue.lock');
+    // Read and validate any existing lock before resolving sources under
+    // `--frozen`, so corrupted or missing locks fail fast and never mutate.
+    const frozenLock = capabilitySourceOptions.frozen
+      ? readCapabilityLock(lockPath)
+      : null;
+    if (
+      capabilitySourceOptions.frozen &&
+      !frozenLock &&
+      userConfig.capabilities &&
+      Object.keys(userConfig.capabilities).length > 0
+    ) {
+      throw new Error(
+        'Frozen resolution requires an existing ai-jue.lock; run jue apply without --frozen first',
+      );
+    }
     let finalConfig: MergedConfig = { };
     const locks = [];
 
@@ -141,8 +159,10 @@ export async function resolveFinalConfig(
     const normalized = normalizeConfig(finalConfig);
     const parsed = ConfigSchema.parse(normalized);
     const lock = mergeCapabilityLocks(...locks);
-    if (persistLock) {
-      const lockPath = path.join(process.cwd(), 'ai-jue.lock');
+    if (capabilitySourceOptions.frozen) {
+      // Frozen mode verifies against the pre-read lock and never rewrites it.
+      verifyCapabilityLock(lock, frozenLock);
+    } else if (persistLock) {
       if (Object.keys(lock.capabilities).length > 0) {
         await fs.promises.writeFile(
           lockPath,
