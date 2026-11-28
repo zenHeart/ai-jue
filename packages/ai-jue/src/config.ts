@@ -17,7 +17,7 @@ import {
 import type { CanonicalDocument } from 'ai-jue-core';
 import { logger } from './logger';
 
-const CapabilityRefSchema = z.object({
+const CapabilityRefSchema = z.strictObject({
   source: z.string().regex(/^(file|npm|github):.+/),
   type: z.enum(['rule', 'command', 'skill', 'agent', 'hook', 'mcp']),
   ref: z.string().optional(),
@@ -25,10 +25,10 @@ const CapabilityRefSchema = z.object({
   config: z.record(z.string(), z.unknown()).optional(),
   integrity: z.string().optional(),
   status: z.never().optional(),
-}).strict();
+});
 
 const ConfigSchema = z
-  .object({
+  .looseObject({
     preset: z.string().optional(),
     presets: z.array(z.string()).optional(),
     extends: z
@@ -54,18 +54,15 @@ const ConfigSchema = z
     targets: z
       .record(
         z.string(),
-        z
-          .object({
-            enabled: z.boolean().optional(),
-            artifact: z.string().optional(),
-            scope: z.enum(['project', 'user']).optional(),
-          })
-          .strict(),
+        z.strictObject({
+          enabled: z.boolean().optional(),
+          artifact: z.string().optional(),
+          scope: z.enum(['project', 'user']).optional(),
+        }),
       )
       .optional(),
     // Allow other properties for flexibility, but validate core ones
   })
-  .passthrough()
   .superRefine((config, ctx) => {
     const allowedTopLevelKeys = new Set([
       'preset',
@@ -89,7 +86,7 @@ const ConfigSchema = z
     for (const key of Object.keys(config)) {
       if (!allowedTopLevelKeys.has(key)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: [key],
           message: `Unknown top-level capability field "${key}". Move tool-specific config under tools.<tool> or a canonical capability field.`,
         });
@@ -98,7 +95,7 @@ const ConfigSchema = z
 
     if (config.preset && Array.isArray(config.presets) && config.presets.length > 0) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ["preset"],
         message: "Invalid combination: use either 'preset' or 'presets', not both.",
       });
@@ -106,7 +103,7 @@ const ConfigSchema = z
 
     if (Array.isArray(config.presets) && config.presets.length === 0) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ["presets"],
         message: "Invalid combination: 'presets' must not be an empty array.",
       });
@@ -171,10 +168,10 @@ export async function loadConfig(): Promise<MergedConfig> {
       } catch (validationError: any) {
           if (validationError instanceof z.ZodError) {
               logger.error('Configuration validation failed:');
-              // Ensure errors exists and is an array
-              if (validationError.errors && Array.isArray(validationError.errors)) {
-                  validationError.errors.forEach((err: any) => {
-                      const path = err.path && err.path.length > 0 ? err.path.join('.') : 'root';
+              // Ensure issues exists and is an array
+              if (validationError.issues && Array.isArray(validationError.issues)) {
+                  validationError.issues.forEach((err) => {
+                      const path = err.path && err.path.length > 0 ? err.path.map(String).join('.') : 'root';
                       logger.error(`- ${path}: ${err.message}`);
                   });
               } else {

@@ -3,35 +3,35 @@ import { assertNoLiteralCredentials } from './security';
 
 const StringListSchema = z.array(z.string());
 
-const McpServerSchema = z.object({
+const McpServerSchema = z.looseObject({
   command: z.string(),
   args: z.array(z.string()).optional(),
   env: z.record(z.string(), z.string()).optional(),
   disabled: z.boolean().optional(),
   autoApprove: StringListSchema.optional(),
   scope: z.enum(['local', 'project', 'user']).optional(),
-}).passthrough();
+});
 
 const SupportFileSchema = z.union([
   z.string(),
-  z.object({
+  z.strictObject({
     content: z.string(),
     encoding: z.enum(['utf8', 'base64']),
-  }).strict(),
+  }),
 ]);
 
-const AssetBundleSchema = z.object({
+const AssetBundleSchema = z.looseObject({
   references: z.record(z.string(), SupportFileSchema).optional(),
   scripts: z.record(z.string(), SupportFileSchema).optional(),
   assets: z.record(z.string(), SupportFileSchema).optional(),
   files: z.record(z.string(), SupportFileSchema).optional(),
-}).passthrough();
+});
 
-const PromptLikeAssetSchema = z.object({
+const PromptLikeAssetSchema = z.looseObject({
   content: z.string().optional(),
   prompt: z.string().optional(),
   description: z.string().optional(),
-}).passthrough();
+});
 
 function requireCapabilityBody(
   value: { content?: string; prompt?: string },
@@ -40,7 +40,7 @@ function requireCapabilityBody(
   const body = value.prompt ?? value.content;
   if (typeof body !== 'string' || body.trim().length === 0) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['prompt'],
       message: 'Capability must define a non-empty prompt or content body.',
     });
@@ -59,7 +59,7 @@ const SkillSchema = PromptLikeAssetSchema.extend({
   allowedTools: StringListSchema.optional(),
   disableModelInvocation: z.boolean().optional(),
   userInvocable: z.boolean().optional(),
-}).merge(AssetBundleSchema).superRefine(requireCapabilityBody);
+}).extend(AssetBundleSchema.shape).superRefine(requireCapabilityBody);
 
 const CommandSchema = PromptLikeAssetSchema.extend({
   triggers: z.array(z.string()).optional(),
@@ -67,7 +67,7 @@ const CommandSchema = PromptLikeAssetSchema.extend({
   userInvocable: z.boolean().optional(),
 }).superRefine(requireCapabilityBody);
 
-const HookObjectSchema = z.object({
+const HookObjectSchema = z.looseObject({
   script: z.string(),
   commandWindows: z.string().optional(),
   matcher: z.string().optional(),
@@ -75,7 +75,7 @@ const HookObjectSchema = z.object({
   type: z.string().optional(),
   async: z.boolean().optional(),
   timeout: z.number().int().positive().optional(),
-}).passthrough();
+});
 
 export type HookObject = z.infer<typeof HookObjectSchema>;
 
@@ -91,9 +91,9 @@ const AgentSchema = PromptLikeAssetSchema.extend({
   skills: StringListSchema.optional(),
 }).superRefine(requireCapabilityBody);
 
-const ContextSchema = z.object({
+const ContextSchema = z.looseObject({
   global: z.string().optional(),
-}).passthrough();
+});
 
 /**
  * `CanonicalDocument` is the six atomic Capabilities plus global context —
@@ -102,7 +102,7 @@ const ContextSchema = z.object({
  * legacy `prompts` bag) never appear on it. It lives in `ai-jue-core` (not
  * the CLI package) because Adapters depend only on `ai-jue-core`.
  */
-const CanonicalDocumentSchema = z.object({
+const CanonicalDocumentSchema = z.strictObject({
   context: ContextSchema.optional(),
   rules: z.record(z.string(), RuleSchema).optional(),
   commands: z.record(z.string(), CommandSchema).optional(),
@@ -110,7 +110,7 @@ const CanonicalDocumentSchema = z.object({
   agents: z.record(z.string(), AgentSchema).optional(),
   hooks: z.record(z.string(), HookSchema).optional(),
   mcp: z.object({ servers: z.record(z.string(), McpServerSchema).optional() }).optional(),
-}).strict();
+});
 
 export type CanonicalDocument = z.infer<typeof CanonicalDocumentSchema>;
 
