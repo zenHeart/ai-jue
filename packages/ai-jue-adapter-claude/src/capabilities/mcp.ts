@@ -15,7 +15,10 @@ function toCanonicalMcp(servers: Record<string, any>): CanonicalMcp {
 
 function toNativeMcp(canonical: CanonicalMcp, applyScope: ApplyScope): Record<string, any> {
   const servers: Record<string, any> = {};
-  for (const [name, server] of Object.entries(canonical.servers)) {
+  for (const [name, server] of Object.entries(canonical.servers ?? {})) {
+    // Enforce write-side credential interception even when callers invoke
+    // Adapter.write() directly without passing through toCanonicalDocument().
+    assertNoLiteralCredentials(server, `Claude Code MCP server "${name}"`);
     const scope = server.scope ?? applyScope;
     if (scope !== "project" && scope !== "user") {
       throw new Error(`Claude Code MCP server "${name}" has unsupported scope "${scope}"`);

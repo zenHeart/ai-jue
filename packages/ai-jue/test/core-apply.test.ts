@@ -279,4 +279,31 @@ describe("runCoreAdapter apply scope", () => {
 
     expect(exitCode).toBe(1);
   });
+
+  it("rejects literal MCP credentials at the Canonical boundary before invoking adapter.write", async () => {
+    const projectRoot = tempRoot("jue-project-root-");
+    let writeCalled = false;
+    const adapter = fakeAdapter({
+      async write() {
+        writeCalled = true;
+        return [change("project")];
+      },
+    });
+    const config = {
+      mcp: {
+        servers: {
+          leaked: {
+            command: "node",
+            env: { API_KEY: "sk-live-core-apply-secret" },
+          },
+        },
+      },
+    } as unknown as MergedConfig;
+
+    await expect(runCoreAdapter(adapter, config, projectRoot, {})).rejects.toThrow(
+      "must reference a runtime environment variable",
+    );
+    expect(writeCalled).toBe(false);
+    expect(fs.readdirSync(projectRoot)).toEqual([]);
+  });
 });

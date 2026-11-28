@@ -17,7 +17,12 @@ function toCanonicalMcp(native: Record<string, any>): CanonicalMcp {
 }
 
 function toNativeMcp(canonical: CanonicalMcp): Record<string, any> {
-  return canonical.servers;
+  const servers = canonical.servers ?? {};
+  // Enforce write-side credential interception before serializing into config.yaml.
+  for (const [name, server] of Object.entries(servers)) {
+    assertNoLiteralCredentials(server, `Hermes MCP server "${name}"`);
+  }
+  return servers;
 }
 
 /**
@@ -41,11 +46,12 @@ export function mcp(): CapabilityMapping<CanonicalMcp> {
       return toCanonicalMcp(servers);
     },
     write(root, value, target) {
+      const nativeServers = toNativeMcp(value);
       const filePath = path.join(root, "config.yaml");
       const exists = fs.existsSync(filePath);
       const existingRaw = exists ? fs.readFileSync(filePath, "utf8") : undefined;
       const existingParsed = existingRaw !== undefined ? ((yaml.load(existingRaw) ?? {}) as Record<string, any>) : undefined;
-      const merged = computeMergedJson(existingParsed, { mcp: { servers: toNativeMcp(value) } });
+      const merged = computeMergedJson(existingParsed, { mcp: { servers: nativeServers } });
       const finalRaw = yaml.dump(merged, { lineWidth: -1, noRefs: true });
       if (existingRaw !== undefined && existingRaw.trim() === finalRaw.trim()) return [];
       const change: ArtifactChange = {

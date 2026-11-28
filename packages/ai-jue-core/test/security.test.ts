@@ -38,4 +38,221 @@ describe('assertNoLiteralCredentials', () => {
       assertNoLiteralCredentials({ command: 'https://example.com?api_key=abc123' }, 'fixture'),
     ).toThrow('contains a literal credential');
   });
+
+  describe('headers', () => {
+    it('accepts placeholder references in sensitive headers and benign non-credential headers', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          {
+            command: 'node',
+            url: 'https://mcp.example.com/sse',
+            headers: {
+              Authorization: 'Bearer ${API_TOKEN}',
+              'Proxy-Authorization': 'Basic ${BASIC_USER}:${BASIC_PASS}',
+              'X-API-Key': '${user_config.API_KEY}',
+              'X-Auth-Token': '${AUTH_TOKEN}',
+              Cookie: 'session=${SESSION_TOKEN}',
+              'Content-Type': 'application/json',
+              Accept: 'text/event-stream',
+              'User-Agent': 'ai-jue/1.0',
+              'X-Origin': 'https://api.example.com/v1',
+              'X-Max-Tokens': '4096',
+              'X-Idempotency-Key': 'req-12345',
+            },
+          },
+          'fixture',
+        ),
+      ).not.toThrow();
+    });
+
+    it('accepts ${user_config.KEY} inside Bearer Authorization header', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          {
+            command: 'node',
+            headers: { Authorization: 'Bearer ${user_config.API_TOKEN}' },
+          },
+          'fixture',
+        ),
+      ).not.toThrow();
+    });
+
+    it('rejects a literal Bearer token in Authorization header', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          {
+            command: 'node',
+            headers: { Authorization: 'Bearer sk-live-secret12345' },
+          },
+          'fixture',
+        ),
+      ).toThrow('header Authorization contains a literal credential');
+    });
+
+    it('rejects a non-prefixed literal token in Authorization header', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          {
+            command: 'node',
+            headers: { Authorization: 'Bearer my-plain-token' },
+          },
+          'fixture',
+        ),
+      ).toThrow('header Authorization contains a literal credential');
+    });
+
+    it('rejects a literal secret in X-API-Key or Cookie header', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'node', headers: { 'X-API-Key': 'plain-secret-key' } },
+          'fixture',
+        ),
+      ).toThrow('header X-API-Key contains a literal credential');
+
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'node', headers: { Cookie: 'session=literal-session-id' } },
+          'fixture',
+        ),
+      ).toThrow('header Cookie contains a literal credential');
+    });
+
+    it('rejects an obvious literal secret even under an arbitrary header name', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'node', headers: { 'X-Custom': 'sk-live-abc12345' } },
+          'fixture',
+        ),
+      ).toThrow('header X-Custom contains a literal credential');
+
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'node', headers: { 'X-Vendor': 'ghp_1234567890abcdef' } },
+          'fixture',
+        ),
+      ).toThrow('header X-Vendor contains a literal credential');
+
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'node', headers: { 'X-Custom': 'Bearer literal-token' } },
+          'fixture',
+        ),
+      ).toThrow('header X-Custom contains a literal credential');
+    });
+  });
+
+  describe('args', () => {
+    it('accepts normal CLI arguments, URLs, and placeholder references', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          {
+            command: 'npx',
+            args: [
+              '-y',
+              'mcp-remote',
+              'https://mcp.example.com/sse?version=2',
+              '--registry=http://203.0.113.10:4873/',
+              '--locale',
+              'sk-SK',
+              '--no-auth',
+              'server.js',
+              '--api-key-env',
+              'OPENAI_API_KEY',
+              '--token-file',
+              '/var/run/secrets/token',
+              '--max-tokens=4096',
+              '--api-key',
+              '${API_KEY}',
+              '--token=${user_config.TOKEN}',
+              '--header',
+              'Authorization: Bearer ${API_TOKEN}',
+              '--header',
+              'Authorization:Bearer ${user_config.API_TOKEN}',
+              '-H',
+              'X-API-Key: ${API_KEY}',
+              '--header=Content-Type: application/json',
+              '-e',
+              'API_KEY=${API_KEY}',
+              '-e',
+              'API_KEY',
+            ],
+          },
+          'fixture',
+        ),
+      ).not.toThrow();
+    });
+
+    it('rejects a literal credential passed via a two-arg sensitive flag', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'node', args: ['server.js', '--api-key', 'plain-literal-key'] },
+          'fixture',
+        ),
+      ).toThrow('args[2] contains a literal credential');
+    });
+
+    it('rejects a literal credential passed via --flag=value or KEY=VALUE assignment', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'node', args: ['--token=plain-literal-token'] },
+          'fixture',
+        ),
+      ).toThrow('args[0] contains a literal credential');
+
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'docker', args: ['run', '-e', 'API_KEY=literal-secret', 'mcp-img'] },
+          'fixture',
+        ),
+      ).toThrow('args[2] contains a literal credential');
+    });
+
+    it('rejects a literal credential passed via -H / --header arguments', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          {
+            command: 'npx',
+            args: ['-y', 'mcp-remote', 'https://mcp.example.com', '--header', 'Authorization: Bearer sk-live-12345'],
+          },
+          'fixture',
+        ),
+      ).toThrow('args[4] contains a literal credential');
+
+      expect(() =>
+        assertNoLiteralCredentials(
+          {
+            command: 'npx',
+            args: ['-y', 'mcp-remote', 'https://mcp.example.com', '-H', 'X-API-Key: literal-key'],
+          },
+          'fixture',
+        ),
+      ).toThrow('args[4] contains a literal credential');
+
+      expect(() =>
+        assertNoLiteralCredentials(
+          {
+            command: 'npx',
+            args: ['--header=Authorization: Bearer literal-token'],
+          },
+          'fixture',
+        ),
+      ).toThrow('args[0] contains a literal credential');
+    });
+
+    it('rejects a standalone obvious literal secret in args', () => {
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'node', args: ['server.js', 'sk-live-12345678'] },
+          'fixture',
+        ),
+      ).toThrow('args[1] contains a literal credential');
+
+      expect(() =>
+        assertNoLiteralCredentials(
+          { command: 'node', args: ['server.js', 'ghp_1234567890abcdef'] },
+          'fixture',
+        ),
+      ).toThrow('args[1] contains a literal credential');
+    });
+  });
 });

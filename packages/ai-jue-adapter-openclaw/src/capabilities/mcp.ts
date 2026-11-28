@@ -24,6 +24,12 @@ import type { CapabilityMapping } from "ai-jue-core";
  * treat the fixture's copy as a stand-in for the global file so the
  * contract suite has a path to test against.
  */
+function assertOpenClawMcpServers(servers: Record<string, unknown>): void {
+  for (const [name, server] of Object.entries(servers)) {
+    assertNoLiteralCredentials(server, `OpenClaw MCP server "${name}"`);
+  }
+}
+
 export function mcp(): CapabilityMapping<Record<string, unknown>> {
   return {
     read(root) {
@@ -38,9 +44,7 @@ export function mcp(): CapabilityMapping<Record<string, unknown>> {
       }
       const servers = parsed.mcp?.servers;
       if (!servers) return undefined;
-      for (const [name, server] of Object.entries(servers)) {
-        assertNoLiteralCredentials(server, `openclaw-mcp-server-${name}`);
-      }
+      assertOpenClawMcpServers(servers);
       // Return the full `mcp` shape (`{servers: ...}`), NOT just the
       // inner servers map. The Canonical schema requires
       // `mcp: z.object({servers: ...}).optional()` — returning the bare
@@ -52,15 +56,21 @@ export function mcp(): CapabilityMapping<Record<string, unknown>> {
       return { servers };
     },
     write(_root, value, _target) {
-      if (!value || Object.keys(value).length === 0) return [];
+      if (!value || typeof value !== "object" || Object.keys(value).length === 0) return [];
       // Defensive: never let a literal credential in Canonical reach
       // disk. The real write path is documented as no-op (the
       // `openclaw.json` file lives at the user home, not the project
       // root; writing it from Jue would silently mutate the operator's
       // global config, which the JUE-302 honest-unsupported stance
       // refuses to do). The contract round-trip holds vacuously.
-      const json = JSON.stringify(value);
-      assertNoLiteralCredentials(json, "openclaw-mcp");
+      // Validate each server object (never JSON.stringify) so env/headers/args checks run.
+      const servers =
+        "servers" in value
+          ? value.servers && typeof value.servers === "object" && !Array.isArray(value.servers)
+            ? (value.servers as Record<string, unknown>)
+            : {}
+          : value;
+      assertOpenClawMcpServers(servers);
       return [];
     },
   };

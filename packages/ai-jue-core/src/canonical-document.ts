@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { assertNoLiteralCredentials } from './security';
 
 const StringListSchema = z.array(z.string());
 
@@ -155,7 +156,13 @@ export function toCanonicalDocument(config: Record<string, unknown>): CanonicalD
       picked[key] = config[key];
     }
   }
-  return CanonicalDocumentSchema.parse(picked);
+  const document = CanonicalDocumentSchema.parse(picked);
+  // Central defense-in-depth boundary: reject literal credentials before a
+  // Canonical document reaches any Adapter's write() or leaves read().
+  for (const [name, server] of Object.entries(document.mcp?.servers ?? {})) {
+    assertNoLiteralCredentials(server, `Canonical MCP server "${name}"`);
+  }
+  return document;
 }
 
 export {

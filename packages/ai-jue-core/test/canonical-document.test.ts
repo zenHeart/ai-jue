@@ -46,4 +46,58 @@ describe('toCanonicalDocument', () => {
   it('produces an empty document for an empty config', () => {
     expect(toCanonicalDocument({})).toEqual({});
   });
+
+  it('rejects literal credentials in mcp.servers at the Canonical boundary', () => {
+    expect(() =>
+      toCanonicalDocument({
+        mcp: {
+          servers: {
+            leakedEnv: { command: 'node', env: { API_KEY: 'sk-live-secret123' } },
+          },
+        },
+      }),
+    ).toThrow('must reference a runtime environment variable');
+
+    expect(() =>
+      toCanonicalDocument({
+        mcp: {
+          servers: {
+            leakedHeader: {
+              command: 'node',
+              headers: { Authorization: 'Bearer sk-live-secret123' },
+            },
+          },
+        },
+      }),
+    ).toThrow('header Authorization contains a literal credential');
+
+    expect(() =>
+      toCanonicalDocument({
+        mcp: {
+          servers: {
+            leakedArg: {
+              command: 'node',
+              args: ['--api-key=sk-live-secret123'],
+            },
+          },
+        },
+      }),
+    ).toThrow('args[0] contains a literal credential');
+  });
+
+  it('accepts placeholder credential references in mcp.servers', () => {
+    const canonical = toCanonicalDocument({
+      mcp: {
+        servers: {
+          safe: {
+            command: 'npx',
+            args: ['-y', 'mcp-remote', 'https://mcp.example.com', '--header', 'Authorization: Bearer ${API_TOKEN}'],
+            env: { API_KEY: '${API_KEY}', CFG: '${user_config.CFG}' },
+            headers: { Authorization: 'Bearer ${API_TOKEN}', 'X-API-Key': '${user_config.API_KEY}' },
+          },
+        },
+      },
+    });
+    expect(canonical.mcp?.servers?.safe?.command).toBe('npx');
+  });
 });

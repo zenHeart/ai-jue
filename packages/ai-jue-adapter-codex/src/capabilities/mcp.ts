@@ -8,18 +8,24 @@ export interface CanonicalMcp {
   servers: Record<string, any>;
 }
 
-function toCanonicalMcp(native: any): CanonicalMcp {
-  const servers: Record<string, any> =
-    native.mcpServers && typeof native.mcpServers === "object" ? native.mcpServers : native;
+function assertCodexMcpServers(servers: Record<string, unknown>): void {
   for (const [name, server] of Object.entries(servers)) {
     assertNoLiteralCredentials(server, `Codex MCP server "${name}"`);
   }
+}
+
+function toCanonicalMcp(native: any): CanonicalMcp {
+  const servers: Record<string, any> =
+    native.mcpServers && typeof native.mcpServers === "object" ? native.mcpServers : native;
+  assertCodexMcpServers(servers);
   return { servers };
 }
 
 function toNativeMcp(canonical: CanonicalMcp): { mcpServers: Record<string, any> } | undefined {
   const projectScoped: Record<string, any> = {};
   for (const [name, server] of Object.entries(canonical.servers ?? {})) {
+    // Enforce write-side credential interception before emitting `.mcp.json`.
+    assertNoLiteralCredentials(server, `Codex MCP server "${name}"`);
     const scope = server.scope ?? "project";
     if (scope !== "project") {
       throw new Error(
@@ -62,20 +68,21 @@ export function mcp(artifactKind: CodexArtifactKind = "project"): CapabilityMapp
       }
       const servers = parsed.mcpServers;
       if (servers) {
-        for (const [name, server] of Object.entries(servers)) {
-          assertNoLiteralCredentials(server, `codex-mcp-server-${name}`);
-        }
+        assertCodexMcpServers(servers);
       }
       return servers ? { servers } : undefined;
     },
     write(_root, value, _target) {
       if (!value || typeof value !== "object") return [];
       const servers =
-        "servers" in value && value.servers && typeof value.servers === "object"
-          ? (value as CanonicalMcp).servers
+        "servers" in value
+          ? value.servers && typeof value.servers === "object" && !Array.isArray(value.servers)
+            ? (value as CanonicalMcp).servers
+            : {}
           : (value as Record<string, unknown>);
       if (!servers || Object.keys(servers).length === 0) return [];
-      assertNoLiteralCredentials(JSON.stringify(servers), "codex-mcp");
+      // Validate each server object (never JSON.stringify) so env/headers/args checks run.
+      assertCodexMcpServers(servers);
       // Project TOML write remains out of scope.
       return [];
     },
