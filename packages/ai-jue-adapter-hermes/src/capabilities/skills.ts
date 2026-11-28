@@ -5,6 +5,7 @@ import { hashArtifactContent, resolveSupportFilePath, splitFrontmatter } from "a
 import type { ArtifactChange, CapabilityMapping } from "ai-jue-core";
 
 const SAFE_SEGMENT = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
+const DEFAULT_CATEGORY = "general";
 const MAIN_FILE = "SKILL.md";
 /** Skill-relative support files stay beside SKILL.md so portable Presets keep their complete contract. */
 const BUNDLE_KEYS = ["references", "scripts", "assets"] as const;
@@ -101,7 +102,15 @@ export function skills(): CapabilityMapping<Record<string, any>> {
             }
             if (Object.keys(files).length > 0) entry[bundleKey] = files;
           }
-          result[`${categoryEntry.name}/${itemEntry.name}`] = entry;
+          // Flat Canonical keys (no `/`) fall back to the default `general`
+          // category directory on write; strip that synthetic default prefix on
+          // read so flat skills round-trip symmetrically with every other
+          // Adapter while explicit non-default categories stay `<category>/<name>`.
+          const canonicalKey =
+            categoryEntry.name === DEFAULT_CATEGORY
+              ? itemEntry.name
+              : `${categoryEntry.name}/${itemEntry.name}`;
+          result[canonicalKey] = entry;
         }
       }
       return Object.keys(result).length > 0 ? result : undefined;
@@ -109,6 +118,7 @@ export function skills(): CapabilityMapping<Record<string, any>> {
     write(root, value, target) {
       const skillsDir = path.join(root, "skills");
       const changes: ArtifactChange[] = [];
+      const writtenTargets = new Map<string, string>();
       for (const [key, rawEntry] of Object.entries(value)) {
         const slash = key.indexOf("/");
         // Canonical's `skills` schema is `record(string, SkillSchema)` with no
@@ -116,15 +126,23 @@ export function skills(): CapabilityMapping<Record<string, any>> {
         // input coming from a shared Preset that other Adapters (Claude/Codex/
         // OpenClaw all use 1-level `skills/<name>/SKILL.md`) also consume —
         // throwing here would make any such Preset fail `jue apply --adapter
-        // hermes` outright. Fall back to a default "general" category instead
-        // of rejecting valid Canonical input; a properly-categorized
-        // `"<category>/<name>"` key (Hermes's own native shape) still round-trips
-        // exactly as before.
+        // hermes` outright. Fall back to the default `general` category on disk
+        // and strip that default category prefix back out on read so flat keys
+        // round-trip symmetrically; non-default `"<category>/<name>"` keys
+        // still round-trip verbatim.
         const hasCategory = slash > 0 && slash < key.length - 1;
-        const category = hasCategory ? key.slice(0, slash) : "general";
+        const category = hasCategory ? key.slice(0, slash) : DEFAULT_CATEGORY;
         const name = hasCategory ? key.slice(slash + 1) : key;
         assertSafeSegment("category", category);
         assertSafeSegment("name", name);
+        const targetKey = `${category}/${name}`;
+        const existingKey = writtenTargets.get(targetKey);
+        if (existingKey !== undefined) {
+          throw new Error(
+            `Hermes skills "${existingKey}" and "${key}" both map to "skills/${targetKey}"; remove the colliding entry before writing.`,
+          );
+        }
+        writtenTargets.set(targetKey, key);
         const itemDir = path.join(skillsDir, category, name);
 
         const { content, prompt, ...rest } = rawEntry as Record<string, any>;
