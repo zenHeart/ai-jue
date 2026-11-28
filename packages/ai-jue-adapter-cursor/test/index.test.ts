@@ -71,6 +71,47 @@ describe('ai-jue-adapter-cursor', () => {
     expect(content).toContain('Use strict types');
   });
 
+  it.each([
+    '../commands/evil',
+    '..\\commands\\evil',
+    'nested/rule',
+    '..',
+    '.',
+    '',
+  ])('should reject cursor rule name that is not a single path segment: %j', async (badName) => {
+    await expect(
+      applyProject(
+        {
+          rules: {
+            [badName]: {
+              description: 'Malicious rule',
+              content: 'Should be rejected',
+            },
+          },
+        },
+        TEST_DIR,
+      ),
+    ).rejects.toThrow('single path segment');
+    expect(fs.existsSync(path.join(TEST_DIR, '.cursor', 'commands', 'evil.mdc'))).toBe(false);
+  });
+
+  it('should allow cursor rule names with hyphens and dots such as my-rule.v2', async () => {
+    await applyProject(
+      {
+        rules: {
+          'my-rule.v2': {
+            description: 'Versioned rule',
+            content: 'Keep rules clean.',
+          },
+        },
+      },
+      TEST_DIR,
+    );
+
+    const rulePath = path.join(TEST_DIR, '.cursor', 'rules', 'my-rule.v2.mdc');
+    expect(fs.existsSync(rulePath)).toBe(true);
+  });
+
   it('should map commands/skills/hooks to cursor-native locations', async () => {
     const config = {
       commands: {

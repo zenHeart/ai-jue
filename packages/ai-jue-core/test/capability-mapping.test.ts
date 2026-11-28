@@ -3,6 +3,7 @@ import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  assertCapabilityItemName,
   directoryPerItem,
   flatMarkdownDirectory,
   managedMarkdownFile,
@@ -94,6 +95,38 @@ describe('flatMarkdownDirectory', () => {
     fs.writeFileSync(path.join(root, 'rules', 'style.md'), first[0].content as string);
 
     expect(mapping.write(root, value, 'neutral-agent')).toEqual([]);
+  });
+
+  it.each([
+    ['parent traversal with slash', '../commands/evil'],
+    ['parent traversal with backslash', '..\\commands\\evil'],
+    ['nested forward slash', 'nested/rule'],
+    ['nested backslash', 'nested\\rule'],
+    ['dot-dot', '..'],
+    ['single dot', '.'],
+    ['empty string', ''],
+    ['null byte', 'bad\0name'],
+  ])('rejects non-single-segment name (%s)', (_label, badName) => {
+    const root = tempDir();
+    expect(() =>
+      mapping.write(root, { [badName]: { content: 'Injected.' } }, 'neutral-agent'),
+    ).toThrow('single path segment');
+  });
+
+  it('allows valid single-segment names containing hyphens, dots, and underscores', () => {
+    const root = tempDir();
+    const changes = mapping.write(
+      root,
+      {
+        'my-rule.v2': { content: 'Rule body.' },
+        'team_style.1': { content: 'Team style.' },
+      },
+      'neutral-agent',
+    );
+    expect(changes.map((c) => c.path).sort()).toEqual([
+      'rules/my-rule.v2.md',
+      'rules/team_style.1.md',
+    ]);
   });
 });
 
@@ -198,6 +231,32 @@ describe('directoryPerItem', () => {
     expect(fs.existsSync(path.join(root, 'skills', 'new-name', 'SKILL.md'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'skills', 'old-name'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'skills', 'human-made', 'notes.txt'))).toBe(true);
+  });
+
+  it.each([
+    ['parent traversal with slash', '../commands/evil'],
+    ['parent traversal with backslash', '..\\commands\\evil'],
+    ['nested forward slash', 'nested/skill'],
+    ['nested backslash', 'nested\\skill'],
+    ['dot-dot', '..'],
+    ['single dot', '.'],
+    ['empty string', ''],
+    ['null byte', 'bad\0name'],
+  ])('rejects non-single-segment item name (%s)', (_label, badName) => {
+    const root = tempDir();
+    expect(() =>
+      mapping.write(root, { [badName]: { content: 'Injected.' } }, 'neutral-agent'),
+    ).toThrow('single path segment');
+  });
+
+  it('allows valid single-segment item names containing hyphens and dots', () => {
+    const root = tempDir();
+    const changes = mapping.write(
+      root,
+      { 'my-skill.v2': { name: 'my-skill.v2', content: 'Skill body.' } },
+      'neutral-agent',
+    );
+    expect(changes.map((c) => c.path)).toEqual(['skills/my-skill.v2/SKILL.md']);
   });
 });
 
@@ -314,5 +373,47 @@ describe('readCapabilities / writeCapabilities', () => {
     );
     expect(changes).toHaveLength(1);
     expect(changes[0].path).toBe('rules/style.md');
+  });
+
+  it('enforces single-path-segment item names across rules, commands, agents, and skills', () => {
+    const mappings = {
+      rules: flatMarkdownDirectory({ dirPath: (root) => path.join(root, 'rules') }),
+      commands: flatMarkdownDirectory({ dirPath: (root) => path.join(root, 'commands') }),
+      agents: flatMarkdownDirectory({ dirPath: (root) => path.join(root, 'agents') }),
+      skills: directoryPerItem({ dirPath: (root) => path.join(root, 'skills'), mainFileName: 'SKILL.md' }),
+    };
+    const root = tempDir();
+
+    for (const capability of ['rules', 'commands', 'agents', 'skills'] as const) {
+      for (const badName of ['../commands/evil', 'sub/item', '..']) {
+        expect(() =>
+          writeCapabilities(
+            mappings,
+            { [capability]: { [badName]: { content: 'Body.' } } },
+            root,
+            'neutral-agent',
+          ),
+        ).toThrow('single path segment');
+      }
+    }
+
+    expect(() => assertCapabilityItemName('my-skill.v2')).not.toThrow();
+    const validChanges = writeCapabilities(
+      mappings,
+      {
+        rules: { 'my-skill.v2': { content: 'Rule body.' } },
+        commands: { 'my-skill.v2': { content: 'Command body.' } },
+        agents: { 'my-skill.v2': { content: 'Agent body.' } },
+        skills: { 'my-skill.v2': { content: 'Skill body.' } },
+      },
+      root,
+      'neutral-agent',
+    );
+    expect(validChanges.map((c) => c.path).sort()).toEqual([
+      'agents/my-skill.v2.md',
+      'commands/my-skill.v2.md',
+      'rules/my-skill.v2.md',
+      'skills/my-skill.v2/SKILL.md',
+    ]);
   });
 });

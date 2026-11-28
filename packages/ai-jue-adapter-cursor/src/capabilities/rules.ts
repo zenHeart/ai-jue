@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import * as yaml from "js-yaml";
 import type { ArtifactChange, CapabilityMapping } from "ai-jue-core";
-import { hashArtifactContent, splitFrontmatter } from "ai-jue-core";
+import { assertCapabilityItemName, hashArtifactContent, splitFrontmatter } from "ai-jue-core";
 import { componentRoot, type CursorArtifactKind } from "./layout";
 
 function parseMdc(filePath: string) {
@@ -38,6 +38,7 @@ export function rules(artifactKind: CursorArtifactKind): CapabilityMapping<Recor
       const dirPath = path.join(componentRoot(root, artifactKind), "rules");
       const changes: ArtifactChange[] = [];
       for (const [name, rawEntry] of Object.entries(value ?? {})) {
+        assertCapabilityItemName(name);
         const entry = rawEntry as Record<string, unknown>;
         const body = String(entry.content ?? entry.prompt ?? "").trim();
         // 与 read 对称:透传 canonical 中除正文外的全部 frontmatter 字段

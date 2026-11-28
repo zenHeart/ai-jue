@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import {
   ArtifactChange,
@@ -185,8 +186,45 @@ export function checkExecution(
 interface Snapshot {
   change: ArtifactChange;
   existed: boolean;
+  originalKind: 'missing' | 'file' | 'directory';
   originalContent: Buffer | null;
+  backupDirectory: string | null;
   createdParentDirectories: string[];
+}
+
+/**
+ * Allocates a temporary backup directory guaranteed to lie outside `realRoot`
+ * so directory snapshots never self-reference the artifact tree being modified.
+ */
+function createSnapshotBackupDir(realRoot: string): string {
+  const realTmpDir = fs.realpathSync(os.tmpdir());
+  if (!isWithinRoot(realRoot, realTmpDir)) {
+    return fs.mkdtempSync(path.join(realTmpDir, 'jue-core-snapshot-'));
+  }
+  const parentOfRoot = path.dirname(realRoot);
+  if (parentOfRoot !== realRoot && !isWithinRoot(realRoot, parentOfRoot)) {
+    return fs.mkdtempSync(path.join(parentOfRoot, 'jue-core-snapshot-'));
+  }
+  throw new Error(`Cannot allocate snapshot backup directory outside artifact root: ${realRoot}`);
+}
+
+/**
+ * Recursively copies an existing directory into an isolated backup directory
+ * before a write or delete so rollback can restore every file (byte-for-byte)
+ * and every subdirectory (including empty ones).
+ */
+function backupDirectoryForSnapshot(realRoot: string, absolute: string): string {
+  const backupDirectory = createSnapshotBackupDir(realRoot);
+  try {
+    fs.cpSync(absolute, path.join(backupDirectory, 'content'), {
+      recursive: true,
+      verbatimSymlinks: true,
+    });
+    return backupDirectory;
+  } catch (error) {
+    fs.rmSync(backupDirectory, { force: true, recursive: true });
+    throw error;
+  }
 }
 
 function snapshotBeforeWrite(root: string, change: ArtifactChange): Snapshot {
@@ -210,11 +248,32 @@ function snapshotBeforeWrite(root: string, change: ArtifactChange): Snapshot {
       throw error;
     }
   }
+  if (!existed) {
+    return {
+      change,
+      existed: false,
+      originalKind: 'missing',
+      originalContent: null,
+      backupDirectory: null,
+      createdParentDirectories,
+    };
+  }
+  if (fs.statSync(absolute).isDirectory()) {
+    return {
+      change,
+      existed: true,
+      originalKind: 'directory',
+      originalContent: null,
+      backupDirectory: backupDirectoryForSnapshot(realRoot, absolute),
+      createdParentDirectories,
+    };
+  }
   return {
     change,
-    existed,
-    originalContent:
-      existed && !fs.statSync(absolute).isDirectory() ? fs.readFileSync(absolute) : null,
+    existed: true,
+    originalKind: 'file',
+    originalContent: fs.readFileSync(absolute),
+    backupDirectory: null,
     createdParentDirectories,
   };
 }
@@ -235,12 +294,33 @@ function writeOne(root: string, change: ArtifactChange): void {
 function restoreSnapshot(root: string, snapshot: Snapshot): void {
   const absolute = absolutePathFor(root, snapshot.change.path);
   if (snapshot.existed) {
-    fs.mkdirSync(path.dirname(absolute), { recursive: true });
-    if (snapshot.originalContent === null) {
-      fs.mkdirSync(absolute, { recursive: true });
+    if (snapshot.originalKind === 'directory') {
+      if (snapshot.backupDirectory === null) {
+        throw new Error(`Missing directory backup for rollback: ${snapshot.change.path}`);
+      }
+      try {
+        fs.rmSync(absolute, { force: true, recursive: true });
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error;
+      }
+      fs.mkdirSync(path.dirname(absolute), { recursive: true });
+      fs.cpSync(path.join(snapshot.backupDirectory, 'content'), absolute, {
+        recursive: true,
+        verbatimSymlinks: true,
+      });
       return;
     }
-    fs.writeFileSync(absolute, snapshot.originalContent);
+    try {
+      if (fs.lstatSync(absolute).isDirectory()) {
+        fs.rmSync(absolute, { force: true, recursive: true });
+      }
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error;
+    }
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, snapshot.originalContent!);
     return;
   }
   // The write that failed may never have created `absolute` — e.g. a parent
@@ -265,6 +345,14 @@ function restoreSnapshot(root: string, snapshot: Snapshot): void {
   }
 }
 
+function cleanupSnapshots(snapshots: Snapshot[]): void {
+  for (const snapshot of snapshots) {
+    if (snapshot.backupDirectory !== null) {
+      fs.rmSync(snapshot.backupDirectory, { force: true, recursive: true });
+    }
+  }
+}
+
 interface AtomicOutcome {
   status: 'applied' | 'rolled-back';
   results: ArtifactResult[];
@@ -274,8 +362,9 @@ interface AtomicOutcome {
 /**
  * Applies pending changes atomically: each write is snapshotted immediately
  * before it happens, so a later failure in the same batch restores every
- * change already applied this call (original bytes, or deletes what didn't
- * exist before). Never partially commits a batch.
+ * change already applied this call (original bytes, original directory trees,
+ * or deletes what didn't exist before). Never partially commits a batch, and
+ * always cleans up temporary directory backups once the batch settles.
  */
 function applyAtomically(root: string, pending: ArtifactChange[]): AtomicOutcome {
   const snapshots: Snapshot[] = [];
@@ -292,6 +381,8 @@ function applyAtomically(root: string, pending: ArtifactChange[]): AtomicOutcome
       restoreSnapshot(root, snapshot);
     }
     return { status: 'rolled-back', results: [], error: (error as Error).message };
+  } finally {
+    cleanupSnapshots(snapshots);
   }
 }
 

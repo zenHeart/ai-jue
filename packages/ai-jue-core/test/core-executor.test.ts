@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   applyChangesOrThrow,
   applyExecution,
@@ -17,6 +17,7 @@ function tempDir(): string {
   return dir;
 }
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const dir of tempDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -271,6 +272,140 @@ describe('applyExecution', () => {
     const second = applyExecution(root, [createChange()]);
     expect(second.status).toBe('no-change');
     expect(fs.statSync(path.join(root, 'notes.md')).mtimeMs).toBe(mtimeBefore);
+  });
+
+  it('rolls back a deleted directory tree byte-for-byte including nested files, binary data, and empty subdirectories', () => {
+    const root = tempDir();
+    const skillDir = path.join(root, 'skills', 'old-skill');
+    const nestedRefDir = path.join(skillDir, 'references', 'deep');
+    const assetsDir = path.join(skillDir, 'assets');
+    const emptySubDir = path.join(skillDir, 'scripts', 'empty-subdir');
+    fs.mkdirSync(nestedRefDir, { recursive: true });
+    fs.mkdirSync(assetsDir, { recursive: true });
+    fs.mkdirSync(emptySubDir, { recursive: true });
+
+    const mainContent = '# Old Skill\nPreserve every single byte.\n';
+    const nestedContent = 'Deeply nested guide content.\n';
+    const binaryContent = Buffer.from([0x00, 0x01, 0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe, 0x0a]);
+    fs.writeFileSync(path.join(skillDir, 'SKILL.md'), mainContent, 'utf8');
+    fs.writeFileSync(path.join(nestedRefDir, 'guide.md'), nestedContent, 'utf8');
+    fs.writeFileSync(path.join(assetsDir, 'icon.bin'), binaryContent);
+    fs.writeFileSync(path.join(root, 'broken'), 'not a directory');
+
+    const realMkdtempSync = fs.mkdtempSync.bind(fs);
+    const createdBackups: string[] = [];
+    vi.spyOn(fs, 'mkdtempSync').mockImplementation((...args) => {
+      const created = realMkdtempSync(...args);
+      createdBackups.push(created);
+      return created;
+    });
+
+    const result = applyExecution(root, [
+      createChange({
+        kind: 'delete',
+        path: 'skills/old-skill',
+        beforeHash: null,
+        afterHash: null,
+        content: undefined,
+      }),
+      createChange({
+        path: 'skills/new-skill/SKILL.md',
+        content: 'replacement',
+        afterHash: hashArtifactContent('replacement'),
+      }),
+      createChange({ path: 'broken/nested.md' }),
+    ]);
+
+    expect(result.status).toBe('rolled-back');
+    expect(fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8')).toBe(mainContent);
+    expect(fs.readFileSync(path.join(nestedRefDir, 'guide.md'), 'utf8')).toBe(nestedContent);
+    expect(fs.readFileSync(path.join(assetsDir, 'icon.bin')).equals(binaryContent)).toBe(true);
+    expect(fs.statSync(emptySubDir).isDirectory()).toBe(true);
+    expect(fs.readdirSync(emptySubDir)).toEqual([]);
+    expect(fs.existsSync(path.join(root, 'skills', 'new-skill'))).toBe(false);
+
+    expect(createdBackups).toHaveLength(1);
+    const realRoot = fs.realpathSync(root);
+    for (const backupDir of createdBackups) {
+      expect(path.relative(realRoot, backupDir).startsWith('..')).toBe(true);
+      expect(fs.existsSync(backupDir)).toBe(false);
+    }
+  });
+
+  it('clears remnants written into a deleted directory path before restoring from snapshot', () => {
+    const root = tempDir();
+    const skillDir = path.join(root, 'skills', 'old-skill');
+    const emptySubDir = path.join(skillDir, 'empty-dir');
+    fs.mkdirSync(emptySubDir, { recursive: true });
+    fs.writeFileSync(path.join(skillDir, 'SKILL.md'), 'original-skill', 'utf8');
+    fs.writeFileSync(path.join(root, 'broken'), 'not a directory');
+
+    const result = applyExecution(root, [
+      createChange({
+        kind: 'delete',
+        path: 'skills/old-skill',
+        beforeHash: null,
+        afterHash: null,
+        content: undefined,
+      }),
+      createChange({
+        path: 'skills/old-skill/remnant.txt',
+        content: 'leftover',
+        afterHash: hashArtifactContent('leftover'),
+      }),
+      createChange({ path: 'broken/nested.md' }),
+    ]);
+
+    expect(result.status).toBe('rolled-back');
+    expect(fs.existsSync(path.join(skillDir, 'remnant.txt'))).toBe(false);
+    expect(fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8')).toBe('original-skill');
+    expect(fs.statSync(emptySubDir).isDirectory()).toBe(true);
+    expect(fs.readdirSync(emptySubDir)).toEqual([]);
+  });
+
+  it('removes the directory and leaves no temporary backups behind when directory deletion succeeds', () => {
+    const root = tempDir();
+    const skillDir = path.join(root, 'skills', 'old-skill');
+    fs.mkdirSync(path.join(skillDir, 'references'), { recursive: true });
+    fs.mkdirSync(path.join(skillDir, 'empty-dir'), { recursive: true });
+    fs.writeFileSync(path.join(skillDir, 'SKILL.md'), 'stale', 'utf8');
+    fs.writeFileSync(path.join(skillDir, 'references', 'guide.md'), 'nested', 'utf8');
+
+    const realMkdtempSync = fs.mkdtempSync.bind(fs);
+    const createdBackups: string[] = [];
+    vi.spyOn(fs, 'mkdtempSync').mockImplementation((...args) => {
+      const created = realMkdtempSync(...args);
+      createdBackups.push(created);
+      return created;
+    });
+
+    const result = applyExecution(root, [
+      createChange({
+        kind: 'delete',
+        path: 'skills/old-skill',
+        beforeHash: null,
+        afterHash: null,
+        content: undefined,
+      }),
+      createChange({
+        path: 'skills/new-skill/SKILL.md',
+        content: 'fresh',
+        afterHash: hashArtifactContent('fresh'),
+      }),
+    ]);
+
+    expect(result.status).toBe('applied');
+    expect(fs.existsSync(skillDir)).toBe(false);
+    expect(fs.readFileSync(path.join(root, 'skills', 'new-skill', 'SKILL.md'), 'utf8')).toBe('fresh');
+    expect(fs.readdirSync(root)).toEqual(['skills']);
+    expect(fs.readdirSync(path.join(root, 'skills'))).toEqual(['new-skill']);
+
+    expect(createdBackups).toHaveLength(1);
+    const realRoot = fs.realpathSync(root);
+    for (const backupDir of createdBackups) {
+      expect(path.relative(realRoot, backupDir).startsWith('..')).toBe(true);
+      expect(fs.existsSync(backupDir)).toBe(false);
+    }
   });
 });
 

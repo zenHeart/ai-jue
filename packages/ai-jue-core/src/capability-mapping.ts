@@ -204,6 +204,26 @@ function sortedDirEntries(dirPath: string): fs.Dirent[] {
 }
 
 /**
+ * Ensures a capability item name (skill, rule, command, agent) is a single
+ * path segment before joining it onto a capability directory, preventing
+ * names like `../commands/evil`, `a/b`, `.`, `..`, or `""` from escaping the
+ * capability's directory.
+ */
+export function assertCapabilityItemName(name: string): void {
+  if (
+    typeof name !== 'string' ||
+    name.length === 0 ||
+    name === '.' ||
+    name === '..' ||
+    name.includes('/') ||
+    name.includes('\\') ||
+    name.includes('\0')
+  ) {
+    throw new Error(`Capability item name must be a single path segment: "${name}"`);
+  }
+}
+
+/**
  * One flat `<name>.md` file per item (frontmatter + body), e.g. Claude
  * Code's `rules/`, `commands/`, `agents/`. `fieldRenames` maps a Canonical
  * field name to its native frontmatter key (e.g. `{ globs: 'paths' }`);
@@ -232,6 +252,7 @@ export function flatMarkdownDirectory(options: {
       const dirPath = options.dirPath(root);
       const changes: ArtifactChange[] = [];
       for (const [name, rawEntry] of Object.entries(value)) {
+        assertCapabilityItemName(name);
         const { content, prompt, ...rest } = rawEntry as Record<string, any>;
         const nativeAttributes = options.fieldRenames
           ? renameKeys(rest, options.fieldRenames, 'toNative')
@@ -323,8 +344,12 @@ export function directoryPerItem(options: {
       const dirPath = options.dirPath(root);
       const changes: ArtifactChange[] = [];
       const declaredNames = new Set(Object.keys(value));
+      for (const name of declaredNames) {
+        assertCapabilityItemName(name);
+      }
       for (const name of Object.keys(this.read(root) ?? {})) {
         if (declaredNames.has(name)) continue;
+        assertCapabilityItemName(name);
         changes.push({
           target,
           kind: 'delete',
