@@ -63,8 +63,12 @@ import {
 } from "./commands/inspect";
 import { logger, LogLevel } from "./logger";
 import { initI18n, t } from "./i18n";
-import { loadConfig } from "./config";
 const CLI_VERSION: string = require("../package.json").version;
+
+export interface RunCliOptions {
+  /** Disable process.exit() on --help/--version/errors when exercised in tests. */
+  exitProcess?: boolean;
+}
 
 function parseRuntimeLang(rawArgv: string[]): string | undefined {
   for (let i = 0; i < rawArgv.length; i++) {
@@ -81,15 +85,22 @@ function parseRuntimeLang(rawArgv: string[]): string | undefined {
   return undefined;
 }
 
-async function main() {
-  const config = await loadConfig();
-  const runtimeLang = parseRuntimeLang(hideBin(process.argv));
+/**
+ * CLI entry point. Deliberately avoids loading project `ai.config.js` up front
+ * so `--help`, `--version`, and config-free commands never execute untrusted
+ * repository config files; subcommands load config lazily only when executed.
+ */
+export async function runCli(
+  rawArgv: string[] = hideBin(process.argv),
+  options: RunCliOptions = {},
+): Promise<unknown> {
+  const runtimeLang = parseRuntimeLang(rawArgv);
   if (runtimeLang) {
     process.env.AI_JUE_LANG = runtimeLang;
   }
-  await initI18n(runtimeLang || config.language);
+  await initI18n(runtimeLang);
 
-  yargs(hideBin(process.argv))
+  const parser = yargs(rawArgv)
     .version(CLI_VERSION)
     .option("lang", {
       alias: "l",
@@ -183,10 +194,18 @@ async function main() {
         defaultValue: "You need at least one command before moving on",
       }),
     )
-    .help().argv;
+    .help();
+
+  if (options.exitProcess === false) {
+    parser.exitProcess(false);
+  }
+
+  return await parser.parseAsync();
 }
 
-main().catch((err) => {
-  logger.error(err.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  runCli().catch((err) => {
+    logger.error(err.message);
+    process.exit(1);
+  });
+}

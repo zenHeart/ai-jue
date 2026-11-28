@@ -38,7 +38,7 @@ export default {
 | --- | --- | --- | --- |
 | `presets` | `string[]` | `[]` | Ordered Preset references |
 | `capabilities` | `Record<string, CapabilityRef>` | `{}` | External leaf Capabilities |
-| `extensions` | `string[]` | `[]` | Explicitly trusted executable packages |
+| `extensions` | `string[]` | unset (auto-discovery) | Explicit Extension trust allowlist; when declared, only listed packages load |
 | `targets` | `Record<string, TargetSelection>` | `{}` | Targets and Artifact choices |
 | `context.global` | `string` | `""` | Highest-priority project context |
 | `skills` | `Record<string, Skill>` | `{}` | Inline skill overrides |
@@ -71,9 +71,12 @@ skill-plugin kinds cannot be combined with user scope.
 
 ## Extension loading
 
-Installing a dependency is not trust. Only packages explicitly listed in
-`extensions` load executable entrypoints. Built-in Adapters need no duplicate
-entry. `apply` shows and authorizes every actual side effect before execution.
+Installing a dependency is not trust. Declaring `extensions` enables the trust
+allowlist: only Extension and Adapter packages explicitly listed in `extensions`
+load executable entrypoints, while unlisted installed packages are skipped with
+a visible warning. When `extensions` is omitted, Jue discovers installed
+Adapters automatically. `apply` shows and authorizes every actual side effect
+before execution.
 
 ## Merge order
 

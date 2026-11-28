@@ -6,7 +6,8 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import pc from "picocolors";
 import { logger } from "../logger";
-import { t } from "../i18n";
+import { initI18n, t } from "../i18n";
+import { warnDeprecatedCommand } from "./deprecated";
 
 const execFileAsync = promisify(execFile);
 
@@ -154,12 +155,16 @@ export const builder: CommandBuilder = (yargs) =>
 
 export const handler = async (argv: Arguments) => {
   const isJson = argv.json;
+  const config = await loadConfig();
+  if (!process.env.AI_JUE_LANG && config.language) {
+    await initI18n(config.language);
+  }
+  warnDeprecatedCommand("check", "jue apply --check");
 
   if (!isJson) {
     logger.info(pc.blue(t("commands.check.checking")));
   }
 
-  const config = await loadConfig();
   const presets = config.presets || (config.preset ? [config.preset] : []);
 
   if (presets.length === 0) {

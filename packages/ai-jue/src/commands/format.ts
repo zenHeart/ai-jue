@@ -6,6 +6,13 @@ import ora from "ora";
 import { logger } from "../logger";
 import { t } from "../i18n";
 import { TOOL_PATTERNS } from "./format-rules";
+import { warnDeprecatedCommand } from "./deprecated";
+
+const MARKDOWN_EXTENSIONS = new Set([".md", ".mdc", ".mdx", ".markdown"]);
+
+function isMarkdownFile(filePath: string): boolean {
+  return MARKDOWN_EXTENSIONS.has(path.extname(filePath).toLowerCase());
+}
 
 export const command = "format";
 export const describe = t("commands.format.describe", {
@@ -374,11 +381,11 @@ async function executeMigration(
       // Read source and transform content if needed
       let content = fs.readFileSync(item.source, "utf8");
 
-      // Add migration marker
-      const migrationHeader = `<!-- Migrated from ${path.basename(
-        item.source
-      )} by jue format -->\n\n`;
-      if (!content.includes("<!-- Migrated from")) {
+      // Only Markdown targets accept HTML comments; keep JSON and code files valid.
+      if (isMarkdownFile(targetPath) && !content.includes("<!-- Migrated from")) {
+        const migrationHeader = `<!-- Migrated from ${path.basename(
+          item.source
+        )} by jue format -->\n\n`;
         content = migrationHeader + content;
       }
 
@@ -404,6 +411,7 @@ async function executeMigration(
 }
 
 export const handler = async (argv: Arguments) => {
+  warnDeprecatedCommand("format", "jue init / jue apply");
   const writeMode = Boolean((argv as Arguments<{ write?: boolean }>).write);
   const forceMode = Boolean((argv as Arguments<{ force?: boolean }>).force);
 

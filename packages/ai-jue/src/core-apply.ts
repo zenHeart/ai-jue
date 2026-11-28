@@ -9,6 +9,9 @@ import {
   type Adapter,
   type ArtifactChange,
   type ArtifactResult,
+  type CanonicalCapabilityType,
+  type CanonicalDocument,
+  type CapabilitySupportLevel,
   type Confirmation,
   type ConfirmContext,
   type DriftConflict,
@@ -52,6 +55,83 @@ const EXIT_CODE_BY_STATUS: Record<ExecutionStatus, number> = {
   "blocked-unauthorized": 4,
   "rolled-back": 1,
 };
+
+export interface CapabilityDegradationWarning {
+  target: string;
+  capability: CanonicalCapabilityType;
+  level: Exclude<CapabilitySupportLevel, "supported">;
+  count: number;
+}
+
+const CANONICAL_CAPABILITY_ORDER: ReadonlyArray<CanonicalCapabilityType> = [
+  "rules",
+  "commands",
+  "skills",
+  "agents",
+  "hooks",
+  "mcp",
+];
+
+function countCanonicalCapabilityItems(
+  canonical: CanonicalDocument,
+  capability: CanonicalCapabilityType,
+): number {
+  if (capability === "mcp") {
+    return Object.keys(canonical.mcp?.servers ?? {}).length;
+  }
+  const section = canonical[capability];
+  return section ? Object.keys(section).length : 0;
+}
+
+/**
+ * Compares non-empty capabilities in the resolved Canonical document against
+ * the target Adapter's declared capability matrix so any degraded or
+ * unsupported capability is reported explicitly before preview or write.
+ */
+export function collectCapabilityWarnings(
+  adapter: Pick<Adapter, "id" | "capabilities">,
+  canonical: CanonicalDocument,
+): CapabilityDegradationWarning[] {
+  const warnings: CapabilityDegradationWarning[] = [];
+  for (const capability of CANONICAL_CAPABILITY_ORDER) {
+    const count = countCanonicalCapabilityItems(canonical, capability);
+    if (count === 0) continue;
+    const level = adapter.capabilities[capability];
+    if (level === "degraded" || level === "unsupported") {
+      warnings.push({
+        target: adapter.id,
+        capability,
+        level,
+        count,
+      });
+    }
+  }
+  return warnings;
+}
+
+function reportCapabilityWarnings(
+  adapter: Pick<Adapter, "id" | "capabilities">,
+  canonical: CanonicalDocument,
+): CapabilityDegradationWarning[] {
+  const warnings = collectCapabilityWarnings(adapter, canonical);
+  for (const warning of warnings) {
+    const key =
+      warning.level === "unsupported"
+        ? "commands.apply.core.capability_unsupported"
+        : "commands.apply.core.capability_degraded";
+    logger.warn(
+      pc.yellow(
+        t(key, {
+          target: warning.target,
+          capability: warning.capability,
+          level: warning.level,
+          count: warning.count,
+        }),
+      ),
+    );
+  }
+  return warnings;
+}
 
 function describeChange(change: ArtifactChange): string {
   return `${change.kind} ${change.path}`;
@@ -218,6 +298,7 @@ export async function runCoreAdapter(
   );
 
   const canonical = toCanonicalDocument(config as unknown as Record<string, unknown>);
+  reportCapabilityWarnings(adapter, canonical);
   const toolsConfig = (config as Record<string, any>)?.tools?.[configKey];
   const pluginManifest = resolveApplyPluginManifest(
     config as Record<string, unknown>,
@@ -232,6 +313,9 @@ export async function runCoreAdapter(
     artifactKind,
     toolsConfig: toolsConfig && Object.keys(toolsConfig).length > 0 ? toolsConfig : undefined,
     pluginManifest,
+    ...(typeof config.language === "string" && config.language.trim()
+      ? { language: config.language.trim() }
+      : {}),
   };
   const changes = await adapter.write(canonical, writeContext);
 

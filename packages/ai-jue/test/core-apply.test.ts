@@ -8,7 +8,10 @@ import {
   type Adapter,
   type ArtifactChange,
 } from "ai-jue-core";
-import { runCoreAdapter } from "../src/core-apply";
+import {
+  collectCapabilityWarnings,
+  runCoreAdapter,
+} from "../src/core-apply";
 import type { MergedConfig } from "../src/config";
 import { initI18n } from "../src/i18n";
 import { logger } from "../src/logger";
@@ -393,5 +396,124 @@ describe("runCoreAdapter apply scope", () => {
     );
     expect(writeCalled).toBe(false);
     expect(fs.readdirSync(projectRoot)).toEqual([]);
+  });
+
+  it.each([
+    { label: "apply", options: {} },
+    { label: "dry-run", options: { dryRun: true } },
+    { label: "check", options: { check: true } },
+  ])(
+    "emits structured degradation/unsupported warnings before write in $label mode",
+    async ({ options }) => {
+      const projectRoot = tempRoot("jue-capability-warn-");
+      const events: string[] = [];
+      vi.spyOn(logger, "warn").mockImplementation((message) => {
+        events.push(`warn:${stripVTControlCharacters(String(message))}`);
+      });
+
+      const adapter = fakeAdapter({
+        id: "codex-like",
+        capabilities: {
+          rules: "unsupported",
+          commands: "degraded",
+          skills: "supported",
+          agents: "unsupported",
+          hooks: "degraded",
+          mcp: "degraded",
+        },
+        async write() {
+          events.push("write-called");
+          return [];
+        },
+        async confirm() {
+          return { target: "codex-like", status: "unconfirmed" };
+        },
+      });
+
+      const config = {
+        rules: { style: { content: "Always use strict types." } },
+        commands: {
+          review: { prompt: "Review the current diff." },
+          lint: { prompt: "Run lint." },
+        },
+        skills: { debug: { prompt: "Debug systematically." } },
+        agents: {},
+        hooks: {},
+        mcp: {
+          servers: {
+            fs: { command: "npx", args: ["-y", "mcp-fs"] },
+          },
+        },
+      } as unknown as MergedConfig;
+
+      await runCoreAdapter(adapter, config, projectRoot, options);
+
+      const writeIdx = events.indexOf("write-called");
+      expect(writeIdx).toBeGreaterThan(0);
+
+      const preWriteWarnings = events.slice(0, writeIdx).filter((e) => e.startsWith("warn:"));
+      expect(preWriteWarnings).toHaveLength(3);
+      expect(preWriteWarnings[0]).toContain("target=codex-like");
+      expect(preWriteWarnings[0]).toContain("capability=rules");
+      expect(preWriteWarnings[0]).toContain("level=unsupported");
+
+      expect(preWriteWarnings[1]).toContain("target=codex-like");
+      expect(preWriteWarnings[1]).toContain("capability=commands");
+      expect(preWriteWarnings[1]).toContain("level=degraded");
+
+      expect(preWriteWarnings[2]).toContain("target=codex-like");
+      expect(preWriteWarnings[2]).toContain("capability=mcp");
+      expect(preWriteWarnings[2]).toContain("level=degraded");
+
+      // Supported (skills) and empty (agents, hooks) must NOT emit warnings.
+      expect(preWriteWarnings.some((line) => line.includes("capability=skills"))).toBe(false);
+      expect(preWriteWarnings.some((line) => line.includes("capability=agents"))).toBe(false);
+      expect(preWriteWarnings.some((line) => line.includes("capability=hooks"))).toBe(false);
+    },
+  );
+
+  it("collectCapabilityWarnings ignores empty mcp.servers and respects zh language output", async () => {
+    const adapter = fakeAdapter({
+      id: "hermes-like",
+      capabilities: {
+        rules: "unsupported",
+        commands: "degraded",
+        skills: "supported",
+        agents: "degraded",
+        hooks: "unsupported",
+        mcp: "unsupported",
+      },
+    });
+
+    expect(
+      collectCapabilityWarnings(adapter, { mcp: { servers: {} }, rules: {} }),
+    ).toEqual([]);
+
+    const projectRoot = tempRoot("jue-capability-warn-zh-");
+    const warnings: string[] = [];
+    vi.spyOn(logger, "warn").mockImplementation((message) => {
+      warnings.push(stripVTControlCharacters(String(message)));
+    });
+
+    await initI18n("zh");
+    try {
+      await runCoreAdapter(
+        adapter,
+        { rules: { r1: { content: "Rule body" } }, language: "zh" } as unknown as MergedConfig,
+        projectRoot,
+        { dryRun: true },
+      );
+      expect(
+        warnings.some(
+          (line) =>
+            line.includes("target=hermes-like") &&
+            line.includes("capability=rules") &&
+            line.includes("level=unsupported") &&
+            line.includes("不支持"),
+        ),
+      ).toBe(true);
+    } finally {
+      await initI18n("en");
+    }
   });
 });

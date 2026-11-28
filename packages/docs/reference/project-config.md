@@ -36,7 +36,7 @@ export default {
 | --- | --- | --- | --- |
 | `presets` | `string[]` | `[]` | 有序 Preset 引用 |
 | `capabilities` | `Record<string, CapabilityRef>` | `{}` | 外部 Capability 叶子 |
-| `extensions` | `string[]` | `[]` | 显式信任并加载的 Extension 包 |
+| `extensions` | `string[]` | 未声明（自动发现） | 显式信任的 Extension 白名单；声明后仅加载列出的包 |
 | `targets` | `Record<string, TargetSelection>` | `{}` | 目标与 Artifact 选择 |
 | `context.global` | `string` | `""` | 项目最高优先级上下文 |
 | `skills` | `Record<string, Skill>` | `{}` | 内联 skill 覆盖 |
@@ -67,9 +67,10 @@ compatible-bundle 与 skill-plugin 不能和 user scope 组合。
 
 ## Extension 加载
 
-安装依赖不等于信任。只有 `extensions` 显式列出的包才加载可执行入口。Adapter
-内置于 Jue 发行包时不需要重复声明。Extension 请求的实际副作用由 `apply` 在
-执行前逐项展示和授权。
+安装依赖不等于信任。配置中声明 `extensions` 即启用信任白名单：只有 `extensions`
+显式列出的 Extension/Adapter 包才加载可执行入口，未列出的已安装包会被跳过并给出
+可见提示。未声明 `extensions` 时，保持对已安装 Adapter 的自动发现。Extension 请求
+的实际副作用由 `apply` 在执行前逐项展示和授权。
 
 ## 合并顺序
 

@@ -10,6 +10,8 @@ const resources = {
         lang_describe: "Runtime language override (e.g. en, zh)",
         verbose_describe: "Run with verbose logging",
         demand_command: "You need at least one command before moving on",
+        deprecated_command:
+          "Deprecated: `jue {{command}}` is a legacy command and will be removed in a future release. Use `{{replacement}}` instead.",
       },
       commands: {
         apply: {
@@ -69,6 +71,10 @@ const resources = {
             "Installed adapter package: {{packageName}}",
           install_adapter_failed:
             "Failed to install adapter {{packageName}}. Please install it manually and rerun apply.",
+          auto_install_blocked:
+            "Automatic installation is only allowed for built-in Adapters. Skipping {{packageName}}; install it manually via: {{command}}",
+          untrusted_extension:
+            "Skipping extension {{packageName}}: not listed in `extensions` allowlist.",
           running_adapter: "Running adapter: {{name}}",
           adapter_failed: "Error running adapter {{name}}: {{message}}",
           dry_run_describe:
@@ -93,6 +99,10 @@ const resources = {
             unconfirmed:
               "{{name}}: target-native confirmation is unavailable",
             confirm_failed: "{{name}}: target-native confirmation failed",
+            capability_degraded:
+              "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) will be degraded or partially converted)",
+            capability_unsupported:
+              "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) are unsupported by this target and will be ignored)",
           },
           loaded_config: "Loaded user config.",
           finished: "✨ Apply command finished.",
@@ -242,6 +252,8 @@ const resources = {
         warning: "警告: {{message}}",
         success: "成功: {{message}}",
         lang_describe: "运行时语言覆盖（如 en、zh）",
+        deprecated_command:
+          "已废弃：`jue {{command}}` 为历史命令，将在后续版本移除。请改用 `{{replacement}}`。",
       },
       commands: {
         apply: {
@@ -301,6 +313,10 @@ const resources = {
             "适配器安装完成：{{packageName}}",
           install_adapter_failed:
             "适配器 {{packageName}} 安装失败，请手动安装后重新执行 apply。",
+          auto_install_blocked:
+            "自动安装仅允许内置 Adapter，已跳过 {{packageName}}；请手动安装：{{command}}",
+          untrusted_extension:
+            "已跳过未信任的扩展 {{packageName}}：未在 `extensions` 白名单中声明。",
           running_adapter: "正在运行适配器: {{name}}",
           adapter_failed: "运行适配器 {{name}} 出错: {{message}}",
           dry_run_describe: "预览 Artifact 变更，不修改配置、lock 或 Artifact 根",
@@ -321,6 +337,10 @@ const resources = {
             confirmed: "{{name}}：已通过 Adapter 的目标原生路径确认",
             unconfirmed: "{{name}}：目标原生确认不可用",
             confirm_failed: "{{name}}：目标原生确认失败",
+            capability_degraded:
+              "target={{target}} capability={{capability}} level={{level}}（{{count}} 项能力将被降级或部分转换）",
+            capability_unsupported:
+              "target={{target}} capability={{capability}} level={{level}}（该目标不支持此能力，{{count}} 项将被忽略）",
           },
           loaded_config: "已加载用户配置。",
           finished: "✨ Apply 命令执行完毕。",

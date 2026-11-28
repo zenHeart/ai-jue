@@ -2,7 +2,8 @@ import { Arguments, CommandBuilder } from "yargs";
 import { loadConfig } from "../config";
 import { resolveFinalConfig } from "../resolver";
 import { logger } from "../logger";
-import { t } from "../i18n";
+import { initI18n, t } from "../i18n";
+import { warnDeprecatedCommand } from "./deprecated";
 
 export const command = "list [type]";
 export const describe = "";
@@ -21,7 +22,14 @@ export const builder: CommandBuilder = (yargs) => {
 export const handler = async (argv: Arguments) => {
   const type = argv.type as string;
   const config = await loadConfig();
-  const finalConfig = await resolveFinalConfig(config);
+  if (!process.env.AI_JUE_LANG && config.language) {
+    await initI18n(config.language);
+  }
+  warnDeprecatedCommand("list", "jue inspect");
+  const finalConfig = await resolveFinalConfig(config, {
+    persistLock: false,
+    readOnly: true,
+  });
 
   if (type === "presets" || type === "all") {
     const presets = config.presets || (config.preset ? [config.preset] : []);

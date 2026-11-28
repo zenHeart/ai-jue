@@ -7,11 +7,13 @@ vi.mock('../src/logger', () => ({
   logger: {
     error: vi.fn(),
     info: vi.fn(),
+    warn: vi.fn(),
     success: vi.fn(),
   },
 }));
 
 import { handler } from '../src/commands/create-preset';
+import { logger } from '../src/logger';
 
 const originalCwd = process.cwd();
 
@@ -51,5 +53,6 @@ describe('create-preset', () => {
         'utf8',
       ),
     ).toContain('Run the example command workflow.');
+    expect(logger.warn).toHaveBeenCalled();
   });
 });

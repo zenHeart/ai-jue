@@ -3,6 +3,7 @@ import path from "path";
 import fs from "fs";
 import { logger } from "../logger";
 import { t } from "../i18n";
+import { warnDeprecatedCommand } from "./deprecated";
 
 export const command = "create-preset <name>";
 export const describe = "";
@@ -16,6 +17,7 @@ export const builder: CommandBuilder = (yargs) => {
 };
 
 export const handler = async (argv: Arguments) => {
+  warnDeprecatedCommand("create-preset", "jue init");
   const name = argv.name as string;
   const packageName = `jue-preset-${name}`;
   const targetDir = path.join(process.cwd(), packageName);

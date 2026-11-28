@@ -19,6 +19,32 @@ export type WriteContext = CoreWriteContext;
 
 const TARGET = "cursor";
 
+function resolveWarningLanguage(contextLanguage?: string): "zh" | "en" {
+  const raw =
+    contextLanguage ||
+    process.env.AI_JUE_LANG ||
+    process.env.LANG ||
+    process.env.LANGUAGE ||
+    "en";
+  return raw.trim().toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+
+function formatPluginDroppedWarning(
+  dropped: string[],
+  language: "zh" | "en",
+): string {
+  if (language === "zh") {
+    return (
+      `[ai-jue] cursor plugin 布局不写入 ${dropped.join("、")}；` +
+      "这些产物属于 project 布局（.cursor/），请在 project 布局下执行 apply。"
+    );
+  }
+  return (
+    `[ai-jue] cursor plugin layout does not write ${dropped.join(", ")}; ` +
+    "these artifacts belong to the project layout (.cursor/), please run apply in project layout."
+  );
+}
+
 export async function write(
   canonical: CanonicalDocument,
   writeContext: WriteContext,
@@ -62,8 +88,10 @@ export async function write(
     ].filter((s): s is string => s !== null);
     if (dropped.length > 0) {
       console.warn(
-        `[ai-jue] cursor plugin 布局不写入 ${dropped.join("、")};` +
-          " 这些产物属于 project 布局(.cursor/),请在 project 布局下执行 apply。",
+        formatPluginDroppedWarning(
+          dropped,
+          resolveWarningLanguage(writeContext.language),
+        ),
       );
     }
   }

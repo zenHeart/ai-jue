@@ -4,16 +4,28 @@ import path from "path";
 import fs from "fs";
 import pc from "picocolors";
 import { logger } from "../logger";
-import { t } from "../i18n";
+import { initI18n, t } from "../i18n";
+import { warnDeprecatedCommand } from "./deprecated";
 
 export const command = "validate";
 export const describe = "";
 
 export const builder: CommandBuilder = (yargs) => yargs;
 
+/** Avoid double-prefixing preset names that already start with `jue-preset-`. */
+export function resolvePresetPackageName(presetName: string): string {
+  return presetName.startsWith("jue-preset-")
+    ? presetName
+    : `jue-preset-${presetName}`;
+}
+
 export const handler = async (argv: Arguments) => {
-  logger.info(pc.blue(t("commands.validate.validating")));
   const config = await loadConfig();
+  if (!process.env.AI_JUE_LANG && config.language) {
+    await initI18n(config.language);
+  }
+  warnDeprecatedCommand("validate", "jue apply --check");
+  logger.info(pc.blue(t("commands.validate.validating")));
   let hasErrors = false;
 
   // 1. Validate Structure
@@ -26,7 +38,7 @@ export const handler = async (argv: Arguments) => {
   const presets = config.presets || (config.preset ? [config.preset] : []);
   for (const presetName of presets) {
     try {
-      const packageName = `jue-preset-${presetName}`;
+      const packageName = resolvePresetPackageName(presetName);
       require.resolve(`${packageName}/package.json`, {
         paths: [process.cwd()],
       });

@@ -10,7 +10,7 @@ import type {
   LinkPatternFinding,
 } from "ai-jue-core";
 import { logger } from "../logger";
-import { t } from "../i18n";
+import { initI18n, t } from "../i18n";
 import { loadConfig, MergedConfig, toCanonicalDocument } from "../config";
 import { resolveFinalConfig } from "../resolver";
 import {
@@ -194,6 +194,9 @@ export async function runExtensionDiagnostics(
           ? toolsConfig
           : undefined,
       pluginManifest,
+      ...(typeof config.language === "string" && config.language.trim()
+        ? { language: config.language.trim() }
+        : {}),
     });
     const result = checkExecution(artifactRoot, changes, {
       expectedScope: scope,
@@ -242,6 +245,9 @@ export const handler = async (argv: Arguments) => {
     let applyCheck: ApplyCheckInput | undefined;
     try {
       const userConfig: MergedConfig = await loadConfig();
+      if (!process.env.AI_JUE_LANG && userConfig.language) {
+        await initI18n(userConfig.language);
+      }
       const finalConfig = await resolveFinalConfig(userConfig, {
         persistLock: false,
         readOnly: true,

@@ -3,7 +3,12 @@ import os from "os";
 import path from "path";
 import { stripVTControlCharacters } from "node:util";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { handler, runAdapterList } from "../../src/commands/apply";
+import {
+  BUILTIN_AUTO_INSTALL_ADAPTERS,
+  ensureAdaptersInstalled,
+  handler,
+  runAdapterList,
+} from "../../src/commands/apply";
 import type { MergedConfig } from "../../src/config";
 import { initI18n } from "../../src/i18n";
 import { logger } from "../../src/logger";
@@ -225,6 +230,197 @@ describe("runAdapterList per-adapter isolation", () => {
       process.chdir(originalCwd);
       fs.rmSync(root, { recursive: true, force: true });
       process.exitCode = 0;
+    }
+  });
+});
+
+describe("H3 auto-install allowlist and extensions trust gating", () => {
+  afterEach(() => {
+    process.exitCode = 0;
+    vi.restoreAllMocks();
+  });
+
+  it("auto-installs allowlisted built-in Adapters with --ignore-scripts", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-allow-"));
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      let installed = false;
+      const spawnMock = vi.fn(() => {
+        installed = true;
+        return { status: 0 } as any;
+      });
+
+      expect(BUILTIN_AUTO_INSTALL_ADAPTERS.has("ai-jue-adapter-cursor")).toBe(true);
+      const ready = await ensureAdaptersInstalled(
+        ["ai-jue-adapter-cursor"],
+        true,
+        {
+          spawnSync: spawnMock as any,
+          canResolve: () => installed,
+        },
+      );
+
+      expect(ready).toEqual(["ai-jue-adapter-cursor"]);
+      expect(spawnMock).toHaveBeenCalledTimes(1);
+      expect(spawnMock).toHaveBeenCalledWith(
+        "npm",
+        ["install", "-D", "--ignore-scripts", "ai-jue-adapter-cursor"],
+        expect.objectContaining({ cwd: fs.realpathSync(root) }),
+      );
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("uses pnpm --ignore-scripts when pnpm-lock.yaml is present", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-pnpm-"));
+    fs.writeFileSync(path.join(root, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      let installed = false;
+      const spawnMock = vi.fn(() => {
+        installed = true;
+        return { status: 0 } as any;
+      });
+
+      const ready = await ensureAdaptersInstalled(
+        ["ai-jue-adapter-claude"],
+        true,
+        {
+          spawnSync: spawnMock as any,
+          canResolve: () => installed,
+        },
+      );
+
+      expect(ready).toEqual(["ai-jue-adapter-claude"]);
+      expect(spawnMock).toHaveBeenCalledWith(
+        "pnpm",
+        ["add", "-D", "--ignore-scripts", "ai-jue-adapter-claude"],
+        expect.any(Object),
+      );
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses auto-install for packages outside the built-in allowlist and prints manual install hint", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-block-"));
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    const warnings: string[] = [];
+    vi.spyOn(logger, "warn").mockImplementation((message) => {
+      warnings.push(stripVTControlCharacters(String(message)));
+    });
+    const spawnMock = vi.fn(() => ({ status: 0 }) as any);
+
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-evil-thirdparty"],
+        {} as MergedConfig,
+        root,
+        {},
+        {
+          spawnSync: spawnMock as any,
+          canResolve: () => false,
+        },
+      );
+
+      expect(exitCode).toBe(1);
+      expect(spawnMock).not.toHaveBeenCalled();
+      expect(
+        warnings.some(
+          (line) =>
+            line.includes("ai-jue-adapter-evil-thirdparty") &&
+            line.includes("npm install -D --ignore-scripts ai-jue-adapter-evil-thirdparty"),
+        ),
+      ).toBe(true);
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not load installed unlisted Adapters when config.extensions is declared", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-extensions-allowlist-"));
+    const unlistedPkg = path.join(root, "node_modules", "ai-jue-adapter-unlisted");
+    const marker = path.join(root, "unlisted-loaded.marker");
+    fs.mkdirSync(unlistedPkg, { recursive: true });
+    fs.writeFileSync(
+      path.join(unlistedPkg, "package.json"),
+      JSON.stringify({
+        name: "ai-jue-adapter-unlisted",
+        version: "1.0.0",
+        main: "index.js",
+        peerDependencies: { "ai-jue-core": "^2.0.0" },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(unlistedPkg, "index.js"),
+      `require("fs").writeFileSync(${JSON.stringify(marker)}, "LOADED");\n` +
+        `module.exports.default = { adapters: [{ id: "unlisted", capabilities: { rules: "supported", commands: "supported", skills: "supported", agents: "supported", hooks: "supported", mcp: "supported" }, read: async () => ({}), write: async () => [], confirm: async () => ({ target: "unlisted", status: "unconfirmed" }) }] };\n`,
+    );
+    fs.writeFileSync(
+      path.join(root, "ai.config.cjs"),
+      `module.exports = { extensions: ["ai-jue-adapter-cursor"], context: { global: "Trusted only" } };\n`,
+    );
+
+    const warnings: string[] = [];
+    vi.spyOn(logger, "warn").mockImplementation((message) => {
+      warnings.push(stripVTControlCharacters(String(message)));
+    });
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      await handler({ all: true } as any);
+
+      expect(process.exitCode).toBe(0);
+      expect(fs.existsSync(marker)).toBe(false);
+      // Listed adapter (cursor) wrote AGENTS.md, while unlisted adapters (e.g. claude / unlisted) were skipped.
+      expect(fs.existsSync(path.join(root, "AGENTS.md"))).toBe(true);
+      expect(fs.existsSync(path.join(root, "CLAUDE.md"))).toBe(false);
+      expect(
+        warnings.some(
+          (line) =>
+            line.includes("ai-jue-adapter-unlisted") &&
+            line.includes("extensions"),
+        ),
+      ).toBe(true);
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
+  it("blocks explicitly requested adapters not listed in config.extensions", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-extensions-explicit-block-"));
+    const warnings: string[] = [];
+    vi.spyOn(logger, "warn").mockImplementation((message) => {
+      warnings.push(stripVTControlCharacters(String(message)));
+    });
+    const spawnMock = vi.fn(() => ({ status: 0 }) as any);
+
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-claude"],
+        { extensions: ["ai-jue-adapter-cursor"] } as MergedConfig,
+        root,
+        {},
+        { spawnSync: spawnMock as any },
+      );
+
+      expect(exitCode).toBe(1);
+      expect(spawnMock).not.toHaveBeenCalled();
+      expect(fs.readdirSync(root)).toEqual([]);
+      expect(
+        warnings.some((line) => line.includes("ai-jue-adapter-claude")),
+      ).toBe(true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
     }
   });
 });

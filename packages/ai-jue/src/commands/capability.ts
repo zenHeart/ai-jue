@@ -6,7 +6,7 @@ import { loadConfig } from "../config";
 import { resolveFinalConfig } from "../resolver";
 import { CapabilitySourceOptions } from "../capability-source";
 import { logger } from "../logger";
-import { t } from "../i18n";
+import { initI18n, t } from "../i18n";
 
 export const command = "capability <subcommand>";
 export const describe = ""; // Set in cli.ts for dynamic translation, matching other commands.
@@ -26,6 +26,9 @@ export async function runCapabilityUpdate(
   sourceOptions: CapabilitySourceOptions = {},
 ): Promise<CapabilityUpdateResult> {
   const config = await loadConfig();
+  if (!process.env.AI_JUE_LANG && config.language) {
+    await initI18n(config.language);
+  }
   const forceRefresh: CapabilitySourceOptions["forceRefresh"] = name
     ? new Set([name])
     : true;
