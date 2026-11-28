@@ -24,6 +24,7 @@ RFC 记录会改变公共合同、Canonical、Adapter 或 Extension 机制的方
 | [RFC-0004：项目层 cross-tool 链接模式的 inspect 合同](0004-inspect-link-pattern.md) | Implemented | `jue inspect --diagnostics` 只读报告破损、降级、仓库内和仓库外 Skill 链接 |
 | [RFC-0005：directoryPerItem 孤儿条目删除](0005-directory-per-item-prune.md) | Implemented | `read()` 识别但 Canonical 已不存在的条目目录发出 `delete` |
 | [RFC-0006：同一运行时的 Skill 碰撞规划](0006-skill-same-runtime-collision.md) | Proposed | Adapter 提供发现根证据，Core 在写入前规划同名碰撞 |
+| [RFC-0007：CLI 作为第七类原子 Capability](0007-cli-capability-type.md) | Proposed | `cli` 进入 Canonical 与 lock，`apply` 按 scope 预装可执行工件 |
 
 ## 新 RFC 必需章节
 

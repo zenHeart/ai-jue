@@ -122,6 +122,10 @@ const zhDeveloperSidebar = [
         text: "RFC-0006 同一运行时 Skill 碰撞",
         link: "/developer/rfcs/0006-skill-same-runtime-collision",
       },
+      {
+        text: "RFC-0007 CLI 第七类原子 Capability",
+        link: "/developer/rfcs/0007-cli-capability-type",
+      },
     ],
   },
 ];
@@ -261,6 +265,10 @@ const enDeveloperSidebar = [
       {
         text: "RFC-0006 Same-runtime Skill collision",
         link: "/en/developer/rfcs/0006-skill-same-runtime-collision",
+      },
+      {
+        text: "RFC-0007 CLI as seventh atomic Capability",
+        link: "/en/developer/rfcs/0007-cli-capability-type",
       },
     ],
   },

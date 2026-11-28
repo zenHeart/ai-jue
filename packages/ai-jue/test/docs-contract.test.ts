@@ -219,6 +219,7 @@ describe("documentation contract", () => {
       path.join("rfcs", "0004-inspect-link-pattern.md"),
       path.join("rfcs", "0005-directory-per-item-prune.md"),
       path.join("rfcs", "0006-skill-same-runtime-collision.md"),
+      path.join("rfcs", "0007-cli-capability-type.md"),
     ]) {
       expectLocalePair("developer", file);
     }
@@ -238,12 +239,14 @@ describe("documentation contract", () => {
       "/developer/rfcs/0004-inspect-link-pattern",
       "/developer/rfcs/0005-directory-per-item-prune",
       "/developer/rfcs/0006-skill-same-runtime-collision",
+      "/developer/rfcs/0007-cli-capability-type",
       "/en/developer/rfcs/0001-minimal-conversion-model",
       "/en/developer/rfcs/0002-plugin-artifact-apply",
       "/en/developer/rfcs/0003-apply-scope-target-root",
       "/en/developer/rfcs/0004-inspect-link-pattern",
       "/en/developer/rfcs/0005-directory-per-item-prune",
       "/en/developer/rfcs/0006-skill-same-runtime-collision",
+      "/en/developer/rfcs/0007-cli-capability-type",
     ]) {
       expect(sidebar).toContain(link);
     }
