@@ -6,15 +6,25 @@ import { write } from "./write";
 
 const codexAdapter: Adapter = {
   id: "codex",
+  metadata: {
+    aliases: ["codex"],
+    configKey: "codex",
+    defaultArtifact: "project",
+    artifacts: [
+      { id: "project", aliases: ["workspace", "auto"] },
+      { id: "plugin", aliases: ["bundle", "compatible-bundle"] },
+    ],
+    discovery: ["AGENTS.md", ".agents/skills", ".codex"],
+  },
   capabilities: {
     rules: "degraded", // Codex has no separate Rules directory; rules fold into AGENTS.md via context
     commands: "degraded", // Codex's custom-commands was deprecated; this is documented honestly
     skills: "supported",
     agents: "supported",
     hooks: "supported",
-    // Project MCP stays TOML-degraded; Plugin Artifacts write portable `.mcp.json`.
-    mcp: "degraded",
+    mcp: "supported",
   },
+  supportedScopes: ["project", "user"],
   read,
   write,
   confirm,

@@ -1,6 +1,5 @@
-import { assertExtensionDefinition, writeCapabilities } from "ai-jue-core";
+import { writeCapabilities } from "ai-jue-core";
 import type {
-  Adapter,
   ArtifactChange,
   CanonicalDocument,
   WriteContext as CoreWriteContext,
@@ -16,89 +15,40 @@ export type WriteContext = CoreWriteContext;
 
 const TARGET = "openclaw";
 
-type BundleFormat = "claude" | "codex" | "cursor";
-
-function resolveBundleFormat(
-  toolsConfig: Record<string, unknown> | undefined,
-  canonical: CanonicalDocument,
-): BundleFormat {
-  const configuredValue = toolsConfig?.bundleFormat;
-  if (
-    configuredValue !== undefined &&
-    configuredValue !== null &&
-    typeof configuredValue !== "string"
-  ) {
-    const error = new Error(
-      `OpenClaw tools.bundleFormat must be a string: auto, claude, codex, or cursor; received ${typeof configuredValue}.`,
-    ) as Error & { exitCode?: number };
-    error.exitCode = 2;
-    throw error;
-  }
-  const configured =
-    typeof configuredValue === "string"
-      ? configuredValue.trim().toLowerCase()
-      : "";
-  const raw = configured || "auto";
-  if (raw === "claude" || raw === "codex" || raw === "cursor") return raw;
-  if (raw !== "auto") {
-    const error = new Error(
-      `OpenClaw tools.bundleFormat must be one of: auto, claude, codex, cursor; received "${raw}".`,
-    ) as Error & { exitCode?: number };
-    error.exitCode = 2;
-    throw error;
-  }
-  // auto never selects Cursor. Hooks pick the Codex-executable base.
-  return canonical.hooks && Object.keys(canonical.hooks).length > 0 ? "codex" : "claude";
-}
-
-function loadBundleWriter(format: BundleFormat): Adapter {
-  const packageName =
-    format === "claude"
-      ? "ai-jue-adapter-claude"
-      : format === "codex"
-        ? "ai-jue-adapter-codex"
-        : "ai-jue-adapter-cursor";
-  let resolved: string;
-  try {
-    // Prefer consumer project resolution, then this package's node_modules.
-    resolved = require.resolve(packageName, {
-      paths: [process.cwd(), __dirname],
-    });
-  } catch {
-    throw new Error(
-      `OpenClaw compatible-bundle (${format}) requires ${packageName}. ` +
-        `Install it in the project (e.g. npm i -D ${packageName}) and retry.`,
-    );
-  }
-  const extension = require(resolved)?.default;
-  assertExtensionDefinition(extension);
-  if (extension.adapters.length !== 1) {
-    throw new Error(
-      `${packageName} must expose exactly one Adapter for bundle delegation`,
-    );
-  }
-  return extension.adapters[0];
-}
-
 async function writeCompatibleBundle(
   canonical: CanonicalDocument,
   writeContext: WriteContext,
 ): Promise<ArtifactChange[]> {
-  const format = resolveBundleFormat(writeContext.toolsConfig, canonical);
-  const writer = loadBundleWriter(format);
-  // Codex's project hook file is not an OpenClaw bundle hook surface. Keep
-  // the delegated writer for shared skills/MCP/manifest logic, then use the
-  // OpenClaw Adapter's own verified HOOK.md + handler.js mapping.
-  const delegatedCanonical =
-    format === "codex" ? { ...canonical, hooks: undefined } : canonical;
-  const delegatedChanges = await writer.write(delegatedCanonical, {
+  const configuredAdapter = writeContext.toolsConfig?.bundleAdapter;
+  if (
+    configuredAdapter !== undefined &&
+    (typeof configuredAdapter !== "string" || !configuredAdapter.trim())
+  ) {
+    const error = new Error(
+      "OpenClaw tools.bundleAdapter must be a non-empty package name.",
+    ) as Error & { exitCode?: number };
+    error.exitCode = 2;
+    throw error;
+  }
+  const writer = writeContext.artifactWriter;
+  if (!writer) {
+    throw new Error(
+      "OpenClaw compatible-bundle requires a Host-provided Artifact writer. " +
+        "Configure tools.openclaw.bundleAdapter and run through jue apply.",
+    );
+  }
+  // Hooks are an OpenClaw target capability. The delegated provider writes
+  // the portable bundle contents and never receives target-private hooks,
+  // which keeps provider-specific hook layouts out of this strategy.
+  const delegatedCanonical = { ...canonical, hooks: undefined };
+  const delegatedChanges = await writer(delegatedCanonical, {
     artifactRoot: writeContext.artifactRoot,
     scope: writeContext.scope,
     artifactKind: "plugin",
     pluginManifest: writeContext.pluginManifest,
   });
   const changes = delegatedChanges.map((change) => ({ ...change, target: TARGET }));
-  if (format === "codex" && canonical.hooks && Object.keys(canonical.hooks).length > 0) {
+  if (canonical.hooks && Object.keys(canonical.hooks).length > 0) {
     changes.push(...hooks().write(writeContext.artifactRoot, canonical.hooks, TARGET));
   }
   return changes;
@@ -134,11 +84,10 @@ async function writeWorkspace(
  * Computes the `ArtifactChange[]` needed to make an OpenClaw workspace
  * or compatible bundle match `canonical`, without performing I/O itself.
  *
- * `compatible-bundle` does **not** invent a fourth directory dialect —
- * it delegates to Claude, Codex, or explicit Cursor `artifactKind: "plugin"`
- * writers so `openclaw plugins install` can treat the output as Format: bundle
- * (RFC-0002 / https://docs.openclaw.ai/plugins/bundles). `auto` still never
- * selects Cursor.
+ * `compatible-bundle` does **not** invent a fourth directory dialect. It
+ * composes the Host-provided Artifact writer selected by
+ * `tools.openclaw.bundleAdapter`. The selected writer still produces a
+ * layout that `openclaw plugins install` recognizes as Format: bundle.
  */
 export async function write(
   canonical: CanonicalDocument,

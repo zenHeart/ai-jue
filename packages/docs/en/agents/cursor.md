@@ -23,10 +23,17 @@ Root `AGENTS.md`, `.cursor/rules/*.mdc`, `.cursor/commands/*.md`,
 `.cursor/hooks.json`, `.cursor/mcp.json`, plus `.cursor/settings.json`,
 `.cursorignore`, and `.cursorindexingignore`.
 
+User-scoped MCP uses `~/.cursor/mcp.json`. With `scope: "user"`, the Adapter
+writes only this MCP surface. Other Capabilities remain project-scoped. The
+path and project/user merge precedence follow Cursor's MCP documentation,
+verified on 2026-11-29.
+
 ### 1.2 Plugin (distributable bundle)
 
 `.cursor-plugin/plugin.json` manifest plus root-level `rules/`, `skills/`,
-`agents/`, `commands/`, `hooks/hooks.json`, and `mcp.json`. Local test path:
+`agents/`, `commands/`, `hooks/hooks.json`, and `mcp.json`. Multi-plugin
+repositories can also declare the owner, metadata, and plugin sources in
+`.cursor-plugin/marketplace.json`. Local test path:
 `~/.cursor/plugins/local/<name>` then Reload Window.
 
 ## 2. Intended Jue mapping
@@ -43,7 +50,12 @@ Root `AGENTS.md`, `.cursor/rules/*.mdc`, `.cursor/commands/*.md`,
 | `mcp.servers` | `.cursor/mcp.json` | `mcp.json` |
 | target-specific settings | `tools.cursor` | not mapped |
 | `variables` | — | `plugin.json#variables` (passthrough) |
+| `tools.cursor.marketplace` | `.cursor-plugin/marketplace.json` | `.cursor-plugin/marketplace.json` |
 | Confirm | `unconfirmed` | `unconfirmed` (structural evidence) |
+
+With `scope: "user"`, `mcp.servers` maps to `~/.cursor/mcp.json`, preserving
+existing `mcpServers` and unrelated top-level fields. Remote `url`, `headers`,
+and environment references use the same Canonical shape.
 
 ## 3. Conversion boundaries
 
@@ -51,6 +63,10 @@ Root `AGENTS.md`, `.cursor/rules/*.mdc`, `.cursor/commands/*.md`,
 - Project hooks write `{ version: 1, hooks }`; plugin hooks write `{ hooks }` (no version).
 - Hook events: Canonical PascalCase → Cursor camelCase.
 - Command-based MCP servers get `type: "stdio"`.
+- `tools.cursor.marketplace` writes `.cursor-plugin/marketplace.json` in
+  Cursor's multi-plugin repository format. Each `plugins[].source` may be a
+  string or an object with a `path`, plugin names must be unique, every source
+  path must stay within the repository, and the manifest must be at most 10 MB.
 - Empty hooks or MCP sets must not write files.
 
 ## 4. Current gaps
@@ -64,12 +80,25 @@ Root `AGENTS.md`, `.cursor/rules/*.mdc`, `.cursor/commands/*.md`,
 
 `fixtures/failures/` records the redacted security contract: literal MCP env rejection, hook path-escape rejection, and unknown hook-event pass-through.
 OpenClaw `compatible-bundle` reuses this Adapter's plugin layout when
-`tools.openclaw.bundleFormat` is the explicit value `cursor`.
+`tools.openclaw.bundleAdapter` is explicitly set to `ai-jue-adapter-cursor`.
+Legacy `bundleFormat` values are migrated during generic normalization.
 
-## 5. Follow-up work (GitHub Issues)
+## 5. Marketplace contract
 
-[JUE-304](../developer/delivery-plan.md) delivered project/plugin round-trip. The items below are **out of MVP scope** and tracked separately — agents must read the full issue before implementing:
+Put the index under `tools.cursor.marketplace` in `ai.config.js`:
 
-| Issue | Scope |
-| --- | --- |
-| [#8](https://github.com/zenHeart/ai-jue/issues/8) | `.cursor-plugin/marketplace.json` (Team marketplace index) |
+```js
+export default {
+  tools: {
+    cursor: {
+      marketplace: {
+        name: "jue-marketplace",
+        owner: { name: "Example Org" },
+        plugins: [{ name: "review-tools", source: "review-tools" }],
+      },
+    },
+  },
+};
+```
+
+The marketplace shape follows the [Cursor Plugins reference](https://prod.cursor.com/docs/reference/plugins#cursor-multi-plugin-repositories), and MCP scope follows [Cursor MCP](https://cursor.com/docs/mcp), both verified on 2026-11-29. The adapter writes the declaration file. Cursor Marketplace review and publication remain user-controlled steps.

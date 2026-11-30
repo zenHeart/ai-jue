@@ -28,11 +28,11 @@ describe("runAdapterList per-adapter isolation", () => {
   it("continues the batch when one Adapter fails and aggregates its exit code", async () => {
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-batch-"));
     try {
-      // codex is project-only, so scope "user" makes runCoreAdapter throw
-      // before any write; hermes must
-      // still run afterwards and apply its workspace Artifact.
+      // Codex user scope rejects Plugin Artifacts, so runCoreAdapter throws
+      // before any write; Hermes must still run afterwards and apply its
+      // workspace Artifact.
       const config = {
-        targets: { codex: { scope: "user" } },
+        targets: { codex: { scope: "user", artifact: "plugin" } },
         context: { global: "Neutral context." },
       } as unknown as MergedConfig;
       const exitCode = await runAdapterList(
@@ -74,6 +74,24 @@ describe("runAdapterList per-adapter isolation", () => {
     } finally {
       process.env.PATH = originalPath;
       fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not discover installed Adapter packages outside the config boundary", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-trust-boundary-"));
+    const originalCwd = process.cwd();
+    fs.writeFileSync(
+      path.join(root, "ai.config.cjs"),
+      "module.exports = {};\n",
+    );
+    try {
+      process.chdir(root);
+      await handler({ all: true, "dry-run": true } as any);
+      expect(process.exitCode).toBe(1);
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+      process.exitCode = 0;
     }
   });
 

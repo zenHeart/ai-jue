@@ -6,6 +6,16 @@ import { write } from "./write";
 
 const cursorAdapter: Adapter = {
   id: "cursor",
+  metadata: {
+    aliases: ["cursor"],
+    configKey: "cursor",
+    defaultArtifact: "project",
+    artifacts: [
+      { id: "project", aliases: ["workspace", "auto"] },
+      { id: "plugin", aliases: ["bundle"] },
+    ],
+    discovery: [".cursor"],
+  },
   capabilities: {
     rules: "supported",
     commands: "supported",
@@ -14,6 +24,7 @@ const cursorAdapter: Adapter = {
     hooks: "supported",
     mcp: "supported",
   },
+  supportedScopes: ["project", "user"],
   read,
   write,
   confirm,

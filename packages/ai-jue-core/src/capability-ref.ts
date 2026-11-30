@@ -2,7 +2,10 @@
  * The six atomic Canonical Capability leaves. A CapabilityRef resolves to
  * exactly one of these — never a whole preset-like directory.
  */
-export type CapabilityType = 'rule' | 'command' | 'skill' | 'agent' | 'hook' | 'mcp';
+import { isExtensionCapabilityType } from './capability-registry';
+
+export type BuiltinCapabilityType = 'rule' | 'command' | 'skill' | 'agent' | 'hook' | 'mcp';
+export type CapabilityType = BuiltinCapabilityType | `${string}/${string}`;
 
 export type CapabilitySource =
     | `file:${string}`
@@ -19,7 +22,7 @@ export interface CapabilityRef {
     status?: string;
 }
 
-const CAPABILITY_TYPES = new Set<CapabilityType>([
+const BUILTIN_CAPABILITY_TYPES = new Set<BuiltinCapabilityType>([
     'rule',
     'command',
     'skill',
@@ -49,7 +52,8 @@ export function assertCapabilityRef(name: string, value: unknown): asserts value
     }
     if (
         typeof ref.type !== 'string' ||
-        !CAPABILITY_TYPES.has(ref.type as CapabilityType)
+        !(BUILTIN_CAPABILITY_TYPES.has(ref.type as BuiltinCapabilityType) ||
+          isExtensionCapabilityType(ref.type))
     ) {
         throw new Error(`Capability "${name}" has an unknown type`);
     }

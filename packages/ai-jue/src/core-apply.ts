@@ -17,6 +17,7 @@ import {
   type DriftConflict,
   type ExecutionStatus,
   type ApplyScope,
+  type CapabilityRegistry,
   type WriteContext,
 } from "ai-jue-core";
 import {
@@ -30,6 +31,8 @@ import {
 import { MergedConfig } from "./config";
 import { logger } from "./logger";
 import { t } from "./i18n";
+import { RESOLVED_EXTENSION_CAPABILITIES } from "./resolver";
+import { loadAdapterSelection } from "./extension-loader";
 import {
   assertAdapterSupportsScope,
   resolveApplyScope,
@@ -45,6 +48,7 @@ export interface RunCoreAdapterOptions {
   scope?: ApplyScope;
   /** Isolated user root injection for tests; production defaults to os.homedir(). */
   userHome?: string;
+  registry?: CapabilityRegistry;
 }
 
 const EXIT_CODE_BY_STATUS: Record<ExecutionStatus, number> = {
@@ -139,6 +143,29 @@ function describeChange(change: ArtifactChange): string {
 
 function describeConflict(conflict: DriftConflict): string {
   return `${conflict.path} (${conflict.reason})`;
+}
+
+function resolveArtifactWriter(
+  toolsConfig: Record<string, unknown> | undefined,
+  currentAdapterId: string,
+): WriteContext["artifactWriter"] {
+  const selection = toolsConfig?.bundleAdapter;
+  if (selection === undefined) return undefined;
+  if (typeof selection !== "string" || !selection.trim()) {
+    throw new Error("tools.bundleAdapter must be a non-empty Extension selection");
+  }
+  const delegate = loadAdapterSelection(selection.trim(), process.cwd());
+  if (delegate.id === currentAdapterId) {
+    throw new Error(`Artifact writer cannot delegate back to Adapter "${currentAdapterId}"`);
+  }
+  return async (canonical, context) => {
+    const { toolsConfig: _toolsConfig, artifactWriter: _artifactWriter, ...delegateContext } = context;
+    return delegate.write(canonical, {
+      ...delegateContext,
+      pluginManifest: context.pluginManifest,
+      artifactKind: "plugin",
+    });
+  };
 }
 
 function reportPlan(
@@ -271,13 +298,14 @@ export async function runCoreAdapter(
 ): Promise<number> {
   const adapterName = adapter.id;
   const short = shortAdapterName(adapterName);
-  const configKey = adapterConfigKey(adapterName);
-  const targetSelection = resolveTargetSelection(config, adapterName);
+  const configKey = adapterConfigKey(adapterName, adapter.metadata);
+  const targetSelection = resolveTargetSelection(config, adapterName, adapter.metadata);
   const scope = resolveApplyScope(options.scope, targetSelection?.scope);
   assertAdapterSupportsScope(short, adapter.supportedScopes, scope);
   const artifactRoot = resolveArtifactRoot(scope, outputDir, options.userHome ?? os.homedir());
   const artifactKind = resolveArtifactKind({
     adapterName,
+    metadata: adapter.metadata,
     cliArtifact: options.artifactKind,
     config,
   });
@@ -297,8 +325,19 @@ export async function runCoreAdapter(
     ),
   );
 
+<<<<<<< HEAD
   const canonical = toCanonicalDocument(config as unknown as Record<string, unknown>);
   reportCapabilityWarnings(adapter, canonical);
+=======
+  const extensionValues = (config as any)[RESOLVED_EXTENSION_CAPABILITIES] as
+    | Record<string, Record<string, unknown>>
+    | undefined;
+  const canonical = toCanonicalDocument(
+    config as unknown as Record<string, unknown>,
+    extensionValues,
+    options.registry,
+  );
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   const toolsConfig = (config as Record<string, any>)?.tools?.[configKey];
   const pluginManifest = resolveApplyPluginManifest(
     config as Record<string, unknown>,
@@ -306,12 +345,14 @@ export async function runCoreAdapter(
     artifactKind,
     toolsConfig,
   );
+  const artifactWriter = resolveArtifactWriter(toolsConfig, adapter.id);
 
   const writeContext: WriteContext = {
     artifactRoot,
     scope,
     artifactKind,
     toolsConfig: toolsConfig && Object.keys(toolsConfig).length > 0 ? toolsConfig : undefined,
+    artifactWriter,
     pluginManifest,
     ...(typeof config.language === "string" && config.language.trim()
       ? { language: config.language.trim() }

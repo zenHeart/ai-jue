@@ -26,7 +26,8 @@ const TARGET = "codex";
  * Extension Host).
  *
  * Plugin mode writes portable `skills/` + `.mcp.json` (RFC-0002 / OpenClaw
- * compatible-bundle). Project mode keeps MCP as an honest TOML no-op.
+ * compatible-bundle). User scope is intentionally limited to MCP because the
+ * other Codex surfaces have project or plugin semantics.
  */
 export async function write(
   canonical: CanonicalDocument,
@@ -36,20 +37,39 @@ export async function write(
     writeContext.artifactKind ?? (isProjectLayout(writeContext.artifactRoot) ? "project" : "project")
   ) as CodexArtifactKind;
 
+  if (writeContext.scope === "user") {
+    const unsupported = [
+      canonical.context?.global ? "context.global" : null,
+      canonical.rules ? "rules" : null,
+      canonical.commands ? "commands" : null,
+      canonical.skills ? "skills" : null,
+      canonical.agents ? "agents" : null,
+      canonical.hooks ? "hooks" : null,
+    ].filter((key): key is string => key !== null);
+    if (unsupported.length > 0) {
+      throw new Error(
+        `Codex user scope currently supports MCP only; received ${unsupported.join(", ")}.`,
+      );
+    }
+  }
+
   let changes = writeCapabilities(
-    {
-      commands: commands(),
-      agents: agents(),
-      skills: skills(artifactKind),
-      hooks: hooks(),
-      mcp: mcp(artifactKind),
-    },
+    writeContext.scope === "user"
+      ? { mcp: mcp(writeContext.scope, "project") }
+      : {
+          commands: commands(),
+          agents: agents(),
+          skills: skills(artifactKind),
+          hooks: hooks(),
+          mcp: mcp(writeContext.scope, artifactKind),
+        },
     canonical as unknown as Record<string, unknown>,
     writeContext.artifactRoot,
     TARGET,
+    writeContext.scope,
   );
 
-  if (artifactKind === "project" && canonical.context?.global) {
+  if (writeContext.scope === "project" && artifactKind === "project" && canonical.context?.global) {
     changes.push(...context().write(writeContext.artifactRoot, { global: canonical.context.global }, TARGET));
   }
 

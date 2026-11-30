@@ -10,17 +10,19 @@ import { skills } from "./capabilities/skills";
 
 export type ReadContext = CoreReadContext;
 
-export async function read({ artifactRoot }: ReadContext): Promise<CanonicalDocument> {
+export async function read({ artifactRoot, scope }: ReadContext): Promise<CanonicalDocument> {
   const artifactKind = detectArtifactKind(artifactRoot) ?? "project";
   const canonical = readCapabilities(
-    {
-      context: context(),
-      commands: commands(),
-      agents: agents(),
-      skills: skills(artifactKind),
-      hooks: hooks(),
-      mcp: mcp(artifactKind),
-    },
+    scope === "user"
+      ? { mcp: mcp(scope, "project") }
+      : {
+          context: context(),
+          commands: commands(),
+          agents: agents(),
+          skills: skills(artifactKind),
+          hooks: hooks(),
+          mcp: mcp(scope, artifactKind),
+        },
     artifactRoot,
   );
   return toCanonicalDocument(canonical as unknown as Record<string, unknown>);

@@ -13,7 +13,11 @@
 export default {
   presets: ["base", "team"],
   capabilities: {},
-  extensions: ["ai-jue-adapter-openclaw"],
+  extensions: [
+    "ai-jue-adapter-claude",
+    "ai-jue-adapter-codex",
+    "ai-jue-adapter-openclaw"
+  ],
   targets: {
     claude: { artifact: "project", scope: "user" },
     codex: { artifact: "auto", scope: "project" }
@@ -50,6 +54,13 @@ export default {
 
 未知字段失败。
 
+`McpServer` 使用 `command` 表示本地 server，或使用 `url` 表示远程 server。
+`args`、`env`、`headers`、`type`、`disabled`、`autoApprove` 与 `scope` 会保留在
+Canonical DSL 中。凭据必须使用运行时环境引用，不得写入字面量。
+
+Hermes 的定时任务使用 `tools.hermes.cron` 配置。Hermes workspace Adapter 将其完整
+写入 `cron/jobs.json`，作为目标私有配置参与写入流程。
+
 ## `TargetSelection`
 
 | 字段 | 类型 | 默认值 | 规则 |
@@ -67,11 +78,17 @@ compatible-bundle 与 skill-plugin 不能和 user scope 组合。
 
 ## Extension 加载
 
+<<<<<<< HEAD
 安装依赖不等于信任。配置中声明 `extensions` 即启用信任白名单（支持包名或内置短别名）：
 只有 `extensions` 显式列出的 Extension/Adapter 包才允许加载可执行入口，未列出的已安装包会在
 发现阶段跳过并给出可见告警，显式通过 `--adapter` 请求未列入白名单的包时退出 `1`。
 未声明 `extensions` 时，保持对已安装 Adapter 的自动发现。Extension 请求的实际副作用由
 `apply` 在执行前逐项展示和授权。
+=======
+安装依赖不等于信任。自动发现只加载 `extensions` 显式列出的包，或在没有
+Extension 列表时加载启用的 `targets` 对应包。显式 `--adapter` 是一次明确的用户
+选择。Extension 请求的实际副作用由 `apply` 在执行前逐项展示和授权。
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 
 ## 合并顺序
 

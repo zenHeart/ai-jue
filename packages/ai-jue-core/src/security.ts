@@ -1,5 +1,8 @@
 const CREDENTIAL_IN_URL = /:\/\/[^/@\s"]+:[^/@\s"]+@/;
 const CREDENTIAL_IN_QUERY = /[?&](?:access_?token|api_?key|auth|password|secret)=/i;
+const SENSITIVE_HEADER =
+  /^(?:authorization|proxy-authorization|x-api-key|api[-_]?key|access[-_]?token|auth|password|secret)$/i;
+const RUNTIME_REFERENCE = /\$\{(?:env:)?[A-Z_][A-Z0-9_]*\}|\$\{user_config\.[A-Za-z_][A-Za-z0-9_]*\}/;
 // `${VAR}` is a runtime environment variable reference. `${user_config.KEY}`
 // is Claude Code's Plugin userConfig injection syntax (resolved from
 // declared Plugin config at load time, not a literal secret) — confirmed
@@ -63,6 +66,7 @@ function isSensitiveArgName(raw: string): boolean {
 }
 
 /**
+<<<<<<< HEAD
  * Checks whether a value bound for a credential-bearing field references a
  * runtime placeholder (`${VAR}` or `${user_config.KEY}`) instead of a literal
  * secret, including scheme-prefixed forms like `Bearer ${API_TOKEN}`.
@@ -217,6 +221,15 @@ function assertSafeArgs(args: unknown[], location: string): void {
  * argument. Shared by Capability Source resolution, Canonical projection, and
  * every Adapter's `read()` and `write()` so read and write paths enforce the
  * same rule instead of drifting apart.
+=======
+ * Rejects literal credentials in a value bound for Canonical or a lock file:
+ * no credential embedded in a URL or query string, sensitive headers and any
+ * `env` map's values must reference a runtime environment variable (`${VAR}`)
+ * or a target's own templated config placeholder (e.g. Claude Code's
+ * `${user_config.KEY}`) rather than carry a literal secret. Shared by
+ * Capability Source resolution and every Adapter's `read()` so both paths
+ * enforce the same rule instead of drifting apart.
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
  */
 export function assertNoLiteralCredentials(value: unknown, location: string): void {
   const serialized = JSON.stringify(value) ?? '';
@@ -244,9 +257,18 @@ export function assertNoLiteralCredentials(value: unknown, location: string): vo
       ? (record.headers as Record<string, unknown>)
       : {};
   for (const [name, headerValue] of Object.entries(headers)) {
+<<<<<<< HEAD
     assertSafeHeaderValue(name, headerValue, `${location} header ${name}`);
   }
   if (Array.isArray(record.args)) {
     assertSafeArgs(record.args, location);
+=======
+    if (
+      SENSITIVE_HEADER.test(name) &&
+      (typeof headerValue !== 'string' || !RUNTIME_REFERENCE.test(headerValue))
+    ) {
+      throw new Error(`${location} header ${name} must reference a runtime environment variable`);
+    }
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   }
 }

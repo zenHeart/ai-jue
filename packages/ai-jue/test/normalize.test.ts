@@ -2,6 +2,23 @@ import { describe, it, expect } from 'vitest';
 import { normalizeConfig } from '../src/normalize';
 
 describe('normalizeConfig', () => {
+  it('migrates legacy bundle selectors to explicit provider references', () => {
+    const normalized = normalizeConfig({
+      hooks: { 'command:new': { script: 'echo hook' } },
+      tools: {
+        openclaw: { bundleFormat: 'auto' },
+        other: { bundleFormat: 'cursor' },
+      },
+    } as any);
+
+    expect(normalized.tools?.openclaw).toEqual({
+      bundleAdapter: 'ai-jue-adapter-codex',
+    });
+    expect(normalized.tools?.other).toEqual({
+      bundleAdapter: 'ai-jue-adapter-cursor',
+    });
+  });
+
   it('normalizes commands/hooks/agents/skills/rules to canonical fields', () => {
     const normalized = normalizeConfig({
       rules: {

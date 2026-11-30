@@ -3,7 +3,7 @@ import path from "path";
 
 /**
  * Hermes Artifact kinds (RFC-0002):
- * - `workspace`: MEMORY.md / skills/<cat>/<name> / config.yaml / cron — JUE-303
+ * - `workspace`: MEMORY.md / skills/<cat>/<name> / config.yaml / target-private cron — JUE-303
  * - `skill-plugin`: thin plugin.yaml + register_skill initializer + flat skills
  */
 export type HermesArtifactKind = "workspace" | "skill-plugin";

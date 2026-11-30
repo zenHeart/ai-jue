@@ -11,6 +11,10 @@ import { writeCursorTools, type CursorToolsConfig } from "./capabilities/cursor-
 import { hooks } from "./capabilities/hooks";
 import type { CursorArtifactKind } from "./capabilities/layout";
 import { writePluginManifest, type CursorPluginManifest } from "./capabilities/manifest";
+import {
+  writeMarketplaceManifest,
+  type CursorMarketplaceManifest,
+} from "./capabilities/marketplace";
 import { mcp } from "./capabilities/mcp";
 import { rules } from "./capabilities/rules";
 import { skills } from "./capabilities/skills";
@@ -52,21 +56,41 @@ export async function write(
   const artifactKind = (writeContext.artifactKind ?? "project") as CursorArtifactKind;
   const toolsConfig = writeContext.toolsConfig as CursorToolsConfig | undefined;
 
+  if (writeContext.scope === "user") {
+    const unsupported = [
+      canonical.context?.global ? "context.global" : null,
+      canonical.rules ? "rules" : null,
+      canonical.commands ? "commands" : null,
+      canonical.skills ? "skills" : null,
+      canonical.agents ? "agents" : null,
+      canonical.hooks ? "hooks" : null,
+      toolsConfig ? "tools.cursor" : null,
+    ].filter((key): key is string => key !== null);
+    if (unsupported.length > 0) {
+      throw new Error(
+        `Cursor user scope currently supports MCP only; received ${unsupported.join(", ")}.`,
+      );
+    }
+  }
+
   const changes = writeCapabilities(
-    {
-      rules: rules(artifactKind),
-      commands: commands(artifactKind),
-      skills: skills(artifactKind),
-      agents: agents(artifactKind),
-      hooks: hooks(artifactKind),
-      mcp: mcp(artifactKind),
-    },
+    writeContext.scope === "user"
+      ? { mcp: mcp("project", "user") }
+      : {
+          rules: rules(artifactKind),
+          commands: commands(artifactKind),
+          skills: skills(artifactKind),
+          agents: agents(artifactKind),
+          hooks: hooks(artifactKind),
+          mcp: mcp(artifactKind, writeContext.scope),
+        },
     canonical as unknown as Record<string, unknown>,
     writeContext.artifactRoot,
     TARGET,
+    writeContext.scope,
   );
 
-  if (artifactKind === "project") {
+  if (artifactKind === "project" && writeContext.scope === "project") {
     if (canonical.context?.global) {
       changes.push(
         ...context().write(writeContext.artifactRoot, canonical.context.global, TARGET),
@@ -82,9 +106,12 @@ export async function write(
   } else {
     // 失败显式化:plugin 布局不产生 AGENTS.md / .cursorignore / settings.json,
     // 若 canonical 携带这些内容则显式警告,禁止静默丢弃。
+    const hasProjectTools = toolsConfig
+      ? Object.keys(toolsConfig).some((key) => !["marketplace", "pluginManifest"].includes(key))
+      : false;
     const dropped = [
       canonical.context?.global ? "context.global" : null,
-      toolsConfig ? "tools.cursor" : null,
+      hasProjectTools ? "tools.cursor" : null,
     ].filter((s): s is string => s !== null);
     if (dropped.length > 0) {
       console.warn(
@@ -101,6 +128,16 @@ export async function write(
       ...writePluginManifest(
         writeContext.artifactRoot,
         writeContext.pluginManifest as CursorPluginManifest,
+        TARGET,
+      ),
+    );
+  }
+
+  if (toolsConfig?.marketplace) {
+    changes.push(
+      ...writeMarketplaceManifest(
+        writeContext.artifactRoot,
+        toolsConfig.marketplace as CursorMarketplaceManifest,
         TARGET,
       ),
     );

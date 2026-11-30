@@ -6,6 +6,16 @@ import { write } from "./write";
 
 const hermesAdapter: Adapter = {
   id: "hermes",
+  metadata: {
+    aliases: ["hermes"],
+    configKey: "hermes",
+    defaultArtifact: "workspace",
+    artifacts: [
+      { id: "workspace", aliases: ["project", "auto"] },
+      { id: "skill-plugin", aliases: ["plugin"] },
+    ],
+    discovery: ["MEMORY.md"],
+  },
   capabilities: {
     // `rules` → Hermes has no separate rules directory (uses config.yaml's
     // prefill_messages_file + toolsets instead); honestly `unsupported`.

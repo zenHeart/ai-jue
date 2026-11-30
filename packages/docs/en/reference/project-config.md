@@ -16,7 +16,11 @@ different container; see [Preset Manifest](preset-manifest.md).
 export default {
   presets: ["base", "team"],
   capabilities: {},
-  extensions: ["ai-jue-adapter-openclaw"],
+  extensions: [
+    "ai-jue-adapter-claude",
+    "ai-jue-adapter-codex",
+    "ai-jue-adapter-openclaw"
+  ],
   targets: {
     claude: { artifact: "project", scope: "user" },
     codex: { artifact: "auto", scope: "project" }
@@ -53,6 +57,14 @@ export default {
 
 Unknown fields fail.
 
+`McpServer` uses `command` for a local server or `url` for a remote server.
+`args`, `env`, `headers`, `type`, `disabled`, `autoApprove`, and `scope` remain
+in the Canonical DSL. Credentials must use runtime environment references
+instead of literal values.
+
+Hermes scheduled jobs use `tools.hermes.cron`. The Hermes workspace Adapter
+writes the complete value to `cron/jobs.json` as target-private configuration.
+
 ## `TargetSelection`
 
 | Field | Type | Default | Rule |
@@ -72,6 +84,7 @@ skill-plugin kinds cannot be combined with user scope.
 
 ## Extension loading
 
+<<<<<<< HEAD
 Installing a dependency is not trust. Declaring `extensions` enables the trust
 allowlist (accepting package names or built-in short aliases): only Extension
 and Adapter packages explicitly listed in `extensions` can load executable
@@ -80,6 +93,12 @@ during discovery, and explicitly requesting an unlisted package via `--adapter`
 exits `1`. When `extensions` is omitted, Jue discovers installed Adapters
 automatically. `apply` shows and authorizes every actual side effect before
 execution.
+=======
+Installing a dependency is not trust. Automatic discovery loads only packages
+listed in `extensions`, or packages named by enabled `targets` when no Extension
+list is present. An explicit `--adapter` is a deliberate user selection. `apply`
+shows and authorizes every actual side effect before execution.
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 
 ## Merge order
 

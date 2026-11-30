@@ -118,7 +118,7 @@ AGENTS.md
 | `skills` | `.agents/skills/<name>/SKILL.md` | Preserve prompt/content, description and nested support files |
 | `commands` | `.agents/skills/<name>/SKILL.md` | Commands become explicitly invocable skills; preserve description, prompt and trigger hints |
 | `agents` | `.codex/agents/<name>.toml` | Emit required `name`, `description`, `developer_instructions`; map supported Codex overrides only |
-| `mcp.servers` | `.codex/config.toml` | Emit project-scoped `[mcp_servers.<name>]` tables without copying secret values |
+| `mcp.servers` | project/user `.codex/config.toml`; Plugin `.mcp.json` | Emit `[mcp_servers.<name>]` tables without copying secret values |
 | `hooks` | `.codex/hooks.json` or `.codex/config.toml` | Choose exactly one project representation and document the mapping; do not emit both |
 | `tools.codex` | `.codex/config.toml` | Merge only supported project-scoped Codex settings |
 

@@ -54,6 +54,8 @@ export function writeCursorTools(
   const settings = { ...cursorTools };
   delete settings.ignore;
   delete settings.indexingIgnore;
+  delete settings.marketplace;
+  delete settings.pluginManifest;
   if (Object.keys(settings).length > 0) {
     const filePath = path.join(root, ".cursor", "settings.json");
     const exists = fs.existsSync(filePath);

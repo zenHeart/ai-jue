@@ -64,3 +64,5 @@ npx jue create-preset my-preset
 ```
 
 See the [Configuration Guide](./configuration-guide.md).
+
+For repeatable day-to-day work, continue with [Daily Workflows](./daily-workflows.md).

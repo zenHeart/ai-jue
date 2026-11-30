@@ -32,7 +32,11 @@ interface NativeHookEntry {
 
 interface CanonicalHookEntry {
   script?: string;
+<<<<<<< HEAD
   commandWindows?: string;
+=======
+  scriptWindows?: string;
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   matcher?: string;
   type?: string;
   async?: boolean;
@@ -45,8 +49,14 @@ function toCanonicalHooks(native: Record<string, NativeHookEntry[]>): Record<str
     if (!Array.isArray(matchers)) continue;
     const entries = matchers.flatMap((matcher) =>
       (matcher.hooks ?? []).map((inner) => {
+<<<<<<< HEAD
         const entry: CanonicalHookEntry = { script: inner.command };
         if (inner.commandWindows !== undefined) entry.commandWindows = inner.commandWindows;
+=======
+        const entry: CanonicalHookEntry = {};
+        if (inner.command !== undefined) entry.script = inner.command;
+        if (inner.commandWindows !== undefined) entry.scriptWindows = inner.commandWindows;
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
         if (matcher.matcher !== undefined) entry.matcher = matcher.matcher;
         if (inner.type !== undefined) entry.type = inner.type;
         if (inner.async !== undefined) entry.async = inner.async;
@@ -70,6 +80,7 @@ function toNativeHooks(canonical: Record<string, any>): Record<string, NativeHoo
         : [value];
     native[eventName] = entries.map((entry) => ({
       ...(entry.matcher !== undefined ? { matcher: entry.matcher } : {}),
+<<<<<<< HEAD
       hooks: [
         {
           type: entry.type ?? "command",
@@ -79,6 +90,15 @@ function toNativeHooks(canonical: Record<string, any>): Record<string, NativeHoo
           ...(entry.timeout !== undefined ? { timeout: entry.timeout } : {}),
         },
       ],
+=======
+      hooks: [{
+        type: entry.type ?? "command",
+        ...(entry.script !== undefined ? { command: entry.script } : {}),
+        ...(entry.scriptWindows !== undefined ? { commandWindows: entry.scriptWindows } : {}),
+        ...(entry.async !== undefined ? { async: entry.async } : {}),
+        ...(entry.timeout !== undefined ? { timeout: entry.timeout } : {}),
+      }],
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
     }));
   }
   return native;

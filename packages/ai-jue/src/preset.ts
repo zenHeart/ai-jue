@@ -7,6 +7,7 @@ import type {
   CapabilitySourceOptions,
   LoadedCapabilities,
 } from './capability-source';
+import { mergeCapabilityExtensions } from './capability-source';
 
 type FrontmatterResult = {
   content: string;
@@ -631,6 +632,7 @@ async function loadPresetRecursive(
   const { loadCapabilityRefs, mergeCapabilityLocks } = await import('./capability-source');
 
   let mergedConfig: MergedConfig = {};
+  let mergedExtensions: Record<string, Record<string, unknown>> | undefined;
   const locks: LoadedCapabilities['lock'][] = [];
 
   for (const nestedPresetName of nestedPresets) {
@@ -642,6 +644,12 @@ async function loadPresetRecursive(
       presetPath,
     );
     mergedConfig = mergeConfigWithLayeredContext(mergedConfig, nestedPreset.config);
+    const nestedExtensions = mergeCapabilityExtensions(
+      mergedExtensions,
+      nestedPreset.extensions,
+      sourceOptions.registry,
+    );
+    mergedExtensions = nestedExtensions;
     locks.push(nestedPreset.lock);
   }
 
@@ -655,11 +663,17 @@ async function loadPresetRecursive(
     mergedConfig,
     capabilityResult.config,
   );
+  mergedExtensions = mergeCapabilityExtensions(
+    mergedExtensions,
+    capabilityResult.extensions,
+    sourceOptions.registry,
+  );
   locks.push(capabilityResult.lock);
 
   const selfConfig = await loadAssetsFromDir(presetPath, userLanguage);
   return {
     config: mergeConfigWithLayeredContext(mergedConfig, selfConfig),
+    ...(mergedExtensions ? { extensions: mergedExtensions } : {}),
     lock: mergeCapabilityLocks(...locks),
   };
 }

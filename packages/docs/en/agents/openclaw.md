@@ -4,8 +4,10 @@
 > (`packages/ai-jue-adapter-openclaw/`). **workspace** and
 > **`compatible-bundle`**
 > ([RFC-0002](../developer/rfcs/0002-plugin-artifact-apply.md)) both ship.
-> The latter delegates to Claude/Codex plugin writers and follows OpenClaw's
-> official Bundle discovery path.
+> The latter loads the compatible Extension selected by the target-private
+> `tools.openclaw.bundleAdapter` value and follows OpenClaw's official Bundle
+> discovery path. Legacy `bundleFormat` configuration is migrated to an
+> explicit `bundleAdapter` provider before the Adapter runs.
 > The OpenClaw native runtime surface remains an Agent-specific Artifact surface
 > in the official capability table; Jue's Canonical mapping focuses on workspace
 > and compatible-bundle.
@@ -65,18 +67,22 @@ Bundle mapping highlights:
 
 - Workspace MCP stays outside the project-level Artifact, protecting the
   user's global `openclaw.json`.
-- `compatible-bundle` reuses official Claude/Codex layouts, or an explicit
-  `bundleFormat: "cursor"` Cursor `artifactKind: "plugin"` layout. `auto`
-  never selects Cursor.
+- `compatible-bundle` selects an Extension through
+  `tools.openclaw.bundleAdapter`. Existing `bundleFormat: "claude" | "codex" |
+  "cursor" | "auto"` is migrated during merged-config normalization. `auto`
+  selects a provider according to whether hooks are present.
 - Canonical packs keep the Bundle's narrow trust boundary; the OpenClaw native
   runtime surface stays described by the Agent's official capability table.
 - When hooks run under OpenClaw, choose the Codex bundle base; without runnable
   hooks, the Claude base is the default.
+- The Host loads the provider through the guarded Extension loader and injects
+  its writer into the OpenClaw Adapter. The OpenClaw Adapter does not import a
+  concrete Agent package.
 
 ## 4. Current gaps
 
 | Level | Status | Gap |
 | --- | --- | --- |
 | Read / Write / Confirm (workspace) | Implemented | `packages/ai-jue-adapter-openclaw/` |
-| Artifact `compatible-bundle` | Implemented | Delegates to Claude/Codex `artifactKind: "plugin"`; install confirm needs the local `openclaw` CLI (skipped when it is not installed) |
+| Artifact `compatible-bundle` | Implemented | Uses explicit `tools.openclaw.bundleAdapter`; legacy `bundleFormat` is migrated during normalization; install confirm needs the local `openclaw` CLI (skipped when it is not installed) |
 | Native plugin Artifact | Unsupported | Explicitly out of scope (OpenClaw's official loader handles it); official runtime surface documented separately from Canonical bundles (not a gap) |

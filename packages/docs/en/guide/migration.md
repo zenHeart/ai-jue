@@ -24,6 +24,9 @@ support status.
 Detection identifies manifests, configuration directories, and target CLIs.
 Ambiguous detection produces a preview only.
 
+The complete user sequence, including lock files and moving a project to a
+second device, is in [Daily Workflows](./daily-workflows.md).
+
 The preview includes source and target, read/write paths, selected Adapter,
 Capability mapping, Artifact, per-capability diagnostic state, actions, rollback, and
 verification.
@@ -84,3 +87,7 @@ See [Agent support profiles](../agents/) for each Agent's delivery shape.
 A migration completes only when Canonical validation passes, actual writes match
 the preview, all losses are explained, the target accepts the Artifact, a native
 read path confirms availability, and no credential or user state is exposed.
+
+OpenClaw projects use `tools.openclaw.bundleAdapter` for an explicit bundle
+provider. Existing `bundleFormat` values are normalized during migration so
+the resulting configuration can be reviewed and saved in the current form.

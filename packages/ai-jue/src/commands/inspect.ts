@@ -6,6 +6,7 @@ import type {
   ApplyScope,
   CanonicalDocument,
   CapabilitySupport,
+  AdapterMetadata,
   ExecutionStatus,
   LinkPatternFinding,
 } from "ai-jue-core";
@@ -29,8 +30,10 @@ import {
 import {
   ExtensionPackageIssue,
   loadExtensionGuarded,
+  loadCapabilityRegistry,
   resolveExtensionPackage,
 } from "../extension-loader";
+import { RESOLVED_EXTENSION_CAPABILITIES } from "../resolver";
 
 export const command = "inspect";
 export const describe = ""; // Managed in cli.ts for dynamic translation
@@ -38,6 +41,7 @@ export const describe = ""; // Managed in cli.ts for dynamic translation
 export interface ExtensionAdapterDiagnostic {
   id: string;
   capabilities: CapabilitySupport;
+  metadata?: AdapterMetadata;
 }
 
 export interface ApplyReadinessDiagnostic {
@@ -118,7 +122,7 @@ function printLinkFindings(findings: LinkPatternFinding[]): void {
  */
 export async function runExtensionDiagnostics(
   pathOrPackage: string,
-  options: { cwd?: string; applyCheck?: ApplyCheckInput } = {},
+  options: { cwd?: string; adapter?: string; applyCheck?: ApplyCheckInput } = {},
 ): Promise<ExtensionDiagnostics> {
   const resolved = resolveExtensionPackage(pathOrPackage, options.cwd ?? process.cwd());
   const diagnostics: ExtensionDiagnostics = {
@@ -141,12 +145,29 @@ export async function runExtensionDiagnostics(
   diagnostics.adapters = definition.adapters.map((adapter) => ({
     id: adapter.id,
     capabilities: adapter.capabilities,
+    metadata: adapter.metadata,
   }));
 
   if (options.applyCheck) {
-    const adapter = definition.adapters[0];
+    const adapter = options.adapter
+      ? definition.adapters.find((candidate) =>
+          candidate.id === options.adapter ||
+          candidate.metadata?.aliases?.some(
+            (alias) => alias.toLowerCase() === options.adapter!.toLowerCase(),
+          ),
+        )
+      : definition.adapters.length === 1
+        ? definition.adapters[0]
+        : undefined;
+    if (!adapter) {
+      throw new Error(
+        `Select one Adapter with --adapter; available: ${definition.adapters
+          .map((candidate) => candidate.id)
+          .join(", ")}`,
+      );
+    }
     const config = options.applyCheck.config ?? {};
-    const targetSelection = resolveTargetSelection(config, adapter.id);
+    const targetSelection = resolveTargetSelection(config, adapter.id, adapter.metadata);
     const scope =
       options.applyCheck.scope ??
       resolveApplyScope(undefined, targetSelection?.scope);
@@ -169,7 +190,7 @@ export async function runExtensionDiagnostics(
       );
     const artifactKind =
       options.applyCheck.artifactKind ??
-      resolveArtifactKind({ adapterName: adapter.id, config });
+      resolveArtifactKind({ adapterName: adapter.id, metadata: adapter.metadata, config });
     if (scope === "user" && !["project", "workspace"].includes(artifactKind)) {
       throw new UnsupportedArtifactKindError(
         shortAdapterName(adapter.id),
@@ -177,7 +198,7 @@ export async function runExtensionDiagnostics(
         ["project", "workspace"],
       );
     }
-    const configKey = adapterConfigKey(adapter.id);
+    const configKey = adapterConfigKey(adapter.id, adapter.metadata);
     const toolsConfig = (config as Record<string, any>)?.tools?.[configKey];
     const pluginManifest = resolveApplyPluginManifest(
       config as Record<string, unknown>,
@@ -225,10 +246,18 @@ export const builder: CommandBuilder = (yargs) =>
       type: "boolean",
       default: false,
       describe: t("commands.inspect.diagnostics_describe"),
+    })
+    .option("adapter", {
+      type: "string",
+      describe: "Select an Adapter from a multi-Adapter Extension",
     });
 
 export const handler = async (argv: Arguments) => {
-  const { extension, diagnostics } = argv as unknown as { extension?: string; diagnostics?: boolean };
+  const { extension, diagnostics, adapter } = argv as unknown as {
+    extension?: string;
+    diagnostics?: boolean;
+    adapter?: string;
+  };
 
   try {
     if (diagnostics) {
@@ -245,15 +274,24 @@ export const handler = async (argv: Arguments) => {
     let applyCheck: ApplyCheckInput | undefined;
     try {
       const userConfig: MergedConfig = await loadConfig();
+<<<<<<< HEAD
       if (!process.env.AI_JUE_LANG && userConfig.language) {
         await initI18n(userConfig.language);
       }
+=======
+      const registry = loadCapabilityRegistry(userConfig.extensions ?? [], process.cwd());
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
       const finalConfig = await resolveFinalConfig(userConfig, {
         persistLock: false,
         readOnly: true,
+        registry,
       });
       applyCheck = {
-        canonical: toCanonicalDocument(finalConfig),
+        canonical: toCanonicalDocument(
+          finalConfig,
+          (finalConfig as any)[RESOLVED_EXTENSION_CAPABILITIES],
+          registry,
+        ),
         config: finalConfig,
         projectDirectory: process.cwd(),
         userHome: os.homedir(),
@@ -262,7 +300,10 @@ export const handler = async (argv: Arguments) => {
       // No project config in cwd — diagnostics still report Extension/Adapter facts alone.
     }
 
-    const result = await runExtensionDiagnostics(extension, diagnostics ? { applyCheck } : {});
+    const result = await runExtensionDiagnostics(
+      extension,
+      diagnostics ? { applyCheck, adapter } : { adapter },
+    );
 
     if (result.issues.length > 0) {
       logger.error(pc.red(t("commands.inspect.invalid_extension")));

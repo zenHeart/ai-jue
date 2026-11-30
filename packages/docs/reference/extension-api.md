@@ -9,8 +9,13 @@ export default defineExtension({
 ```
 
 默认导出是 Extension 唯一运行时入口。包入口保持单一默认导出，`read`、`write`、
-`confirm` 和能力元数据均属于返回的 Adapter 对象。`jue apply` 加载
-`ai-jue-adapter-*` 包时要求该 Extension 恰好包含一个 Adapter。
+`confirm` 和能力元数据均属于返回的 Adapter 对象。一个 Extension 可以包含多个
+Adapter，用户按 Adapter identity 选择目标，Core 对每个 Adapter 分别解析目标上下文、
+Artifact 差异和确认。
+
+当前实现支持多 Adapter Extension。`apply`、`inspect --diagnostics` 与
+`extension validate` 通过 `package#adapterId` 或 Adapter metadata 别名选择目标，单
+Adapter Extension 保持包名选择语法。
 
 入口模块在导入阶段不得读写文件、联网、执行进程或修改全局状态。npm
 `peerDependencies` 声明消费者兼容的 `ai-jue-core` 版本，`devDependencies`
@@ -27,6 +32,22 @@ Host 按 Node 的 project-local-first 顺序解析 Extension，并在导入入�
 ```ts
 interface ExtensionDefinition {
   adapters: Adapter[];
+  capabilities?: readonly CapabilityRegistration[];
+}
+
+interface CapabilityRegistration<T = unknown> {
+  type: `${string}/${string}`;
+  version: string;
+  schema: { parse(value: unknown): T };
+  load(context: CapabilityLoadContext): Promise<T>;
+  merge(left: T | undefined, right: T): T;
+}
+
+interface CapabilityLoadContext {
+  name: string;
+  ref: CapabilityRef;
+  sourceDir: string;
+  userLanguage?: string;
 }
 
 declare function defineExtension(
@@ -35,7 +56,9 @@ declare function defineExtension(
 ```
 
 Extension 自身的名称、版本、入口和兼容版本直接取 npm `package.json`，不重复。
-`adapter.id` 在进程内必须唯一；冲突直接失败。
+`capabilities` 注册 namespaced Capability 的 schema、loader 和 merge。只提供
+Capability 的 Extension 可以使用空的 `adapters` 数组；没有 Adapter 和 Capability
+的定义直接失败。`adapter.id` 在进程内必须唯一；冲突直接失败。
 
 ## `Adapter`
 
@@ -43,6 +66,7 @@ Extension 自身的名称、版本、入口和兼容版本直接取 npm `package
 interface Adapter {
   id: string;
   capabilities: CapabilitySupport;
+  metadata?: AdapterMetadata;
   supportedScopes?: readonly ("project" | "user")[];
 
   read(context: ReadContext): Promise<CanonicalDocument>;
@@ -56,6 +80,14 @@ interface Adapter {
   ): Promise<Confirmation>;
 }
 
+interface AdapterMetadata {
+  aliases?: readonly string[];
+  configKey?: string;
+  artifacts: readonly { id: string; aliases?: readonly string[] }[];
+  defaultArtifact: string;
+  discovery?: readonly string[];
+}
+
 interface ArtifactTargetContext {
   artifactRoot: string;
   scope: "project" | "user";
@@ -66,6 +98,10 @@ interface ReadContext extends ArtifactTargetContext {}
 
 interface WriteContext extends ArtifactTargetContext {
   toolsConfig?: Record<string, unknown>;
+  artifactWriter?: (
+    canonical: CanonicalDocument,
+    context: WriteContext
+  ) => Promise<ArtifactChange[]>;
   pluginManifest?: {
     name: string;
     version: string;
@@ -83,13 +119,15 @@ interface ConfirmContext extends ArtifactTargetContext {}
 | `capabilities` | 明确支持、降级和不支持的 Canonical Capability |
 | `supportedScopes` | 可安全映射的 apply 根；缺省为 `["project"]`，支持额外根时才声明 |
 | `read` | 只读；Agent 原生配置转换为 Canonical DSL |
-| `write` | 只读；根据 Canonical DSL 和现状返回精确 Artifact 差异 |
+| `write` | 不直接写入；根据 Canonical DSL 和现状返回精确 Artifact 差异 |
 | `confirm` | 通过目标 Agent 的解析器、CLI 或真实读取路径确认结果 |
 
 `ArtifactTargetContext` 是 Core 解析、校验后传给 Adapter 的唯一目标环境。
 `read`、`write` 与 `confirm` 接收相同的必填 `scope` 和 `artifactRoot`；Adapter
 不得重新缺省 scope 或维护第二个根字段。`toolsConfig` 与 `pluginManifest` 保持
-target-private，只用于当前 Artifact 转换。
+target-private，只用于当前 Artifact 转换。`artifactWriter` 是 Host 注入的通用组合
+回调，允许聚合 Artifact 复用另一个 Adapter 的 writer，不允许 Adapter 自行导入具体
+Agent 包。
 
 Core 校验并执行经过批准的 `ArtifactChange`。Extension 不获得通用写文件、安装、
 联网或启动进程的执行回调；需要副作用的 Artifact 必须通过 Core 支持的 kind 和
@@ -119,6 +157,12 @@ interface ArtifactChange {
   atomicState: "planned" | "applied" | "rolled-back" | "failed";
 }
 ```
+
+目标扩展合同要求 Adapter 提供一份自描述 metadata，覆盖 Agent identity、别名、
+Artifact kind、默认 Artifact 和发现线索；Capability mapping 由 `capabilities`，
+确认路径由 `confirm` 提供。当前 TypeScript `Adapter` 将 metadata 作为可选迁移字段，
+已加载的内置 Adapter 均提供它。CLI 与 Core 优先使用 metadata，兼容路径和剩余静态目标表记录在
+[可扩展性审查](../developer/implementation-status.md#可扩展性审查)。
 
 `ownership` 记录 Adapter 对该路径拥有多少控制权：`full` 表示 Jue 拥有整个文件
 （可安全整体覆盖）；`managed-block` 表示只拥有 `AI-JUE:START/END` 之间的区块，

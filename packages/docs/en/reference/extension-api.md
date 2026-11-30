@@ -10,8 +10,14 @@ export default defineExtension({
 
 The default export is the Extension's only runtime entry. Package entries keep
 one default export; `read`, `write`, `confirm`, and capability metadata are
-members of the returned Adapter. `jue apply` requires an `ai-jue-adapter-*`
-package to contribute exactly one Adapter.
+members of the returned Adapter. An Extension may contain multiple Adapters.
+Users select a target by Adapter identity, and Core resolves target context,
+Artifact changes, and confirmation per Adapter.
+
+The current implementation supports multi-Adapter Extensions. `apply`,
+`inspect --diagnostics`, and `extension validate` select a target with
+`package#adapterId` or an Adapter metadata alias. A single-Adapter Extension
+continues to use the package-only selection form.
 
 Module import performs no file write, network access, process execution, or
 global mutation. npm `peerDependencies` declares the consumer-compatible
@@ -31,6 +37,22 @@ the same resolution result.
 ```ts
 interface ExtensionDefinition {
   adapters: Adapter[];
+  capabilities?: readonly CapabilityRegistration[];
+}
+
+interface CapabilityRegistration<T = unknown> {
+  type: `${string}/${string}`;
+  version: string;
+  schema: { parse(value: unknown): T };
+  load(context: CapabilityLoadContext): Promise<T>;
+  merge(left: T | undefined, right: T): T;
+}
+
+interface CapabilityLoadContext {
+  name: string;
+  ref: CapabilityRef;
+  sourceDir: string;
+  userLanguage?: string;
 }
 
 declare function defineExtension(
@@ -39,7 +61,10 @@ declare function defineExtension(
 ```
 
 Extension name, version, and entrypoint come from npm `package.json` and are not
-repeated. `adapter.id` is process-wide unique; conflicts fail.
+repeated. `capabilities` registers namespaced Capability schemas, loaders, and
+merge functions. A Capability-only Extension may use an empty `adapters` array.
+An Extension with neither Adapters nor Capabilities fails validation.
+`adapter.id` is process-wide unique. Conflicts fail.
 
 ## `Adapter`
 
@@ -47,6 +72,7 @@ repeated. `adapter.id` is process-wide unique; conflicts fail.
 interface Adapter {
   id: string;
   capabilities: CapabilitySupport;
+  metadata?: AdapterMetadata;
   supportedScopes?: readonly ("project" | "user")[];
 
   read(context: ReadContext): Promise<CanonicalDocument>;
@@ -60,6 +86,14 @@ interface Adapter {
   ): Promise<Confirmation>;
 }
 
+interface AdapterMetadata {
+  aliases?: readonly string[];
+  configKey?: string;
+  artifacts: readonly { id: string; aliases?: readonly string[] }[];
+  defaultArtifact: string;
+  discovery?: readonly string[];
+}
+
 interface ArtifactTargetContext {
   artifactRoot: string;
   scope: "project" | "user";
@@ -70,6 +104,10 @@ interface ReadContext extends ArtifactTargetContext {}
 
 interface WriteContext extends ArtifactTargetContext {
   toolsConfig?: Record<string, unknown>;
+  artifactWriter?: (
+    canonical: CanonicalDocument,
+    context: WriteContext
+  ) => Promise<ArtifactChange[]>;
   pluginManifest?: {
     name: string;
     version: string;
@@ -82,6 +120,14 @@ interface WriteContext extends ArtifactTargetContext {
 interface ConfirmContext extends ArtifactTargetContext {}
 ```
 
+The target Extension contract uses Adapter metadata for Agent identity, aliases,
+Artifact kinds, the default Artifact, and discovery hints. Capability mappings
+come from `capabilities`, and confirmation comes from `confirm`. The current
+TypeScript `Adapter` keeps metadata optional during migration, and all built-in
+Adapters provide it. The CLI and Core prefer metadata. Compatibility paths and
+remaining static target tables are tracked in the
+[extensibility audit](../developer/implementation-status.md#extensibility-audit).
+
 `read` converts Agent-native config to the Canonical DSL. `write` computes exact
 Artifact changes without mutating state. Core validates and executes approved
 changes. An Extension receives no general write, install, network, or process
@@ -92,7 +138,9 @@ policies. `confirm` uses the target Agent's parser, CLI, or real read path.
 resolution and validation. `read`, `write`, and `confirm` receive the same
 required `scope` and `artifactRoot`; an Adapter does not default scope or keep a
 second root field. `toolsConfig` and `pluginManifest` remain target-private and
-apply only to the current Artifact conversion.
+apply only to the current Artifact conversion. `artifactWriter` is a generic
+Host-injected composition callback. It lets an aggregate Artifact reuse
+another Adapter's writer without importing a concrete Agent package.
 
 `supportedScopes` defaults to `["project"]`; an Adapter declares it only when
 it safely maps an additional apply root. Core exclusively owns scope defaulting

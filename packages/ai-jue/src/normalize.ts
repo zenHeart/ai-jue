@@ -5,6 +5,41 @@ function toObject(value: any): Record<string, any> {
 }
 
 /**
+ * Migrates the pre-registry bundle selector into the explicit provider
+ * reference consumed by an Adapter. The migration is target-agnostic and
+ * runs while the merged config is still target-private. It keeps existing
+ * projects working without making the OpenClaw Adapter understand a legacy
+ * selector.
+ */
+function migrateLegacyArtifactProviders(
+  tools: Record<string, any>,
+  hasHooks: boolean,
+): void {
+  for (const value of Object.values(tools)) {
+    const targetTools = toObject(value);
+    if (!Object.prototype.hasOwnProperty.call(targetTools, 'bundleFormat')) continue;
+
+    const legacy = targetTools.bundleFormat;
+    if (typeof legacy !== 'string') {
+      throw new Error('Legacy tools.bundleFormat must be a string');
+    }
+    const format = legacy.trim().toLowerCase() || 'auto';
+    const selected = format === 'auto'
+      ? (hasHooks ? 'codex' : 'claude')
+      : format;
+    if (!['claude', 'codex', 'cursor'].includes(selected)) {
+      throw new Error(
+        `Legacy tools.bundleFormat must be one of: auto, claude, codex, cursor; received "${format}"`,
+      );
+    }
+    if (targetTools.bundleAdapter === undefined) {
+      targetTools.bundleAdapter = `ai-jue-adapter-${selected}`;
+    }
+    delete targetTools.bundleFormat;
+  }
+}
+
+/**
  * Standardizes the configuration object to ensure consistent property access
  * across different adapters and commands.
  * 
@@ -38,6 +73,8 @@ export function normalizeConfig(config: MergedConfig): MergedConfig {
     hooks,
     tools,
   };
+
+  migrateLegacyArtifactProviders(tools, Object.keys(hooks).length > 0);
 
   if (typeof context.global !== 'string') {
     context.global = '';

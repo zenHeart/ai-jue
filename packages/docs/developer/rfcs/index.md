@@ -24,6 +24,8 @@ RFC 记录会改变公共合同、Canonical、Adapter 或 Extension 机制的方
 | [RFC-0004：项目层 cross-tool 链接模式的 inspect 合同](0004-inspect-link-pattern.md) | Implemented | `jue inspect --diagnostics` 只读报告破损、降级、仓库内和仓库外 Skill 链接 |
 | [RFC-0005：directoryPerItem 孤儿条目删除](0005-directory-per-item-prune.md) | Implemented | `read()` 识别但 Canonical 已不存在的条目目录发出 `delete` |
 | [RFC-0006：同一运行时的 Skill 碰撞规划](0006-skill-same-runtime-collision.md) | Proposed | Adapter 提供发现根证据，Core 在写入前规划同名碰撞 |
+| [RFC-0007：Hermes Cron Capability 边界](0007-hermes-cron-capability.md) | Accepted | Hermes 定时任务留在 `tools.hermes.cron`，由 workspace Adapter 写入 `cron/jobs.json` |
+| [RFC-0008：Extension-owned Capability Registry](0008-extension-owned-capability-registry.md) | Implemented | 命名空间 Capability 通过 immutable registry 复用同一 Canonical DSL、schema、loader、merge 和 lock 管线 |
 
 ## 新 RFC 必需章节
 

@@ -149,6 +149,25 @@ describe('loadConfig', () => {
         expect(ConfigSchema.safeParse({ targets: { claude: { scope: 'local' } } }).success).toBe(false);
     });
 
+    it('should accept namespaced Extension Capability references', () => {
+        expect(ConfigSchema.safeParse({
+            capabilities: {
+                release: {
+                    source: 'file:./release.json',
+                    type: 'acme/release',
+                },
+            },
+        }).success).toBe(true);
+        expect(ConfigSchema.safeParse({
+            capabilities: {
+                release: {
+                    source: 'file:./release.json',
+                    type: 'Acme/release',
+                },
+            },
+        }).success).toBe(false);
+    });
+
     it.each(['commands', 'rules', 'skills', 'agents'])(
         'should reject %s capabilities without an executable body',
         (section) => {

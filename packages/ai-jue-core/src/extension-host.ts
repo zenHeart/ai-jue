@@ -1,5 +1,9 @@
 import type { ArtifactChange, ArtifactResult, Confirmation } from './artifact-change';
 import type { CanonicalDocument } from './canonical-document';
+import {
+  assertCapabilityRegistration,
+  type CapabilityRegistration,
+} from './capability-registry';
 
 /** The six atomic Canonical Capability types an Adapter declares support for. */
 export type CanonicalCapabilityType = 'rules' | 'commands' | 'skills' | 'agents' | 'hooks' | 'mcp';
@@ -9,6 +13,28 @@ export type CapabilitySupportLevel = 'supported' | 'degraded' | 'unsupported';
 export type ApplyScope = 'project' | 'user';
 
 export type CapabilitySupport = Record<CanonicalCapabilityType, CapabilitySupportLevel>;
+
+/**
+ * Target-facing Artifact kind metadata owned by an Adapter.
+ * Aliases are CLI/configuration spellings and never enter Canonical DSL.
+ */
+export interface AdapterArtifactMetadata {
+  id: string;
+  aliases?: readonly string[];
+}
+
+/**
+ * Minimal self-description consumed by host selection and Artifact resolution.
+ * Keeping this optional preserves the external Adapter contract while legacy
+ * packages migrate away from host-maintained target tables.
+ */
+export interface AdapterMetadata {
+  aliases?: readonly string[];
+  configKey?: string;
+  artifacts: readonly AdapterArtifactMetadata[];
+  defaultArtifact: string;
+  discovery?: readonly string[];
+}
 
 export interface ArtifactTargetContext {
   artifactRoot: string;
@@ -28,6 +54,14 @@ export interface ReadContext extends ArtifactTargetContext {
 
 export interface WriteContext extends ArtifactTargetContext {
   toolsConfig?: Record<string, unknown>;
+  /**
+   * Host-provided writer for an aggregate Artifact. Adapters may compose it
+   * without importing another concrete Agent package.
+   */
+  artifactWriter?: (
+    canonical: CanonicalDocument,
+    context: WriteContext,
+  ) => Promise<ArtifactChange[]>;
   pluginManifest?: {
     name: string;
     version: string;
@@ -46,6 +80,7 @@ export interface ConfirmContext extends ArtifactTargetContext {}
 export interface Adapter {
   id: string;
   capabilities: CapabilitySupport;
+  metadata?: AdapterMetadata;
   /** Apply roots this Adapter maps natively. Omitted means project-only. */
   supportedScopes?: readonly ApplyScope[];
   read(context: ReadContext): Promise<CanonicalDocument>;
@@ -55,6 +90,8 @@ export interface Adapter {
 
 export interface ExtensionDefinition {
   adapters: Adapter[];
+  /** Capability types contributed by this trusted Extension. */
+  capabilities?: readonly CapabilityRegistration[];
 }
 
 const CANONICAL_CAPABILITY_TYPES: ReadonlyArray<CanonicalCapabilityType> = [
@@ -85,6 +122,79 @@ function assertCapabilitySupport(value: unknown): asserts value is CapabilitySup
   }
 }
 
+function assertNonEmptyStringArray(value: unknown, field: string): void {
+  if (
+    value !== undefined &&
+    (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string' || !entry.trim()))
+  ) {
+    throw new Error(`Adapter.metadata.${field} must contain non-empty strings`);
+  }
+}
+
+function assertUniqueStringArray(value: unknown, field: string): void {
+  assertNonEmptyStringArray(value, field);
+  if (!Array.isArray(value)) return;
+  const seen = new Set<string>();
+  for (const entry of value) {
+    const key = entry.toLowerCase();
+    if (seen.has(key)) {
+      throw new Error(`Adapter.metadata.${field} must not contain duplicates`);
+    }
+    seen.add(key);
+  }
+}
+
+function assertAdapterMetadata(value: unknown): asserts value is AdapterMetadata {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Adapter.metadata must be an object');
+  }
+  const metadata = value as Record<string, unknown>;
+  if (metadata.configKey !== undefined &&
+      (typeof metadata.configKey !== 'string' || !metadata.configKey.trim())) {
+    throw new Error('Adapter.metadata.configKey must be a non-empty string');
+  }
+  assertUniqueStringArray(metadata.aliases, 'aliases');
+  assertNonEmptyStringArray(metadata.discovery, 'discovery');
+  if (!Array.isArray(metadata.artifacts) || metadata.artifacts.length === 0) {
+    throw new Error('Adapter.metadata.artifacts must be a non-empty array');
+  }
+  if (typeof metadata.defaultArtifact !== 'string' || !metadata.defaultArtifact.trim()) {
+    throw new Error('Adapter.metadata.defaultArtifact must be a non-empty string');
+  }
+  const ids = new Set<string>();
+  const artifactNames = new Set<string>();
+  for (const artifact of metadata.artifacts) {
+    if (!artifact || typeof artifact !== 'object' || Array.isArray(artifact)) {
+      throw new Error('Adapter.metadata.artifacts entries must be objects');
+    }
+    const entry = artifact as Record<string, unknown>;
+    if (typeof entry.id !== 'string' || !entry.id.trim()) {
+      throw new Error('Adapter.metadata.artifacts[].id must be a non-empty string');
+    }
+    const idKey = entry.id.toLowerCase();
+    if (ids.has(idKey)) {
+      throw new Error(`Adapter.metadata artifact id "${entry.id}" is declared more than once`);
+    }
+    if (artifactNames.has(idKey)) {
+      throw new Error(`Adapter.metadata artifact id "${entry.id}" collides with another artifact name`);
+    }
+    ids.add(idKey);
+    artifactNames.add(idKey);
+    assertUniqueStringArray(entry.aliases, 'artifacts[].aliases');
+    const aliases = Array.isArray(entry.aliases) ? entry.aliases as string[] : [];
+    for (const alias of aliases) {
+      const aliasKey = alias.toLowerCase();
+      if (artifactNames.has(aliasKey)) {
+        throw new Error(`Adapter.metadata artifact alias "${alias}" collides with another artifact name`);
+      }
+      artifactNames.add(aliasKey);
+    }
+  }
+  if (!ids.has(metadata.defaultArtifact.toLowerCase())) {
+    throw new Error(`Adapter.metadata.defaultArtifact "${metadata.defaultArtifact}" is not declared`);
+  }
+}
+
 /**
  * Validates the Adapter contract's static shape: unique-checkable `id`,
  * a support level declared for every atomic Capability type, and `read`/
@@ -99,6 +209,7 @@ export function assertAdapter(value: unknown): asserts value is Adapter {
     throw new Error('Adapter.id must be a non-empty string');
   }
   assertCapabilitySupport(adapter.capabilities);
+  if (adapter.metadata !== undefined) assertAdapterMetadata(adapter.metadata);
   if (adapter.supportedScopes !== undefined) {
     if (!Array.isArray(adapter.supportedScopes) || adapter.supportedScopes.length === 0) {
       throw new Error('Adapter.supportedScopes must be a non-empty array of: project, user');
@@ -131,8 +242,8 @@ export function assertExtensionDefinition(value: unknown): asserts value is Exte
     throw new Error('Extension default export must be an object with an `adapters` array');
   }
   const definition = value as Record<string, unknown>;
-  if (!Array.isArray(definition.adapters) || definition.adapters.length === 0) {
-    throw new Error('Extension.adapters must be a non-empty array');
+  if (!Array.isArray(definition.adapters)) {
+    throw new Error('Extension.adapters must be an array');
   }
   const seenIds = new Set<string>();
   for (const adapter of definition.adapters) {
@@ -141,6 +252,22 @@ export function assertExtensionDefinition(value: unknown): asserts value is Exte
       throw new Error(`Adapter id "${adapter.id}" is declared more than once in this Extension`);
     }
     seenIds.add(adapter.id);
+  }
+  if (definition.capabilities !== undefined) {
+    if (!Array.isArray(definition.capabilities)) {
+      throw new Error('Extension.capabilities must be an array');
+    }
+    const seenTypes = new Set<string>();
+    for (const capability of definition.capabilities) {
+      assertCapabilityRegistration(capability);
+      if (seenTypes.has(capability.type)) {
+        throw new Error(`Capability type "${capability.type}" is declared more than once in this Extension`);
+      }
+      seenTypes.add(capability.type);
+    }
+  }
+  if (definition.adapters.length === 0 && (!Array.isArray(definition.capabilities) || definition.capabilities.length === 0)) {
+    throw new Error('Extension.adapters must be a non-empty array unless capabilities are declared');
   }
 }
 

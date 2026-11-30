@@ -2,6 +2,7 @@ export * from './artifact-change';
 export * from './canonical-document';
 export * from './capability-mapping';
 export * from './capability-ref';
+export * from './capability-registry';
 export * from './core-executor';
 export * from './diagnostics';
 export * from './extension-host';

@@ -20,6 +20,13 @@ const CANONICAL: CanonicalDocument = {
   },
 };
 
+function artifactWriter(packageName: string) {
+  const extension = require(packageName).default;
+  const adapter = extension.adapters[0];
+  return (canonical: CanonicalDocument, context: Record<string, unknown>) =>
+    adapter.write(canonical, { ...context, artifactKind: "plugin" });
+}
+
 describe("openclaw compatible-bundle", () => {
   const roots: string[] = [];
   afterEach(() => {
@@ -48,6 +55,7 @@ describe("openclaw compatible-bundle", () => {
       scope: "project",
       artifactRoot: root,
       artifactKind: "compatible-bundle",
+      artifactWriter: artifactWriter("ai-jue-adapter-claude"),
       pluginManifest: { name: "jue-openclaw-bundle", version: "0.1.0" },
     });
     applyChangesOrThrow(root, changes);
@@ -82,6 +90,7 @@ describe("openclaw compatible-bundle", () => {
       scope: "project",
       artifactRoot: root,
       artifactKind: "compatible-bundle",
+      artifactWriter: artifactWriter("ai-jue-adapter-codex"),
       pluginManifest: { name: "jue-openclaw-hooks", version: "0.1.0" },
     });
     applyChangesOrThrow(root, changes);
@@ -104,7 +113,7 @@ describe("openclaw compatible-bundle", () => {
     expect(fs.existsSync(path.join(root, ".claude-plugin"))).toBe(false);
   });
 
-  it("rejects an unknown bundle format before producing changes", async () => {
+  it("rejects an invalid explicit bundle provider before producing changes", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-bundle-format-"));
     roots.push(root);
     await expect(
@@ -112,12 +121,12 @@ describe("openclaw compatible-bundle", () => {
         scope: "project",
         artifactRoot: root,
         artifactKind: "compatible-bundle",
-        toolsConfig: { bundleFormat: "invalid" },
+        toolsConfig: { bundleAdapter: "" },
       }),
-    ).rejects.toThrow("tools.bundleFormat must be one of: auto, claude, codex, cursor");
+    ).rejects.toThrow("tools.bundleAdapter must be a non-empty package name");
   });
 
-  it("delegates to the Cursor plugin writer only when bundleFormat is explicit", async () => {
+  it("delegates to the Cursor plugin writer when the provider is explicit", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-bundle-cursor-"));
     roots.push(root);
     const withHooks: CanonicalDocument = {
@@ -130,7 +139,8 @@ describe("openclaw compatible-bundle", () => {
       scope: "project",
       artifactRoot: root,
       artifactKind: "compatible-bundle",
-      toolsConfig: { bundleFormat: "cursor" },
+      artifactWriter: artifactWriter("ai-jue-adapter-cursor"),
+      toolsConfig: { bundleAdapter: "ai-jue-adapter-cursor" },
       pluginManifest: {
         name: "jue-cursor-bundle",
         version: "0.2.0",
@@ -147,6 +157,35 @@ describe("openclaw compatible-bundle", () => {
     expect(manifest.name).toBe("jue-cursor-bundle");
     expect(manifest.variables.apiKey.type).toBe("string");
     expect(fs.existsSync(path.join(root, "skills", "summarize", "SKILL.md"))).toBe(true);
+  });
+
+  it("loads a bundle Adapter from target-private package metadata", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-bundle-adapter-"));
+    roots.push(root);
+    const changes = await write(CANONICAL, {
+      scope: "project",
+      artifactRoot: root,
+      artifactKind: "compatible-bundle",
+      artifactWriter: artifactWriter("ai-jue-adapter-cursor"),
+      toolsConfig: { bundleAdapter: "ai-jue-adapter-cursor" },
+      pluginManifest: { name: "jue-custom-bundle", version: "0.1.0" },
+    });
+    applyChangesOrThrow(root, changes);
+    expect(fs.existsSync(path.join(root, ".cursor-plugin", "plugin.json"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "skills", "summarize", "SKILL.md"))).toBe(true);
+  });
+
+  it("rejects an invalid target-private bundle Adapter value", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-bundle-adapter-invalid-"));
+    roots.push(root);
+    await expect(
+      write(CANONICAL, {
+        scope: "project",
+        artifactRoot: root,
+        artifactKind: "compatible-bundle",
+        toolsConfig: { bundleAdapter: 42 },
+      }),
+    ).rejects.toThrow("tools.bundleAdapter must be a non-empty package name");
   });
 
   it("does not select Cursor when auto sees hooks", async () => {
@@ -170,7 +209,8 @@ describe("openclaw compatible-bundle", () => {
       scope: "project",
       artifactRoot: root,
       artifactKind: "compatible-bundle",
-      toolsConfig: { bundleFormat: "auto" },
+      artifactWriter: artifactWriter("ai-jue-adapter-codex"),
+      toolsConfig: { bundleAdapter: "ai-jue-adapter-codex" },
       pluginManifest: { name: "jue-openclaw-hooks", version: "0.1.0" },
     });
     applyChangesOrThrow(root, changes);

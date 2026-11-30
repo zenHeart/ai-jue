@@ -38,7 +38,7 @@ Hermes 的「plugin」是另一套产品语义：
 
 1. CLI / `targets` 可选 Artifact 形态（默认不变）。
 2. 私有 / `npm pack` Preset 不经公网 publish 即可产出可安装产物。
-3. **最小代价**：能复用 Claude/Codex plugin writer 的绝不重写；不为 OpenClaw 发明新目录树；不为 Hermes 生成完整 Python 工具插件（除非用户显式要 runtime 扩展）。
+3. **最小代价**：能复用已有兼容 Adapter writer 的绝不重写；不为 OpenClaw 发明新目录树；不为 Hermes 生成完整 Python 工具插件（除非用户显式要 runtime 扩展）。
 4. Smoke 可对所选形态做原生确认（或诚实 `unsupported`）。
 
 ## 非目标
@@ -106,16 +106,19 @@ Jue 从 Canonical 导出的内容包。
 | --- | --- | --- |
 | `claude-code` | `project`, `plugin` | 已有 `write`/`confirm`；只接 CLI/config |
 | `codex` | `project`, `plugin` | 同上 |
-| `openclaw` | `workspace`, **`compatible-bundle`** | `compatible-bundle` 复用 Claude 或 Codex 的 `write(..., { artifactKind: "plugin" })` 产出目录，再以 `openclaw plugins install` / `inspect` 确认 `Format: bundle` |
+| `openclaw` | `workspace`, **`compatible-bundle`** | `compatible-bundle` 加载 `tools.openclaw.bundleAdapter` 指定的 Extension，再以 `openclaw plugins install` / `inspect` 确认 `Format: bundle`；旧 `bundleFormat` 在通用配置规范化阶段迁移为显式 provider |
 | `hermes` | `workspace`, **`skill-plugin`** | `skill-plugin` 生成 `plugin.yaml` + 最小 `__init__.py`（仅 `register_skill`）+ flat `skills/<name>/`；mcp 继续走 workspace/`config.yaml` |
 
 ### OpenClaw `compatible-bundle` 细节
 
 1. **默认 bundle 基底：`claude`**（ai-assets 以 skills/commands 为主；Claude `commands/`→OpenClaw skill 根）。
 2. 当 Canonical **含 hooks** 且需要 OpenClaw **可执行** hooks 时，改用 **`codex`** 基底（官方：仅 Codex 式 `HOOK.md`+handler 可执行；Claude `hooks/hooks.json` 为 detect-only）。
-3. 选择来源：`tools.openclaw.bundleFormat: "claude" | "codex" | "cursor" | "auto"`（`auto` = 有 runnable hooks → codex，否则 claude；**永不**自动选 Cursor）。
-4. Adapter 代码路径：OpenClaw `write` 在 `compatible-bundle` 分支 **委托**  
-   `ai-jue-adapter-claude` / `ai-jue-adapter-codex` 的 `write`（或抽共享 helper），禁止复制粘贴第二套目录逻辑。
+3. 选择来源：`tools.openclaw.bundleAdapter` 指定生成兼容 Bundle 的 Extension 包。
+   旧配置中的 `tools.openclaw.bundleFormat: "claude" | "codex" | "cursor" | "auto"`
+   在通用配置规范化阶段迁移为 `bundleAdapter`，`auto` 根据 hooks 选择 provider。
+4. Adapter 代码路径：OpenClaw `write` 在 `compatible-bundle` 分支调用已选 Extension
+   的 Adapter，禁止复制粘贴第二套目录逻辑。fallback 可在 Adapter metadata 与 Artifact
+   strategy registry 可用且配置迁移完成后删除。
 5. Confirm：隔离目录上优先执行
    `openclaw plugins install <dir>` → `openclaw plugins inspect <id>`，断言
    `Format: bundle` 与 `Bundle format: claude|codex`；CLI 不可用时保留结构证据并返回
@@ -167,7 +170,7 @@ export default {
     hermes: { artifact: "workspace" } // 或 "skill-plugin"
   },
   tools: {
-    openclaw: { bundleFormat: "auto" } // "claude" | "codex" | "cursor" | "auto"
+    openclaw: { bundleAdapter: "ai-jue-adapter-claude" }
   }
 };
 ```
@@ -228,7 +231,7 @@ export default {
 1. OpenClaw CLI 是否在所有 CI 环境提供；当前合同为 CLI 可用时 install+inspect，
    CLI 缺席时返回结构化 `unconfirmed`。
 2. Hermes skill-plugin 是否增加真实 `hermes plugins install/list` headless 证据。
-3. Cursor 仅作为显式 `bundleFormat: "cursor"` 第三基底；`auto` 不选 Cursor。
+3. Cursor 仅作为显式 `bundleAdapter` provider 的第三基底；规范化后的 `auto` 不选 Cursor。
 
 ## 实施切片
 

@@ -17,6 +17,12 @@ Artifact。架构只定义六个稳定概念：
 Agent、Plugin、Bundle、配置文件是外部世界中的对象或 Artifact 形态，不增加 Jue
 概念。读取、校验、比较、写入和验收是执行动作，也不增加架构概念。
 
+这六个概念同时构成系统的扩展与自举合同。Agent 表示待适配的宿主环境，Plugin
+表示一种 Artifact 形态，Extension 通过 Adapter 元数据注册目标与映射，Preset
+通过 Canonical DSL 组合能力。Jue 自身的治理规则、扩展开发规范和测试合同也沿用
+同一条链路。完整的不变量、最小扩展路径和当前实现差距见
+[可扩展性与自举原则](./extensibility.md)。
+
 ## 1. 最小转换模型
 
 所有场景使用同一模型：

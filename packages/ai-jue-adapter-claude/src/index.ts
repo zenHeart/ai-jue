@@ -6,6 +6,16 @@ import { write } from "./write";
 
 const claudeCodeAdapter: Adapter = {
   id: "claude-code",
+  metadata: {
+    aliases: ["claude", "claude-code"],
+    configKey: "claude",
+    defaultArtifact: "project",
+    artifacts: [
+      { id: "project", aliases: ["workspace", "auto"] },
+      { id: "plugin", aliases: ["bundle", "compatible-bundle"] },
+    ],
+    discovery: [".claude", "CLAUDE.md"],
+  },
   supportedScopes: ["project", "user"],
   capabilities: {
     rules: "supported",

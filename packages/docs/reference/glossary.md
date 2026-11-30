@@ -9,6 +9,9 @@ Agent 可使用的通用能力抽象。当前类型为 `skills`、`agents`、`co
 `rules`、`hooks` 和 `mcp.servers`。Capability 描述“能做什么”，不描述目标文件
 布局或安装方式。
 
+Agent 是 Capability 的宿主角色。Extension 可以通过命名空间注册额外 Capability，
+沿用 Canonical DSL、解析、合并和 Artifact 差异合同。
+
 ## Preset {#preset}
 
 可版本化、可组合、可分发的 Capability 集合。Preset 是逻辑复用单位，只包含
@@ -25,6 +28,9 @@ Canonical DSL 同时定义规范与规范化数据表示；关系、来源和所
 
 Jue 的统一可执行扩展机制。Extension 通过稳定 API 注册 Adapter。它与目标 Agent
 所称的 Plugin 不同，也与只包含数据的 Preset 不同。
+
+一个 Extension 可以注册多个 Adapter。Adapter 元数据提供目标身份、Artifact 形态、
+能力映射和确认路径，供 CLI 与 Core 统一消费。
 
 ## Adapter {#adapter}
 

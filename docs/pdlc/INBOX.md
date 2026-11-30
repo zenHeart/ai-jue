@@ -16,3 +16,14 @@
 - `gh-31` RFC: [prevent duplicate Skill injection across discovery roots](https://github.com/zenHeart/ai-jue/issues/31) [rfc-0006:proposed]
 - `gh-33` RFC-0004: [project-layer cross-tool symlink discovery contract](https://github.com/zenHeart/ai-jue/issues/33) [done]
 - `gh-35` Feature: [prune renamed or deleted source capabilities](https://github.com/zenHeart/ai-jue/issues/35) [done]
+
+<!-- pdlc-status: append-only follow-ups -->
+
+- `gh-8-status-2026-11-29` Issue #8 has an in-repository implementation and official Cursor schema evidence. Remote closure remains a human review action.
+- `gh-40-status-2026-11-29` Issue #40 has an in-repository cross-platform Hook implementation and regression coverage. Remote closure remains a human review action.
+- `gh-42-status-2026-11-29` Issue #42 remains RFC Proposed and has no implementation contract.
+- `gh-31-status-2026-11-29` Issue #31 remains RFC-0006 Proposed and has no implementation contract.
+- `gh-41-status-2026-11-29` Issue #41 remains dependent on workflow, evals, learn-design, and Pi contracts.
+- `gh-22-status-2026-11-29` Issue #22 has Codex project/user and Cursor user MCP mappings with scope, merge, credential, and idempotency tests. Kimi, Grok, OpenCode, and Agy/Antigravity remain unimplemented pending official discovery and native confirmation.
+- `release-audit-status-2026-11-29` Production dependency audit reports zero high-severity vulnerabilities. The full development audit still reports three low KaTeX advisories through Mermaid 11, while the peer-compatible Mermaid 11 line remains required by `vitepress-plugin-mermaid` 2.0.17.
+- `rfc-0007-status-2026-11-29` RFC-0007 accepted the Hermes target-private boundary. `tools.hermes.cron` writes workspace `cron/jobs.json`; Canonical DSL and non-workspace Artifacts reject the field.

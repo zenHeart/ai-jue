@@ -8,6 +8,8 @@ import {
   assertCapabilityRef,
   assertNoLiteralCredentials,
   CapabilityRef,
+  isExtensionCapabilityType,
+  type CapabilityRegistry,
 } from 'ai-jue-core';
 import { MergedConfig } from '../config';
 import { mergeConfigWithLayeredContext } from '../merge';
@@ -24,6 +26,11 @@ export interface CapabilityLockEntry {
   contentHash: string;
   locatorHash: string;
   sourceType: 'file' | 'npm' | 'github';
+  registration?: {
+    type: string;
+    version: string;
+    owner: string;
+  };
 }
 
 export interface CapabilitySourceOptions {
@@ -39,10 +46,13 @@ export interface CapabilitySourceOptions {
   readOnly?: boolean;
   /** `true` forces every Capability to bypass the cache; a name set scopes the bypass to those Capabilities only. */
   forceRefresh?: boolean | ReadonlySet<string>;
+  /** Frozen registry assembled from explicitly trusted Extensions. */
+  registry?: CapabilityRegistry;
 }
 
 export interface LoadedCapabilities {
   config: MergedConfig;
+  extensions?: Record<string, Record<string, unknown>>;
   lock: { version: 1; capabilities: Record<string, CapabilityLockEntry> };
 }
 
@@ -877,16 +887,16 @@ async function resolveSource(
   return selected;
 }
 
-interface CapabilityLoadContext {
+interface BuiltinCapabilityLoadContext {
   name: string;
   ref: CapabilityRef;
   sourceDir: string;
   userLanguage?: string;
 }
 
-type CapabilityLoader = (ctx: CapabilityLoadContext) => Promise<MergedConfig>;
+type CapabilityLoader = (ctx: BuiltinCapabilityLoadContext) => Promise<MergedConfig>;
 
-async function loadMcpCapability({ name, ref, sourceDir }: CapabilityLoadContext): Promise<MergedConfig> {
+async function loadMcpCapability({ name, ref, sourceDir }: BuiltinCapabilityLoadContext): Promise<MergedConfig> {
   const manifestPath = fs.existsSync(path.join(sourceDir, 'mcp.json'))
     ? path.join(sourceDir, 'mcp.json')
     : path.join(sourceDir, 'package.json');
@@ -932,7 +942,11 @@ function convertCapability(
   sourceDir: string,
   userLanguage?: string,
 ): Promise<MergedConfig> {
-  return CAPABILITY_LOADERS[ref.type]({ name, ref, sourceDir, userLanguage });
+  const loader = CAPABILITY_LOADERS[ref.type as keyof typeof CAPABILITY_LOADERS];
+  if (!loader) {
+    throw new Error(`Capability type "${ref.type}" must be loaded by its trusted Extension`);
+  }
+  return loader({ name, ref, sourceDir, userLanguage });
 }
 
 export async function loadCapabilityRefs(
@@ -949,6 +963,7 @@ export async function loadCapabilityRefs(
   }
 
   let config: MergedConfig = {};
+  let extensions: Record<string, Record<string, unknown>> | undefined;
   const capabilities: Record<string, CapabilityLockEntry> = {};
   for (const name of Object.keys(refs as Record<string, unknown>).sort()) {
     const value = (refs as Record<string, unknown>)[name];
@@ -958,16 +973,46 @@ export async function loadCapabilityRefs(
         ? options.forceRefresh.has(name)
         : Boolean(options.forceRefresh);
     const resolved = await resolveSource(name, value, baseDir, { ...options, forceRefresh });
-    const converted = await convertCapability(name, value, resolved, userLanguage);
-    config = mergeConfigWithLayeredContext(config, converted);
+    let registration:
+      | { type: string; version: string; owner: string }
+      | undefined;
+    if (isExtensionCapabilityType(value.type)) {
+      if (!options.registry) {
+        throw new Error(
+          `Capability type "${value.type}" requires a trusted Extension registry`,
+        );
+      }
+      const registered = options.registry.identity(value.type);
+      const loaded = await options.registry.require(value.type).load({
+        name,
+        ref: value,
+        sourceDir: resolved,
+        userLanguage,
+      });
+      const parsed = options.registry.parse(value.type, loaded);
+      const separator = value.type.indexOf('/');
+      const namespace = value.type.slice(0, separator);
+      const capabilityName = value.type.slice(separator + 1);
+      extensions ??= {};
+      extensions[namespace] ??= {};
+      const previous = extensions[namespace][capabilityName];
+      extensions[namespace][capabilityName] = previous === undefined
+        ? parsed
+        : options.registry.merge(value.type, previous, parsed);
+      registration = registered;
+    } else {
+      const converted = await convertCapability(name, value, resolved, userLanguage);
+      config = mergeConfigWithLayeredContext(config, converted);
+    }
     capabilities[name] = {
       type: value.type,
       contentHash: hashDirectory(resolved),
       locatorHash: sha256(`${value.source}\0${value.ref || ''}\0${value.path || ''}`),
       sourceType: sourceType(value.source),
+      ...(registration ? { registration } : {}),
     };
   }
-  return { config, lock: { version: 1, capabilities } };
+  return { config, ...(extensions ? { extensions } : {}), lock: { version: 1, capabilities } };
 }
 
 export function mergeCapabilityLocks(
@@ -979,6 +1024,7 @@ export function mergeCapabilityLocks(
   };
 }
 
+<<<<<<< HEAD
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -1065,4 +1111,30 @@ export function verifyCapabilityLock(
       );
     }
   }
+=======
+export function mergeCapabilityExtensions(
+  left: Record<string, Record<string, unknown>> | undefined,
+  right: Record<string, Record<string, unknown>> | undefined,
+  registry?: CapabilityRegistry,
+): Record<string, Record<string, unknown>> | undefined {
+  if (!left && !right) return undefined;
+  if (!registry) {
+    throw new Error('Extension Capability values require a frozen registry');
+  }
+  const result: Record<string, Record<string, unknown>> = {};
+  for (const source of [left, right]) {
+    if (!source) continue;
+    for (const [namespace, values] of Object.entries(source)) {
+      result[namespace] ??= {};
+      for (const [name, value] of Object.entries(values)) {
+        const previous = result[namespace][name];
+        const type = `${namespace}/${name}`;
+        result[namespace][name] = previous === undefined
+          ? value
+          : registry.merge(type, previous, value);
+      }
+    }
+  }
+  return result;
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 }

@@ -23,9 +23,9 @@ jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
 | 选项 | 说明 |
 | --- | --- |
 | `--watch`, `-w` | 监听配置与 `.ai/` 变更，变更后重新执行 apply |
-| `--adapter <name>...` | 指定目标 adapter，可多次传入；接受 `codex`、`claude`、`claude-code`、`cursor`、`openclaw`、`hermes` 等别名 |
+| `--adapter <name>...` | 指定目标 Adapter，可多次传入；接受包名、Adapter metadata 别名和 `package#adapterId` 多 Adapter 选择 |
 | `--all`, `-a` | 应用配置中的全部可用目标 |
-| `--frozen` | 要求 Capability Source 引用不可变 |
+| `--frozen` | 要求 Capability Source 引用不可变，并校验 Extension-owned Capability 的 lock identity |
 | `--dry-run` | 预览变更，不写入，恒退出 0 |
 | `--check` | 检查配置、漂移、授权与目标确认，不写入 |
 | `--scope <project\|user>` | 选择 Artifact 安装边界；优先于 `targets.<adapter>.scope`，默认 `project` |
@@ -42,7 +42,9 @@ jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
 `--dry-run` 与 `--check` 要求配置和 Adapter 已存在，不触发初始化或安装，也不更新
 `ai-jue.lock` 或持久 Capability cache。精确固定且已缓存的远程 Capability 可直接
 读取；未缓存的远程 Capability 明确失败并提示先执行正式 apply。两种模式对配置根
-与 Artifact 根都保持零写入。每个 Adapter 在调用 writer 前输出唯一的已解析目标行：
+与 Artifact 根都保持零写入。Adapter discovery 只读取配置中的 `extensions`，或在
+没有 Extension 列表时读取启用的 `targets`。工作区中其他已安装的 Adapter 包不会因
+文件名匹配而自动加载。每个 Adapter 在调用 writer 前输出唯一的已解析目标行：
 
 ```text
 adapter=<id> scope=<project|user> root=<absolute path> artifact=<kind>
@@ -66,12 +68,16 @@ scope 与 Plugin 类 Artifact 组合时退出码 2；这些错误均发生在 Ad
 只读解释 Jue 解析到的事实：
 
 ```bash
-jue inspect [--extension <id>] [--diagnostics]
+jue inspect [--extension <id>] [--adapter <id>] [--diagnostics]
 ```
 
 `--diagnostics` 扫描当前项目的 `.claude/skills`、`.cursor/skills`、`.codex/skills` 与 `.agents/skills`，报告破损、降级、仓库内和仓库外的 Skill 链接模式（RFC-0004）。`--extension <id>` 指定要检查的 Extension 包。两者同时给出时，先打印链接 finding，再打印 Extension 诊断。未指定任一选项时输出一条警告并结束。
 
 `--extension` 与 `--diagnostics` 一起使用时，还报告 Extension 的 npm 解析问题、其声明 adapter 的能力支持级别，以及当前项目 apply 的就绪状态（待定变更、漂移冲突、未授权变更计数）。就绪检查使用与 apply 相同的 scope、Artifact root 和 Artifact kind。链接 finding 打印后退出码仍为 0。该命令不写配置、cache、lock 或 Artifact。
+
+一个 Extension 包含多个 Adapter 时，`jue apply` 使用 `package#adapterId` 选择目标，
+`jue inspect --extension <package> --adapter <adapterId> --diagnostics` 使用同一 identity
+检查对应 Adapter 的就绪状态。
 
 ## JSON 输出
 

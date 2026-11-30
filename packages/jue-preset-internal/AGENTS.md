@@ -35,6 +35,18 @@
 - `commands` 元数据统一写入 `prompt.md` YAML frontmatter。
 - 不使用历史冗余概念与中间字段。
 
+## 5.1 自举能力集
+
+- `skills/adapter-creator` 提供新 Adapter 的能力映射、Artifact、往返和原生确认
+  设计路径。
+- `ai-jue-core/testkit` 提供可复用的 Adapter 合同测试。
+- `jue extension validate`、`jue apply --dry-run` 和 `jue apply --check` 提供
+  Extension 加载、差异预览和 CI 校验入口。
+- 本 Preset 只提供声明式开发资产与治理规则；目标映射、Artifact strategy 和
+  执行机制分别归 Extension 与 Core 所有。
+- 保持最小合同与单一事实源。Adapter 使用薄层声明式映射，Extension 复用 npm
+  元数据和现有 API；只有第二个真实用例与可执行测试证明复用价值时才新增公共抽象。
+
 ## 6. 架构语义门禁
 
 1. 稳定概念只允许 `Capability`、`Preset`、`Canonical DSL`、`Extension`、

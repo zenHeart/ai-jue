@@ -125,6 +125,28 @@ describe('ai-jue-adapter-claude Extension', () => {
     expect(settings.hooks.PreToolUse[0].hooks[0].command).toBe('npm test');
   });
 
+  it('uses scriptWindows when projecting hooks on Windows', async () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+    Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
+    try {
+      await applyProject(
+        {
+          hooks: {
+            PreToolUse: {
+              script: 'FOO=bar node hook.js',
+              scriptWindows: '$env:FOO="bar"; node hook.js',
+            },
+          },
+        },
+        TEST_DIR,
+      );
+      const settings = JSON.parse(fs.readFileSync(path.join(TEST_DIR, '.claude', 'settings.json'), 'utf8'));
+      expect(settings.hooks.PreToolUse[0].hooks[0].command).toBe('$env:FOO="bar"; node hook.js');
+    } finally {
+      if (platform) Object.defineProperty(process, 'platform', platform);
+    }
+  });
+
   it('merges tools.claude passthrough settings into settings.json alongside hooks', async () => {
     await applyProject(
       {

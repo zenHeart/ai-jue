@@ -9,6 +9,10 @@ A reusable ability an Agent can use. Current types are `skills`, `agents`,
 `commands`, `rules`, `hooks`, and `mcp.servers`. A Capability describes what an
 Agent can do, not a target layout or install method.
 
+Agent is the host role for a Capability. An Extension may register namespaced
+Capabilities while reusing the Canonical DSL, resolution, merge, and Artifact
+change contracts.
+
 ## Preset {#preset}
 
 A versioned, composable, distributable Capability collection. A Preset is
@@ -30,6 +34,10 @@ Relationships, origin, and ownership are DSL data.
 Jue's unified executable extension mechanism. An Extension registers Adapters
 through the stable API. It differs from an Agent Plugin and from a data-only
 Preset.
+
+One Extension may register multiple Adapters. Adapter metadata supplies target
+identity, Artifact forms, Capability mappings, and confirmation paths for the
+CLI and Core to consume through one mechanism.
 
 ## Adapter {#adapter}
 

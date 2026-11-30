@@ -54,6 +54,16 @@ describe("runExtensionDiagnostics", () => {
           hooks: "supported",
           mcp: "supported",
         },
+        metadata: {
+          aliases: ["claude", "claude-code"],
+          configKey: "claude",
+          defaultArtifact: "project",
+          artifacts: [
+            { id: "project", aliases: ["workspace", "auto"] },
+            { id: "plugin", aliases: ["bundle", "compatible-bundle"] },
+          ],
+          discovery: [".claude", "CLAUDE.md"],
+        },
       },
     ]);
     expect(diagnostics.applyReadiness).toBeUndefined();

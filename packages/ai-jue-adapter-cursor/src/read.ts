@@ -12,23 +12,25 @@ import { skills } from "./capabilities/skills";
 
 export type ReadContext = CoreReadContext;
 
-export async function read({ artifactRoot }: ReadContext): Promise<CanonicalDocument> {
+export async function read({ artifactRoot, scope }: ReadContext): Promise<CanonicalDocument> {
   // manifest 标记优先于 `.cursor/` 目录检测;两者都没有时回退 project(与 write 默认一致)。
   const artifactKind = detectArtifactKind(artifactRoot) ?? "project";
 
   const canonical = readCapabilities(
-    {
-      rules: rules(artifactKind),
-      commands: commands(artifactKind),
-      skills: skills(artifactKind),
-      agents: agents(artifactKind),
-      hooks: hooks(artifactKind),
-      mcp: mcp(artifactKind),
-    },
+    scope === "user"
+      ? { mcp: mcp("project", "user") }
+      : {
+          rules: rules(artifactKind),
+          commands: commands(artifactKind),
+          skills: skills(artifactKind),
+          agents: agents(artifactKind),
+          hooks: hooks(artifactKind),
+          mcp: mcp(artifactKind, scope),
+        },
     artifactRoot,
   );
 
-  if (artifactKind === "project") {
+  if (artifactKind === "project" && scope === "project") {
     const globalContext = context().read(artifactRoot);
     if (typeof globalContext === "string" && globalContext.trim()) {
       canonical.context = { global: globalContext };

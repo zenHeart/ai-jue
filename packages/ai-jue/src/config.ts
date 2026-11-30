@@ -13,13 +13,19 @@ import {
   SkillSchema,
   SupportFileSchema,
   toCanonicalDocument,
+  isExtensionCapabilityType,
 } from 'ai-jue-core';
 import type { CanonicalDocument } from 'ai-jue-core';
 import { logger } from './logger';
 
 const CapabilityRefSchema = z.strictObject({
   source: z.string().regex(/^(file|npm|github):.+/),
-  type: z.enum(['rule', 'command', 'skill', 'agent', 'hook', 'mcp']),
+  type: z.string().refine(
+    (value) =>
+      ['rule', 'command', 'skill', 'agent', 'hook', 'mcp'].includes(value) ||
+      isExtensionCapabilityType(value),
+    { message: 'Capability type must be a built-in type or a namespaced Extension type' },
+  ),
   ref: z.string().optional(),
   path: z.string().optional(),
   config: z.record(z.string(), z.unknown()).optional(),
@@ -168,10 +174,17 @@ export async function loadConfig(): Promise<MergedConfig> {
       } catch (validationError: any) {
           if (validationError instanceof z.ZodError) {
               logger.error('Configuration validation failed:');
+<<<<<<< HEAD
               // Ensure issues exists and is an array
               if (validationError.issues && Array.isArray(validationError.issues)) {
                   validationError.issues.forEach((err) => {
                       const path = err.path && err.path.length > 0 ? err.path.map(String).join('.') : 'root';
+=======
+              // Zod 4 exposes structured validation failures through issues.
+              if (validationError.issues && Array.isArray(validationError.issues)) {
+                  validationError.issues.forEach((err: any) => {
+                      const path = err.path && err.path.length > 0 ? err.path.join('.') : 'root';
+>>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
                       logger.error(`- ${path}: ${err.message}`);
                   });
               } else {

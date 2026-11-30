@@ -143,12 +143,8 @@ describe('adapter contract matrix', () => {
     const codexAgent = parseToml(
       fs.readFileSync(path.join(TEST_DIR, '.codex', 'agents', 'reviewer.toml'), 'utf8'),
     ) as any;
-    // `tools.codex` (approval_policy, sandbox_mode, ...) and `mcp` (mcp_servers)
-    // are NOT projected by the new Codex Adapter — Codex's project-config and
-    // mcp config live in the same TOML file at .codex/config.toml; the
-    // JUE-301 honest `unsupported`/`degraded` stance treats them as out of
-    // scope for the JSON-based capability-mapping engine (a real TOML-aware
-    // mapping would be a follow-up). config.toml may not exist on disk.
+    // `tools.codex` remains target-private. MCP is projected into the same
+    // TOML config file as Codex's native `[mcp_servers.*]` tables.
     const codexConfigPath = path.join(TEST_DIR, '.codex', 'config.toml');
     const codexConfig = fs.existsSync(codexConfigPath)
       ? (parseToml(fs.readFileSync(codexConfigPath, 'utf8')) as any)
@@ -169,10 +165,10 @@ describe('adapter contract matrix', () => {
       ),
     ).toBe('Root sidecar');
     expect(codexAgent.developer_instructions).toBe('Review changes');
-    // tools.codex and mcp.servers are NOT projected (honest unsupported/
-    // degraded per JUE-301); config.toml is either absent or empty.
+    // tools.codex remains target-private while mcp.servers uses the native
+    // TOML table shape.
     expect(codexConfig.approval_policy).toBeUndefined();
-    expect(codexConfig.mcp_servers).toBeUndefined();
+    expect(codexConfig.mcp_servers.sqlite.command).toBe('uvx');
     expect(codexHooks.hooks.PostToolUse[0].matcher).toBe('Edit|Write');
     expect(codexHooks.hooks.PostToolUse[0].hooks[0].command).toBe('npm test');
     expect(codexHooks.hooks.PostToolUse[0].hooks[0].timeout).toBe(30);

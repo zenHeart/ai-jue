@@ -118,9 +118,9 @@ scope 缺省或维护第二个根字段。Adapter 缺少 `supportedScopes` 时�
 ### Extension 运行时合同
 
 `defineExtension()` 的默认导出是 Adapter 清单、方法和能力元数据的唯一事实源。
-`jue apply` 校验该默认导出，并直接调用选中的 `Adapter.write()`。一个
-`ai-jue-adapter-*` apply 目标对应一个 Adapter；包含多个 Adapter 的 Extension
-需要独立的显式选择合同。
+`jue apply` 校验该默认导出，并直接调用选中的 `Adapter.write()`。单 Adapter
+Extension 使用包名选择，多 Adapter Extension 使用 `package#adapterId` 或
+Adapter metadata 别名选择。
 
 Core 统一拥有 scope 缺省：省略 `supportedScopes` 表示 project-only。只有增加
 额外原生作用域的 Adapter 声明该字段，因此新增 scope 不要求所有 Adapter 包复制
@@ -189,8 +189,8 @@ Plugin 的安装和启用属于目标原生生命周期，不由 `scope=user` �
 - 无 flag、无 target scope 的现有命令保持 project 行为。
 - `targets.*.scope` 的公开值收敛为 `project | user`；MCP 自身的 `local` 语义不变。
 - Adapter 不声明 `supportedScopes` 时保持 project-only。
-- apply 只加载 `defineExtension()` 默认导出且要求恰好一个 Adapter；包级方法导出
-  不属于运行时合同。这是对并行插件协议的直接移除，不提供回退路径。
+- apply 只加载 `defineExtension()` 默认导出并按 Adapter identity 选择目标；包级方法
+  导出不属于运行时合同。
 - Adapter 的读取、写入和确认合同只接收一个 `artifactRoot`，不提供根字段回退。
 - 从家目录执行且未指定 scope 的命令仍按 project 解释；推荐工作流改为在配置项目
   执行 `--scope user`。
