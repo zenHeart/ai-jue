@@ -16,28 +16,20 @@
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-<<<<<<< HEAD
     "ai-jue-adapter-codex": "^0.4.1",
     "ai-jue-core": "^2.1.1",
-=======
-    "ai-jue-core": "^2.0.4",
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
     "chokidar": "^4.0.3",
     "cosmiconfig": "^9.0.0",
     "enquirer": "^2.4.1",
-    "glob": "14.0.6",
-    "i18next": "27.2.10",
+    "glob": "^13.0.0",
+    "i18next": "^25.8.4",
     "js-yaml": "^4.3.1",
     "ora": "^9.3.0",
     "picocolors": "^1.1.1",
     "semver": "^7.7.4",
     "winston": "^3.19.0",
     "yargs": "^18.0.0",
-<<<<<<< HEAD
     "zod": "^4.6.7"
-=======
-    "zod": "4.6.7"
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   },
   "devDependencies": {
     "@types/glob": "^8.1.0",

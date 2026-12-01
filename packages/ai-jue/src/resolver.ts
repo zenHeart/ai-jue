@@ -35,9 +35,7 @@ function assertFrozenExtensionLock(
   );
   if (extensionEntries.length === 0) return;
   if (!fs.existsSync(lockPath)) {
-    throw new Error(
-      'Frozen resolution requires ai-jue.lock entries for Extension-owned Capabilities',
-    );
+    throw new Error('Frozen resolution requires ai-jue.lock entries for Extension-owned Capabilities');
   }
   let previous: Awaited<ReturnType<typeof mergeCapabilityLocks>>;
   try {
@@ -48,10 +46,7 @@ function assertFrozenExtensionLock(
   for (const [name, entry] of extensionEntries) {
     const locked = previous?.capabilities?.[name];
     if (!locked || JSON.stringify(locked) !== JSON.stringify(entry)) {
-      throw new Error(
-        `Frozen Capability lock mismatch for "${name}". ` +
-          'Refresh ai-jue.lock before rerunning with --frozen.',
-      );
+      throw new Error(`Frozen Capability lock mismatch for "${name}". Refresh ai-jue.lock before rerunning with --frozen.`);
     }
   }
 }
@@ -217,18 +212,11 @@ export async function resolveFinalConfig(
       });
     }
     const lock = mergeCapabilityLocks(...locks);
-<<<<<<< HEAD
     if (capabilitySourceOptions.frozen) {
+      assertFrozenExtensionLock(lockPath, lock);
       // Frozen mode verifies against the pre-read lock and never rewrites it.
       verifyCapabilityLock(lock, frozenLock);
     } else if (persistLock) {
-=======
-    if (sourceOptions.frozen) {
-      assertFrozenExtensionLock(path.join(process.cwd(), 'ai-jue.lock'), lock);
-    }
-    if (persistLock) {
-      const lockPath = path.join(process.cwd(), 'ai-jue.lock');
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
       if (Object.keys(lock.capabilities).length > 0) {
         await fs.promises.writeFile(
           lockPath,

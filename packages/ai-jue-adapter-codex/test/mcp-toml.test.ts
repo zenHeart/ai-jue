@@ -71,7 +71,7 @@ describe("codex project MCP TOML reading", () => {
         'args = ["server.js"]',
         "",
         "[mcp_servers.leaky.env]",
-        'TOKEN = "sk-live-codex-toml-secret"',
+        'TOKEN = "sk-live-test-fixture"',
         "",
       ].join("\n"),
     );

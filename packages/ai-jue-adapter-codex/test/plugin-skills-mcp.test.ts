@@ -69,7 +69,7 @@ describe("codex plugin skills + mcp", () => {
         },
         { scope: "project", artifactRoot: root, artifactKind: "plugin" },
       ),
-    ).rejects.toThrow('Codex MCP server "private" scope "user" does not match apply scope "project"');
+    ).rejects.toThrow('MCP server "private" uses scope "user"');
   });
 
   it("creates the Codex Plugin marker when no manifest is supplied", async () => {

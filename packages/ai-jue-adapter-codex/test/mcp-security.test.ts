@@ -26,7 +26,7 @@ describe("codex MCP write-side credential interception", () => {
           leaked: {
             command: "node",
             args: ["server.js"],
-            env: { API_KEY: "sk-live-codex-secret" },
+            env: { API_KEY: "sk-live-test-fixture" },
           },
         },
       },
@@ -45,7 +45,7 @@ describe("codex MCP write-side credential interception", () => {
         servers: {
           remote: {
             command: "node",
-            headers: { Authorization: "Bearer sk-live-codex-header" },
+            headers: { Authorization: "Bearer sk-live-test-fixture" },
           },
         },
       },
@@ -65,7 +65,7 @@ describe("codex MCP write-side credential interception", () => {
         {
           mcp: {
             servers: {
-              leakedEnv: { command: "node", env: { API_KEY: "sk-live-codex-project" } },
+              leakedEnv: { command: "node", env: { API_KEY: "sk-live-test-fixture" } },
             },
           },
         },
@@ -78,7 +78,7 @@ describe("codex MCP write-side credential interception", () => {
         {
           mcp: {
             servers: {
-              leakedHeader: { command: "node", headers: { "X-API-Key": "plain-codex-key" } },
+              leakedHeader: { command: "node", headers: { "X-API-Key": "plain-test-fixture" } },
             },
           },
         },

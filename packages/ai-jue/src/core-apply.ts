@@ -325,10 +325,6 @@ export async function runCoreAdapter(
     ),
   );
 
-<<<<<<< HEAD
-  const canonical = toCanonicalDocument(config as unknown as Record<string, unknown>);
-  reportCapabilityWarnings(adapter, canonical);
-=======
   const extensionValues = (config as any)[RESOLVED_EXTENSION_CAPABILITIES] as
     | Record<string, Record<string, unknown>>
     | undefined;
@@ -337,7 +333,7 @@ export async function runCoreAdapter(
     extensionValues,
     options.registry,
   );
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
+  reportCapabilityWarnings(adapter, canonical);
   const toolsConfig = (config as Record<string, any>)?.tools?.[configKey];
   const pluginManifest = resolveApplyPluginManifest(
     config as Record<string, unknown>,

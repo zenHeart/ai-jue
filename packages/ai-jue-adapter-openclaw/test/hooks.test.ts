@@ -3,9 +3,19 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyChangesOrThrow, type CanonicalDocument } from "ai-jue-core";
+import { applyChangesOrThrow, mergedJsonFile, type CanonicalDocument } from "ai-jue-core";
 import { read } from "../src/read";
 import { write } from "../src/write";
+
+const testBundleWriter = async (canonical: CanonicalDocument, context: { artifactRoot: string; scope: "project" | "user" }) => {
+  if (!canonical.mcp) return [];
+  return mergedJsonFile<Record<string, unknown>>({
+    filePath: (root) => path.join(root, ".mcp.json"),
+    key: "mcpServers",
+    toCanonical: (value) => value as Record<string, unknown>,
+    toNative: (value) => value,
+  }).write(context.artifactRoot, canonical.mcp.servers ?? {}, "test", context.scope);
+};
 
 function assertValidJsSyntax(filePath: string): void {
   execFileSync(process.execPath, ["--check", filePath], {
@@ -241,6 +251,7 @@ describe("openclaw hooks shell wrapper and handler preservation", () => {
         artifactRoot: root,
         artifactKind: "compatible-bundle",
         pluginManifest: { name: "jue-hook-bundle", version: "0.1.0" },
+        artifactWriter: testBundleWriter,
       },
     );
     applyChangesOrThrow(root, changes);

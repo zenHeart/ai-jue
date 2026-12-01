@@ -12,13 +12,6 @@ export const describe = "";
 
 export const builder: CommandBuilder = (yargs) => yargs;
 
-<<<<<<< HEAD
-/** Avoid double-prefixing preset names that already start with `jue-preset-`. */
-export function resolvePresetPackageName(presetName: string): string {
-  return presetName.startsWith("jue-preset-")
-    ? presetName
-    : `jue-preset-${presetName}`;
-=======
 export function hasPosixInlineEnvironmentAssignment(script: string): boolean {
   return /^\s*[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S+)\s+\S/.test(script);
 }
@@ -29,18 +22,17 @@ export function shouldWarnWindowsHook(entry: unknown): boolean {
     : entry && typeof entry === "object" && typeof (entry as { script?: unknown }).script === "string"
       ? (entry as { script: string }).script
       : undefined;
-  const scriptWindows =
-    entry && typeof entry === "object" && typeof (entry as { scriptWindows?: unknown }).scriptWindows === "string"
-      ? (entry as { scriptWindows: string }).scriptWindows
-      : undefined;
+  const scriptWindows = entry && typeof entry === "object" &&
+    typeof (entry as { scriptWindows?: unknown }).scriptWindows === "string"
+    ? (entry as { scriptWindows: string }).scriptWindows
+    : undefined;
   return Boolean(script && !scriptWindows && hasPosixInlineEnvironmentAssignment(script));
 }
 
 function reportWindowsHookWarnings(hooks: Record<string, unknown> | undefined): void {
   if (!hooks) return;
   for (const [name, value] of Object.entries(hooks)) {
-    const entries = Array.isArray(value) ? value : [value];
-    for (const entry of entries) {
+    for (const entry of Array.isArray(value) ? value : [value]) {
       if (shouldWarnWindowsHook(entry)) {
         logger.warn(
           `[WARN] Hook "${name}" starts with a POSIX inline environment assignment. ` +
@@ -49,7 +41,13 @@ function reportWindowsHookWarnings(hooks: Record<string, unknown> | undefined): 
       }
     }
   }
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
+}
+
+/** Avoid double-prefixing preset names that already start with `jue-preset-`. */
+export function resolvePresetPackageName(presetName: string): string {
+  return presetName.startsWith("jue-preset-")
+    ? presetName
+    : `jue-preset-${presetName}`;
 }
 
 export const handler = async (argv: Arguments) => {

@@ -143,13 +143,8 @@ Normalization rule:
 hooks?: Record<string,
   string |
   {
-<<<<<<< HEAD
     script: string
     commandWindows?: string
-=======
-    script?: string
-    scriptWindows?: string
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
     matcher?: string
     tools?: string[]
     type?: string
@@ -157,13 +152,8 @@ hooks?: Record<string,
     timeout?: number
   } |
   Array<{
-<<<<<<< HEAD
     script: string
     commandWindows?: string
-=======
-    script?: string
-    scriptWindows?: string
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
     matcher?: string
     tools?: string[]
     type?: string
@@ -175,8 +165,6 @@ hooks?: Record<string,
 
 Target normalization rule:
 
-- At least one of `script` and `scriptWindows` must be present. When `script` starts with a POSIX inline environment assignment, `jue validate` warns that `scriptWindows` or a cross-platform wrapper is needed.
-
 - structured hook objects must be preserved.
 - adapters may degrade unsupported hook metadata, but core must not flatten them prematurely.
 - arrays mean multiple canonical hook definitions for the same event.
@@ -187,12 +175,9 @@ Target normalization rule:
 ```ts
 mcp?: {
   servers?: Record<string, {
-    command?: string
-    url?: string
-    type?: string
+    command: string
     args?: string[]
     env?: Record<string, string>
-    headers?: Record<string, string>
     disabled?: boolean
     autoApprove?: string[]
     scope?: "local" | "project" | "user"
@@ -276,11 +261,7 @@ Declared capabilities (`packages/ai-jue-adapter-cursor/src/index.ts`): `rules`, 
 - `agents` -> `.cursor/agents/*.md`
 - `hooks` -> `.cursor/hooks.json` (`{ version: 1, hooks }`)
 - `mcp.servers` -> `.cursor/mcp.json`
-- user-scoped `mcp.servers` -> `~/.cursor/mcp.json`; user scope emits MCP only
 - target-specific settings -> `tools.cursor` -> `.cursor/settings.json`, ignore files
-- `tools.cursor.marketplace` -> `.cursor-plugin/marketplace.json` using
-  Cursor's multi-plugin repository fields. Each `plugins[].source` is a
-  repository-relative path.
 
 #### 5.2.2 Plugin
 
@@ -291,15 +272,8 @@ Declared capabilities (`packages/ai-jue-adapter-cursor/src/index.ts`): `rules`, 
 - `agents` -> `agents/*.md`
 - `hooks` -> `hooks/hooks.json` (`{ hooks }`, no `version`)
 - `mcp.servers` -> root `mcp.json`
-- `tools.cursor.marketplace` -> `.cursor-plugin/marketplace.json` using
-  Cursor's multi-plugin repository fields. Each `plugins[].source` is a
-  repository-relative path.
 
 Plugins omit `context.global` and project-only `tools.cursor` settings.
-The marketplace is a distribution index outside the Canonical DSL. The Read
-contract covers one Plugin's capabilities, while the marketplace index remains
-target-side configuration and multi-source selection stays with the caller.
-Index metadata stays outside Canonical fields.
 
 ### 5.3 Codex
 

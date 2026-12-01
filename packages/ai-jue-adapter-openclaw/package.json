@@ -18,24 +18,10 @@
     "js-yaml": "^4.3.1"
   },
   "peerDependencies": {
-<<<<<<< HEAD
-    "ai-jue-adapter-claude": "^2.1.1",
-    "ai-jue-adapter-codex": "^0.4.1",
-    "ai-jue-adapter-cursor": "^2.1.1",
     "ai-jue-core": "^2.1.1"
-=======
-    "ai-jue-core": "^2.0.4"
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   },
   "devDependencies": {
-<<<<<<< HEAD
-    "ai-jue-adapter-claude": "^2.1.1",
-    "ai-jue-adapter-codex": "^0.4.1",
-    "ai-jue-adapter-cursor": "^2.1.1",
     "ai-jue-core": "^2.1.1"
-=======
-    "ai-jue-core": "^2.0.4"
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   },
   "author": {
     "name": "ZenHeart",

@@ -345,7 +345,7 @@ describe("runCoreAdapter apply scope", () => {
           evidence:
             `Authorization: Bearer super-secret-bearer ` +
             `API_KEY=plain-secret-val ` +
-            `token=sk-live-secret12345678 ` +
+            `token=sk-live-test-fixture45678 ` +
             `SAFE=\${API_KEY} ` +
             `https://alice:hunter2@example.com/hook?api_key=rawq ` +
             longPadding,
@@ -362,7 +362,7 @@ describe("runCoreAdapter apply scope", () => {
     expect(evidenceLine).toBeDefined();
     expect(evidenceLine).not.toContain("super-secret-bearer");
     expect(evidenceLine).not.toContain("plain-secret-val");
-    expect(evidenceLine).not.toContain("sk-live-secret12345678");
+    expect(evidenceLine).not.toContain("sk-live-test-fixture45678");
     expect(evidenceLine).not.toContain("hunter2");
     expect(evidenceLine).not.toContain("rawq");
     expect(evidenceLine).toContain("[REDACTED]");
@@ -385,7 +385,7 @@ describe("runCoreAdapter apply scope", () => {
         servers: {
           leaked: {
             command: "node",
-            env: { API_KEY: "sk-live-core-apply-secret" },
+            env: { API_KEY: "sk-live-test-fixture" },
           },
         },
       },

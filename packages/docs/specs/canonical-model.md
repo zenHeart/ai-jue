@@ -140,13 +140,8 @@ agents?: Record<string, {
 hooks?: Record<string,
   string |
   {
-<<<<<<< HEAD
     script: string
     commandWindows?: string
-=======
-    script?: string
-    scriptWindows?: string
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
     matcher?: string
     tools?: string[]
     type?: string
@@ -154,13 +149,8 @@ hooks?: Record<string,
     timeout?: number
   } |
   Array<{
-<<<<<<< HEAD
     script: string
     commandWindows?: string
-=======
-    script?: string
-    scriptWindows?: string
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
     matcher?: string
     tools?: string[]
     type?: string
@@ -173,7 +163,6 @@ hooks?: Record<string,
 目标规范化规则：
 
 - 必须保留结构化 hook 对象。
-- `script` 或 `scriptWindows` 至少提供一个字段。`script` 以 POSIX 内联环境变量赋值开头时，`jue validate` 会提示补充 `scriptWindows` 或使用跨平台 wrapper。
 - Adapter 可以降级不受支持的 hook 元数据，但 core 不得过早将其扁平化。
 - 数组表示同一事件存在多个 Canonical hook 定义。
 - 工具原生 hook 数组不是 Canonical 输入，应放在 `tools.<tool>` 下。
@@ -183,12 +172,9 @@ hooks?: Record<string,
 ```ts
 mcp?: {
   servers?: Record<string, {
-    command?: string
-    url?: string
-    type?: string
+    command: string
     args?: string[]
     env?: Record<string, string>
-    headers?: Record<string, string>
     disabled?: boolean
     autoApprove?: string[]
     scope?: "local" | "project" | "user"
@@ -272,10 +258,7 @@ Plugin 不含 `context.global` 与 project-only `tools.claude` 设置面。
 - `agents` -> `.cursor/agents/*.md`
 - `hooks` -> `.cursor/hooks.json`（`{ version: 1, hooks }`）
 - `mcp.servers` -> `.cursor/mcp.json`
-- `mcp.servers` at user scope -> `~/.cursor/mcp.json`; user scope emits MCP only
 - target-specific settings -> `tools.cursor` → `.cursor/settings.json`、ignore 文件
-- `tools.cursor.marketplace` -> `.cursor-plugin/marketplace.json`，字段遵循
-  Cursor 多插件仓库格式；`plugins[].source` 是仓库内相对路径
 
 #### 5.2.2 Plugin
 
@@ -286,13 +269,8 @@ Plugin 不含 `context.global` 与 project-only `tools.claude` 设置面。
 - `agents` -> `agents/*.md`
 - `hooks` -> `hooks/hooks.json`（`{ hooks }`，无 `version`）
 - `mcp.servers` -> 根目录 `mcp.json`
-- `tools.cursor.marketplace` -> `.cursor-plugin/marketplace.json`，字段遵循
-  Cursor 多插件仓库格式；`plugins[].source` 是仓库内相对路径
 
 Plugin 不含 `context.global` 与 `tools.cursor` project 设置面。
-Marketplace 是分发索引，不属于 Canonical DSL。Read 合同覆盖单个 Plugin 的能力，
-Marketplace 索引由目标侧配置承载，多 source 选择由调用方处理，索引元数据留在
-Canonical 字段之外。
 
 ### 5.3 Codex
 

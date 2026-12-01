@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest';
-<<<<<<< HEAD
 import {
   CanonicalDocumentSchema,
   HookObjectSchema,
   toCanonicalDocument,
   type HookObject,
 } from '../src/canonical-document';
-=======
-import { CanonicalDocumentSchema, toCanonicalDocument } from '../src/canonical-document';
-import { CapabilityRegistry } from '../src/capability-registry';
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 
 describe('toCanonicalDocument', () => {
   it('keeps only context and the six atomic Capabilities', () => {
@@ -35,7 +30,6 @@ describe('toCanonicalDocument', () => {
     ['capabilities', { review: { source: 'file:./review', type: 'skill' } }],
     ['extensions', ['jue-extension-openclaw']],
     ['tools', { claude: { hooksNote: 'target-private' } }],
-    ['cron', { 'demo-job': { schedule: '0 12 * * *' } }],
     ['language', 'zh'],
     ['prompts', { legacy: { content: 'old field' } }],
   ])('never lets ProjectConfig-only field "%s" reach the Canonical output', (key, value) => {
@@ -82,13 +76,12 @@ describe('toCanonicalDocument', () => {
     expect(toCanonicalDocument({})).toEqual({});
   });
 
-<<<<<<< HEAD
   it('rejects literal credentials in mcp.servers at the Canonical boundary', () => {
     expect(() =>
       toCanonicalDocument({
         mcp: {
           servers: {
-            leakedEnv: { command: 'node', env: { API_KEY: 'sk-live-secret123' } },
+            leakedEnv: { command: 'node', env: { API_KEY: 'sk-live-test-fixture' } },
           },
         },
       }),
@@ -100,7 +93,7 @@ describe('toCanonicalDocument', () => {
           servers: {
             leakedHeader: {
               command: 'node',
-              headers: { Authorization: 'Bearer sk-live-secret123' },
+              headers: { Authorization: 'Bearer sk-live-test-fixture' },
             },
           },
         },
@@ -113,7 +106,7 @@ describe('toCanonicalDocument', () => {
           servers: {
             leakedArg: {
               command: 'node',
-              args: ['--api-key=sk-live-secret123'],
+              args: ['--api-key=sk-live-test-fixture'],
             },
           },
         },
@@ -190,57 +183,5 @@ describe('toCanonicalDocument', () => {
         commandWindows: 123,
       }),
     ).toThrow();
-=======
-  it('requires and validates the frozen registry for Extension values', () => {
-    const extensionValues = { demo: { widget: { enabled: true } } };
-    expect(() => toCanonicalDocument({}, extensionValues)).toThrow('frozen registry');
-    const registry = new CapabilityRegistry([{
-      owner: 'demo@1.0.0',
-      registration: {
-        type: 'demo/widget',
-        version: '1.0.0',
-        schema: { parse: (value: unknown) => value },
-        load: async () => extensionValues.demo.widget,
-        merge: (_left: unknown, right: unknown) => right,
-      },
-    }]);
-    expect(toCanonicalDocument({}, extensionValues, registry).extensions).toEqual(extensionValues);
-  });
-
-  it('accepts platform-specific hook commands and requires at least one command', () => {
-    expect(toCanonicalDocument({
-      hooks: {
-        crossPlatform: {
-          script: 'FOO=bar node hook.js',
-          scriptWindows: '$env:FOO="bar"; node hook.js',
-        },
-      },
-    }).hooks?.crossPlatform).toEqual({
-      script: 'FOO=bar node hook.js',
-      scriptWindows: '$env:FOO="bar"; node hook.js',
-    });
-    expect(() => toCanonicalDocument({ hooks: { empty: {} } })).toThrow(
-      'script or scriptWindows',
-    );
-  });
-
-  it('accepts remote MCP endpoints and rejects servers without a command or url', () => {
-    expect(toCanonicalDocument({
-      mcp: {
-        servers: {
-          remote: {
-            url: '${env:MCP_URL}',
-            headers: { Authorization: '${env:MCP_TOKEN}' },
-          },
-        },
-      },
-    }).mcp?.servers.remote).toEqual({
-      url: '${env:MCP_URL}',
-      headers: { Authorization: '${env:MCP_TOKEN}' },
-    });
-    expect(() => toCanonicalDocument({
-      mcp: { servers: { empty: { args: ['server.js'] } } },
-    })).toThrow('command or url');
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   });
 });

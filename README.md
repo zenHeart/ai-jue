@@ -15,13 +15,8 @@
 [**📖 为什么叫 ai-jue (AI 诀)？**](#为什么叫-ai-jue-ai-诀)
 
 ```bash
-<<<<<<< ours
 npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
 npx jue apply --all
-=======
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex ai-jue-adapter-cursor
-npx jue apply
->>>>>>> theirs
 ```
 
 </div>
@@ -35,7 +30,6 @@ npx jue apply
 - [ai-jue](#ai-jue)
   - [为什么叫 ai-jue (AI 诀)？](#为什么叫-ai-jue-ai-诀)
   - [为什么需要 ai-jue？](#为什么需要-ai-jue)
-  - [通用扩展与自举闭环](#通用扩展与自举闭环)
   - [快速开始](#快速开始)
     - [1. 安装](#1-安装)
     - [2. 创建配置](#2-创建配置)
@@ -86,23 +80,6 @@ npx jue apply
 
 **总结：`ai-jue` 的使命是将开发者高价值的"AI 开发能力"进行标准化、工程化和资产化，成为 AI 开发领域的 ESLint。**
 
-## 通用扩展与自举闭环
-
-`ai-jue` 的扩展边界由六个稳定概念组成：Capability 表达原子能力，Agent 表示待
-适配的宿主环境，Adapter 完成 Canonical DSL 与宿主原生表面的转换，Artifact 表示
-目标实际消费的能力集合或产物，Preset 组合和分发能力，Extension 注册可执行的
-Adapter 与映射。Plugin、Bundle 和配置目录属于 Artifact 形态。
-
-这套机制同时服务于外部适配和 ai-jue 自身。研发新的 Capability 或 Agent 时，使用
-Preset 声明资产，使用 Extension 注册能力与 Adapter metadata，使用 Core 的统一
-解析、差异、授权、执行和确认合同。`jue-preset-internal` 通过相同链路承载治理规则、
-扩展开发、测试和文档资产，让工具可以用自己的能力集持续扩展自己。
-
-目标是让新增适配只增加 Extension 与 Adapter 的实现，不修改 Core、CLI 或既有
-Adapter 的目标专用分支。架构原则、最小扩展路径和当前实现差距见
-[可扩展性与自举原则](packages/docs/architecture/extensibility.md)；实现状态与阻塞项见
-[Developer 实现状态](packages/docs/developer/implementation-status.md)。
-
 ---
 
 ## 快速开始
@@ -110,11 +87,7 @@ Adapter 的目标专用分支。架构原则、最小扩展路径和当前实现
 ### 1. 安装
 
 ```bash
-<<<<<<< ours
 npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
-=======
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex ai-jue-adapter-cursor
->>>>>>> theirs
 ```
 
 ### 2. 创建配置
@@ -122,12 +95,7 @@ npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
 ```javascript
 // ai.config.js
 export default {
-  presets: ['base'],
-  extensions: [
-    'ai-jue-adapter-claude',
-    'ai-jue-adapter-codex',
-    'ai-jue-adapter-cursor'
-  ]
+  presets: ['base']
 }
 ```
 
@@ -137,8 +105,7 @@ export default {
 npx jue apply --all
 ```
 
-首次在新项目执行 `jue apply` 时，如果未检测到 `ai.config.js`，会先进入初始化引导。
-初始化只生成最小项目配置，自动发现仍以配置中的 `extensions` 或 `targets` 为边界。
+首次在新项目执行 `jue apply` 时，如果未检测到 `ai.config.js`，会先进入初始化引导，完成最小配置后再继续 apply。
 该引导默认不会创建 `.ai` 空目录；`.ai` 仅在后续需要本地资产渐进增强时再创建。
 
 完成！ai-jue 会根据项目的 AI 配置策略，自动为各编辑器生成对应的配置文件：
@@ -327,7 +294,7 @@ npx jue inspect --extension <pkg> --diagnostics # 深度诊断指定 Extension �
 npx jue apply --adapter codex --dry-run # 预览变化（Claude/Codex/Cursor/OpenClaw/Hermes 已实现，经 Core 执行器）
 npx jue apply --adapter codex # 为指定适配器生成产物
 npx jue apply -a          # 生成全部已发现适配器（等同 --all）
-npx jue apply             # 仅在已信任的 extensions/targets 中按 Adapter metadata 识别
+npx jue apply             # 未显式传参时，按 .cursor/.codex/.claude 等痕迹自动识别
 npx jue apply --adapter cursor --artifact plugin  # 生成 Cursor 可分发 Plugin
 npx jue apply --adapter claude --scope user # 安装 Claude 用户级能力
 npx jue apply --lang zh   # 运行时覆盖语言（等同 AI_JUE_LANG=zh）
@@ -427,7 +394,7 @@ npm run release-gate:v1.1
 - [ ] **VS Code 扩展** — 仓库内存在 `private` 未发布原型（`packages/vscode-extension`），尚未正式发布
 - [ ] **未来** — 可视化配置工具、高级配置语言、更多工具集成
 
-> 完整路线图见 [Developer Roadmap](packages/docs/developer/roadmap.md)
+> 完整路线图见 [TODO.md](TODO.md)
 
 ---
 

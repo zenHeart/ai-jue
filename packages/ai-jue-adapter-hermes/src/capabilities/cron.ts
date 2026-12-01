@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { hashArtifactContent } from "ai-jue-core";
+import { assertNoLiteralCredentials, hashArtifactContent } from "ai-jue-core";
 import type { ArtifactChange, CapabilityMapping } from "ai-jue-core";
 
 /**
@@ -8,7 +8,6 @@ import type { ArtifactChange, CapabilityMapping } from "ai-jue-core";
  * against a redacted Hermes `cron/jobs.json` fixture — a top-level JSON
  * object mapping job_id → {name, prompt, schedule, repeat, deliver,
  * enabled, model, provider, base_url, skills, created_at}). Each
-<<<<<<< HEAD
  * schedule is a standard cron string (e.g. "0 23 * * *").
  *
  * `cron` is Hermes-private and lives under the target-private escape hatch
@@ -51,25 +50,28 @@ export function extractHermesCron(
   const value = toolsConfig.cron;
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(
-      'Hermes "tools.hermes.cron" must be a JSON object mapping job_id to job entries.',
+      'Hermes tools.hermes.cron must be an object mapping job_id to job entries.',
     );
+  }
+  for (const [jobId, job] of Object.entries(value as Record<string, unknown>)) {
+    if (!jobId || jobId === "." || jobId === ".." || jobId.includes("/") || jobId.includes("\\") || jobId.includes("\0")) {
+      throw new Error(`Hermes tools.hermes.cron job "${jobId}" must be a non-empty path-safe string.`);
+    }
+    if (!job || typeof job !== "object" || Array.isArray(job)) {
+      throw new Error(`tools.hermes.cron job "${jobId}" must be an object`);
+    }
+    try {
+      assertNoLiteralCredentials(job, `Hermes cron job "${jobId}"`);
+    } catch {
+      throw new Error(
+        `Hermes tools.hermes.cron job "${jobId}" must reference a runtime environment variable`,
+      );
+    }
   }
   return value as HermesCronJobs;
 }
 
 export function cron(): CapabilityMapping<HermesCronJobs> {
-=======
- * schedule is a standard cron string (e.g. "0 23 * * *"). RFC-0007
- * keeps this full-file mapping target-private. The workspace Adapter
- * writes it only when `tools.hermes.cron` is present, and does not expose it
- * through the Canonical read result.
- */
-function sha256(s: string): string {
-  return createHash("sha256").update(s).digest("hex");
-}
-
-export function cron(): CapabilityMapping<Record<string, unknown>> {
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   return {
     read(root) {
       const filePath = path.join(root, "cron", "jobs.json");

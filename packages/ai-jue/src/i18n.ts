@@ -501,7 +501,6 @@ export async function initI18n(lang?: string) {
   await i18next.init({
     lng: detectLang(),
     fallbackLng: "en",
-    showSupportNotice: false,
     resources,
     interpolation: {
       escapeValue: false,

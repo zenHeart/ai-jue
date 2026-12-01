@@ -887,16 +887,16 @@ async function resolveSource(
   return selected;
 }
 
-interface BuiltinCapabilityLoadContext {
+interface CapabilityLoadContext {
   name: string;
   ref: CapabilityRef;
   sourceDir: string;
   userLanguage?: string;
 }
 
-type CapabilityLoader = (ctx: BuiltinCapabilityLoadContext) => Promise<MergedConfig>;
+type CapabilityLoader = (ctx: CapabilityLoadContext) => Promise<MergedConfig>;
 
-async function loadMcpCapability({ name, ref, sourceDir }: BuiltinCapabilityLoadContext): Promise<MergedConfig> {
+async function loadMcpCapability({ name, ref, sourceDir }: CapabilityLoadContext): Promise<MergedConfig> {
   const manifestPath = fs.existsSync(path.join(sourceDir, 'mcp.json'))
     ? path.join(sourceDir, 'mcp.json')
     : path.join(sourceDir, 'package.json');
@@ -942,11 +942,7 @@ function convertCapability(
   sourceDir: string,
   userLanguage?: string,
 ): Promise<MergedConfig> {
-  const loader = CAPABILITY_LOADERS[ref.type as keyof typeof CAPABILITY_LOADERS];
-  if (!loader) {
-    throw new Error(`Capability type "${ref.type}" must be loaded by its trusted Extension`);
-  }
-  return loader({ name, ref, sourceDir, userLanguage });
+  return CAPABILITY_LOADERS[ref.type]({ name, ref, sourceDir, userLanguage });
 }
 
 export async function loadCapabilityRefs(
@@ -1024,7 +1020,32 @@ export function mergeCapabilityLocks(
   };
 }
 
-<<<<<<< HEAD
+export function mergeCapabilityExtensions(
+  left: Record<string, Record<string, unknown>> | undefined,
+  right: Record<string, Record<string, unknown>> | undefined,
+  registry?: CapabilityRegistry,
+): Record<string, Record<string, unknown>> | undefined {
+  if (!left && !right) return undefined;
+  if (!registry) {
+    throw new Error('Extension Capability values require a frozen registry');
+  }
+  const result: Record<string, Record<string, unknown>> = {};
+  for (const source of [left, right]) {
+    if (!source) continue;
+    for (const [namespace, values] of Object.entries(source)) {
+      result[namespace] ??= {};
+      for (const [name, value] of Object.entries(values)) {
+        const previous = result[namespace][name];
+        const type = `${namespace}/${name}`;
+        result[namespace][name] = previous === undefined
+          ? value
+          : registry.merge(type, previous, value);
+      }
+    }
+  }
+  return result;
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -1111,30 +1132,4 @@ export function verifyCapabilityLock(
       );
     }
   }
-=======
-export function mergeCapabilityExtensions(
-  left: Record<string, Record<string, unknown>> | undefined,
-  right: Record<string, Record<string, unknown>> | undefined,
-  registry?: CapabilityRegistry,
-): Record<string, Record<string, unknown>> | undefined {
-  if (!left && !right) return undefined;
-  if (!registry) {
-    throw new Error('Extension Capability values require a frozen registry');
-  }
-  const result: Record<string, Record<string, unknown>> = {};
-  for (const source of [left, right]) {
-    if (!source) continue;
-    for (const [namespace, values] of Object.entries(source)) {
-      result[namespace] ??= {};
-      for (const [name, value] of Object.entries(values)) {
-        const previous = result[namespace][name];
-        const type = `${namespace}/${name}`;
-        result[namespace][name] = previous === undefined
-          ? value
-          : registry.merge(type, previous, value);
-      }
-    }
-  }
-  return result;
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 }

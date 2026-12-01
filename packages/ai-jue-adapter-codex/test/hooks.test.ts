@@ -1,7 +1,6 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-<<<<<<< HEAD
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyChangesOrThrow, type CanonicalDocument } from "ai-jue-core";
 import { read } from "../src/read";
@@ -69,51 +68,11 @@ describe("codex hooks commandWindows roundtrip", () => {
                 type: "command",
                 command: "echo post-edit",
                 timeout: 15,
-=======
-import { afterEach, describe, expect, it } from "vitest";
-import { applyChangesOrThrow } from "ai-jue-core";
-import { read } from "../src/read";
-import { write } from "../src/write";
-
-describe("Codex platform-specific hook commands", () => {
-  const roots: string[] = [];
-  afterEach(() => {
-    for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
-    roots.length = 0;
-  });
-
-  it("round-trips commandWindows without dropping the POSIX command", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-codex-hooks-"));
-    roots.push(root);
-    const canonical = {
-      hooks: {
-        PreToolUse: {
-          matcher: "Write",
-          type: "command",
-          script: "FOO=bar node hook.js",
-          scriptWindows: '$env:FOO="bar"; node hook.js',
-        },
-      },
-    } as const;
-
-    applyChangesOrThrow(root, await write(canonical, { artifactRoot: root, scope: "project" }));
-    expect(
-      JSON.parse(fs.readFileSync(path.join(root, ".codex", "hooks.json"), "utf8")),
-    ).toMatchObject({
-      hooks: {
-        PreToolUse: [
-          {
-            hooks: [
-              {
-                command: canonical.hooks.PreToolUse.script,
-                commandWindows: canonical.hooks.PreToolUse.scriptWindows,
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
               },
             ],
           },
         ],
       },
-<<<<<<< HEAD
     };
 
     fs.mkdirSync(path.join(sourceRoot, ".codex"), { recursive: true });
@@ -293,9 +252,5 @@ describe("codex hooks Windows POSIX inline-env diagnostic warning", () => {
     );
 
     expect(warnSpy).not.toHaveBeenCalled();
-=======
-    });
-    await expect(read({ artifactRoot: root, scope: "project" })).resolves.toMatchObject(canonical);
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   });
 });

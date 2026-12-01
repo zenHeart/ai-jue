@@ -17,7 +17,7 @@ describe("Cursor user-scope MCP", () => {
     );
 
     const changes = await write(
-      { mcp: { servers: { docs: { url: "${env:DOCS_MCP_URL}", headers: { Authorization: "${env:DOCS_TOKEN}" }, scope: "user" } } } },
+      { mcp: { servers: { docs: { url: "${DOCS_MCP_URL}", headers: { Authorization: "${DOCS_TOKEN}" }, scope: "user" } } } },
       { artifactRoot: home, scope: "user", artifactKind: "project" },
     );
     expect(changes).toHaveLength(1);
@@ -27,10 +27,10 @@ describe("Cursor user-scope MCP", () => {
     applyChangesOrThrow(home, changes);
     const parsed = JSON.parse(fs.readFileSync(path.join(cursor, "mcp.json"), "utf8"));
     expect(parsed.other).toBe(true);
-    expect(parsed.mcpServers.docs.url).toBe("${env:DOCS_MCP_URL}");
+    expect(parsed.mcpServers.docs.url).toBe("${DOCS_MCP_URL}");
     expect((await read({ artifactRoot: home, scope: "user" })).mcp?.servers.docs).toEqual({
-      url: "${env:DOCS_MCP_URL}",
-      headers: { Authorization: "${env:DOCS_TOKEN}" },
+      url: "${DOCS_MCP_URL}",
+      headers: { Authorization: "${DOCS_TOKEN}" },
     });
   });
 

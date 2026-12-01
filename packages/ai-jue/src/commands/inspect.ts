@@ -29,8 +29,8 @@ import {
 } from "../apply-scope";
 import {
   ExtensionPackageIssue,
-  loadExtensionGuarded,
   loadCapabilityRegistry,
+  loadExtensionGuarded,
   resolveExtensionPackage,
 } from "../extension-loader";
 import { RESOLVED_EXTENSION_CAPABILITIES } from "../resolver";
@@ -274,13 +274,10 @@ export const handler = async (argv: Arguments) => {
     let applyCheck: ApplyCheckInput | undefined;
     try {
       const userConfig: MergedConfig = await loadConfig();
-<<<<<<< HEAD
       if (!process.env.AI_JUE_LANG && userConfig.language) {
         await initI18n(userConfig.language);
       }
-=======
       const registry = loadCapabilityRegistry(userConfig.extensions ?? [], process.cwd());
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
       const finalConfig = await resolveFinalConfig(userConfig, {
         persistLock: false,
         readOnly: true,

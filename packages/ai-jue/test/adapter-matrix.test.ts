@@ -165,10 +165,9 @@ describe('adapter contract matrix', () => {
       ),
     ).toBe('Root sidecar');
     expect(codexAgent.developer_instructions).toBe('Review changes');
-    // tools.codex remains target-private while mcp.servers uses the native
-    // TOML table shape.
+    // tools.codex and mcp.servers are not projected for Codex project scope.
     expect(codexConfig.approval_policy).toBeUndefined();
-    expect(codexConfig.mcp_servers.sqlite.command).toBe('uvx');
+    expect(codexConfig.mcp_servers).toBeUndefined();
     expect(codexHooks.hooks.PostToolUse[0].matcher).toBe('Edit|Write');
     expect(codexHooks.hooks.PostToolUse[0].hooks[0].command).toBe('npm test');
     expect(codexHooks.hooks.PostToolUse[0].hooks[0].timeout).toBe(30);

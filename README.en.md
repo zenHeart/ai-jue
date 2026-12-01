@@ -15,11 +15,7 @@ Standardize project AI capabilities (Prompts, Skills, MCP Servers), automaticall
 [**📖 Why the name ai-jue (AI 诀)?**](#why-the-name-ai-jue-ai-诀)
 
 ```bash
-<<<<<<< HEAD
 npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
-=======
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex ai-jue-adapter-cursor
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 npx jue apply --all
 ```
 
@@ -82,28 +78,6 @@ npx jue apply --all
 
 **Mission**: Make AI development capability standardized, engineered, and reusable - like ESLint for AI collaboration.
 
-## Generic Extensibility and Self-Hosting
-
-`ai-jue` uses six stable concepts for its extension boundary. Capability is an
-atomic ability, Agent is the host being adapted, Adapter converts between the
-Canonical DSL and the native host surface, Artifact is the capability set or
-output consumed by the target, Preset composes and distributes Capabilities,
-and Extension registers executable Adapters and mappings. Plugin, Bundle, and
-configuration directories are Artifact forms.
-
-The same mechanism serves external targets and ai-jue itself. To build a new
-Capability or Agent, declare assets in a Preset, register the Capability and
-Adapter metadata through an Extension, then reuse Core's resolution, diff,
-authorization, execution, and confirmation contracts. `jue-preset-internal`
-uses this path for governance, extension authoring, test, and documentation
-assets so the tool can extend itself with its own capability set.
-
-The target is for a new integration to add Extension and Adapter code without
-target-specific branches in Core, the CLI, or existing Adapters. See the
-[Extensibility and Self-Hosting Principles](packages/docs/architecture/extensibility.md)
-and the [implementation status](packages/docs/en/developer/implementation-status.md)
-for the contract and current blockers.
-
 ---
 
 ## Quick Start
@@ -111,11 +85,7 @@ for the contract and current blockers.
 ### 1. Installation
 
 ```bash
-<<<<<<< HEAD
 npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
-=======
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex ai-jue-adapter-cursor
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 ```
 
 ### 2. Create Configuration
@@ -123,12 +93,7 @@ npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
 ```javascript
 // ai.config.js
 export default {
-  presets: ['base'],
-  extensions: [
-    'ai-jue-adapter-claude',
-    'ai-jue-adapter-codex',
-    'ai-jue-adapter-cursor'
-  ]
+  presets: ['base']
 }
 ```
 
@@ -138,9 +103,8 @@ export default {
 npx jue apply --all
 ```
 
-On first run in a new project, if no `ai.config.js` is detected, `jue apply` starts the initialization guide.
-The guide writes the minimum project configuration. Automatic discovery remains bounded by configured `extensions` or `targets`.
-It does not create an empty `.ai` scaffold by default; `.ai` is created later only for progressive local asset enhancement.
+On first run in a new project, if no `ai.config.js` is detected, `jue apply` starts initialization and then continues.
+This guided flow does not create an empty `.ai` scaffold by default; `.ai` is created later only for progressive local asset enhancement.
 
 Done! `ai-jue` generates tool files automatically:
 
@@ -298,7 +262,7 @@ npx jue inspect --extension <pkg> --diagnostics # Inspect an Extension and proje
 npx jue apply --adapter codex --dry-run # Preview changes (Implemented for Claude/Codex/Cursor/OpenClaw/Hermes via the Core executor)
 npx jue apply --adapter codex # Apply a specific target adapter
 npx jue apply -a          # Apply all discovered adapters (same as --all)
-npx jue apply             # Detect only trusted extensions or target packages through Adapter metadata
+npx jue apply             # Auto-detect adapters from existing tool footprints
 npx jue apply --adapter cursor --artifact plugin  # Generate a distributable Cursor Plugin
 npx jue apply --adapter claude --scope user # Install Claude user-scope capabilities
 npx jue apply --lang zh   # Runtime language override (same as AI_JUE_LANG=zh)

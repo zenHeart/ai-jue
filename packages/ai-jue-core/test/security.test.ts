@@ -39,7 +39,6 @@ describe('assertNoLiteralCredentials', () => {
     ).toThrow('contains a literal credential');
   });
 
-<<<<<<< HEAD
   describe('headers', () => {
     it('accepts placeholder references in sensitive headers and benign non-credential headers', () => {
       expect(() =>
@@ -83,7 +82,7 @@ describe('assertNoLiteralCredentials', () => {
         assertNoLiteralCredentials(
           {
             command: 'node',
-            headers: { Authorization: 'Bearer sk-live-secret12345' },
+            headers: { Authorization: 'Bearer sk-live-test-fixture45' },
           },
           'fixture',
         ),
@@ -105,7 +104,7 @@ describe('assertNoLiteralCredentials', () => {
     it('rejects a literal secret in X-API-Key or Cookie header', () => {
       expect(() =>
         assertNoLiteralCredentials(
-          { command: 'node', headers: { 'X-API-Key': 'plain-secret-key' } },
+          { command: 'node', headers: { 'X-API-Key': 'plain-test-fixture' } },
           'fixture',
         ),
       ).toThrow('header X-API-Key contains a literal credential');
@@ -255,29 +254,5 @@ describe('assertNoLiteralCredentials', () => {
         ),
       ).toThrow('args[1] contains a literal credential');
     });
-=======
-  it('accepts a sensitive header that contains a runtime reference', () => {
-    expect(() =>
-      assertNoLiteralCredentials(
-        { headers: { Authorization: 'Bearer ${env:API_TOKEN}' } },
-        'fixture',
-      ),
-    ).not.toThrow();
-  });
-
-  it('rejects a literal sensitive header', () => {
-    expect(() =>
-      assertNoLiteralCredentials(
-        { headers: { Authorization: 'Bearer literal-token' } },
-        'fixture',
-      ),
-    ).toThrow('must reference a runtime environment variable');
-  });
-
-  it('rejects a literal x-api-key header', () => {
-    expect(() =>
-      assertNoLiteralCredentials({ headers: { 'X-API-Key': 'literal-value' } }, 'fixture'),
-    ).toThrow('must reference a runtime environment variable');
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   });
 });

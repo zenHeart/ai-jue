@@ -5,6 +5,7 @@ import chokidar from "chokidar";
 import { spawnSync } from "child_process";
 import { loadConfig, MergedConfig } from "../config";
 import { resolveFinalConfig } from "../resolver";
+import * as glob from "glob";
 import pc from "picocolors";
 import ora from "ora";
 import { createInterface } from "readline/promises";
@@ -23,9 +24,8 @@ import {
 } from "../core-apply";
 import {
   assertExtensionPackageCompatible,
-  loadExtensionGuarded,
-  loadExtensionAdapterGuarded,
   loadCapabilityRegistry,
+  loadExtensionAdapterGuarded,
   resolveExtensionPackage,
 } from "../extension-loader";
 
@@ -83,14 +83,10 @@ export const builder: CommandBuilder = (yargs) => {
     });
 };
 
-/**
- * Compatibility aliases kept for existing `--adapter claude-code` projects.
- * New targets are resolved from their Adapter metadata or the package naming
- * convention and do not require another CLI table entry.
- */
-const LEGACY_ADAPTER_ALIAS_MAP: Record<string, string> = {
+const ADAPTER_ALIAS_MAP: Record<string, string> = {
+  codex: "ai-jue-adapter-codex",
+  claude: "ai-jue-adapter-claude",
   "claude-code": "ai-jue-adapter-claude",
-<<<<<<< HEAD
   cursor: "ai-jue-adapter-cursor",
   openclaw: "ai-jue-adapter-openclaw",
   hermes: "ai-jue-adapter-hermes",
@@ -131,24 +127,10 @@ const ADAPTER_INDICATORS: Record<string, string[]> = {
     // the specificity of the other Adapters' indicators (e.g. `CLAUDE.md`).
     "MEMORY.md",
   ],
-=======
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 };
 
 export function resolveAdapterAlias(name: string): string {
-  const normalized = name.trim();
-  if (!normalized) return normalized;
-  const separator = normalized.indexOf("#");
-  if (separator > 0 && separator < normalized.length - 1) {
-    const packageName = resolveAdapterAlias(normalized.slice(0, separator));
-    return `${packageName}#${normalized.slice(separator + 1)}`;
-  }
-  const lower = normalized.toLowerCase();
-  if (LEGACY_ADAPTER_ALIAS_MAP[lower]) return LEGACY_ADAPTER_ALIAS_MAP[lower];
-  if (normalized.startsWith("ai-jue-adapter-") || normalized.includes("/")) {
-    return normalized;
-  }
-  return `ai-jue-adapter-${normalized}`;
+  return ADAPTER_ALIAS_MAP[name.toLowerCase()] || name;
 }
 const CONFIG_SEARCH_PATHS = [
   "ai.config.js",
@@ -180,13 +162,7 @@ export function filterEnabledAdapters(
   adapterNames: string[],
   config: MergedConfig,
 ): string[] {
-  return adapterNames.filter((selection) => {
-    const separator = selection.indexOf("#");
-    if (separator <= 0) return isTargetEnabled(config, selection);
-    const packageName = selection.slice(0, separator);
-    const adapterId = selection.slice(separator + 1);
-    return isTargetEnabled(config, packageName) && isTargetEnabled(config, adapterId);
-  });
+  return adapterNames.filter((adapterName) => isTargetEnabled(config, adapterName));
 }
 
 /**
@@ -258,44 +234,12 @@ function autoDetectAdapters(
   cwd: string,
 ): string[] {
   return discoveredAdapters.filter((adapterName) => {
-    const indicators = discoverAdapterIndicators(adapterName, cwd);
+    const indicators = ADAPTER_INDICATORS[adapterName];
     if (!indicators || indicators.length === 0) return false;
     return indicators.some((relativePath) =>
       fs.existsSync(path.join(cwd, relativePath)),
     );
   });
-}
-
-function discoverAdapterIndicators(adapterName: string, cwd: string): string[] {
-  try {
-    const packageName = adapterPackageName(adapterName);
-    const resolved = resolveExtensionPackage(packageName, cwd);
-    if (resolved.issues.length > 0) return [];
-    const definition = loadExtensionGuarded(resolved.entryPath);
-    const requestedId = adapterIdFromSelection(adapterName);
-    const normalizedId = requestedId?.toLowerCase();
-    return definition.adapters
-      .filter((adapter) =>
-        !requestedId ||
-        adapter.id === requestedId ||
-        adapter.metadata?.aliases?.some((alias) => alias.toLowerCase() === normalizedId),
-      )
-      .flatMap((adapter) => adapter.metadata?.discovery ?? []);
-  } catch {
-    return [];
-  }
-}
-
-function adapterPackageName(selection: string): string {
-  const separator = selection.indexOf("#");
-  return separator > 0 ? selection.slice(0, separator) : selection;
-}
-
-function adapterIdFromSelection(selection: string): string | undefined {
-  const separator = selection.indexOf("#");
-  return separator > 0 && separator < selection.length - 1
-    ? selection.slice(separator + 1)
-    : undefined;
 }
 
 function toAdapterShortName(adapterName: string): string {
@@ -458,22 +402,33 @@ async function ensureConfigReadyForApply(allowInit: boolean): Promise<boolean> {
   return true;
 }
 
-function findAdapters(config: MergedConfig): string[] {
-  const explicitExtensions = (config.extensions ?? [])
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-  if (explicitExtensions.length > 0) {
-    return [...new Set(explicitExtensions)];
-  }
+async function findAdapters(): Promise<string[]> {
+  const rootDir = process.cwd();
+  const options = { cwd: rootDir, realpath: true as const };
 
-  // Target keys are an explicit trust and selection boundary when no
-  // Extension list is present. Discovery never imports arbitrary installed
-  // `ai-jue-adapter-*` packages.
-  return [...new Set(
-    Object.entries(config.targets ?? {})
-      .filter(([, selection]) => selection?.enabled !== false)
-      .map(([name]) => adapterPackageName(resolveAdapterAlias(name))),
-  )];
+  const [monorepoAdapters, installedAdapters] = await Promise.all([
+    glob.glob("packages/ai-jue-adapter-*/package.json", options),
+    glob.glob("**/node_modules/ai-jue-adapter-*/package.json", options),
+  ]);
+
+  const allAdapterPackageJsons = [...monorepoAdapters, ...installedAdapters];
+  const uniqueAdapterPackageJsons = [...new Set(allAdapterPackageJsons)];
+
+  const packageNames: string[] = [];
+  await Promise.all(
+    uniqueAdapterPackageJsons.map(async (pkgJsonPath) => {
+      try {
+        const pkgJsonContent = await fs.promises.readFile(pkgJsonPath, "utf8");
+        const pkgJson = JSON.parse(pkgJsonContent);
+        if (pkgJson.name) {
+          packageNames.push(pkgJson.name);
+        }
+      } catch (e) {
+        logger.error(`Could not read or parse ${pkgJsonPath}`, e);
+      }
+    }),
+  );
+  return packageNames;
 }
 
 export interface AdapterInstallRuntime {
@@ -489,7 +444,6 @@ function detectPackageManager(): "npm" | "pnpm" | "yarn" {
   return "npm";
 }
 
-<<<<<<< HEAD
 function buildInstallArgs(
   pm: "npm" | "pnpm" | "yarn",
   adapterName: string,
@@ -510,17 +464,6 @@ function installAdapterPackage(
   const pm = detectPackageManager();
   const args = buildInstallArgs(pm, adapterName);
   const runSpawn = runtime.spawnSync ?? spawnSync;
-=======
-function installAdapterPackage(adapterName: string): boolean {
-  const packageName = adapterPackageName(adapterName);
-  const pm = detectPackageManager();
-  const argsByPm: Record<string, string[]> = {
-    npm: ["install", "-D", packageName],
-    pnpm: ["add", "-D", packageName],
-    yarn: ["add", "-D", packageName],
-  };
-  const args = argsByPm[pm];
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
   logger.info(
     t("commands.apply.installing_adapter", {
       packageName: adapterName,
@@ -590,7 +533,7 @@ function canResolveAdapter(adapterName: string): boolean {
     return true;
   }
   try {
-    require.resolve(adapterPackageName(adapterName), {
+    require.resolve(adapterName, {
       paths: [process.cwd(), __dirname],
     });
     return true;
@@ -599,15 +542,16 @@ function canResolveAdapter(adapterName: string): boolean {
   }
 }
 
-<<<<<<< HEAD
 function discoverAvailableAdapters(
   discoveredAdapters: string[],
   config: MergedConfig,
   resolveCheck: (adapterName: string) => boolean = canResolveAdapter,
 ): string[] {
-  const resolvableKnownAdapters = KNOWN_ADAPTERS.filter((name) =>
-    resolveCheck(name),
-  );
+  // Package discovery is only trusted when the project declares an explicit
+  // Extension allowlist. Otherwise target selection comes from configured
+  // targets or native footprint detection below, preventing workspace-local
+  // packages from leaking into an unrelated project.
+  const discovered = Array.isArray(config.extensions) ? discoveredAdapters : [];
   const resolvableDeclaredExtensions = Array.isArray(config.extensions)
     ? config.extensions
         .filter((entry): entry is string => typeof entry === "string")
@@ -618,34 +562,10 @@ function discoverAvailableAdapters(
     : [];
   return [
     ...new Set([
-      ...discoveredAdapters,
-      ...resolvableKnownAdapters,
+      ...discovered,
       ...resolvableDeclaredExtensions,
     ]),
   ];
-=======
-function discoverAvailableAdapters(discoveredAdapters: string[]): string[] {
-  const selections: string[] = [];
-  for (const packageName of discoveredAdapters) {
-    try {
-      const resolved = resolveExtensionPackage(packageName, process.cwd());
-      if (resolved.issues.length > 0) {
-        selections.push(packageName);
-        continue;
-      }
-      const definition = loadExtensionGuarded(resolved.entryPath);
-      if (definition.adapters.length === 0) continue;
-      if (definition.adapters.length === 1) {
-        selections.push(packageName);
-      } else {
-        selections.push(...definition.adapters.map((adapter) => `${packageName}#${adapter.id}`));
-      }
-    } catch {
-      selections.push(packageName);
-    }
-  }
-  return [...new Set(selections)];
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 }
 
 function parseCliArtifact(argv: Arguments): string | undefined {
@@ -683,9 +603,9 @@ async function runSingleAdapter(
     t("commands.apply.running_adapter", { name: adapterName }),
   ).start();
   try {
-    const resolved = resolveExtensionPackage(adapterPackageName(adapterName), process.cwd());
+    const resolved = resolveExtensionPackage(adapterName, process.cwd());
     assertExtensionPackageCompatible(resolved);
-    const adapter = loadExtensionAdapterGuarded(resolved.entryPath, adapterIdFromSelection(adapterName));
+    const adapter = loadExtensionAdapterGuarded(resolved.entryPath);
     adapterSpinner.stop();
     return await runCoreAdapter(adapter, config, outputDir, coreOptions);
   } catch (error: any) {
@@ -749,12 +669,9 @@ export async function runAdapterList(
 async function runAdapters(
   config: MergedConfig,
   outputDir: string,
-<<<<<<< HEAD
   options: RunCoreAdapterOptions & { all: boolean; requestedAdapters: string[] },
   runtime: AdapterInstallRuntime = {},
-=======
-  options: RunCoreAdapterOptions & { all: boolean; requestedAdapters: string[]; registry: CapabilityRegistry },
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
+  registry?: CapabilityRegistry,
 ): Promise<number> {
   const coreOptions: RunCoreAdapterOptions = {
     dryRun: options.dryRun,
@@ -762,12 +679,11 @@ async function runAdapters(
     artifactKind: options.artifactKind,
     scope: options.scope,
     userHome: options.userHome,
-    registry: options.registry,
+    registry,
   };
   const allowInstall = !options.dryRun && !options.check;
   const warnedUntrusted = new Set<string>();
   const spinner = ora(t("commands.apply.finding_adapters")).start();
-<<<<<<< HEAD
   const discoveredAdapters = await findAdapters();
   const rawAvailableAdapters = discoverAvailableAdapters(
     discoveredAdapters,
@@ -791,10 +707,6 @@ async function runAdapters(
         ),
       ]
     : KNOWN_ADAPTERS;
-=======
-  const discoveredAdapters = findAdapters(config);
-  const availableAdapters = discoverAvailableAdapters(discoveredAdapters);
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
 
   if (availableAdapters.length === 0) {
     spinner.warn(pc.yellow(t("commands.apply.no_adapters")));
@@ -811,11 +723,7 @@ async function runAdapters(
       }
       if (options.scope !== "user") {
         const footprintDetected = filterEnabledAdapters(
-<<<<<<< HEAD
           autoDetectAdapters(fallbackCandidates, process.cwd()),
-=======
-          autoDetectAdapters(availableAdapters, process.cwd()),
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
           config,
         );
         if (footprintDetected.length > 0) {
@@ -836,7 +744,6 @@ async function runAdapters(
           );
         }
       }
-<<<<<<< HEAD
       if (fallbackCandidates.length === 0) {
         logger.warn(pc.yellow(t("commands.apply.no_adapter_selected")));
         return 1;
@@ -861,10 +768,6 @@ async function runAdapters(
         coreOptions,
         runtime,
       );
-=======
-      logger.warn(pc.yellow(t("commands.apply.no_adapter_selected")));
-      return 1;
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
     }
 
     if (options.requestedAdapters.length > 0) {
@@ -878,17 +781,15 @@ async function runAdapters(
     }
 
     if (options.all) {
-      return await runAdapterList(
-<<<<<<< HEAD
-        filterEnabledAdapters(fallbackCandidates, config),
-=======
-        filterEnabledAdapters(availableAdapters, config),
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
+      const detected = filterEnabledAdapters(
+        autoDetectAdapters(fallbackCandidates, process.cwd()),
         config,
-        outputDir,
-        coreOptions,
-        runtime,
       );
+      if (detected.length === 0) {
+        logger.warn(pc.yellow(t("commands.apply.no_adapter_selected")));
+        return 1;
+      }
+      return await runAdapterList(detected, config, outputDir, coreOptions, runtime);
     }
 
     return 1;
@@ -1106,12 +1007,11 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       }
       logger.debug(pc.dim(t("commands.apply.loaded_config")));
 
-<<<<<<< HEAD
       const frozen = Boolean((argv as Arguments<{ frozen?: boolean }>).frozen);
-=======
-      const registry = loadCapabilityRegistry(config.extensions ?? [], process.cwd());
-
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
+      const registry = loadCapabilityRegistry(
+        Array.isArray(config.extensions) ? config.extensions : [],
+        process.cwd(),
+      );
       const finalConfig = await resolveFinalConfig(config, {
         frozen,
         persistLock: !readOnly && !frozen,
@@ -1119,19 +1019,13 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         registry,
       });
 
-<<<<<<< HEAD
       const exitCode = await runAdapters(
         finalConfig,
         process.cwd(),
         applyOptions,
         runtime,
-      );
-=======
-      const exitCode = await runAdapters(finalConfig, process.cwd(), {
-        ...applyOptions,
         registry,
-      });
->>>>>>> f5d140e (feat: complete extensible capability runtime and docs)
+      );
       process.exitCode = exitCode;
 
       if (exitCode === 0) {
