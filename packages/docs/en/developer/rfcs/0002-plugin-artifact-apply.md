@@ -37,8 +37,9 @@ Hermes “plugin” is a different product:
 
 1. Select Artifact shape via CLI / `targets` (defaults unchanged).
 2. Private / `npm pack` Presets work without registry publish.
-3. **Minimal cost:** reuse Claude/Codex plugin writers; do not invent an OpenClaw
-   directory dialect; do not generate full Hermes Python tool plugins by default.
+3. **Minimal cost:** reuse an existing compatible Adapter writer; do not invent
+   an OpenClaw directory dialect; do not generate full Hermes Python tool plugins
+   by default.
 4. Smoke can natively confirm the chosen shape (or honest `unsupported`).
 
 ## Non-goals
@@ -104,7 +105,7 @@ See decision.
 | --- | --- | --- |
 | `claude-code` | `project`, `plugin` | Wire existing writer/confirm |
 | `codex` | `project`, `plugin` | Same |
-| `openclaw` | `workspace`, **`compatible-bundle`** | **Delegate** to Claude or Codex `write({ artifactKind: "plugin" })`; confirm with `openclaw plugins install` + `inspect` (`Format: bundle`) |
+| `openclaw` | `workspace`, **`compatible-bundle`** | **Load** the Extension selected by `tools.openclaw.bundleAdapter`; confirm with `openclaw plugins install` + `inspect` (`Format: bundle`). Legacy `bundleFormat` is migrated to an explicit provider during generic config normalization |
 | `hermes` | `workspace`, **`skill-plugin`** | Generate `plugin.yaml` + stub `__init__.py` that only `register_skill`s + flat `skills/` |
 
 ### OpenClaw `compatible-bundle`
@@ -112,9 +113,12 @@ See decision.
 1. Default base format: **`claude`** (skills/commands-heavy presets).
 2. If Canonical has hooks that must **run** in OpenClaw → base **`codex`**
    (only Codex-style hook packs execute; Claude `hooks.json` is detect-only).
-3. `tools.openclaw.bundleFormat: "claude" | "codex" | "cursor" | "auto"`.
-   `auto` never selects Cursor.
-4. No duplicated layout code — call existing adapters/helpers.
+3. `tools.openclaw.bundleAdapter` selects the Extension package that produces
+   the compatible Bundle. `tools.openclaw.bundleFormat: "claude" | "codex" |
+   "cursor" | "auto"` is migrated to `bundleAdapter` during generic config
+   normalization. `auto` selects a provider according to whether hooks are
+   present.
+4. No duplicated layout code. Call the selected Extension Adapter.
 5. Success criterion is compatible **bundle**, not native `openclaw.plugin.json`.
 
 ### Hermes `skill-plugin`
@@ -150,7 +154,7 @@ export default {
     hermes: { artifact: "workspace" } // or "skill-plugin"
   },
   tools: {
-    openclaw: { bundleFormat: "auto" } // "claude" | "codex" | "cursor" | "auto"
+    openclaw: { bundleAdapter: "ai-jue-adapter-claude" }
   }
 };
 ```
@@ -204,7 +208,7 @@ Keep the string `compatible-bundle` (already in Guides) with the frozen meaning
 
 1. OpenClaw CLI availability across CI; the contract uses install+inspect when present and returns structured `unconfirmed` evidence when absent.
 2. Whether Hermes skill-plugin should add real `hermes plugins install/list` headless evidence.
-3. Cursor is an explicit `bundleFormat: "cursor"` third base; `auto` never selects it.
+3. Cursor is an explicit `bundleAdapter` provider third base; normalized `auto` never selects it.
 
 ## Implementation slices
 

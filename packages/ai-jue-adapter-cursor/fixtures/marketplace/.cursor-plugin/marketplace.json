@@ -1,0 +1,21 @@
+{
+  "name": "jue-fixture-marketplace",
+  "owner": {
+    "name": "ai-jue fixtures"
+  },
+  "metadata": {
+    "description": "Neutral multi-plugin fixture"
+  },
+  "plugins": [
+    {
+      "name": "first-plugin",
+      "source": "first-plugin",
+      "description": "First neutral plugin"
+    },
+    {
+      "name": "second-plugin",
+      "source": "second-plugin",
+      "description": "Second neutral plugin"
+    }
+  ]
+}

@@ -23,10 +23,16 @@
 `.cursor/hooks.json`、`.cursor/mcp.json`，以及 `.cursor/settings.json`、
 `.cursorignore`、`.cursorindexingignore`。
 
+用户级 MCP 使用用户家目录下的 `~/.cursor/mcp.json`。当前 Adapter 在
+`scope: "user"` 时只写入这一份 MCP 配置，其他 Capability 必须留在 project
+scope。路径和 project/user 合并优先级依据 Cursor MCP 文档核验于 2026-11-29。
+
 ### 1.2 Plugin（可分发 Bundle）
 
 `.cursor-plugin/plugin.json` manifest 加根级 `rules/`、`skills/`、`agents/`、
-`commands/`、`hooks/hooks.json`、`mcp.json`。本地测试：
+`commands/`、`hooks/hooks.json`、`mcp.json`。多插件仓库还可通过
+`.cursor-plugin/marketplace.json` 声明 owner、metadata 和 plugin source。
+本地测试：
 `~/.cursor/plugins/local/<name>` + Reload Window。
 
 ## 2. 理想 Jue 映射
@@ -43,7 +49,12 @@
 | `mcp.servers` | `.cursor/mcp.json` | `mcp.json` |
 | target-specific settings | `tools.cursor` | 不映射 |
 | `variables` | — | `plugin.json#variables`（透传） |
+| `tools.cursor.marketplace` | `.cursor-plugin/marketplace.json` | `.cursor-plugin/marketplace.json` |
 | Confirm | `unconfirmed` | `unconfirmed`（结构证据） |
+
+`scope: "user"` 的 `mcp.servers` 映射为 `~/.cursor/mcp.json`，保留已有
+`mcpServers` 与其他顶层字段。用户级 MCP 的远程 `url`、`headers` 和环境引用
+沿用同一 Canonical 结构。
 
 ## 3. 转换边界
 
@@ -51,6 +62,9 @@
 - Project hooks 写 `{ version: 1, hooks }`；Plugin hooks 写 `{ hooks }`（无 version）。
 - Hooks 事件名：Canonical PascalCase → Cursor camelCase。
 - MCP command 型 server 自动补 `type: "stdio"`。
+- `tools.cursor.marketplace` 按 Cursor 官方多插件仓库格式写入
+  `.cursor-plugin/marketplace.json`，支持字符串或带 `path` 的对象形式，插件名必须唯一，
+  `source` 必须是仓库内相对路径，清单大小不超过 10 MB。
 - 空 hooks / 空 mcp 不写文件。
 
 ## 4. 当前差距
@@ -63,13 +77,25 @@
 | Confirm | Implemented | 无原生 CLI；返回 `unconfirmed` |
 
 `fixtures/failures/` 提供脱敏安全合同：字面量 MCP env 拒绝、hook 路径穿越拒绝、未知 hook 事件透传。
-OpenClaw `compatible-bundle` 可通过显式 `tools.openclaw.bundleFormat: "cursor"`
-复用本 Adapter 的 plugin 布局。
+OpenClaw `compatible-bundle` 可通过显式 `tools.openclaw.bundleAdapter: "ai-jue-adapter-cursor"`
+复用本 Adapter 的 plugin 布局。旧 `bundleFormat` 值由通用规范化阶段迁移。
 
-## 5. 后续工作（GitHub Issues）
+## 5. Marketplace 依据
 
-[JUE-304](../developer/delivery-plan.md) 已完成 project/plugin 正反转。下列项**不在 MVP 范围**，由独立 issue 跟踪，Agent 实施前先读对应 issue 全文：
+在 `ai.config.js` 中将索引放入 `tools.cursor.marketplace`：
 
-| Issue | 范围 |
-| --- | --- |
-| [#8](https://github.com/zenHeart/ai-jue/issues/8) | `.cursor-plugin/marketplace.json`（Team marketplace 索引） |
+```js
+export default {
+  tools: {
+    cursor: {
+      marketplace: {
+        name: "jue-marketplace",
+        owner: { name: "Example Org" },
+        plugins: [{ name: "review-tools", source: "review-tools" }],
+      },
+    },
+  },
+};
+```
+
+Marketplace 结构依据 [Cursor Plugins reference](https://prod.cursor.com/docs/reference/plugins#cursor-multi-plugin-repositories)，MCP 作用域依据 [Cursor MCP](https://cursor.com/docs/mcp)，均核验于 2026-11-29。Adapter 只生成声明文件，Cursor Marketplace 的人工审核与发布仍由用户完成。

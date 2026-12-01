@@ -26,6 +26,9 @@ export async function write(
   const kind = writeContext.artifactKind ?? "workspace";
 
   if (kind === "skill-plugin" || kind === "plugin") {
+    if (extractHermesCron(writeContext.toolsConfig) !== undefined) {
+      throw new Error("Hermes cron is only supported for workspace Artifacts.");
+    }
     return writeSkillPlugin(canonical, writeContext.artifactRoot, writeContext.pluginManifest);
   }
   if (kind === "compatible-bundle") {

@@ -74,6 +74,10 @@ making the boundary finer-grained than Jue's six atomic Capability types.
 | Artifact | project-native config, or a Claude Plugin (`.claude-plugin/plugin.json` plus component directories, manifest optional) |
 | Confirm | `claude plugin validate <path> [--strict]`; headless `system/init` (see §3) |
 
+Hook objects may provide both `script` and `scriptWindows`. Windows writes prefer
+`scriptWindows`, and `jue validate` warns when a POSIX inline environment assignment
+needs a Windows branch.
+
 ## 3. Conversion boundary
 
 - Read must distinguish three discovery paths: `.claude/` project

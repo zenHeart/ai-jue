@@ -10,7 +10,10 @@ const nodeModulesPath = path.join(repoRoot, "node_modules");
 function runApplySmoke(preset) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `ai-jue-smoke-${preset}-`));
   const configFile = path.join(tmpDir, "ai.config.js");
-  fs.writeFileSync(configFile, `module.exports = { preset: "${preset}", language: "en" };\n`);
+  fs.writeFileSync(
+    configFile,
+    `module.exports = { preset: "${preset}", language: "en", extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-cursor"] };\n`,
+  );
 
   fs.symlinkSync(path.join(repoRoot, "packages"), path.join(tmpDir, "packages"), "dir");
   fs.symlinkSync(path.join(repoRoot, "node_modules"), path.join(tmpDir, "node_modules"), "dir");
@@ -67,7 +70,10 @@ function runApplySmoke(preset) {
 function runCoreExecutorSmoke() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ai-jue-smoke-core-executor-"));
   const configFile = path.join(tmpDir, "ai.config.js");
-  fs.writeFileSync(configFile, `module.exports = { preset: "internal", language: "en" };\n`);
+  fs.writeFileSync(
+    configFile,
+    `module.exports = { preset: "internal", language: "en", extensions: ["ai-jue-adapter-claude"] };\n`,
+  );
 
   fs.symlinkSync(path.join(repoRoot, "packages"), path.join(tmpDir, "packages"), "dir");
   fs.symlinkSync(path.join(repoRoot, "node_modules"), path.join(tmpDir, "node_modules"), "dir");

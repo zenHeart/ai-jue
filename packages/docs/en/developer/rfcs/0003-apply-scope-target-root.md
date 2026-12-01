@@ -124,9 +124,9 @@ containment before execution; it does not silently rewrite Adapter output.
 
 The `defineExtension()` default export is the sole source of truth for Adapter
 inventory, methods, and capability metadata. `jue apply` validates that export
-and invokes the selected `Adapter.write()` directly. One
-`ai-jue-adapter-*` apply target contributes exactly one Adapter; an Extension
-with multiple Adapters requires a separate explicit-selection contract.
+and invokes the selected `Adapter.write()` directly. A single-Adapter Extension
+uses package selection. A multi-Adapter Extension uses `package#adapterId` or an
+Adapter metadata alias.
 
 Core exclusively owns scope defaulting: omitted `supportedScopes` means
 project-only. Only an Adapter adding a native scope declares the field, so a new
@@ -197,9 +197,8 @@ failure does not skip later Adapters, and the aggregate result is non-zero.
 - Existing commands without scope retain project behavior.
 - Public target scope becomes `project | user`; MCP's native `local` value remains.
 - Adapters without `supportedScopes` stay project-only.
-- Apply loads only the `defineExtension()` default export and requires exactly
-  one Adapter. Package-level method exports are outside the runtime contract,
-  with no fallback path.
+- Apply loads only the `defineExtension()` default export and selects a target by
+  Adapter identity. Package-level method exports are outside the runtime contract.
 - Adapter read, write, and confirm contracts receive one `artifactRoot` with no
   root-field fallback.
 - Running from home without scope remains project mode whose root happens to be

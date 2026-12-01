@@ -26,7 +26,7 @@ describe("hermes MCP write-side credential interception", () => {
           leaked: {
             command: "node",
             args: ["server.js"],
-            env: { API_KEY: "sk-live-hermes-secret" },
+            env: { API_KEY: "sk-live-test-fixture" },
           },
         },
       },
@@ -49,7 +49,7 @@ describe("hermes MCP write-side credential interception", () => {
         servers: {
           remote: {
             command: "node",
-            headers: { Authorization: "Bearer sk-live-hermes-header" },
+            headers: { Authorization: "Bearer sk-live-test-fixture" },
           },
         },
       },

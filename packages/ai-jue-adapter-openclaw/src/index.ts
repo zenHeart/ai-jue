@@ -6,6 +6,16 @@ import { write } from "./write";
 
 const openclawAdapter: Adapter = {
   id: "openclaw",
+  metadata: {
+    aliases: ["openclaw"],
+    configKey: "openclaw",
+    defaultArtifact: "workspace",
+    artifacts: [
+      { id: "workspace", aliases: ["project", "auto"] },
+      { id: "compatible-bundle", aliases: ["plugin", "bundle"] },
+    ],
+    discovery: ["openclaw.json"],
+  },
   capabilities: {
     rules: "degraded", // OpenClaw has no separate rules directory
     commands: "degraded", // OpenClaw has no per-workspace commands directory

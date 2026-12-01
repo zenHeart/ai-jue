@@ -277,7 +277,7 @@ describe('loadExtensionAdapterGuarded', () => {
     );
   });
 
-  it('rejects an ambiguous multi-Adapter Extension for one apply target', () => {
+  it('requires an explicit Adapter id for a multi-Adapter Extension', () => {
     const root = tempDir();
     writeExtensionPackage(root, {
       entryContent: NEUTRAL_DEFINITION.replace(
@@ -300,7 +300,31 @@ describe('loadExtensionAdapterGuarded', () => {
     });
 
     expect(() => loadExtensionAdapterGuarded(path.join(root, 'index.js'))).toThrow(
-      'exactly one Adapter',
+      'select one with package#adapterId',
+    );
+  });
+
+  it('selects one Adapter by id from a multi-Adapter Extension', () => {
+    const root = tempDir();
+    writeExtensionPackage(root, {
+      entryContent: NEUTRAL_DEFINITION.replace(
+        '  ],\n};',
+        `    {
+      id: 'second-agent',
+      capabilities: {
+        rules: 'unsupported', commands: 'unsupported', skills: 'unsupported',
+        agents: 'unsupported', hooks: 'unsupported', mcp: 'unsupported',
+      },
+      read: async () => ({}), write: async () => [],
+      confirm: async () => ({ target: 'second-agent', status: 'unconfirmed' }),
+    },
+  ],
+};`,
+      ),
+    });
+
+    expect(loadExtensionAdapterGuarded(path.join(root, 'index.js'), 'second-agent').id).toBe(
+      'second-agent',
     );
   });
 

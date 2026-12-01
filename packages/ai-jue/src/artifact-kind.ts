@@ -1,3 +1,5 @@
+import type { AdapterMetadata } from "ai-jue-core";
+
 /**
  * Resolve Artifact kind for `jue apply` with low cognitive load:
  * - Defaults match today's project/workspace behavior (zero surprise).
@@ -34,15 +36,28 @@ export function shortAdapterName(adapterName: string): string {
     : adapterName;
 }
 
-/** Normalize aliases like claude-code → claude for tables below. */
+/** Normalize legacy config aliases while metadata is being adopted. */
 function normalizeAdapterKey(shortName: string): string {
   if (shortName === "claude-code" || shortName === "claude") return "claude";
   return shortName;
 }
 
 /** Config/tools key for a package name or canonical Adapter id. */
-export function adapterConfigKey(adapterName: string): string {
-  return normalizeAdapterKey(shortAdapterName(adapterName));
+export function adapterConfigKey(adapterName: string, metadata?: AdapterMetadata): string {
+  return metadata?.configKey ?? normalizeAdapterKey(shortAdapterName(adapterName));
+}
+
+function metadataKeys(adapterName: string, metadata?: AdapterMetadata): string[] {
+  const short = shortAdapterName(adapterName);
+  const legacyKey = normalizeAdapterKey(short);
+  return [...new Set([
+    metadata?.configKey,
+    ...(metadata?.aliases ?? []),
+    short,
+    legacyKey,
+    ...(legacyKey === "claude" ? ["claude-code"] : []),
+    adapterName,
+  ].filter((value): value is string => Boolean(value && value.trim())))];
 }
 
 const DEFAULT_KIND: Record<string, string> = {
@@ -108,6 +123,8 @@ const IMPLEMENTED: Record<string, string[]> = {
 export interface ResolveArtifactKindInput {
   /** Full package name or short id. */
   adapterName: string;
+  /** Self-description supplied by the loaded Adapter when available. */
+  metadata?: AdapterMetadata;
   /** CLI --artifact / --artifact-kind, if any. */
   cliArtifact?: string | null;
   /** Merged project config (may include targets). */
@@ -134,15 +151,12 @@ export type TargetSelection = {
 export function resolveTargetSelection(
   config: ResolveArtifactKindInput["config"],
   adapterName: string,
+  metadata?: AdapterMetadata,
 ): TargetSelection | undefined {
-  const short = shortAdapterName(adapterName);
-  const key = normalizeAdapterKey(short);
   const targets = config?.targets;
   if (!targets) return undefined;
 
-  const candidateKeys = [short, key];
-  if (key === "claude") candidateKeys.push("claude-code");
-  for (const candidate of [...new Set(candidateKeys)]) {
+  for (const candidate of metadataKeys(adapterName, metadata)) {
     const selection = targets[candidate];
     if (selection) return selection;
   }
@@ -163,12 +177,17 @@ export function isTargetEnabled(
 export function resolveArtifactKind(input: ResolveArtifactKindInput): string {
   const short = shortAdapterName(input.adapterName);
   const key = normalizeAdapterKey(short);
-  const aliases = ALIASES[key];
-  const implemented = IMPLEMENTED[key] ?? ["project"];
-  const defaultKind = DEFAULT_KIND[key] ?? "project";
+  const metadataArtifacts = input.metadata?.artifacts;
+  const implemented = metadataArtifacts?.map(({ id }) => id) ?? IMPLEMENTED[key] ?? ["project"];
+  const aliases = metadataArtifacts
+    ? Object.fromEntries(metadataArtifacts.flatMap((artifact) =>
+      [artifact.id, ...(artifact.aliases ?? [])].map((alias) => [alias.toLowerCase(), artifact.id]),
+    ))
+    : ALIASES[key];
+  const defaultKind = input.metadata?.defaultArtifact ?? DEFAULT_KIND[key] ?? "project";
 
   const fromCli = normalizeRaw(input.cliArtifact);
-  const targetSelection = resolveTargetSelection(input.config, input.adapterName);
+  const targetSelection = resolveTargetSelection(input.config, input.adapterName, input.metadata);
   const fromTargets = normalizeRaw(targetSelection?.artifact);
 
   const raw = fromCli ?? fromTargets ?? "auto";
@@ -305,7 +324,7 @@ function withoutVariables(
 /**
  * Plugin identity for one apply/inspect write. Cursor identity and
  * `variables` only reach an explicit Cursor plugin or an OpenClaw
- * `bundleFormat: "cursor"` bundle. Claude/Codex paths never inherit them.
+ * an explicit Cursor bundle provider. Claude/Codex paths never inherit them.
  */
 export function resolveApplyPluginManifest(
   config: Record<string, unknown> | null | undefined,
@@ -317,14 +336,14 @@ export function resolveApplyPluginManifest(
     return undefined;
   }
   const key = normalizeAdapterKey(adapterShort);
-  const format =
-    typeof toolsConfig?.bundleFormat === "string"
-      ? toolsConfig.bundleFormat.trim().toLowerCase()
+  const provider =
+    typeof toolsConfig?.bundleAdapter === "string"
+      ? toolsConfig.bundleAdapter.trim().toLowerCase()
       : "";
   if (key === "cursor") {
     return resolvePluginManifest(config, "cursor");
   }
-  if (key === "openclaw" && format === "cursor") {
+  if (key === "openclaw" && provider.endsWith("cursor")) {
     return resolvePluginManifest(config, "cursor") ?? resolvePluginManifest(config, "openclaw");
   }
   return withoutVariables(resolveBundlePluginManifest(config, adapterShort));

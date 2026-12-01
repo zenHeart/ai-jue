@@ -1,64 +1,73 @@
 # 快速上手
 
+本页跑通第一个可验证闭环。更完整的资产管理、跨设备同步、迁移和故障诊断见
+[日常使用手册](./daily-workflows.md)。
+
 ## 1. 安装
 
-在你的项目中安装 `ai-jue` 和需要的预设：
+先安装 Jue、基础 Preset 和目标 Adapter。下面以 Claude Code 为例：
 
 ```bash
-npm install -D ai-jue jue-preset-base
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude
 ```
 
 ## 2. 初始化
 
-在项目根目录运行初始化命令，引导创建配置文件：
+在项目根目录运行：
 
 ```bash
 npx jue init
 ```
 
-交互式流程如下：
+初始化会询问是否创建配置、使用哪个 Preset，以及是否创建 `.ai/` 目录。已存在的
+配置会被保留。项目使用 ESM 时，初始化创建 `ai.config.cjs`；其他项目通常使用
+`ai.config.js`。
 
-```text
-Initializing ai-jue...
-Create ai.config.js? (Y/n) Y
-Enter preset name (default: base): base
-Created ai.config.js
-Create .ai directory structure? (Y/n) Y
-Created .ai directory with AGENTS.md, rules/, commands/, skills/, agents/, hooks/, tools/ subdirectories.
+## 3. 选择目标
+
+在配置中声明 Preset、Extension 和目标 Artifact：
+
+```js
+module.exports = {
+  presets: ["base"],
+  extensions: ["ai-jue-adapter-claude"],
+  targets: {
+    claude: { artifact: "project" },
+  },
+};
 ```
 
-## 3. 应用配置
+Preset 和 `.ai/` 提供目标无关的 Capability。`targets.<target>.artifact` 使用
+Adapter metadata 声明的 Artifact ID，目标专属选项放在 `tools.<target>`。
 
-运行 `apply` 命令，根据配置生成 AI 工具文件：
+## 4. 预览、检查和应用
 
 ```bash
-npx jue apply --all
+# 查看将生成的目标文件，不写入
+npx jue apply --adapter claude --dry-run
+
+# 在提交前或 CI 中检查漂移和目标状态，不写入
+npx jue apply --adapter claude --check
+
+# 确认差异后写入 Artifact
+npx jue apply --adapter claude
+
+# 读取链接、Extension 和目标就绪状态
+npx jue inspect --diagnostics
 ```
 
-`ai-jue` 会读取 `ai.config.js`、加载预设以及本地 `.ai` 目录中的资产；如果项目根目录存在 `AGENTS.md` 也会自动注入，并生成相应配置文件（如 `CLAUDE.md`, `.cursor/rules/*.mdc`, `.codex/config.toml` 等，Cursor 直接消费根目录 `AGENTS.md`）。
+`--dry-run` 是人工复核点，始终保持零写入。`--check` 是可重复的质量门禁，发现
+漂移、冲突、授权或确认问题时返回非零状态。正式 `apply` 负责原子写入并调用
+Adapter 的原生确认路径。
 
-## 4. 常用命令
+## 5. 扩展到多个 Agent
 
-以下命令可用。
-
-### CI 检查
-
-检查配置与 Artifact 漂移：
+安装其他 Adapter 后，将它们加入 `extensions` 和 `targets`，再用一次 `--all` 预览：
 
 ```bash
-npx jue apply --all --check
+npm install -D ai-jue-adapter-codex ai-jue-adapter-openclaw
+npx jue apply --all --dry-run
 ```
 
-### 实时监听 (Watch Mode)
-在开发过程中实时监听配置变化并自动重新应用：
-```bash
-npx jue apply --all --watch
-```
-
-### 创建新预设
-
-```bash
-npx jue create-preset my-preset
-```
-
-详细配置见 [配置指南](./configuration-guide.md)。
+同一份 Canonical DSL 会分别转换为各目标 Artifact。每个目标的映射边界和已实现
+能力见 [Agent 支持画像](../agents/)。

@@ -3,7 +3,9 @@
 > Jue 状态：Read、Write、Confirm 均为 Implemented（`packages/ai-jue-adapter-openclaw/`）；
 > **workspace** 与 **`compatible-bundle`**
 > （[RFC-0002](../developer/rfcs/0002-plugin-artifact-apply.md)）均已实现。
-> 后者复用 Claude/Codex plugin writer，并沿用 OpenClaw 官方 Bundle 发现路径。
+> 后者通过 target-private 的 `tools.openclaw.bundleAdapter` 加载兼容的 Extension，
+> 并沿用 OpenClaw 官方 Bundle 发现路径。旧 `bundleFormat` 配置会在 Adapter
+> 运行前迁移为显式 `bundleAdapter`。
 > OpenClaw native runtime surface 作为 Agent-specific Artifact 表面保留在官方
 > 能力表中；Jue 的 Canonical 映射合同集中于 workspace 与 compatible-bundle。
 > `capabilities` 对 workspace 路径如实声明 `rules/commands/agents/mcp: "degraded"`。
@@ -61,16 +63,19 @@ Bundle 映射要点（官方）：
 ## 3. 转换边界
 
 - Workspace MCP 保持在项目级 Artifact 之外，保护用户的全局 `openclaw.json`。
-- `compatible-bundle` 复用 Claude/Codex，或显式 `bundleFormat: "cursor"` 的 Cursor
-  `artifactKind: "plugin"` 官方兼容布局。`auto` 永不选 Cursor。
+- `compatible-bundle` 默认通过 `tools.openclaw.bundleAdapter` 选择 Extension。
+  旧配置中的 `bundleFormat: "claude" | "codex" | "cursor" | "auto"` 会在合并配置
+  规范化阶段迁移为显式 provider，`auto` 根据是否存在 hooks 选择合适的 provider。
 - Canonical 能力包沿用 Bundle 的窄信任边界；OpenClaw native runtime surface 继续
   由 Agent 官方能力表管理。
 - hooks 需要在 OpenClaw 执行时，bundle 基底选 Codex；无 runnable hooks 时使用 Claude 基底。
+- Host 通过 guarded Extension loader 加载 provider，并将其 writer 注入 OpenClaw Adapter；
+  OpenClaw Adapter 不导入具体 Agent 包。
 
 ## 4. 当前差距
 
 | 层级 | 状态 | 缺口 |
 | --- | --- | --- |
 | Read / Write / Confirm（workspace） | Implemented | `packages/ai-jue-adapter-openclaw/` |
-| Artifact `compatible-bundle` | Implemented | 委托 Claude/Codex `artifactKind: "plugin"`；安装确认依赖本机 `openclaw` CLI（无 `openclaw` CLI 时跳过） |
+| Artifact `compatible-bundle` | Implemented | 通过显式 `tools.openclaw.bundleAdapter` 加载 provider；旧 `bundleFormat` 在规范化阶段迁移；安装确认依赖本机 `openclaw` CLI（无 CLI 时跳过） |
 | Native plugin Artifact | Unsupported | 明确不纳入生成（官方 loader 独立处理）；官方 runtime surface 与 Canonical bundle surface 分开记录（非缺口） |

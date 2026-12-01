@@ -13,6 +13,7 @@ import { logger } from "../logger";
 import { initI18n, t } from "../i18n";
 import { runInitFlow } from "./init";
 import type { ApplyScope } from "ai-jue-core";
+import type { CapabilityRegistry } from "ai-jue-core";
 import {
   isTargetEnabled,
   resolveTargetSelection,
@@ -23,6 +24,7 @@ import {
 } from "../core-apply";
 import {
   assertExtensionPackageCompatible,
+  loadCapabilityRegistry,
   loadExtensionAdapterGuarded,
   resolveExtensionPackage,
 } from "../extension-loader";
@@ -545,9 +547,11 @@ function discoverAvailableAdapters(
   config: MergedConfig,
   resolveCheck: (adapterName: string) => boolean = canResolveAdapter,
 ): string[] {
-  const resolvableKnownAdapters = KNOWN_ADAPTERS.filter((name) =>
-    resolveCheck(name),
-  );
+  // Package discovery is only trusted when the project declares an explicit
+  // Extension allowlist. Otherwise target selection comes from configured
+  // targets or native footprint detection below, preventing workspace-local
+  // packages from leaking into an unrelated project.
+  const discovered = Array.isArray(config.extensions) ? discoveredAdapters : [];
   const resolvableDeclaredExtensions = Array.isArray(config.extensions)
     ? config.extensions
         .filter((entry): entry is string => typeof entry === "string")
@@ -558,8 +562,7 @@ function discoverAvailableAdapters(
     : [];
   return [
     ...new Set([
-      ...discoveredAdapters,
-      ...resolvableKnownAdapters,
+      ...discovered,
       ...resolvableDeclaredExtensions,
     ]),
   ];
@@ -668,6 +671,7 @@ async function runAdapters(
   outputDir: string,
   options: RunCoreAdapterOptions & { all: boolean; requestedAdapters: string[] },
   runtime: AdapterInstallRuntime = {},
+  registry?: CapabilityRegistry,
 ): Promise<number> {
   const coreOptions: RunCoreAdapterOptions = {
     dryRun: options.dryRun,
@@ -675,6 +679,7 @@ async function runAdapters(
     artifactKind: options.artifactKind,
     scope: options.scope,
     userHome: options.userHome,
+    registry,
   };
   const allowInstall = !options.dryRun && !options.check;
   const warnedUntrusted = new Set<string>();
@@ -776,13 +781,15 @@ async function runAdapters(
     }
 
     if (options.all) {
-      return await runAdapterList(
-        filterEnabledAdapters(fallbackCandidates, config),
+      const detected = filterEnabledAdapters(
+        autoDetectAdapters(fallbackCandidates, process.cwd()),
         config,
-        outputDir,
-        coreOptions,
-        runtime,
       );
+      if (detected.length === 0) {
+        logger.warn(pc.yellow(t("commands.apply.no_adapter_selected")));
+        return 1;
+      }
+      return await runAdapterList(detected, config, outputDir, coreOptions, runtime);
     }
 
     return 1;
@@ -1001,10 +1008,15 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       logger.debug(pc.dim(t("commands.apply.loaded_config")));
 
       const frozen = Boolean((argv as Arguments<{ frozen?: boolean }>).frozen);
+      const registry = loadCapabilityRegistry(
+        Array.isArray(config.extensions) ? config.extensions : [],
+        process.cwd(),
+      );
       const finalConfig = await resolveFinalConfig(config, {
         frozen,
         persistLock: !readOnly && !frozen,
         readOnly,
+        registry,
       });
 
       const exitCode = await runAdapters(
@@ -1012,6 +1024,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         process.cwd(),
         applyOptions,
         runtime,
+        registry,
       );
       process.exitCode = exitCode;
 

@@ -4,6 +4,37 @@
 > 本页定义目标合同；实现状态见
 > [实现状态](../developer/implementation-status.md)。
 
+本页适合已有 Agent 配置的项目。想先建立项目配置、管理能力资产或同步到另一台
+设备，请从[日常使用手册](./daily-workflows.md)开始。
+
+## 从原生项目文件开始
+
+`jue format` 默认只读扫描已存在的项目配置，打印来源、目标和冲突：
+
+```bash
+jue format
+```
+
+当前自动扫描 Claude Code、Cursor、Trae 和 OpenCode 的项目表面。确认计划中的
+`.ai/` 目标路径和每项冲突后，再写入 Canonical 来源：
+
+```bash
+jue format --write
+jue inspect --diagnostics
+```
+
+`--write` 会跳过需要人工处理的冲突项。只有在保留原文件并明确接受覆盖结果时才
+使用 `--force`。写入后将 `.ai/` 与 `ai.config.js` 纳入版本控制，再用目标 Adapter
+预览生成的 Artifact：
+
+```bash
+jue apply --adapter claude --dry-run
+jue apply --adapter claude --check
+```
+
+迁移计划是来源整理步骤，`apply` 仍是唯一的目标写入路径。目标专属内容放在
+`tools.<target>`，公共内容进入 Canonical DSL。
+
 Jue 将不同 Agent DSL 收敛为 Canonical，再生成目标 Agent 的原生产物。迁移过程
 先预览、后写入。
 

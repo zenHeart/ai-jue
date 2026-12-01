@@ -21,9 +21,9 @@ jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
 | Option | Description |
 | --- | --- |
 | `--watch`, `-w` | Re-run apply whenever the config or `.ai/` files change |
-| `--adapter <name>...` | Target specific adapters; repeatable. Accepts aliases like `codex`, `claude`, `claude-code`, `cursor`, `openclaw`, `hermes` |
+| `--adapter <name>...` | Target specific Adapters; repeatable. Accepts package names, Adapter metadata aliases, and `package#adapterId` for multi-Adapter Extensions |
 | `--all`, `-a` | Apply to every available target in the config |
-| `--frozen` | Require immutable Capability Source references |
+| `--frozen` | Require immutable Capability Source references and validate Extension-owned Capability lock identities |
 | `--dry-run` | Preview changes without writing; always exits 0 |
 | `--check` | Check configuration, drift, authorization, and target confirmation without writing |
 | `--scope <project\|user>` | Select the Artifact installation boundary; overrides `targets.<adapter>.scope`, default `project` |
@@ -42,7 +42,10 @@ initialize config, install packages, update `ai-jue.lock`, or populate the
 durable Capability cache. Exact pinned remote Capabilities may use an existing
 cache entry; uncached remote Capabilities fail with guidance to run a real
 apply first. They write neither the config root nor the Artifact root. Before
-invoking each writer Jue
+invoking each writer Jue. Adapter discovery reads only packages listed in
+`extensions`, or enabled `targets` when no Extension list is present. Other
+installed Adapter packages are not imported because their filenames happen to
+match a pattern. Jue
 prints one resolved-target line:
 
 ```text
@@ -69,12 +72,16 @@ Plugin-class Artifact combination exits 2 before Adapter import or writes.
 ## `jue inspect`
 
 ```bash
-jue inspect [--extension <id>] [--diagnostics]
+jue inspect [--extension <id>] [--adapter <id>] [--diagnostics]
 ```
 
 `--diagnostics` scans `.claude/skills`, `.cursor/skills`, `.codex/skills`, and `.agents/skills` in the current project and reports broken, degraded, in-repo, and out-of-repo Skill link patterns (RFC-0004). `--extension <id>` selects the Extension package to inspect. When both flags are set, link findings print first, then Extension diagnostics. With neither option, inspect prints a warning and ends.
 
 Together, `--extension` and `--diagnostics` also report the Extension's npm resolution issues, the capability-support levels of its declared Adapters, and the current project's apply readiness (pending changes, drift conflicts, unauthorized changes). Readiness uses the same scope, Artifact root, and Artifact kind as apply. The command exits 0 after printing link findings. It never writes configuration, cache entries, locks, or Artifacts.
+
+When an Extension package contains multiple Adapters, `jue apply` selects one
+with `package#adapterId`. `jue inspect --extension <package> --adapter <adapterId>
+--diagnostics` uses the same identity for readiness diagnostics.
 
 ## JSON output
 

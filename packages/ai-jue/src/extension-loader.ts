@@ -3,6 +3,7 @@ import path from 'path';
 import * as semver from 'semver';
 import {
   assertExtensionDefinition,
+  CapabilityRegistry,
   type Adapter,
   type ExtensionDefinition,
 } from 'ai-jue-core';
@@ -262,16 +263,78 @@ export function loadExtensionGuarded(entryPath: string): ExtensionDefinition {
 }
 
 /**
- * Loads the single Adapter represented by an `ai-jue-adapter-*` package.
- * Apply targets one Agent at a time, so a multi-Adapter package is ambiguous
- * until an explicit Extension-level selection contract exists.
+ * Builds the per-run Capability registry from explicitly trusted Extension
+ * packages. Registry construction is deliberately separate from Adapter
+ * selection so a capability-only Extension participates in bootstrap without
+ * becoming an implicit target.
  */
-export function loadExtensionAdapterGuarded(entryPath: string): Adapter {
+export function loadCapabilityRegistry(
+  pathOrPackages: readonly string[],
+  baseDir: string = process.cwd(),
+): CapabilityRegistry {
+  const entries: Array<{ registration: NonNullable<ExtensionDefinition['capabilities']>[number]; owner: string }> = [];
+  for (const pathOrPackage of pathOrPackages) {
+    const selection = pathOrPackage.trim();
+    if (!selection) continue;
+    const separator = selection.indexOf('#');
+    const packageName = separator > 0 ? selection.slice(0, separator) : selection;
+    const resolved = resolveExtensionPackage(packageName, baseDir);
+    assertExtensionPackageCompatible(resolved);
+    const definition = loadExtensionGuarded(resolved.entryPath);
+    for (const registration of definition.capabilities ?? []) {
+      entries.push({
+        registration,
+        owner: `${resolved.name}@${resolved.version}`,
+      });
+    }
+  }
+  return new CapabilityRegistry(entries);
+}
+
+/**
+ * Loads one Adapter from an Extension. A package with multiple Adapters must
+ * be selected by its id or declared alias. The `package#adapter` selection
+ * syntax is parsed by the CLI before this function is called.
+ */
+export function loadExtensionAdapterGuarded(entryPath: string, adapterId?: string): Adapter {
   const definition = loadExtensionGuarded(entryPath);
-  if (definition.adapters.length !== 1) {
+  if (definition.adapters.length === 1 && adapterId === undefined) {
+    return definition.adapters[0];
+  }
+  if (!adapterId) {
     throw new Error(
-      `Apply requires an Extension entry with exactly one Adapter; received ${definition.adapters.length}`,
+      `Extension contains ${definition.adapters.length} Adapters; select one with package#adapterId ` +
+        `(${definition.adapters.map((adapter) => adapter.id).join(', ')})`,
     );
   }
-  return definition.adapters[0];
+  const normalizedId = adapterId.toLowerCase();
+  const adapter = definition.adapters.find((candidate) =>
+    candidate.id === adapterId ||
+    candidate.metadata?.aliases?.some((alias) => alias.toLowerCase() === normalizedId),
+  );
+  if (!adapter) {
+    throw new Error(
+      `Extension has no Adapter "${adapterId}"; available: ${definition.adapters
+        .map((candidate) => candidate.id)
+        .join(', ')}`,
+    );
+  }
+  return adapter;
+}
+
+/**
+ * Resolves and guarded-loads an Adapter selected by a package or
+ * `package#adapterId` reference. This is the Host-side bridge used when one
+ * Adapter composes another Artifact writer.
+ */
+export function loadAdapterSelection(
+  selection: string,
+  baseDir: string = process.cwd(),
+): Adapter {
+  const separator = selection.indexOf('#');
+  const packageName = separator > 0 ? selection.slice(0, separator) : selection;
+  const adapterId = separator > 0 ? selection.slice(separator + 1) : undefined;
+  const resolved = resolveExtensionPackage(packageName, baseDir);
+  assertExtensionPackageCompatible(resolved);
+  return loadExtensionAdapterGuarded(resolved.entryPath, adapterId);
 }

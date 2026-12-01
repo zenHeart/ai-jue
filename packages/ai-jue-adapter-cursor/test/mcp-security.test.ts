@@ -26,7 +26,7 @@ describe("cursor MCP write-side credential interception", () => {
         {
           mcp: {
             servers: {
-              leakedEnv: { command: "node", env: { API_KEY: "sk-live-cursor-secret" } },
+              leakedEnv: { command: "node", env: { API_KEY: "sk-live-test-fixture" } },
             },
           },
         },
@@ -41,7 +41,7 @@ describe("cursor MCP write-side credential interception", () => {
             servers: {
               leakedHeader: {
                 command: "node",
-                headers: { Authorization: "Bearer sk-live-cursor-header" },
+                headers: { Authorization: "Bearer sk-live-test-fixture" },
               },
             },
           },

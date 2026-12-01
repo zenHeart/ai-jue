@@ -1,15 +1,25 @@
 import { z } from 'zod';
 import { assertNoLiteralCredentials } from './security';
+import type { CapabilityRegistry } from './capability-registry';
 
 const StringListSchema = z.array(z.string());
 
 const McpServerSchema = z.looseObject({
-  command: z.string(),
+  command: z.string().optional(),
+  url: z.string().optional(),
   args: z.array(z.string()).optional(),
   env: z.record(z.string(), z.string()).optional(),
   disabled: z.boolean().optional(),
   autoApprove: StringListSchema.optional(),
   scope: z.enum(['local', 'project', 'user']).optional(),
+}).superRefine((server, ctx) => {
+  if (server.command === undefined && server.url === undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['command'],
+      message: 'MCP server must define a command or url.',
+    });
+  }
 });
 
 const SupportFileSchema = z.union([
@@ -110,6 +120,8 @@ const CanonicalDocumentSchema = z.strictObject({
   agents: z.record(z.string(), AgentSchema).optional(),
   hooks: z.record(z.string(), HookSchema).optional(),
   mcp: z.object({ servers: z.record(z.string(), McpServerSchema).optional() }).optional(),
+  // Extension-owned values are validated by the immutable registry at runtime.
+  extensions: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
 });
 
 export type CanonicalDocument = z.infer<typeof CanonicalDocumentSchema>;
@@ -122,6 +134,7 @@ const CANONICAL_KEYS: ReadonlyArray<keyof CanonicalDocument> = [
   'agents',
   'hooks',
   'mcp',
+  'extensions',
 ];
 
 /**
@@ -132,12 +145,23 @@ const CANONICAL_KEYS: ReadonlyArray<keyof CanonicalDocument> = [
  * `MergedConfig`, which is CLI-package-owned) since only the seven Canonical
  * keys are ever read from it.
  */
-export function toCanonicalDocument(config: Record<string, unknown>): CanonicalDocument {
+export function toCanonicalDocument(
+  config: Record<string, unknown>,
+  extensionValues?: Record<string, Record<string, unknown>>,
+  registry?: CapabilityRegistry,
+): CanonicalDocument {
   const picked: Record<string, unknown> = {};
   for (const key of CANONICAL_KEYS) {
+    // `ProjectConfig.extensions` is the trusted package allowlist. Only the
+    // resolved registry values may cross into Canonical as a record.
+    if (key === 'extensions' && Array.isArray(config[key])) continue;
     if (config[key] !== undefined) {
       picked[key] = config[key];
     }
+  }
+  if (extensionValues !== undefined) picked.extensions = extensionValues;
+  if (extensionValues !== undefined && !registry) {
+    throw new Error('Canonical Extension Capability values require a frozen registry');
   }
   const document = CanonicalDocumentSchema.parse(picked);
   // Central defense-in-depth boundary: reject literal credentials before a
@@ -145,7 +169,7 @@ export function toCanonicalDocument(config: Record<string, unknown>): CanonicalD
   for (const [name, server] of Object.entries(document.mcp?.servers ?? {})) {
     assertNoLiteralCredentials(server, `Canonical MCP server "${name}"`);
   }
-  return document;
+  return registry ? registry.validateDocument(document) : document;
 }
 
 export {

@@ -13,19 +13,25 @@ import {
   SkillSchema,
   SupportFileSchema,
   toCanonicalDocument,
+  isExtensionCapabilityType,
 } from 'ai-jue-core';
 import type { CanonicalDocument } from 'ai-jue-core';
 import { logger } from './logger';
 
-const CapabilityRefSchema = z.strictObject({
+const CapabilityRefSchema = z.object({
   source: z.string().regex(/^(file|npm|github):.+/),
-  type: z.enum(['rule', 'command', 'skill', 'agent', 'hook', 'mcp']),
+  type: z.string().refine(
+    (value) =>
+      ['rule', 'command', 'skill', 'agent', 'hook', 'mcp'].includes(value) ||
+      isExtensionCapabilityType(value),
+    { message: 'Capability type must be a built-in type or a namespaced Extension type' },
+  ),
   ref: z.string().optional(),
   path: z.string().optional(),
   config: z.record(z.string(), z.unknown()).optional(),
   integrity: z.string().optional(),
   status: z.never().optional(),
-});
+}).strict();
 
 const ConfigSchema = z
   .looseObject({

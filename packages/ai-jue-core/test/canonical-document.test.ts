@@ -81,7 +81,7 @@ describe('toCanonicalDocument', () => {
       toCanonicalDocument({
         mcp: {
           servers: {
-            leakedEnv: { command: 'node', env: { API_KEY: 'sk-live-secret123' } },
+            leakedEnv: { command: 'node', env: { API_KEY: 'sk-live-test-fixture' } },
           },
         },
       }),
@@ -93,7 +93,7 @@ describe('toCanonicalDocument', () => {
           servers: {
             leakedHeader: {
               command: 'node',
-              headers: { Authorization: 'Bearer sk-live-secret123' },
+              headers: { Authorization: 'Bearer sk-live-test-fixture' },
             },
           },
         },
@@ -106,7 +106,7 @@ describe('toCanonicalDocument', () => {
           servers: {
             leakedArg: {
               command: 'node',
-              args: ['--api-key=sk-live-secret123'],
+              args: ['--api-key=sk-live-test-fixture'],
             },
           },
         },

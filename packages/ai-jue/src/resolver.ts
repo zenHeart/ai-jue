@@ -11,15 +11,44 @@ import { mergeConfigWithLayeredContext } from './merge';
 import { stripManagedBlock } from 'ai-jue-core';
 import {
   loadCapabilityRefs,
+  mergeCapabilityExtensions,
   mergeCapabilityLocks,
   readCapabilityLock,
   verifyCapabilityLock,
   CapabilitySourceOptions,
 } from './capability-source';
 
+/** Internal bridge carrying Extension-owned Canonical values to Adapters. */
+export const RESOLVED_EXTENSION_CAPABILITIES = Symbol.for('ai-jue.resolved-extension-capabilities');
+
 export interface ResolveFinalConfigOptions extends CapabilitySourceOptions {
   /** Persist the resolved Capability lock. Read-only apply modes set this to false. */
   persistLock?: boolean;
+}
+
+function assertFrozenExtensionLock(
+  lockPath: string,
+  lock: Awaited<ReturnType<typeof mergeCapabilityLocks>>,
+): void {
+  const extensionEntries = Object.entries(lock.capabilities).filter(
+    ([, entry]) => entry.registration !== undefined,
+  );
+  if (extensionEntries.length === 0) return;
+  if (!fs.existsSync(lockPath)) {
+    throw new Error('Frozen resolution requires ai-jue.lock entries for Extension-owned Capabilities');
+  }
+  let previous: Awaited<ReturnType<typeof mergeCapabilityLocks>>;
+  try {
+    previous = JSON.parse(fs.readFileSync(lockPath, 'utf8')) as Awaited<ReturnType<typeof mergeCapabilityLocks>>;
+  } catch {
+    throw new Error('Frozen resolution requires a readable ai-jue.lock');
+  }
+  for (const [name, entry] of extensionEntries) {
+    const locked = previous?.capabilities?.[name];
+    if (!locked || JSON.stringify(locked) !== JSON.stringify(entry)) {
+      throw new Error(`Frozen Capability lock mismatch for "${name}". Refresh ai-jue.lock before rerunning with --frozen.`);
+    }
+  }
 }
 
 /**
@@ -85,6 +114,7 @@ export async function resolveFinalConfig(
       );
     }
     let finalConfig: MergedConfig = { };
+    let extensionValues: Record<string, Record<string, unknown>> | undefined;
     const locks = [];
     const contentLanguage = resolveContentLanguage(userConfig.language);
 
@@ -110,6 +140,11 @@ export async function resolveFinalConfig(
            capabilitySourceOptions,
          );
          finalConfig = mergeConfigWithLayeredContext(finalConfig, preset.config);
+         extensionValues = mergeCapabilityExtensions(
+           extensionValues,
+           preset.extensions,
+           capabilitySourceOptions.registry,
+         );
          locks.push(preset.lock);
       }
     }
@@ -154,6 +189,11 @@ export async function resolveFinalConfig(
       finalConfig,
       rootCapabilities.config,
     );
+    extensionValues = mergeCapabilityExtensions(
+      extensionValues,
+      rootCapabilities.extensions,
+      capabilitySourceOptions.registry,
+    );
     locks.push(rootCapabilities.lock);
 
     const { capabilities: _capabilities, ...canonicalUserConfig } = userConfig;
@@ -163,8 +203,17 @@ export async function resolveFinalConfig(
     );
     const normalized = normalizeConfig(finalConfig);
     const parsed = ConfigSchema.parse(normalized);
+    if (extensionValues) {
+      Object.defineProperty(parsed, RESOLVED_EXTENSION_CAPABILITIES, {
+        value: extensionValues,
+        enumerable: false,
+        configurable: false,
+        writable: false,
+      });
+    }
     const lock = mergeCapabilityLocks(...locks);
     if (capabilitySourceOptions.frozen) {
+      assertFrozenExtensionLock(lockPath, lock);
       // Frozen mode verifies against the pre-read lock and never rewrites it.
       verifyCapabilityLock(lock, frozenLock);
     } else if (persistLock) {

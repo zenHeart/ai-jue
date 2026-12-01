@@ -19,6 +19,14 @@ Agent, Plugin, Bundle, and config file are external objects or Artifact forms.
 Read, validate, compare, write, and confirm are execution actions. None adds a
 Jue concept.
 
+These six concepts also define the extension and self-hosting contract. Agent
+identifies the host being adapted, Plugin is an Artifact form, Extensions
+register targets and mappings through Adapter metadata, and Presets compose
+Capabilities through the Canonical DSL. Jue uses the same path for its own
+governance rules, extension authoring, and test contracts. See
+[Extensibility and Self-Hosting](./extensibility.md) for the invariants, the
+minimal extension path, and the current implementation gaps.
+
 ## 1. Minimal conversion model
 
 Every scenario uses one model:

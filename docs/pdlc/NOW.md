@@ -28,14 +28,19 @@ skipped_gates: spec_ok,plan_ok (patch slice; continuous completion authorization
 
 1. RFC-0004 Implemented，#33 已关。
 2. RFC-0006 Proposed，#31 挂起至 Accepted。
-3. #8 / #22 / #30 已写阻塞说明。
+3. #8 已完成仓内实现与官方 schema 核验，远端关闭待人工审查。
+4. #40 已完成仓内实现与回归覆盖，远端关闭待人工审查。
+5. RFC-0007 已接受，Hermes cron 已迁移到 `tools.hermes.cron` target-private 配置。
+6. #22 已完成 Codex/Cursor 的用户级 MCP 映射与合同测试，Kimi/Grok/OpenCode/Agy
+   仍等待官方能力发现和原生确认证据；#30 仍等待 Antigravity 原生确认，#41 仍
+   等待跨仓合同。
 
 ## Deferred-MPF
 
 - RFC-0004 方案 C。
 - RFC-0006 实现。
-- #8 / #22 / #30 证据门禁。
+- #22 其余目标的原生能力发现与确认、#30 原生确认证据与 #41 跨仓合同。
 
 ## Open questions
 
-- 无。
+- #22 其余目标、#30 与 #41 的官方能力和原生确认证据何时齐备。

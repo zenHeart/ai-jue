@@ -189,7 +189,7 @@ describe("hermes target-private cron via tools.hermes.cron", () => {
     expect(fs.readFileSync(cronPath, "utf8")).toBe(existingRaw);
   });
 
-  it("ignores legacy top-level cron on canonical input and does not write cron in skill-plugin layout", async () => {
+  it("ignores legacy top-level cron on canonical input and rejects cron in skill-plugin layout", async () => {
     const workspaceRoot = freshRoot("ignore-top-level");
     const legacyCanonical = {
       context: { global: "Only context." },
@@ -203,16 +203,17 @@ describe("hermes target-private cron via tools.hermes.cron", () => {
     expect(workspaceChanges.some((c) => c.path === "cron/jobs.json")).toBe(false);
 
     const pluginRoot = freshRoot("skill-plugin");
-    const pluginChanges = await hermesAdapter.write(
-      { skills: { demo: { content: "Demo skill.", prompt: "Demo skill." } } },
-      {
-        artifactRoot: pluginRoot,
-        scope: "project",
-        artifactKind: "skill-plugin",
-        toolsConfig: { cron: SAMPLE_CRON },
-      },
-    );
-    expect(pluginChanges.some((c) => c.path === "cron/jobs.json")).toBe(false);
+    await expect(
+      hermesAdapter.write(
+        { skills: { demo: { content: "Demo skill.", prompt: "Demo skill." } } },
+        {
+          artifactRoot: pluginRoot,
+          scope: "project",
+          artifactKind: "skill-plugin",
+          toolsConfig: { cron: SAMPLE_CRON },
+        },
+      ),
+    ).rejects.toThrow("Hermes cron is only supported for workspace Artifacts");
   });
 
   it("rejects non-object tools.hermes.cron values explicitly", async () => {
@@ -227,7 +228,7 @@ describe("hermes target-private cron via tools.hermes.cron", () => {
             toolsConfig: { cron: invalidCron },
           },
         ),
-      ).rejects.toThrow('Hermes "tools.hermes.cron" must be a JSON object');
+      ).rejects.toThrow("Hermes tools.hermes.cron must be an object");
     }
   });
 });

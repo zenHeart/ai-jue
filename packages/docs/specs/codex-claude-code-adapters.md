@@ -109,7 +109,7 @@ AGENTS.md
 | `skills` | `.agents/skills/<name>/SKILL.md` | 保留 prompt/content、description 与嵌套支持文件 |
 | `commands` | `.agents/skills/<name>/SKILL.md` | Command 转为可显式调用的 Skill；保留 description、prompt 与 trigger 提示 |
 | `agents` | `.codex/agents/<name>.toml` | 输出必需的 `name`、`description`、`developer_instructions`；仅映射受支持的 Codex override |
-| `mcp.servers` | `.codex/config.toml` | 输出项目级 `[mcp_servers.<name>]` 表，不复制密钥值 |
+| `mcp.servers` | project/user 根下的 `.codex/config.toml`；Plugin 为 `.mcp.json` | 输出 `[mcp_servers.<name>]` 表，不复制密钥值 |
 | `hooks` | `.codex/hooks.json` 或 `.codex/config.toml` | 只能选择并记录一种项目级表示，禁止同时输出两种 |
 | `tools.codex` | `.codex/config.toml` | 仅合并 Codex 支持的项目级设置 |
 

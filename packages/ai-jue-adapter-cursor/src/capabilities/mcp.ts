@@ -1,5 +1,5 @@
 import path from "path";
-import type { CapabilityMapping } from "ai-jue-core";
+import type { ApplyScope, CapabilityMapping } from "ai-jue-core";
 import { assertNoLiteralCredentials, mergedJsonFile } from "ai-jue-core";
 import { componentRoot, type CursorArtifactKind } from "./layout";
 
@@ -11,11 +11,43 @@ function enrichStdioServer(server: Record<string, unknown>): Record<string, unkn
   return next;
 }
 
+function toNativeMcp(
+  canonical: { servers?: Record<string, unknown> },
+  applyScope: ApplyScope,
+): { mcpServers: Record<string, unknown> } | undefined {
+  const servers: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(canonical.servers ?? {})) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    const server = value as Record<string, unknown>;
+    const scope = server.scope ?? applyScope;
+    if (scope !== "project" && scope !== "user") {
+      throw new Error(`Cursor MCP server "${name}" has unsupported scope "${scope}".`);
+    }
+    if (scope !== applyScope) {
+      throw new Error(
+        `Cursor MCP server "${name}" scope "${scope}" does not match apply scope "${applyScope}".`,
+      );
+    }
+    const { scope: _scope, ...withoutScope } = server;
+    assertNoLiteralCredentials(withoutScope, `Cursor MCP server "${name}"`);
+    const enriched = enrichStdioServer(withoutScope);
+    if (typeof enriched.command === "string" || typeof enriched.url === "string") {
+      servers[name] = enriched;
+    }
+  }
+  return Object.keys(servers).length > 0 ? { mcpServers: servers } : undefined;
+}
+
 /** Project: `.cursor/mcp.json`; Plugin: root `mcp.json`. */
-export function mcp(artifactKind: CursorArtifactKind): CapabilityMapping<{ servers?: Record<string, unknown> }> {
+export function mcp(
+  artifactKind: CursorArtifactKind,
+  scope: ApplyScope = "project",
+): CapabilityMapping<{ servers?: Record<string, unknown> }> {
   return mergedJsonFile<{ servers?: Record<string, unknown> }>({
     filePath: (root) =>
-      artifactKind === "project"
+      scope === "user"
+        ? path.join(root, ".cursor", "mcp.json")
+        : artifactKind === "project"
         ? path.join(componentRoot(root, artifactKind), "mcp.json")
         : path.join(root, "mcp.json"),
     toCanonical: (native) => {
@@ -26,17 +58,6 @@ export function mcp(artifactKind: CursorArtifactKind): CapabilityMapping<{ serve
       }
       return { servers };
     },
-    toNative: (canonical) => {
-      const servers: Record<string, unknown> = {};
-      for (const [name, server] of Object.entries(canonical.servers ?? {})) {
-        if (!server || typeof server !== "object") continue;
-        assertNoLiteralCredentials(server, `Cursor MCP server "${name}"`);
-        const enriched = enrichStdioServer(server as Record<string, unknown>);
-        if (typeof enriched.command === "string" || typeof enriched.url === "string") {
-          servers[name] = enriched;
-        }
-      }
-      return Object.keys(servers).length > 0 ? { mcpServers: servers } : undefined;
-    },
+    toNative: (canonical) => toNativeMcp(canonical, scope),
   });
 }

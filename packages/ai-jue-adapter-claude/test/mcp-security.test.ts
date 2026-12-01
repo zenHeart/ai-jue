@@ -26,7 +26,7 @@ describe("claude MCP write-side credential interception", () => {
           leaked: {
             command: "node",
             args: ["server.js"],
-            env: { API_KEY: "sk-live-claude-secret" },
+            env: { API_KEY: "sk-live-test-fixture" },
           },
         },
       },
@@ -46,7 +46,7 @@ describe("claude MCP write-side credential interception", () => {
           remote: {
             command: "npx",
             args: ["-y", "mcp-remote", "https://mcp.example.com"],
-            headers: { Authorization: "Bearer sk-live-header-secret" },
+            headers: { Authorization: "Bearer sk-live-test-fixture" },
           },
         },
       },
@@ -89,7 +89,7 @@ describe("claude MCP write-side credential interception", () => {
           leaked: {
             command: "node",
             scope: "user",
-            env: { API_KEY: "sk-live-user-secret" },
+            env: { API_KEY: "sk-live-test-fixture" },
           },
         },
       },

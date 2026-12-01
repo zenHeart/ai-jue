@@ -7,6 +7,7 @@ const zhGuideSidebar = [
     items: [
       { text: "什么是 ai-jue?", link: "/guide/what-is-ai-jue" },
       { text: "快速上手", link: "/guide/getting-started" },
+      { text: "日常使用手册", link: "/guide/daily-workflows" },
       { text: "配置指南", link: "/guide/configuration-guide" },
       { text: "官方预设", link: "/guide/presets" },
       { text: "跨 Agent 迁移", link: "/guide/migration" },
@@ -31,6 +32,10 @@ const zhArchitectureSidebar = [
       {
         text: "适配器标准化",
         link: "/architecture/adapter-standardization",
+      },
+      {
+        text: "可扩展性与自举原则",
+        link: "/architecture/extensibility",
       },
     ],
   },
@@ -122,6 +127,14 @@ const zhDeveloperSidebar = [
         text: "RFC-0006 同一运行时 Skill 碰撞",
         link: "/developer/rfcs/0006-skill-same-runtime-collision",
       },
+      {
+        text: "RFC-0007 Hermes Cron Capability",
+        link: "/developer/rfcs/0007-hermes-cron-capability",
+      },
+      {
+        text: "RFC-0008 Extension-owned Capability Registry",
+        link: "/developer/rfcs/0008-extension-owned-capability-registry",
+      },
     ],
   },
 ];
@@ -132,6 +145,7 @@ const enGuideSidebar = [
     items: [
       { text: "What is ai-jue?", link: "/en/guide/what-is-ai-jue" },
       { text: "Getting Started", link: "/en/guide/getting-started" },
+      { text: "Daily Workflows", link: "/en/guide/daily-workflows" },
       {
         text: "Configuration Guide",
         link: "/en/guide/configuration-guide",
@@ -162,6 +176,10 @@ const enArchitectureSidebar = [
       {
         text: "Adapter Standardization",
         link: "/en/architecture/adapter-standardization",
+      },
+      {
+        text: "Extensibility and Self-Hosting",
+        link: "/en/architecture/extensibility",
       },
     ],
   },
@@ -261,6 +279,14 @@ const enDeveloperSidebar = [
       {
         text: "RFC-0006 Same-runtime Skill collision",
         link: "/en/developer/rfcs/0006-skill-same-runtime-collision",
+      },
+      {
+        text: "RFC-0007 Hermes Cron Capability",
+        link: "/en/developer/rfcs/0007-hermes-cron-capability",
+      },
+      {
+        text: "RFC-0008 Extension-owned Capability Registry",
+        link: "/en/developer/rfcs/0008-extension-owned-capability-registry",
       },
     ],
   },

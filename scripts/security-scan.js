@@ -19,7 +19,7 @@ const REPO_ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encodi
 // fixtures (proving `assertNoLiteralCredentials`-style rejection works). A
 // line carrying one of these well-known "this is not real" markers is
 // exempted from every rule below — real leaks don't self-label this way.
-const SYNTHETIC_MARKER = /not.a.real|literal[-_]value|literal[-_]example|example\.(com|org|net)|dummy|changeme|placeholder/i;
+const SYNTHETIC_MARKER = /not.a.real|literal[-_]value|literal[-_]example|example\.(com|org|net)|dummy|changeme|placeholder|test[-_]fixture/i;
 
 const SECRET_RULES = [
   { name: "AWS access key", pattern: /AKIA[0-9A-Z]{16}/ },

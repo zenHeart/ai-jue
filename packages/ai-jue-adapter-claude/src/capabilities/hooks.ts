@@ -10,6 +10,7 @@ interface NativeHookEntry {
 
 interface CanonicalHookEntry {
   script?: string;
+  scriptWindows?: string;
   matcher?: string;
   type?: string;
   async?: boolean;
@@ -23,7 +24,8 @@ function toCanonicalHooks(native: Record<string, NativeHookEntry[]>): Record<str
     if (!Array.isArray(matchers)) continue;
     const entries = matchers.flatMap((matcher) =>
       (matcher.hooks ?? []).map((inner) => {
-        const entry: CanonicalHookEntry = { script: inner.command };
+        const entry: CanonicalHookEntry = {};
+        if (inner.command !== undefined) entry.script = inner.command;
         if (matcher.matcher !== undefined) entry.matcher = matcher.matcher;
         if (inner.type !== undefined) entry.type = inner.type;
         if (inner.async !== undefined) entry.async = inner.async;
@@ -51,7 +53,10 @@ function toNativeHooks(canonical: Record<string, any>): Record<string, NativeHoo
       hooks: [
         {
           type: entry.type ?? "command",
-          command: entry.script,
+          command:
+            process.platform === "win32" && entry.scriptWindows !== undefined
+              ? entry.scriptWindows
+              : entry.script ?? entry.scriptWindows,
           ...(entry.async !== undefined ? { async: entry.async } : {}),
           ...(entry.timeout !== undefined ? { timeout: entry.timeout } : {}),
         },

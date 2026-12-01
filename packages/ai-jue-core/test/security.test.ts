@@ -82,7 +82,7 @@ describe('assertNoLiteralCredentials', () => {
         assertNoLiteralCredentials(
           {
             command: 'node',
-            headers: { Authorization: 'Bearer sk-live-secret12345' },
+            headers: { Authorization: 'Bearer sk-live-test-fixture45' },
           },
           'fixture',
         ),
@@ -104,7 +104,7 @@ describe('assertNoLiteralCredentials', () => {
     it('rejects a literal secret in X-API-Key or Cookie header', () => {
       expect(() =>
         assertNoLiteralCredentials(
-          { command: 'node', headers: { 'X-API-Key': 'plain-secret-key' } },
+          { command: 'node', headers: { 'X-API-Key': 'plain-test-fixture' } },
           'fixture',
         ),
       ).toThrow('header X-API-Key contains a literal credential');

@@ -29,6 +29,51 @@ describe('assertAdapter', () => {
     ).not.toThrow();
   });
 
+  it('accepts self-describing Artifact metadata', () => {
+    expect(() => assertAdapter(neutralAdapter({
+      metadata: {
+        aliases: ['neutral'],
+        configKey: 'neutral',
+        defaultArtifact: 'project',
+        artifacts: [
+          { id: 'project', aliases: ['workspace', 'auto'] },
+          { id: 'bundle', aliases: ['plugin'] },
+        ],
+        discovery: ['.neutral'],
+      },
+    }))).not.toThrow();
+  });
+
+  it('rejects metadata whose default Artifact is undeclared', () => {
+    expect(() => assertAdapter(neutralAdapter({
+      metadata: {
+        defaultArtifact: 'missing',
+        artifacts: [{ id: 'project' }],
+      },
+    }))).toThrow('defaultArtifact "missing" is not declared');
+  });
+
+  it('rejects ambiguous Artifact aliases', () => {
+    expect(() => assertAdapter(neutralAdapter({
+      metadata: {
+        defaultArtifact: 'project',
+        artifacts: [
+          { id: 'project', aliases: ['shared'] },
+          { id: 'bundle', aliases: ['SHARED'] },
+        ],
+      },
+    }))).toThrow('collides with another artifact name');
+    expect(() => assertAdapter(neutralAdapter({
+      metadata: {
+        defaultArtifact: 'project',
+        artifacts: [
+          { id: 'project', aliases: ['bundle'] },
+          { id: 'bundle' },
+        ],
+      },
+    }))).toThrow('collides with another artifact name');
+  });
+
   it('rejects duplicate or unknown scope declarations', () => {
     expect(() =>
       assertAdapter(neutralAdapter({ supportedScopes: ['project', 'project'] })),
@@ -72,6 +117,19 @@ describe('assertExtensionDefinition / defineExtension', () => {
 
   it('rejects an empty adapters array', () => {
     expect(() => assertExtensionDefinition({ adapters: [] })).toThrow('non-empty array');
+  });
+
+  it('accepts a capability-only Extension', () => {
+    expect(() => assertExtensionDefinition({
+      adapters: [],
+      capabilities: [{
+        type: 'demo/widget',
+        version: '1.0.0',
+        schema: { parse: (value: unknown) => value },
+        load: async () => ({}),
+        merge: (_left: unknown, right: unknown) => right,
+      }],
+    })).not.toThrow();
   });
 
   it('rejects duplicate adapter ids within one Extension', () => {

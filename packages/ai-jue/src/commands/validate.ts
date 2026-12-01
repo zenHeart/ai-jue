@@ -12,6 +12,37 @@ export const describe = "";
 
 export const builder: CommandBuilder = (yargs) => yargs;
 
+export function hasPosixInlineEnvironmentAssignment(script: string): boolean {
+  return /^\s*[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S+)\s+\S/.test(script);
+}
+
+export function shouldWarnWindowsHook(entry: unknown): boolean {
+  const script = typeof entry === "string"
+    ? entry
+    : entry && typeof entry === "object" && typeof (entry as { script?: unknown }).script === "string"
+      ? (entry as { script: string }).script
+      : undefined;
+  const scriptWindows = entry && typeof entry === "object" &&
+    typeof (entry as { scriptWindows?: unknown }).scriptWindows === "string"
+    ? (entry as { scriptWindows: string }).scriptWindows
+    : undefined;
+  return Boolean(script && !scriptWindows && hasPosixInlineEnvironmentAssignment(script));
+}
+
+function reportWindowsHookWarnings(hooks: Record<string, unknown> | undefined): void {
+  if (!hooks) return;
+  for (const [name, value] of Object.entries(hooks)) {
+    for (const entry of Array.isArray(value) ? value : [value]) {
+      if (shouldWarnWindowsHook(entry)) {
+        logger.warn(
+          `[WARN] Hook "${name}" starts with a POSIX inline environment assignment. ` +
+          "Add scriptWindows for Windows hosts or use a cross-platform wrapper.",
+        );
+      }
+    }
+  }
+}
+
 /** Avoid double-prefixing preset names that already start with `jue-preset-`. */
 export function resolvePresetPackageName(presetName: string): string {
   return presetName.startsWith("jue-preset-")
@@ -64,6 +95,8 @@ export const handler = async (argv: Arguments) => {
       }
     }
   }
+
+  reportWindowsHookWarnings(config.hooks as Record<string, unknown> | undefined);
 
   if (hasErrors) {
     logger.error(pc.red(t("commands.validate.invalid")));

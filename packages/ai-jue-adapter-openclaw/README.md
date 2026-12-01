@@ -26,6 +26,20 @@ Native confirmation: real `openclaw --profile <isolated> config validate --json`
 round-trip (the strongest native validator OpenClaw 2026.5.5 offers
 without starting the gateway). Mirrors the Claude and Codex approaches.
 
+## Compatible bundle provider
+
+Compatible bundles load an Extension package selected by the target-private
+`tools.openclaw.bundleAdapter` value. The package must expose the standard
+`defineExtension()` Adapter contract and produce a compatible bundle Artifact.
+This keeps OpenClaw independent from any specific Agent package.
+The Host loads the provider through the guarded Extension loader and injects
+its writer into the OpenClaw Adapter. `bundleAdapter` must reference a trusted
+package. The Adapter does not import a concrete Agent package.
+
+Existing configurations that contain `tools.openclaw.bundleFormat` are
+normalized to an explicit `tools.openclaw.bundleAdapter` provider before the
+Adapter runs. New configurations should use `bundleAdapter` directly.
+
 ## Build / test
 
 ```bash

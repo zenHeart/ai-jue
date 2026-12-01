@@ -2,8 +2,21 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyChangesOrThrow, type CanonicalDocument } from "ai-jue-core";
+import { applyChangesOrThrow, assertNoLiteralCredentials, mergedJsonFile, type CanonicalDocument } from "ai-jue-core";
 import { write } from "../src/write";
+
+const testBundleWriter = async (canonical: CanonicalDocument, context: { artifactRoot: string; scope: "project" | "user" }) => {
+  if (!canonical.mcp) return [];
+  for (const [name, server] of Object.entries(canonical.mcp.servers ?? {})) {
+    assertNoLiteralCredentials(server, `test MCP server "${name}"`);
+  }
+  return mergedJsonFile<Record<string, unknown>>({
+    filePath: (root) => path.join(root, ".mcp.json"),
+    key: "mcpServers",
+    toCanonical: (value) => value as Record<string, unknown>,
+    toNative: (value) => value,
+  }).write(context.artifactRoot, canonical.mcp.servers ?? {}, "test", context.scope);
+};
 
 describe("openclaw MCP write-side credential interception", () => {
   const roots: string[] = [];
@@ -26,7 +39,7 @@ describe("openclaw MCP write-side credential interception", () => {
           leaked: {
             command: "node",
             args: ["server.js"],
-            env: { API_KEY: "sk-live-openclaw-secret" },
+            env: { API_KEY: "sk-live-test-fixture" },
           },
         },
       },
@@ -48,7 +61,7 @@ describe("openclaw MCP write-side credential interception", () => {
             servers: {
               remote: {
                 command: "node",
-                headers: { Authorization: "Bearer sk-live-openclaw-header" },
+                headers: { Authorization: "Bearer sk-live-test-fixture" },
               },
             },
           },
@@ -84,11 +97,11 @@ describe("openclaw MCP write-side credential interception", () => {
         {
           mcp: {
             servers: {
-              leaked: { command: "node", env: { API_KEY: "sk-live-bundle-secret" } },
+              leaked: { command: "node", env: { API_KEY: "sk-live-test-fixture" } },
             },
           },
         },
-        { artifactRoot: root, artifactKind: "compatible-bundle", scope: "project" },
+        { artifactRoot: root, artifactKind: "compatible-bundle", scope: "project", artifactWriter: testBundleWriter },
       ),
     ).rejects.toThrow("must reference a runtime environment variable");
 
@@ -99,12 +112,12 @@ describe("openclaw MCP write-side credential interception", () => {
             servers: {
               leaked: {
                 command: "node",
-                headers: { "X-API-Key": "plain-bundle-key" },
+                headers: { "X-API-Key": "plain-test-fixture" },
               },
             },
           },
         },
-        { artifactRoot: root, artifactKind: "compatible-bundle", scope: "project" },
+        { artifactRoot: root, artifactKind: "compatible-bundle", scope: "project", artifactWriter: testBundleWriter },
       ),
     ).rejects.toThrow("header X-API-Key contains a literal credential");
 
@@ -139,6 +152,7 @@ describe("openclaw MCP write-side credential interception", () => {
       artifactKind: "compatible-bundle",
       scope: "project",
       pluginManifest: { name: "safe-bundle", version: "0.1.0" },
+      artifactWriter: testBundleWriter,
     });
     applyChangesOrThrow(bundleRoot, bundleChanges);
     const written = JSON.parse(fs.readFileSync(path.join(bundleRoot, ".mcp.json"), "utf8"));

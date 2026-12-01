@@ -25,6 +25,8 @@ require an RFC.
 | [RFC-0004: Inspect contract for project-layer cross-tool links](0004-inspect-link-pattern.md) | Implemented | `jue inspect --diagnostics` reports broken, degraded, in-repo, and out-of-repo Skill links |
 | [RFC-0005: directoryPerItem orphan removal](0005-directory-per-item-prune.md) | Implemented | Emit `delete` for item directories `read()` still recognizes after Canonical dropped them |
 | [RFC-0006: Same-runtime Skill collision planning](0006-skill-same-runtime-collision.md) | Proposed | Adapters supply discovery-root evidence; Core plans same-name collisions before write |
+| [RFC-0007: Hermes Cron Capability boundary](0007-hermes-cron-capability.md) | Accepted | Hermes jobs remain in `tools.hermes.cron` and are written by the workspace Adapter to `cron/jobs.json` |
+| [RFC-0008: Extension-owned Capability Registry](0008-extension-owned-capability-registry.md) | Implemented | Namespaced Capabilities use one immutable registry and the shared Canonical DSL, schema, loader, merge, and lock pipeline |
 
 New RFCs include context, goals/non-goals, alternatives, decision, contract,
 security, compatibility/migration, acceptance, and open questions. Accepted

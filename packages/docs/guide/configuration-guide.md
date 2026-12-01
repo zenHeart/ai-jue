@@ -1,15 +1,20 @@
 # 项目配置指南
 
-大多数项目只需要选择 Preset 和目标 Agent：
+大多数项目从 Preset、Extension 和目标 Artifact 开始。完整的日常任务路径见
+[日常使用手册](./daily-workflows.md)。
 
 ```js
 export default {
   presets: ["base", "team"],
+  extensions: [
+    "ai-jue-adapter-claude",
+    "ai-jue-adapter-codex",
+  ],
   targets: {
-    "claude-code": { artifact: "plugin" },
+    "claude": { artifact: "plugin" },
     codex: { artifact: "plugin" },
-    openclaw: { artifact: "compatible-bundle" },
-    hermes: { artifact: "auto" }
+    openclaw: { artifact: "workspace" },
+    hermes: { artifact: "workspace" }
   }
 };
 ```
@@ -21,6 +26,7 @@ export default {
 - 复用能力集合：`presets`。
 - 引用单个共享/第三方能力：`capabilities`。
 - 选择目标交付形态：`targets.<target>.artifact`。
+- 显式信任并加载 Extension：`extensions`。
 - 保留目标私有配置：`tools.<target>`。
 - 项目最高优先级公共能力：内联 Canonical 字段。
 
@@ -28,6 +34,10 @@ export default {
 
 `presets` 里的每一项都是 npm 包名，来源由消费项目的 `package.json` 依赖
 声明决定；本地开发未发布的 Preset 见 [本地开发 Preset](local-preset-development.md)。
+
+`extensions` 里的每一项也是 npm 包名。Extension 提供 Adapter 和可选的
+Extension-owned Capability registry；安装依赖不会自动授予它读取或写入项目的权限。
+目标由 `targets` 选择，`apply` 只加载配置边界内的 Extension。
 
 ## 2. 自动选择
 
