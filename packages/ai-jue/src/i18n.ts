@@ -502,7 +502,6 @@ export async function initI18n(lang?: string) {
     lng: detectLang(),
     fallbackLng: "en",
     resources,
-    showSupportNotice: false,
     interpolation: {
       escapeValue: false,
     },
