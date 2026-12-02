@@ -32,7 +32,7 @@
 | A-024 | P2 | ready | Skill 诊断根元数据化 | Core 不再硬编码 Agent Skill 根；inspect 聚合 Adapter 证据 |
 | A-025 | P2 | done | 移除 CLI 的 Codex 运行时依赖 | CLI 仅依赖 Core；release contract 禁止 dependencies/optionalDependencies 包含 Adapter |
 | A-026 | P2 | done | 解除 Preset/Capability Source 循环依赖 | contracts/loaders 分层；静态导入；CommonJS import graph 无环 |
-| A-027 | P2 | ready | 文档 RFC 合同动态化 | RFC 清单从索引或目录派生，自动覆盖 0007/0008 及后续 RFC |
+| A-027 | P2 | done | 文档 RFC 合同动态化 | 目录对称、索引精确匹配、默认配置侧栏 AST 门禁，自动覆盖后续 RFC |
 
 ## 待确认事项
 

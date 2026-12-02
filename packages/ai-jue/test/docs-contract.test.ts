@@ -1,16 +1,183 @@
 import { describe, expect, it } from "vitest";
 import fs from "fs";
 import path from "path";
+import ts from "typescript";
 
 function readRepoFile(...segments: string[]): string {
   return fs.readFileSync(path.join(process.cwd(), ...segments), "utf8");
 }
 
+function stripFencedCodeBlocks(content: string): string {
+  const output: string[] = [];
+  let fence: { character: string; length: number } | undefined;
+  for (const line of content.split(/\r?\n/)) {
+    const marker = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (!fence) {
+      if (marker) {
+        fence = { character: marker[1][0], length: marker[1].length };
+        output.push("");
+      } else {
+        output.push(line);
+      }
+      continue;
+    }
+    const closing = line.match(/^\s{0,3}(`{3,}|~{3,})\s*$/);
+    if (
+      closing &&
+      closing[1][0] === fence.character &&
+      closing[1].length >= fence.length
+    ) {
+      fence = undefined;
+    }
+    output.push("");
+  }
+  return output.join("\n");
+}
+
+function markdownProse(content: string): string {
+  return stripFencedCodeBlocks(content)
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/`[^`\n]*`/g, "");
+}
+
 function expectLocalePair(directory: string, file: string): void {
-  const chinese = readRepoFile("packages", "docs", directory, file);
-  const english = readRepoFile("packages", "docs", "en", directory, file);
+  const chinese = markdownProse(readRepoFile("packages", "docs", directory, file));
+  const english = markdownProse(readRepoFile("packages", "docs", "en", directory, file));
   expect(chinese).toMatch(/[\u3400-\u9fff]/);
   expect(english).not.toMatch(/[\u3400-\u9fff]/);
+}
+
+function listRfcDirectoryFiles(locale: "zh" | "en" = "zh"): string[] {
+  const directory = locale === "en"
+    ? path.join(process.cwd(), "packages", "docs", "en", "developer", "rfcs")
+    : path.join(process.cwd(), "packages", "docs", "developer", "rfcs");
+  return fs.readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".md") && entry.name !== "index.md")
+    .map((entry) => entry.name)
+    .sort();
+}
+
+function listRfcFiles(locale: "zh" | "en" = "zh"): string[] {
+  return listRfcDirectoryFiles(locale).filter((file) => /^\d{4}-.+\.md$/.test(file));
+}
+
+function rfcSlug(file: string): string {
+  return file.replace(/\.md$/, "");
+}
+
+function rfcIndexLinks(content: string, locale: "zh" | "en"): string[] {
+  const base = locale === "en" ? "/en/developer/rfcs/" : "/developer/rfcs/";
+  const links = [...markdownProse(content).matchAll(/\]\(([^)]+)\)/g)]
+    .map((match) => match[1].split(/[?#]/)[0]);
+  return links
+    .map((link) => {
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(link)) return undefined;
+      const pathname = link.startsWith("/")
+        ? path.posix.normalize(link)
+        : path.posix.normalize(path.posix.join(base, link));
+      if (!pathname.startsWith(base)) return undefined;
+      return pathname.slice(base.length).match(/^(\d{4}-.+\.md)$/)?.[1];
+    })
+    .filter((file): file is string => file !== undefined)
+    .sort();
+}
+
+function sidebarLinksForVariable(content: string, variableName: string): Set<string> {
+  const source = ts.createSourceFile(
+    "config.mts",
+    content,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const links = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === variableName &&
+      node.initializer
+    ) {
+      const collect = (child: ts.Node): void => {
+        if (
+          ts.isPropertyAssignment(child) &&
+          ts.isIdentifier(child.name) &&
+          child.name.text === "link" &&
+          ts.isStringLiteral(child.initializer)
+        ) {
+          links.add(child.initializer.text);
+        }
+        ts.forEachChild(child, collect);
+      };
+      collect(node.initializer);
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return links;
+}
+
+function objectProperty(
+  object: ts.ObjectLiteralExpression,
+  name: string,
+): ts.PropertyAssignment | undefined {
+  return object.properties.find((property): property is ts.PropertyAssignment =>
+    ts.isPropertyAssignment(property) &&
+    (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+    property.name.text === name,
+  );
+}
+
+function defaultDefineConfigObject(source: ts.SourceFile): ts.ObjectLiteralExpression | undefined {
+  let config: ts.ObjectLiteralExpression | undefined;
+  for (const statement of source.statements) {
+    if (!ts.isExportAssignment(statement) || statement.isExportEquals) continue;
+    const findConfig = (node: ts.Node): void => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "defineConfig" &&
+        node.arguments[0] &&
+        ts.isObjectLiteralExpression(node.arguments[0])
+      ) {
+        config = node.arguments[0];
+        return;
+      }
+      ts.forEachChild(node, findConfig);
+    };
+    findConfig(statement.expression);
+  }
+  return config;
+}
+
+function sidebarBindsVariable(
+  content: string,
+  localeKey: "root" | "en",
+  route: string,
+  variableName: string,
+): boolean {
+  const source = ts.createSourceFile(
+    "config.mts",
+    content,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const config = defaultDefineConfigObject(source);
+  if (!config) return false;
+  const localesProperty = objectProperty(config, "locales");
+  if (!localesProperty || !ts.isObjectLiteralExpression(localesProperty.initializer)) return false;
+  const locale = objectProperty(localesProperty.initializer, localeKey);
+  if (!locale || !ts.isObjectLiteralExpression(locale.initializer)) return false;
+  const themeConfig = objectProperty(locale.initializer, "themeConfig");
+  if (!themeConfig || !ts.isObjectLiteralExpression(themeConfig.initializer)) return false;
+  const sidebar = objectProperty(themeConfig.initializer, "sidebar");
+  if (!sidebar || !ts.isObjectLiteralExpression(sidebar.initializer)) return false;
+  const binding = objectProperty(sidebar.initializer, route);
+  return Boolean(
+    binding &&
+    ts.isIdentifier(binding.initializer) &&
+    binding.initializer.text === variableName,
+  );
 }
 
 describe("documentation contract", () => {
@@ -205,6 +372,13 @@ describe("documentation contract", () => {
     );
   });
 
+  it("keeps RFC directories symmetric and canonically named", () => {
+    expect(listRfcDirectoryFiles("en")).toEqual(listRfcDirectoryFiles("zh"));
+    for (const locale of ["zh", "en"] as const) {
+      expect(listRfcDirectoryFiles(locale), `${locale} RFC filenames`).toEqual(listRfcFiles(locale));
+    }
+  });
+
   it("keeps Developer pages paired across locales", () => {
     for (const file of [
       "index.md",
@@ -213,40 +387,83 @@ describe("documentation contract", () => {
       "roadmap.md",
       "delivery-plan.md",
       path.join("rfcs", "index.md"),
-      path.join("rfcs", "0001-minimal-conversion-model.md"),
-      path.join("rfcs", "0002-plugin-artifact-apply.md"),
-      path.join("rfcs", "0003-apply-scope-target-root.md"),
-      path.join("rfcs", "0004-inspect-link-pattern.md"),
-      path.join("rfcs", "0005-directory-per-item-prune.md"),
-      path.join("rfcs", "0006-skill-same-runtime-collision.md"),
+      ...listRfcFiles().map((file) => path.join("rfcs", file)),
     ]) {
       expectLocalePair("developer", file);
     }
   });
 
-  it("registers RFC pages in both VitePress sidebars", () => {
+  it("lists exactly the RFC files present in both locale indexes", () => {
+    const chineseIndex = readRepoFile("packages", "docs", "developer", "rfcs", "index.md");
+    const englishIndex = readRepoFile("packages", "docs", "en", "developer", "rfcs", "index.md");
+    for (const [index, label] of [[chineseIndex, "zh"], [englishIndex, "en"]] as const) {
+      expect(rfcIndexLinks(index, label), `${label} RFC index`).toEqual(listRfcFiles(label));
+    }
+  });
+
+  it("strips long fenced code blocks without removing surrounding prose", () => {
+    const backticks = "Before\n````md\n```\n中文\n```\n````\nAfter";
+    const tildes = "Before\n~~~~md\n中文\n~~~~\nAfter";
+    for (const content of [backticks, tildes]) {
+      const prose = markdownProse(content);
+      expect(prose).toContain("Before");
+      expect(prose).toContain("After");
+      expect(prose).not.toContain("中文");
+    }
+  });
+
+  it("reads sidebar bindings only from the default defineConfig", () => {
+    const config = `export default withMermaid(defineConfig({
+      locales: {
+        root: { themeConfig: { sidebar: { "/developer/": zhDeveloperSidebar } } },
+        en: { themeConfig: { sidebar: { "/en/developer/": enDeveloperSidebar } } },
+      },
+    }));`;
+    expect(sidebarBindsVariable(config, "root", "/developer/", "zhDeveloperSidebar")).toBe(true);
+    expect(sidebarBindsVariable(config, "en", "/en/developer/", "enDeveloperSidebar")).toBe(true);
+    expect(sidebarBindsVariable(
+      `const decoy = defineConfig({ locales: { root: { themeConfig: { sidebar: { "/developer/": [] } } } } });\n${config}`,
+      "root",
+      "/developer/",
+      "zhDeveloperSidebar",
+    )).toBe(true);
+    expect(sidebarBindsVariable(
+      `${config}\nconst decoy = defineConfig({ locales: { root: { themeConfig: { sidebar: { "/developer/": [] } } } } });`,
+      "root",
+      "/developer/",
+      "zhDeveloperSidebar",
+    )).toBe(true);
+    expect(sidebarBindsVariable(
+      `${config.replace('"/developer/": zhDeveloperSidebar', '"/developer/": []')}\nconst decoy = { locales: { root: { themeConfig: { sidebar: { "/developer/": zhDeveloperSidebar } } } } };`,
+      "root",
+      "/developer/",
+      "zhDeveloperSidebar",
+    )).toBe(false);
+  });
+
+  it("registers every RFC page in both VitePress sidebars", () => {
     const sidebar = readRepoFile(
       "packages",
       "docs",
       ".vitepress",
       "config.mts",
     );
-    for (const link of [
-      "/developer/rfcs/0001-minimal-conversion-model",
-      "/developer/rfcs/0002-plugin-artifact-apply",
-      "/developer/rfcs/0003-apply-scope-target-root",
-      "/developer/rfcs/0004-inspect-link-pattern",
-      "/developer/rfcs/0005-directory-per-item-prune",
-      "/developer/rfcs/0006-skill-same-runtime-collision",
-      "/en/developer/rfcs/0001-minimal-conversion-model",
-      "/en/developer/rfcs/0002-plugin-artifact-apply",
-      "/en/developer/rfcs/0003-apply-scope-target-root",
-      "/en/developer/rfcs/0004-inspect-link-pattern",
-      "/en/developer/rfcs/0005-directory-per-item-prune",
-      "/en/developer/rfcs/0006-skill-same-runtime-collision",
-    ]) {
-      expect(sidebar).toContain(link);
-    }
+    expect(sidebarBindsVariable(sidebar, "root", "/developer/", "zhDeveloperSidebar")).toBe(true);
+    expect(sidebarBindsVariable(sidebar, "en", "/en/developer/", "enDeveloperSidebar")).toBe(true);
+    const chineseLinks = [...sidebarLinksForVariable(sidebar, "zhDeveloperSidebar")]
+      .filter((link) => link.startsWith("/developer/rfcs/"))
+      .sort();
+    const englishLinks = [...sidebarLinksForVariable(sidebar, "enDeveloperSidebar")]
+      .filter((link) => link.startsWith("/en/developer/rfcs/"))
+      .sort();
+    expect(chineseLinks).toEqual([
+      "/developer/rfcs/",
+      ...listRfcFiles().map((file) => `/developer/rfcs/${rfcSlug(file)}`),
+    ].sort());
+    expect(englishLinks).toEqual([
+      "/en/developer/rfcs/",
+      ...listRfcFiles("en").map((file) => `/en/developer/rfcs/${rfcSlug(file)}`),
+    ].sort());
   });
 
   it("keeps Markdown code fences renderable", () => {
