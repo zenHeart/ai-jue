@@ -46,6 +46,7 @@
 - [x] B11：统一路径安全原语。
 - [x] B12：整合多目标 apply 事务补丁。
 - [x] B13：统一 apply 与 inspect Adapter 上下文。
+- [x] B14：解除 Preset 与 Capability Source 循环依赖。
 
 ## 索引
 

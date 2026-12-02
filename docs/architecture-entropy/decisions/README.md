@@ -17,3 +17,4 @@
 | [ADR-0011：路径安全单一事实源](0011-path-safety-ssot.md) | Accepted | Artifact/Source/Support/confirm 共用路径与 symlink 校验 |
 | [ADR-0012：多目标 apply 事务边界](0012-transactional-multi-target-apply.md) | Accepted | 全目标预检、跨根回滚、未就绪零写入、confirm 错误可见 |
 | [ADR-0013：apply 与 inspect 共享 Adapter 上下文](0013-shared-adapter-write-context.md) | Accepted | 单一 resolver、懒加载委托、显式 root/baseDir 统一 |
+| [ADR-0014：Preset 与 Capability Source 无环依赖](0014-preset-capability-source-acyclic.md) | Accepted | contracts/loaders 分层、静态依赖、CommonJS 循环门禁 |
