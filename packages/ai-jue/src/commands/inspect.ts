@@ -14,19 +14,7 @@ import { logger } from "../logger";
 import { initI18n, t } from "../i18n";
 import { loadConfig, MergedConfig, toCanonicalDocument } from "../config";
 import { resolveFinalConfig } from "../resolver";
-import {
-  adapterConfigKey,
-  resolveArtifactKind,
-  resolveApplyPluginManifest,
-  resolveTargetSelection,
-  shortAdapterName,
-  UnsupportedArtifactKindError,
-} from "../artifact-kind";
-import {
-  assertAdapterSupportsScope,
-  resolveApplyScope,
-  resolveArtifactRoot,
-} from "../apply-scope";
+import { resolveAdapterWriteContext } from "../core-apply";
 import {
   ExtensionPackageIssue,
   loadCapabilityRegistry,
@@ -167,58 +155,20 @@ export async function runExtensionDiagnostics(
       );
     }
     const config = options.applyCheck.config ?? {};
-    const targetSelection = resolveTargetSelection(config, adapter.id, adapter.metadata);
-    const scope =
-      options.applyCheck.scope ??
-      resolveApplyScope(undefined, targetSelection?.scope);
-    assertAdapterSupportsScope(
-      shortAdapterName(adapter.id),
-      adapter.supportedScopes,
-      scope,
-    );
     const projectDirectory =
       options.applyCheck.projectDirectory ??
       options.applyCheck.artifactRoot ??
       options.cwd ??
       process.cwd();
-    const artifactRoot =
-      options.applyCheck.artifactRoot ??
-      resolveArtifactRoot(
-        scope,
-        projectDirectory,
-        options.applyCheck.userHome ?? os.homedir(),
-      );
-    const artifactKind =
-      options.applyCheck.artifactKind ??
-      resolveArtifactKind({ adapterName: adapter.id, metadata: adapter.metadata, config });
-    if (scope === "user" && !["project", "workspace"].includes(artifactKind)) {
-      throw new UnsupportedArtifactKindError(
-        shortAdapterName(adapter.id),
-        artifactKind,
-        ["project", "workspace"],
-      );
-    }
-    const configKey = adapterConfigKey(adapter.id, adapter.metadata);
-    const toolsConfig = (config as Record<string, any>)?.tools?.[configKey];
-    const pluginManifest = resolveApplyPluginManifest(
-      config as Record<string, unknown>,
-      shortAdapterName(adapter.id),
-      artifactKind,
-      toolsConfig,
-    );
-    const changes = await adapter.write(options.applyCheck.canonical, {
-      artifactRoot,
-      scope,
-      artifactKind,
-      toolsConfig:
-        toolsConfig && Object.keys(toolsConfig).length > 0
-          ? toolsConfig
-          : undefined,
-      pluginManifest,
-      ...(typeof config.language === "string" && config.language.trim()
-        ? { language: config.language.trim() }
-        : {}),
+    const resolved = resolveAdapterWriteContext(adapter, config, projectDirectory, {
+      scope: options.applyCheck.scope,
+      artifactKind: options.applyCheck.artifactKind,
+      artifactRoot: options.applyCheck.artifactRoot,
+      userHome: options.applyCheck.userHome ?? os.homedir(),
+      baseDir: options.cwd ?? projectDirectory,
     });
+    const { artifactRoot, scope, artifactKind } = resolved;
+    const changes = await adapter.write(options.applyCheck.canonical, resolved.writeContext);
     const result = checkExecution(artifactRoot, changes, {
       expectedScope: scope,
     });

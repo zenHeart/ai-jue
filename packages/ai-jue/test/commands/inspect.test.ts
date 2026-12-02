@@ -7,6 +7,7 @@ import { initI18n } from "../../src/i18n";
 import { logger } from "../../src/logger";
 
 const CLAUDE_ADAPTER = "ai-jue-adapter-claude";
+const OPENCLAW_ADAPTER = "ai-jue-adapter-openclaw";
 const HOST_CORE_VERSION = JSON.parse(
   fs.readFileSync(path.join(process.cwd(), "packages", "ai-jue-core", "package.json"), "utf8"),
 ).version as string;
@@ -129,6 +130,56 @@ describe("runExtensionDiagnostics", () => {
     });
     expect(fs.readdirSync(projectDirectory)).toEqual([]);
     expect(fs.readdirSync(userHome)).toEqual([]);
+  });
+
+  it("uses the apply-equivalent writer context for compatible bundles", async () => {
+    const root = tempDir();
+    const config = {
+      presets: ["team"],
+      targets: { openclaw: { artifact: "compatible-bundle" } },
+      tools: { openclaw: { bundleAdapter: "ai-jue-adapter-cursor" } },
+    } as any;
+    const diagnostics = await runExtensionDiagnostics(OPENCLAW_ADAPTER, {
+      applyCheck: {
+        canonical: { commands: { demo: { content: "Demo command" } } } as any,
+        config,
+        projectDirectory: root,
+        artifactRoot: root,
+      },
+    });
+
+    expect(diagnostics.applyReadiness).toMatchObject({
+      adapterId: "openclaw",
+      artifactKind: "compatible-bundle",
+      status: "pending",
+    });
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
+  it("resolves relative bundle Adapters from the diagnostics cwd", async () => {
+    const root = tempDir();
+    const cursorPackage = path.join(process.cwd(), "packages", "ai-jue-adapter-cursor");
+    const config = {
+      presets: ["team"],
+      targets: { openclaw: { artifact: "compatible-bundle" } },
+      tools: { openclaw: { bundleAdapter: "./" } },
+    } as any;
+    const diagnostics = await runExtensionDiagnostics(OPENCLAW_ADAPTER, {
+      cwd: cursorPackage,
+      applyCheck: {
+        canonical: { commands: { demo: { content: "Demo command" } } } as any,
+        config,
+        projectDirectory: root,
+        artifactRoot: root,
+      },
+    });
+
+    expect(diagnostics.applyReadiness).toMatchObject({
+      adapterId: "openclaw",
+      artifactKind: "compatible-bundle",
+      status: "pending",
+    });
+    expect(fs.readdirSync(root)).toEqual([]);
   });
 
   it("reports incompatible package identity without importing or calling write", async () => {

@@ -27,7 +27,7 @@
 | A-019 | P1 | done | 扁平 Markdown 孤儿清理 | rules/commands/agents 重命名或删除后生成带 hash 的 delete；非 Markdown 保留 |
 | A-020 | P1 | done | 目录删除漂移防护 | 目录 tree hash 纳入 beforeHash；嵌套内容/名称/symlink/特殊文件漂移均 fail closed |
 | A-021 | P1 | ready | unsupported/degraded 执行语义 | unsupported 能力阻塞或显式跳过；degraded 有可验证降级结果 |
-| A-022 | P1 | ready | apply/inspect 共享 WriteContext | 两入口使用同一上下文构建，覆盖 compatible-bundle 等 Artifact |
+| A-022 | P1 | done | apply/inspect 共享 WriteContext | 单一 resolver；委托懒加载；显式 root/baseDir 统一；compatible-bundle 诊断通过 |
 | A-023 | P1 | ready | Read 合同统一 | 显式 artifactKind 优先；目标私有读结果使用统一 outbox |
 | A-024 | P2 | ready | Skill 诊断根元数据化 | Core 不再硬编码 Agent Skill 根；inspect 聚合 Adapter 证据 |
 | A-025 | P2 | ready | 移除 CLI 的 Codex 运行时依赖 | release contract 禁止 CLI dependencies 包含 Adapter 包 |

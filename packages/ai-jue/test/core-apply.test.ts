@@ -10,6 +10,7 @@ import {
 } from "ai-jue-core";
 import {
   collectCapabilityWarnings,
+  resolveAdapterWriteContext,
   runCoreAdapter,
 } from "../src/core-apply";
 import type { MergedConfig } from "../src/config";
@@ -74,6 +75,52 @@ describe("runCoreAdapter apply scope", () => {
       ...overrides,
     };
   }
+
+  it("loads delegated Artifact writers lazily after Canonical validation", async () => {
+    const projectRoot = tempRoot("jue-lazy-writer-");
+    const adapter = fakeAdapter();
+    const invalidConfig = {
+      mcp: {
+        servers: {
+          leaked: { command: "node", env: { API_KEY: "sk-live-test-fixture" } },
+        },
+      },
+      tools: { fake: { bundleAdapter: "./missing-delegate" } },
+    } as unknown as MergedConfig;
+
+    await expect(runCoreAdapter(adapter, invalidConfig, projectRoot, {
+      baseDir: projectRoot,
+    })).rejects.toThrow("must reference a runtime environment variable");
+
+    const resolved = resolveAdapterWriteContext(
+      adapter,
+      { tools: { fake: { bundleAdapter: "./missing-delegate" } } } as unknown as MergedConfig,
+      projectRoot,
+      { baseDir: projectRoot },
+    );
+    expect(resolved.writeContext.artifactWriter).toBeTypeOf("function");
+    await expect(resolved.writeContext.artifactWriter!({}, {
+      artifactRoot: projectRoot,
+      scope: "project",
+      artifactKind: "plugin",
+    })).rejects.toThrow();
+  });
+
+  it("uses an explicit Artifact root inside the shared resolver", () => {
+    const projectRoot = tempRoot("jue-explicit-root-project-");
+    const userHome = tempRoot("jue-explicit-root-home-");
+    const explicitRoot = tempRoot("jue-explicit-root-artifact-");
+    const adapter = fakeAdapter({ supportedScopes: ["project", "user"] });
+    const resolved = resolveAdapterWriteContext(
+      adapter,
+      { targets: { fake: { scope: "user" } } } as unknown as MergedConfig,
+      projectRoot,
+      { scope: "user", userHome, artifactRoot: explicitRoot },
+    );
+
+    expect(resolved.artifactRoot).toBe(path.resolve(explicitRoot));
+    expect(resolved.writeContext.artifactRoot).toBe(path.resolve(explicitRoot));
+  });
 
   it("lets CLI scope override target config and writes only under the user root", async () => {
     const projectRoot = tempRoot("jue-project-root-");
