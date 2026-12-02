@@ -10,6 +10,11 @@ import {
   hashArtifactDirectory,
 } from './artifact-change';
 import type { ApplyScope } from './extension-host';
+import {
+  PathSafetyError,
+  isWithinRoot,
+  resolvePathWithinRoot,
+} from './path-safety';
 
 export type ExecutionStatus =
   | 'no-change'
@@ -50,48 +55,25 @@ export interface ExecutionResult extends ExecutionPlan {
   error?: string;
 }
 
-function isWithinRoot(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
-}
-
 /**
  * Resolves a target through its deepest existing parent so an Adapter cannot
  * escape the Core-authorized root through an existing symbolic link.
  */
 function absolutePathFor(root: string, relativePath: string): string {
-  const realRoot = fs.realpathSync(root);
-  const absolute = path.resolve(realRoot, ...relativePath.split('/'));
-  if (!isWithinRoot(realRoot, absolute)) {
-    throw new Error(`ArtifactChange.path escapes the authorized root: ${relativePath}`);
-  }
-
-  let candidate = realRoot;
-  for (const segment of path.relative(realRoot, absolute).split(path.sep).filter(Boolean)) {
-    candidate = path.join(candidate, segment);
-    let stat: fs.Stats;
-    try {
-      stat = fs.lstatSync(candidate);
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code === 'ENOENT' || code === 'ENOTDIR') break;
-      throw error;
-    }
-    if (!stat.isSymbolicLink()) continue;
-    let realCandidate: string;
-    try {
-      realCandidate = fs.realpathSync(candidate);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+  try {
+    return resolvePathWithinRoot(root, relativePath);
+  } catch (error) {
+    if (error instanceof PathSafetyError) {
+      if (error.code === 'dangling-symlink') {
         throw new Error(`ArtifactChange.path traverses a dangling symlink: ${relativePath}`);
       }
-      throw error;
+      if (error.code === 'symlink-escape') {
+        throw new Error(`ArtifactChange.path escapes the authorized root through a symlink: ${relativePath}`);
+      }
+      throw new Error(`ArtifactChange.path escapes the authorized root: ${relativePath}`);
     }
-    if (!isWithinRoot(realRoot, realCandidate)) {
-      throw new Error(`ArtifactChange.path escapes the authorized root through a symlink: ${relativePath}`);
-    }
+    throw error;
   }
-  return absolute;
 }
 
 function currentHash(root: string, relativePath: string): string | null {

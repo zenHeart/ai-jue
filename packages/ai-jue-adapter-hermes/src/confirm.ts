@@ -4,7 +4,7 @@ import os from "os";
 import path from "path";
 import { pathToFileURL } from "url";
 import * as yaml from "js-yaml";
-import type { ArtifactResult, Confirmation, ConfirmContext as CoreConfirmContext } from "ai-jue-core";
+import { isWithinRoot, type ArtifactResult, type Confirmation, type ConfirmContext as CoreConfirmContext } from "ai-jue-core";
 import { detectArtifactKind, MANAGED_INIT_SOURCE, type HermesArtifactKind } from "./capabilities/layout";
 
 export interface ConfirmContext extends CoreConfirmContext {
@@ -91,8 +91,7 @@ function isRegularContained(root: string, candidate: string): boolean {
     if (!lstatSync(candidate).isFile()) return false;
     const realRoot = realpathSync(root);
     const realCandidate = realpathSync(candidate);
-    const relative = path.relative(realRoot, realCandidate);
-    return relative === "" || (!relative.startsWith(`..${path.sep}`) && relative !== ".." && !path.isAbsolute(relative));
+    return isWithinRoot(realRoot, realCandidate);
   } catch {
     return false;
   }

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { PathSafetyError, resolvePathWithinRoot } from './path-safety';
 
 export function ensureDir(dirPath: string) {
     if (!fs.existsSync(dirPath)) {
@@ -33,15 +34,21 @@ export type SupportFile =
  * `capability-mapping.ts`.
  */
 export function resolveSupportFilePath(baseDir: string, relativePath: string): string {
-    const resolvedBase = path.resolve(baseDir);
-    const resolvedFile = path.resolve(resolvedBase, relativePath);
-    if (
-        resolvedFile === resolvedBase ||
-        !resolvedFile.startsWith(`${resolvedBase}${path.sep}`)
-    ) {
-        throw new Error(`Support file path must stay inside its asset directory: ${relativePath}`);
+    try {
+        resolvePathWithinRoot(baseDir, relativePath);
+        return path.resolve(baseDir, relativePath);
+    } catch (error) {
+        if (error instanceof PathSafetyError) {
+            if (error.code === 'dangling-symlink') {
+                throw new Error(`Support file path traverses a dangling symlink: ${relativePath}`);
+            }
+            if (error.code === 'symlink-escape') {
+                throw new Error(`Support file path escapes its asset directory through a symlink: ${relativePath}`);
+            }
+            throw new Error(`Support file path must stay inside its asset directory: ${relativePath}`);
+        }
+        throw error;
     }
-    return resolvedFile;
 }
 
 /**

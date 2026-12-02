@@ -11,7 +11,7 @@
 | A-003 | P1 | done | 归一 Hook 平台字段 | Canonical 只使用 `commandWindows`；`scriptWindows` 仅为输入兼容别名；Claude/Codex、文档、测试全部迁移 |
 | A-004 | P0 | done | 测试 hermetic 化 | Vitest 默认禁止真实安装；非安装用例注入 runtime；guard 自测使用假 npm；依赖文件不变 |
 | A-005 | P1 | done | 统一 Markdown frontmatter 解析 | Core/Preset/Cursor/Hermes/OpenClaw 共用 parser；BOM、CRLF、null、非法 YAML 与正文空白均有回归 |
-| A-006 | P1 | ready | 统一路径安全原语 | Source 与 Artifact 使用同一路径边界实现；symlink/traversal 负例齐全 |
+| A-006 | P1 | done | 统一路径安全原语 | Artifact/Source/Support/confirm 共用校验；symlink、Windows、dangling root 与旧 lock 兼容均有回归 |
 | A-007 | P1 | ready | 拆解 `apply.ts` 深模块 | 发现、安装、选择、执行、watch 分责；handler 只编排；公开行为不变 |
 | A-008 | P0 | ready | Adapter 发现元数据化 | CLI 删除 `ADAPTER_ALIAS_MAP`/`ADAPTER_INDICATORS`；第三方 Adapter 可被自动发现 |
 | A-009 | P0 | blocked | 动态 Canonical DSL | 需先完成 VNext R0 合同；通用 envelope + 注册 schema；未知类型 fail closed |

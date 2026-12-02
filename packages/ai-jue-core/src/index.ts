@@ -11,4 +11,5 @@ export * from './file-io';
 export * from './frontmatter';
 export * from './markdown-rendering';
 export * from './merge-strategies';
+export * from './path-safety';
 export * from './security';

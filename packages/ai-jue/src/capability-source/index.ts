@@ -7,9 +7,12 @@ import { spawnSync, SpawnSyncReturns } from 'child_process';
 import {
   assertCapabilityRef,
   assertNoLiteralCredentials,
+  assertNoSymlinks,
   CapabilityRef,
   isBuiltinCapabilityType,
   isExtensionCapabilityType,
+  PathSafetyError,
+  resolvePathWithinRoot,
   type BuiltinCapabilityType,
   type CapabilityRegistry,
 } from 'ai-jue-core';
@@ -328,19 +331,23 @@ function isPopulated(destination: string): boolean {
 }
 
 function safeChild(baseDir: string, relativePath: string): string {
-  const base = path.resolve(baseDir);
-  const target = path.resolve(base, relativePath);
-  if (target !== base && !target.startsWith(`${base}${path.sep}`)) {
-    throw new Error(`Capability path must stay inside its source: ${relativePath}`);
-  }
-  if (fs.existsSync(target)) {
-    const realBase = fs.realpathSync(base);
-    const realTarget = fs.realpathSync(target);
-    if (realTarget !== realBase && !realTarget.startsWith(`${realBase}${path.sep}`)) {
+  try {
+    return resolvePathWithinRoot(baseDir, relativePath, { allowRoot: true, rejectSymlinks: true });
+  } catch (error) {
+    if (error instanceof PathSafetyError) {
+      if (error.code === 'dangling-symlink') {
+        throw new Error(`Capability path traverses a dangling symlink: ${relativePath}`);
+      }
+      if (error.code === 'symlink') {
+        throw new Error(`Capability path must not contain symlinks: ${relativePath}`);
+      }
+      if (error.code === 'symlink-escape') {
+        throw new Error(`Capability path must stay inside its source through a symlink: ${relativePath}`);
+      }
       throw new Error(`Capability path must stay inside its source: ${relativePath}`);
     }
+    throw error;
   }
-  return target;
 }
 
 function runTar(args: string[], cwd?: string): string {
@@ -507,6 +514,10 @@ function extractArchive(archivePath: string, destination: string): string {
   return extractedRoot(destination);
 }
 
+/**
+ * Legacy version 1 lock identity. Keep this algorithm stable so existing
+ * ai-jue.lock files remain valid; symlink rejection happens before hashing.
+ */
 function hashDirectory(rootDir: string): string {
   const hash = crypto.createHash('sha256');
   const visit = (dir: string): void => {
@@ -974,6 +985,7 @@ export async function loadCapabilityRefs(
         ? options.forceRefresh.has(name)
         : Boolean(options.forceRefresh);
     const resolved = await resolveSource(name, value, baseDir, { ...options, forceRefresh });
+    assertNoSymlinks(resolved);
     let registration:
       | { type: string; version: string; owner: string }
       | undefined;

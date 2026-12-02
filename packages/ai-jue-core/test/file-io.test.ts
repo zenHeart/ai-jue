@@ -11,6 +11,9 @@ describe('file-io', () => {
     (fs.mkdirSync as any).mockImplementation(() => {});
     (fs.writeFileSync as any).mockImplementation(() => {});
     (fs.readFileSync as any).mockImplementation(() => '');
+    (fs.lstatSync as any).mockReturnValue({ isSymbolicLink: () => false });
+    (fs.realpathSync as any).mockImplementation((value) => String(value));
+    (fs.statSync as any).mockReturnValue({ isDirectory: () => true });
   });
 
   it('exposes ensureDir as a standalone helper', () => {

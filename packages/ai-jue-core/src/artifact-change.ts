@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { assertSafeRelativePath } from './path-safety';
 
 export type ArtifactChangeKind = 'create' | 'update' | 'delete';
 
@@ -108,8 +109,6 @@ const ARTIFACT_SCOPES = new Set<ArtifactScope>(['project', 'local', 'user']);
 const ARTIFACT_ATOMIC_STATES = new Set<ArtifactAtomicState>(['planned', 'applied', 'rolled-back', 'failed']);
 const CONFIRMATION_STATUSES = new Set<ConfirmationStatus>(['confirmed', 'unconfirmed', 'failed']);
 
-const UNSAFE_PATH_SEGMENT = /(^|\/)\.\.(\/|$)/;
-
 function assertOneOf<T extends string>(
   field: string,
   value: unknown,
@@ -121,11 +120,10 @@ function assertOneOf<T extends string>(
 }
 
 function assertArtifactRootRelativePath(value: unknown): asserts value is string {
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new Error('ArtifactChange.path must be a non-empty string');
-  }
-  if (path.isAbsolute(value) || UNSAFE_PATH_SEGMENT.test(value)) {
-    throw new Error(`ArtifactChange.path must be a safe artifact-root-relative path: ${value}`);
+  try {
+    assertSafeRelativePath(value, 'ArtifactChange.path');
+  } catch {
+    throw new Error(`ArtifactChange.path must be a safe artifact-root-relative path: ${String(value)}`);
   }
 }
 

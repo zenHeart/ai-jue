@@ -2,7 +2,7 @@ import { execFileSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import type { ArtifactResult, Confirmation, ConfirmContext as CoreConfirmContext } from "ai-jue-core";
+import { isWithinRoot, type ArtifactResult, type Confirmation, type ConfirmContext as CoreConfirmContext } from "ai-jue-core";
 import {
   detectArtifactKind,
   isCompatibleBundleLayout,
@@ -40,8 +40,7 @@ function isRegularContained(root: string, candidate: string): boolean {
     if (!fs.lstatSync(candidate).isFile()) return false;
     const realRoot = fs.realpathSync(root);
     const realCandidate = fs.realpathSync(candidate);
-    const relative = path.relative(realRoot, realCandidate);
-    return relative === "" || (!relative.startsWith(`..${path.sep}`) && relative !== ".." && !path.isAbsolute(relative));
+    return isWithinRoot(realRoot, realCandidate);
   } catch {
     return false;
   }
