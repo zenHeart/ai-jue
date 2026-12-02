@@ -1,3 +1,9 @@
+## [0.5.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-codex@v0.4.2...ai-jue-adapter-codex@v0.5.0) (2026-12-02)
+
+### Features
+
+- Migrate `read()` to the shared Artifact-kind contract and keep project-only context out of Plugin reads.
+
 ## [0.4.2](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-codex@v0.4.1...ai-jue-adapter-codex@v0.4.2) (2026-12-02)
 
 ### Bug fixes

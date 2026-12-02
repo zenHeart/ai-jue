@@ -1,3 +1,10 @@
+## [2.3.0](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.2.2...ai-jue@v2.3.0) (2026-12-02)
+
+### Features
+
+- Add metadata-driven Adapter discovery, a shared apply/inspect write context, and transactional multi-target apply.
+- Add Prompt-first onboarding and package the user-facing `ai-jue` Skill in `jue-preset-base`.
+
 ## [2.2.2](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.2.1...ai-jue@v2.2.2) (2026-12-02)
 
 ### Bug fixes

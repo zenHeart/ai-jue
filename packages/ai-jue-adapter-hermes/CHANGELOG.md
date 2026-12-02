@@ -1,3 +1,9 @@
+## [0.5.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-hermes@v0.4.2...ai-jue-adapter-hermes@v0.5.0) (2026-12-02)
+
+### Features
+
+- Support flat skill-plugin reads through the shared Artifact-kind contract and keep workspace cron in the private outbox.
+
 ## [0.4.2](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-hermes@v0.4.1...ai-jue-adapter-hermes@v0.4.2) (2026-12-02)
 
 ### Bug fixes

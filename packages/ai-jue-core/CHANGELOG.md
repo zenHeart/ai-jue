@@ -1,3 +1,10 @@
+## [2.2.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.1.2...ai-jue-core@v2.2.0) (2026-12-02)
+
+### Features
+
+- Unify the Adapter read contract with explicit Artifact precedence and a caller-owned private output container.
+- Enforce Artifact ownership and path safety at runtime, and strengthen transactional rollback across nested roots.
+
 ## [2.1.2](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.1.1...ai-jue-core@v2.1.2) (2026-12-02)
 
 ### Bug fixes

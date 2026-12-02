@@ -1,3 +1,9 @@
+## [2.2.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-cursor@v2.1.2...ai-jue-adapter-cursor@v2.2.0) (2026-12-02)
+
+### Features
+
+- Migrate `read()` to the shared Artifact-kind contract and return private Cursor settings through `tools.cursor`.
+
 ## [2.1.2](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-cursor@v2.1.1...ai-jue-adapter-cursor@v2.1.2) (2026-12-02)
 
 ### Bug fixes

@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/zenHeart/ai-jue/compare/jue-preset-base@v1.1.0...jue-preset-base@v1.2.0) (2026-12-02)
+
+### Features
+
+- Add the bilingual `ai-jue` Skill and Prompt-first onboarding for everyday development workflows.
+
 # [1.0.0](https://github.com/zenHeart/ai-jue/compare/jue-preset-base@v1.0.9...jue-preset-base@1.0.0) (2026-02-12)
 
 
