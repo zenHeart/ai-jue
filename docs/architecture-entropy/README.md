@@ -48,6 +48,7 @@
 - [x] B13：统一 apply 与 inspect Adapter 上下文。
 - [x] B14：解除 Preset 与 Capability Source 循环依赖。
 - [x] B15：Adapter 发现元数据化。
+- [x] B16：建立跨包架构防回归检查。
 
 ## 索引
 

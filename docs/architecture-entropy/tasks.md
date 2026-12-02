@@ -17,7 +17,7 @@
 | A-009 | P0 | blocked | 动态 Canonical DSL | 需先完成 VNext R0 合同；通用 envelope + 注册 schema；未知类型 fail closed |
 | A-010 | P1 | blocked | 目标版本探测与策略协商 | Adapter 报告版本与能力证据；未知版本不假定兼容 |
 | A-011 | P2 | deferred | 删除历史 CLI 命令 | `format/validate/check/list/create-preset` 调用方迁移完成后删除 |
-| A-012 | P0 | ready | 建立架构防回归检查 | CI 禁止 Core→CLI/Adapter、Adapter→Adapter、CLI 硬编码目标表 |
+| A-012 | P0 | done | 建立架构防回归检查 | AST 检查 Core/Adapter 依赖方向、CLI 越界导入与具体目标表；legacy 例外冻结 |
 | A-013 | P1 | ready | 文档基线自动核对 | 测试数量、包版本、实现状态来自单一验证产物 |
 | A-014 | P1 | done | 整合多目标事务补丁 | 全目标预检、跨根祖先优先回滚、未就绪零写入、confirm 异常可见 |
 | A-015 | P2 | ready | 命令结果对象化 | 命令返回结构化结果，退出码只在 CLI 边界设置，消除 `process.exitCode` 隐式耦合 |

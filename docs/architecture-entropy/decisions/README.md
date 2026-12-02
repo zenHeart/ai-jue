@@ -19,3 +19,4 @@
 | [ADR-0013：apply 与 inspect 共享 Adapter 上下文](0013-shared-adapter-write-context.md) | Accepted | 单一 resolver、懒加载委托、显式 root/baseDir 统一 |
 | [ADR-0014：Preset 与 Capability Source 无环依赖](0014-preset-capability-source-acyclic.md) | Accepted | contracts/loaders 分层、静态依赖、CommonJS 循环门禁 |
 | [ADR-0015：Adapter 发现与选择由 metadata 驱动](0015-adapter-discovery-metadata.md) | Accepted | 受信 catalog、本地路径身份、生成式 footprint 快照 |
+| [ADR-0016：跨包架构边界由 AST 测试强制执行](0016-enforceable-package-boundaries.md) | Accepted | Core/Adapter 依赖方向、CLI 目标表与 legacy 例外门禁 |
