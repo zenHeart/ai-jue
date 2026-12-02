@@ -33,6 +33,79 @@ describe("runAdapterList per-adapter isolation", () => {
     vi.restoreAllMocks();
   });
 
+  it("blocks a real Adapter's unsupported capability before writing", async () => {
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-unsupported-"));
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-hermes"],
+        { rules: { style: { content: "Unsupported rule body" } } } as unknown as MergedConfig,
+        outputDir,
+        {},
+        noRealInstallRuntime,
+      );
+      expect(exitCode).toBe(2);
+      expect(fs.readdirSync(outputDir)).toEqual([]);
+    } finally {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
+  it.each([
+    { label: "apply", options: {}, adapters: ["ai-jue-adapter-claude", "ai-jue-adapter-hermes"] },
+    { label: "dry-run", options: { dryRun: true }, adapters: ["ai-jue-adapter-claude", "ai-jue-adapter-hermes"] },
+    { label: "check", options: { check: true }, adapters: ["ai-jue-adapter-claude", "ai-jue-adapter-hermes"] },
+    { label: "reverse apply", options: {}, adapters: ["ai-jue-adapter-hermes", "ai-jue-adapter-claude"] },
+    { label: "reverse dry-run", options: { dryRun: true }, adapters: ["ai-jue-adapter-hermes", "ai-jue-adapter-claude"] },
+    { label: "reverse check", options: { check: true }, adapters: ["ai-jue-adapter-hermes", "ai-jue-adapter-claude"] },
+  ])("keeps unsupported exit code 2 across multiple targets in $label mode", async ({ options, adapters }) => {
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-multi-unsupported-"));
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    try {
+      const exitCode = await runAdapterList(
+        adapters,
+        { rules: { style: { content: "Unsupported rule body" } } } as unknown as MergedConfig,
+        outputDir,
+        options,
+        noRealInstallRuntime,
+      );
+      expect(exitCode).toBe(2);
+      expect(process.exitCode).toBe(2);
+      expect(fs.readdirSync(outputDir)).toEqual([]);
+    } finally {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
+  it("allows degraded capabilities alongside supported output", async () => {
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-degraded-mixed-"));
+    const warnings: string[] = [];
+    vi.spyOn(logger, "warn").mockImplementation((message) => {
+      warnings.push(stripVTControlCharacters(String(message)));
+    });
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-hermes"],
+        {
+          commands: { review: { prompt: "Degraded command" } },
+          skills: { demo: { content: "Supported skill" } },
+        } as unknown as MergedConfig,
+        outputDir,
+        {},
+        noRealInstallRuntime,
+      );
+      expect(exitCode).toBe(0);
+      expect(warnings.join("\n")).toContain("capability=commands");
+      expect(warnings.join("\n")).toContain("level=degraded");
+      expect(fs.existsSync(path.join(outputDir, "skills", "general", "demo", "SKILL.md"))).toBe(true);
+    } finally {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
   it("does not commit other targets when one Adapter fails during preparation", async () => {
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-batch-"));
     try {
@@ -128,6 +201,7 @@ describe("runAdapterList per-adapter isolation", () => {
       );
 
       expect(exitCode).toBe(1);
+      expect(process.exitCode).toBe(1);
       expect(errors.join("\n")).toContain("confirm string boom");
     } finally {
       process.chdir(originalCwd);

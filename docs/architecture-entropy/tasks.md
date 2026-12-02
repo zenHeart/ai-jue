@@ -26,7 +26,7 @@
 | A-018 | P1 | done | mergedJson 托管键删除 | 带 key 替换/删除托管子树；无 key 保持 whole-file 深合并；非法根值 fail closed |
 | A-019 | P1 | done | 扁平 Markdown 孤儿清理 | rules/commands/agents 重命名或删除后生成带 hash 的 delete；非 Markdown 保留 |
 | A-020 | P1 | done | 目录删除漂移防护 | 目录 tree hash 纳入 beforeHash；嵌套内容/名称/symlink/特殊文件漂移均 fail closed |
-| A-021 | P1 | ready | unsupported/degraded 执行语义 | unsupported 能力阻塞或显式跳过；degraded 有可验证降级结果 |
+| A-021 | P1 | done | unsupported/degraded 执行语义 | unsupported 写入前阻塞 exit 2；degraded 结构化警告；多目标零写入 |
 | A-022 | P1 | done | apply/inspect 共享 WriteContext | 单一 resolver；委托懒加载；显式 root/baseDir 统一；compatible-bundle 诊断通过 |
 | A-023 | P1 | ready | Read 合同统一 | 显式 artifactKind 优先；目标私有读结果使用统一 outbox |
 | A-024 | P2 | ready | Skill 诊断根元数据化 | Core 不再硬编码 Agent Skill 根；inspect 聚合 Adapter 证据 |

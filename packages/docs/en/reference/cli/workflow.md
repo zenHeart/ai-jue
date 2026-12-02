@@ -24,7 +24,7 @@ jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
 | `--adapter <name>...` | Target specific Adapters; repeatable. Accepts package names, Adapter metadata aliases, and `package#adapterId` for multi-Adapter Extensions |
 | `--all`, `-a` | Apply to every available target in the config |
 | `--frozen` | Require immutable Capability Source references and validate Extension-owned Capability lock identities |
-| `--dry-run` | Preview changes without writing; always exits 0 |
+| `--dry-run` | Preview changes without writing; unsupported capabilities exit 2 |
 | `--check` | Check configuration, drift, authorization, and target confirmation without writing |
 | `--scope <project\|user>` | Select the Artifact installation boundary; overrides `targets.<adapter>.scope`, default `project` |
 | `--artifact <kind>`, `--artifact-kind <kind>` | Artifact kind: `project`, `workspace`, `plugin`, `compatible-bundle`, `skill-plugin`, depending on what the adapter supports |
@@ -67,8 +67,9 @@ is still accepted and prints a warning.
 
 Exit codes: no change or applied 0, pending or blocked by drift 3, unauthorized
 4, rolled back or native confirmation failed 1. A missing, invalid, or
-Host-incompatible Adapter Core peer range, an unsupported scope, or a user-scope
-Plugin-class Artifact combination exits 2 before Adapter import or writes.
+Host-incompatible Adapter Core peer range, an unsupported scope, a non-empty
+Canonical capability declared `unsupported` by the Adapter, or a user-scope
+Plugin-class Artifact combination exits 2 before Adapter writes.
 
 ## `jue inspect`
 

@@ -52,6 +52,7 @@
 - [x] B17：Artifact 所有权运行时强制执行。
 - [x] B18：移除 CLI 的 Codex 运行时依赖。
 - [x] B19：文档 RFC 合同动态化。
+- [x] B20：统一 unsupported/degraded 执行语义。
 
 ## 索引
 

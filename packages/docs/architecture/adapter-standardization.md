@@ -60,7 +60,7 @@ normalize(read(write(read(Native)))) = normalize(read(Native))
 - 第二次应用不得产生变化。
 - 同一目标中未托管的合法字段必须保留。
 - 目标私有字段不得迁移到另一 Agent。
-- 降级和不支持必须在写入前可见，不能静默丢弃。
+- `unsupported` 能力在写入前阻塞；`degraded` 能力输出结构化告警并继续部分转换。
 
 ## Artifact 写入
 

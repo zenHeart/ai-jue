@@ -74,6 +74,22 @@ export interface CapabilityDegradationWarning {
   count: number;
 }
 
+export class UnsupportedCapabilityError extends Error {
+  readonly exitCode = 2;
+
+  constructor(
+    readonly warnings: CapabilityDegradationWarning[],
+    message = warnings
+      .map((warning) =>
+        `Adapter "${warning.target}" does not support capability "${warning.capability}" (${warning.count} item(s))`,
+      )
+      .join("; "),
+  ) {
+    super(message);
+    this.name = "UnsupportedCapabilityError";
+  }
+}
+
 function countCanonicalCapabilityItems(
   canonical: CanonicalDocument,
   capability: CanonicalCapabilityType,
@@ -287,6 +303,7 @@ export interface PreparedCoreAdapter {
   scope: ApplyScope;
   artifactKind: string;
   changes: ArtifactChange[];
+  capabilityWarnings: CapabilityDegradationWarning[];
   confirmContext: ConfirmContext;
 }
 
@@ -387,7 +404,19 @@ export async function prepareCoreAdapter(
     extensionValues,
     options.registry,
   );
-  reportCapabilityWarnings(adapter, canonical);
+  const capabilityWarnings = reportCapabilityWarnings(adapter, canonical);
+  const unsupported = capabilityWarnings.filter((warning) => warning.level === "unsupported");
+  if (unsupported.length > 0) {
+    const capabilities = unsupported
+      .map((warning) => `${warning.capability} (${warning.count} item(s))`)
+      .join(", ");
+    const message = t("commands.apply.core.capability_unsupported_error", {
+      target: adapter.id,
+      capabilities,
+    });
+    logger.error(pc.red(message));
+    throw new UnsupportedCapabilityError(unsupported, message);
+  }
   const changes = await adapter.write(canonical, writeContext);
 
   return {
@@ -397,6 +426,7 @@ export async function prepareCoreAdapter(
     scope,
     artifactKind,
     changes,
+    capabilityWarnings,
     confirmContext: { artifactRoot, scope, artifactKind },
   };
 }

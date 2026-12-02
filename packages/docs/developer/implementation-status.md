@@ -438,7 +438,8 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
     对称往返），保持六类原子 Capability 封闭。
   - Capability Source 已接入 SRI `integrity`（`sha256`/`sha384`/`sha512`）校验与
     `--frozen` lock 哈希比对；`jue apply` 已接入 `extensions` 信任白名单、内置 Adapter
-    受限自动安装（`--ignore-scripts`）与降级能力告警；CLI 运行时不再依赖任何具体
+    受限自动安装（`--ignore-scripts`）、`unsupported` 能力写入前阻塞与 `degraded`
+    结构化告警；CLI 运行时不再依赖任何具体
     Adapter，发布合同禁止 `dependencies`/`optionalDependencies` 包含 Adapter 包；
     根 `package.json` 已加 `pretest` 自动构建，`scripts/release-gate-v1.1.js` 已升级为
     全量测试与发布包隐私扫描门禁。

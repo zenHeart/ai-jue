@@ -26,6 +26,7 @@ import {
   runCoreAdapter,
   runPreparedCoreAdapter,
   RunCoreAdapterOptions,
+  UnsupportedCapabilityError,
   type PreparedCoreAdapter,
 } from "../core-apply";
 import {
@@ -615,6 +616,7 @@ async function runTransactionalAdapterList(
       );
     }
   }
+  process.exitCode = exitCode;
   return exitCode;
 }
 
@@ -652,6 +654,7 @@ export async function runAdapterList(
     return runTransactionalAdapterList(readyAdapters, config, outputDir, coreOptions);
   }
   let exitCode = 0;
+  let unsupportedCapability = false;
   for (const adapterName of readyAdapters) {
     try {
       exitCode = Math.max(
@@ -659,13 +662,16 @@ export async function runAdapterList(
         await runSingleAdapter(adapterName, config, outputDir, coreOptions),
       );
     } catch (error: any) {
+      if (error instanceof UnsupportedCapabilityError) unsupportedCapability = true;
       exitCode = Math.max(
         exitCode,
         typeof error?.exitCode === "number" ? error.exitCode : 1,
       );
     }
   }
-  return exitCode;
+  const finalExitCode = unsupportedCapability ? 2 : exitCode;
+  process.exitCode = finalExitCode;
+  return finalExitCode;
 }
 
 async function runAdapters(
@@ -990,6 +996,7 @@ async function runAdapters(
   }
 
   let exitCode = 0;
+  let unsupportedCapability = false;
   for (const adapterName of runnableAdapters) {
     try {
       exitCode = Math.max(
@@ -997,13 +1004,16 @@ async function runAdapters(
         await runSingleAdapter(adapterName, config, outputDir, coreOptions),
       );
     } catch (error: any) {
+      if (error instanceof UnsupportedCapabilityError) unsupportedCapability = true;
       exitCode = Math.max(
         exitCode,
         typeof error?.exitCode === "number" ? error.exitCode : 1,
       );
     }
   }
-  return exitCode;
+  const finalExitCode = unsupportedCapability ? 2 : exitCode;
+  process.exitCode = finalExitCode;
+  return finalExitCode;
 }
 
 export interface ApplyRuntime extends AdapterInstallRuntime {

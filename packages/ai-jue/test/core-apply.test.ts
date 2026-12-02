@@ -10,6 +10,7 @@ import {
 } from "ai-jue-core";
 import {
   collectCapabilityWarnings,
+  prepareCoreAdapter,
   resolveAdapterWriteContext,
   runCoreAdapter,
 } from "../src/core-apply";
@@ -450,7 +451,7 @@ describe("runCoreAdapter apply scope", () => {
     { label: "dry-run", options: { dryRun: true } },
     { label: "check", options: { check: true } },
   ])(
-    "emits structured degradation/unsupported warnings before write in $label mode",
+    "emits structured degradation warnings before write in $label mode",
     async ({ options }) => {
       const projectRoot = tempRoot("jue-capability-warn-");
       const events: string[] = [];
@@ -461,7 +462,7 @@ describe("runCoreAdapter apply scope", () => {
       const adapter = fakeAdapter({
         id: "codex-like",
         capabilities: {
-          rules: "unsupported",
+          rules: "degraded",
           commands: "degraded",
           skills: "supported",
           agents: "unsupported",
@@ -502,7 +503,7 @@ describe("runCoreAdapter apply scope", () => {
       expect(preWriteWarnings).toHaveLength(3);
       expect(preWriteWarnings[0]).toContain("target=codex-like");
       expect(preWriteWarnings[0]).toContain("capability=rules");
-      expect(preWriteWarnings[0]).toContain("level=unsupported");
+      expect(preWriteWarnings[0]).toContain("level=degraded");
 
       expect(preWriteWarnings[1]).toContain("target=codex-like");
       expect(preWriteWarnings[1]).toContain("capability=commands");
@@ -518,6 +519,69 @@ describe("runCoreAdapter apply scope", () => {
       expect(preWriteWarnings.some((line) => line.includes("capability=hooks"))).toBe(false);
     },
   );
+
+  it("returns structured degraded warnings while allowing partial conversion", async () => {
+    const projectRoot = tempRoot("jue-capability-result-");
+    const write = vi.fn(async () => []);
+    const adapter = fakeAdapter({
+      id: "degraded-like",
+      capabilities: {
+        rules: "degraded",
+        commands: "supported",
+        skills: "supported",
+        agents: "supported",
+        hooks: "supported",
+        mcp: "supported",
+      },
+      write,
+    });
+
+    const prepared = await prepareCoreAdapter(
+      adapter,
+      { rules: { style: { content: "Partially converted rule" } } } as unknown as MergedConfig,
+      projectRoot,
+      { dryRun: true },
+    );
+
+    expect(prepared.capabilityWarnings).toEqual([{
+      target: "degraded-like",
+      capability: "rules",
+      level: "degraded",
+      count: 1,
+    }]);
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { label: "apply", options: {} },
+    { label: "dry-run", options: { dryRun: true } },
+    { label: "check", options: { check: true } },
+  ])("blocks unsupported capabilities before write in $label mode", async ({ options }) => {
+    const projectRoot = tempRoot("jue-capability-block-");
+    const write = vi.fn(async () => []);
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    const adapter = fakeAdapter({
+      id: "hermes-like",
+      capabilities: {
+        rules: "unsupported",
+        commands: "degraded",
+        skills: "supported",
+        agents: "degraded",
+        hooks: "unsupported",
+        mcp: "supported",
+      },
+      write,
+    });
+    const config = {
+      rules: { style: { content: "Always use strict types." } },
+    } as unknown as MergedConfig;
+
+    await expect(runCoreAdapter(adapter, config, projectRoot, options)).rejects.toMatchObject({
+      exitCode: 2,
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(fs.readdirSync(projectRoot)).toEqual([]);
+  });
 
   it("collectCapabilityWarnings ignores empty mcp.servers and respects zh language output", async () => {
     const adapter = fakeAdapter({
@@ -546,7 +610,7 @@ describe("runCoreAdapter apply scope", () => {
     try {
       await runCoreAdapter(
         adapter,
-        { rules: { r1: { content: "Rule body" } }, language: "zh" } as unknown as MergedConfig,
+        { commands: { review: { prompt: "Review body" } }, language: "zh" } as unknown as MergedConfig,
         projectRoot,
         { dryRun: true },
       );
@@ -554,9 +618,9 @@ describe("runCoreAdapter apply scope", () => {
         warnings.some(
           (line) =>
             line.includes("target=hermes-like") &&
-            line.includes("capability=rules") &&
-            line.includes("level=unsupported") &&
-            line.includes("不支持"),
+            line.includes("capability=commands") &&
+            line.includes("level=degraded") &&
+            line.includes("降级"),
         ),
       ).toBe(true);
     } finally {

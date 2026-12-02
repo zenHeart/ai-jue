@@ -23,3 +23,4 @@
 | [ADR-0017：Artifact 所有权在 Core 执行前强制执行](0017-runtime-ownership-enforcement.md) | Accepted | managed-block 原地替换、merged-keys 必需 ownedKeys、symlink fail closed |
 | [ADR-0018：CLI 运行时独立于具体 Adapter](0018-cli-adapter-runtime-independence.md) | Accepted | 删除 Codex 运行时依赖，发布合同禁止 Adapter 依赖 |
 | [ADR-0019：RFC 文档合同从目录动态派生](0019-dynamic-rfc-documentation-contract.md) | Accepted | 目录对称、索引精确匹配、默认配置侧栏 AST 门禁 |
+| [ADR-0020：unsupported 阻塞，degraded 结构化降级](0020-capability-execution-semantics.md) | Accepted | 写入前阻塞、结构化警告、多目标退出码一致 |

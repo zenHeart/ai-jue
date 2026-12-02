@@ -53,7 +53,7 @@ normalize(read(write(read(Native)))) = normalize(read(Native))
 
 Output is deterministic, a second apply produces no changes, valid unmanaged
 same-target fields survive, target-private fields never cross Agents, and
-degradation or unsupported semantics are visible before writing.
+`unsupported` capabilities block before writing; `degraded` capabilities emit structured warnings and continue with partial conversion.
 
 ## Artifact writes and confirmation
 
