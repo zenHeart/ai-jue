@@ -7,3 +7,4 @@
 | [ADR-0001：架构降熵批次协议](0001-architecture-entropy-batches.md) | Accepted | 每批必须完成迁移、删除、复审、验证和防回归 |
 | [ADR-0002：Capability 定义单一事实源](0002-capability-definitions-ssot.md) | Accepted | 类型、顺序、Canonical 键与 loader 索引统一派生 |
 | [ADR-0003：Artifact 选择由 Adapter metadata 驱动](0003-artifact-selection-metadata.md) | Accepted | 删除具体 Agent fallback，仅保留通用 project 兼容 |
+| [ADR-0004：Hook Windows 字段统一为 commandWindows](0004-hook-windows-field.md) | Accepted | 唯一 Canonical 字段，scriptWindows 仅作输入兼容别名 |

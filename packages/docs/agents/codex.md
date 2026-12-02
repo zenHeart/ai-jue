@@ -39,7 +39,7 @@ commands、tools、MCP config、hooks、assets、apps 和 marketplace metadata�
 - Codex Plugin 中的 app、tool runtime、marketplace metadata 和授权状态不是
   Canonical Capability，进入 未由 Jue 管理的目标原生字段 或 Artifact 生成。
 - 同一层同时存在多种 hook 表达时必须选择单一托管表示，不能重复注册。
-- Hook 可使用 `script` 与 `scriptWindows` 表达平台分流；Codex 原生字段 `command` 与
+- Hook 可使用 `script` 与 `commandWindows` 表达平台分流；Codex 原生字段 `command` 与
   `commandWindows` 会完整往返。
 
 ## 4. 当前差距

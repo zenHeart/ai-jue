@@ -22,11 +22,11 @@ export function shouldWarnWindowsHook(entry: unknown): boolean {
     : entry && typeof entry === "object" && typeof (entry as { script?: unknown }).script === "string"
       ? (entry as { script: string }).script
       : undefined;
-  const scriptWindows = entry && typeof entry === "object" &&
-    typeof (entry as { scriptWindows?: unknown }).scriptWindows === "string"
-    ? (entry as { scriptWindows: string }).scriptWindows
+  const commandWindows = entry && typeof entry === "object" &&
+    typeof (entry as { commandWindows?: unknown }).commandWindows === "string"
+    ? (entry as { commandWindows: string }).commandWindows
     : undefined;
-  return Boolean(script && !scriptWindows && hasPosixInlineEnvironmentAssignment(script));
+  return Boolean(script && !commandWindows && hasPosixInlineEnvironmentAssignment(script));
 }
 
 function reportWindowsHookWarnings(hooks: Record<string, unknown> | undefined): void {
@@ -36,7 +36,7 @@ function reportWindowsHookWarnings(hooks: Record<string, unknown> | undefined): 
       if (shouldWarnWindowsHook(entry)) {
         logger.warn(
           `[WARN] Hook "${name}" starts with a POSIX inline environment assignment. ` +
-          "Add scriptWindows for Windows hosts or use a cross-platform wrapper.",
+          "Add commandWindows for Windows hosts or use a cross-platform wrapper.",
         );
       }
     }

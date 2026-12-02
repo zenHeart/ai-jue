@@ -84,6 +84,8 @@ const CommandSchema = PromptLikeAssetSchema.extend({
 const HookObjectSchema = z.looseObject({
   script: z.string(),
   commandWindows: z.string().optional(),
+  // Compatibility input only. Canonical parsing removes this alias below.
+  scriptWindows: z.string().optional(),
   matcher: z.string().optional(),
   tools: StringListSchema.optional(),
   type: z.string().optional(),
@@ -91,12 +93,25 @@ const HookObjectSchema = z.looseObject({
   timeout: z.number().int().positive().optional(),
 });
 
-export type HookObject = z.infer<typeof HookObjectSchema>;
+const NormalizedHookObjectSchema = HookObjectSchema.transform(({ scriptWindows, ...hook }, ctx) => {
+  if (scriptWindows === undefined) return hook;
+  if (hook.commandWindows !== undefined && hook.commandWindows !== scriptWindows) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['commandWindows'],
+      message: 'commandWindows and scriptWindows must match when both are provided',
+    });
+    return z.NEVER;
+  }
+  return { ...hook, commandWindows: scriptWindows };
+});
+
+export type HookObject = z.infer<typeof NormalizedHookObjectSchema>;
 
 const HookSchema = z.union([
   z.string(),
-  HookObjectSchema,
-  z.array(HookObjectSchema).min(1),
+  NormalizedHookObjectSchema,
+  z.array(NormalizedHookObjectSchema).min(1),
 ]);
 
 const AgentSchema = PromptLikeAssetSchema.extend({

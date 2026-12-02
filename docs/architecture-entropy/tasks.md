@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | A-001 | P0 | done | 收敛 Capability 定义 SSOT | 类型、顺序、schema 键只有一处权威定义；Core/CLI 全部迁移；契约测试通过 |
 | A-002 | P0 | done | 移除 Artifact 选择内置目标表 | `artifact-kind.ts` 不再包含具体 Agent 分支；所有内置 Adapter 由 metadata 驱动；外部兼容合同有测试 |
-| A-003 | P1 | ready | 归一 Hook 平台字段 | Canonical 只使用一个 Windows 字段；Claude/Codex、文档、测试全部迁移；旧字段删除 |
+| A-003 | P1 | done | 归一 Hook 平台字段 | Canonical 只使用 `commandWindows`；`scriptWindows` 仅为输入兼容别名；Claude/Codex、文档、测试全部迁移 |
 | A-004 | P0 | ready | 测试 hermetic 化 | `npm test` 不改写 `package.json`/lockfile；默认无真实网络/安装；副作用可注入 |
 | A-005 | P1 | ready | 统一 Markdown frontmatter 解析 | Core 与 CLI 使用同一解析器；行为测试覆盖 BOM、CRLF、非法 YAML |
 | A-006 | P1 | ready | 统一路径安全原语 | Source 与 Artifact 使用同一路径边界实现；symlink/traversal 负例齐全 |

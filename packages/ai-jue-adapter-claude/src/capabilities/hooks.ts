@@ -10,7 +10,7 @@ interface NativeHookEntry {
 
 interface CanonicalHookEntry {
   script?: string;
-  scriptWindows?: string;
+  commandWindows?: string;
   matcher?: string;
   type?: string;
   async?: boolean;
@@ -54,9 +54,9 @@ function toNativeHooks(canonical: Record<string, any>): Record<string, NativeHoo
         {
           type: entry.type ?? "command",
           command:
-            process.platform === "win32" && entry.scriptWindows !== undefined
-              ? entry.scriptWindows
-              : entry.script ?? entry.scriptWindows,
+            process.platform === "win32" && entry.commandWindows !== undefined
+              ? entry.commandWindows
+              : entry.script,
           ...(entry.async !== undefined ? { async: entry.async } : {}),
           ...(entry.timeout !== undefined ? { timeout: entry.timeout } : {}),
         },

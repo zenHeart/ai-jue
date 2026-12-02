@@ -15,7 +15,7 @@ describe("validate hook diagnostics", () => {
     expect(
       shouldWarnWindowsHook({
         script: "TOKEN=value node script.js",
-        scriptWindows: "set TOKEN=value && node script.js",
+        commandWindows: "set TOKEN=value && node script.js",
       }),
     ).toBe(false);
   });

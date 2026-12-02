@@ -44,7 +44,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | D-01 | 六类 Capability 类型、顺序、schema 键 | `extension-host.ts`、`capability-ref.ts`、`canonical-document.ts`、`config.ts`、`core-apply.ts` | 新增/修改能力需要同步多处 |
 | D-02 | Adapter 别名、发现线索、Artifact 默认值和别名 | `commands/apply.ts`、`artifact-kind.ts`、各 Adapter `metadata` | CLI 与 Adapter 元数据漂移 |
-| D-03 | Hook Windows 字段 | Canonical `commandWindows`、Claude `scriptWindows` | 同一语义两个字段名 |
+| D-03 | Hook Windows 字段（已修复） | Canonical 统一 `commandWindows`；`scriptWindows` 仅为输入兼容别名 | 下一主版本删除别名 |
 | D-04 | Markdown frontmatter 解析 | Core `frontmatter.ts`、CLI `preset.ts` | 解析规则可能不一致 |
 | D-05 | 路径边界与 symlink 校验 | Core `file-io.ts`/`core-executor.ts`、CLI `capability-source/index.ts` | 安全规则重复实现 |
 | D-06 | npm 包定位与版本读取 | `extension-loader.ts`、`preset.ts`、`capability-source/index.ts` | 解析优先级与错误语义分散 |

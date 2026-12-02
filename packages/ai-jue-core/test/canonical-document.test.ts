@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CanonicalDocumentSchema,
   HookObjectSchema,
+  HookSchema,
   toCanonicalDocument,
   type HookObject,
 } from '../src/canonical-document';
@@ -183,5 +184,39 @@ describe('toCanonicalDocument', () => {
         commandWindows: 123,
       }),
     ).toThrow();
+  });
+
+  it('keeps the public HookObjectSchema as a composable ZodObject', () => {
+    expect(HookObjectSchema).toHaveProperty('shape');
+    expect(typeof (HookObjectSchema as { extend?: unknown }).extend).toBe('function');
+  });
+
+  it('accepts identical scriptWindows and commandWindows values', () => {
+    expect(HookSchema.parse({
+      script: 'echo ok',
+      scriptWindows: 'cmd /c echo windows',
+      commandWindows: 'cmd /c echo windows',
+    })).toEqual({
+      script: 'echo ok',
+      commandWindows: 'cmd /c echo windows',
+    });
+  });
+
+  it('normalizes the legacy scriptWindows input to commandWindows', () => {
+    expect(HookSchema.parse({
+      script: 'FOO=bar ./scripts/check.sh',
+      scriptWindows: 'powershell -NoProfile -File .\\scripts\\check.ps1',
+    })).toEqual({
+      script: 'FOO=bar ./scripts/check.sh',
+      commandWindows: 'powershell -NoProfile -File .\\scripts\\check.ps1',
+    });
+  });
+
+  it('rejects conflicting scriptWindows and commandWindows values', () => {
+    expect(() => HookSchema.parse({
+      script: 'echo ok',
+      scriptWindows: 'cmd /c echo windows',
+      commandWindows: 'powershell -Command echo windows',
+    })).toThrow(/must match/);
   });
 });

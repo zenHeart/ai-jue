@@ -125,7 +125,7 @@ describe('ai-jue-adapter-claude Extension', () => {
     expect(settings.hooks.PreToolUse[0].hooks[0].command).toBe('npm test');
   });
 
-  it('uses scriptWindows when projecting hooks on Windows', async () => {
+  it('uses commandWindows when projecting hooks on Windows', async () => {
     const platform = Object.getOwnPropertyDescriptor(process, 'platform');
     Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
     try {
@@ -134,7 +134,7 @@ describe('ai-jue-adapter-claude Extension', () => {
           hooks: {
             PreToolUse: {
               script: 'FOO=bar node hook.js',
-              scriptWindows: '$env:FOO="bar"; node hook.js',
+              commandWindows: '$env:FOO="bar"; node hook.js',
             },
           },
         },
