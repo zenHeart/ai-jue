@@ -55,6 +55,42 @@ describe('flatMarkdownDirectory', () => {
     });
   });
 
+  it('parses BOM/CRLF frontmatter and keeps the Adapter body-trim contract', () => {
+    const root = tempDir();
+    fs.mkdirSync(path.join(root, 'rules'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'rules', 'style.md'),
+      '\uFEFF---\r\ndescription: Neutral rule\r\n---\r\n  Use two spaces.  \r\n',
+    );
+
+    expect(mapping.read(root)).toEqual({
+      style: {
+        description: 'Neutral rule',
+        content: 'Use two spaces.',
+        prompt: 'Use two spaces.',
+      },
+    });
+  });
+
+  it('rejects invalid YAML without echoing frontmatter source values', () => {
+    const root = tempDir();
+    fs.mkdirSync(path.join(root, 'rules'), { recursive: true });
+    const secret = 'fake-secret-value-test-fixture';
+    fs.writeFileSync(
+      path.join(root, 'rules', 'broken.md'),
+      `---\napiToken: [${secret}\n---\nBody`,
+    );
+
+    let message = '';
+    try {
+      mapping.read(root);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('Invalid YAML frontmatter');
+    expect(message).not.toContain(secret);
+  });
+
   it('writes an ArtifactChange per entry with the rename inverted', () => {
     const root = tempDir();
     const changes = mapping.write(

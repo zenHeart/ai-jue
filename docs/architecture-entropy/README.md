@@ -42,6 +42,7 @@
 - [x] B7：mergedJson 托管键收敛。
 - [x] B8：扁平 Markdown 孤儿清理。
 - [x] B9：目录删除漂移防护。
+- [x] B10：统一 Markdown frontmatter 解析。
 
 ## 索引
 

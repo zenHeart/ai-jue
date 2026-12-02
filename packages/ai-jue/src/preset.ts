@@ -1,6 +1,6 @@
 import path from 'path';
 import fs from 'fs';
-import * as yaml from 'js-yaml'; // Import js-yaml
+import { parseFrontmatter } from 'ai-jue-core';
 import { MergedConfig } from './config';
 import { mergeConfigWithLayeredContext } from './merge';
 import type {
@@ -206,27 +206,9 @@ export async function loadHookFromDir(
   throw new Error(`hook Capability "${hookName}" is missing prompt.md or a script in index.json`);
 }
 
-// Replaced parseSimpleYamlFrontmatter with a robust YAML parser using js-yaml
-function parseYamlFrontmatter(yamlText: string): Record<string, any> {
-  return (yaml.load(yamlText) as Record<string, any>) || {};
-}
-
 function parseMarkdownWithFrontmatter(raw: string): FrontmatterResult {
-  if (!raw.startsWith('---\n')) {
-    return { content: raw, attributes: {} };
-  }
-
-  const closingIndex = raw.indexOf('\n---\n', 4);
-  if (closingIndex === -1) {
-    return { content: raw, attributes: {} };
-  }
-
-  const yamlText = raw.slice(4, closingIndex);
-  const content = raw.slice(closingIndex + 5);
-  return {
-    content,
-    attributes: parseYamlFrontmatter(yamlText), // Use the new yaml parser
-  };
+  const { body, attributes } = parseFrontmatter(raw);
+  return { content: body, attributes };
 }
 
 /** Default generated-content language documented in reference/project-config.md. */

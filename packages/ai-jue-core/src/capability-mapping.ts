@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import * as yaml from 'js-yaml';
 import { computeManagedMarkdown, computeMergedJson, computeMergedJsonKey } from './merge-strategies';
-import { splitFrontmatter } from './frontmatter';
+import { parseFrontmatter } from './frontmatter';
 import { hashArtifactContent, hashArtifactDirectory, type ArtifactChange, type ArtifactScope } from './artifact-change';
 import { resolveSupportFilePath } from './file-io';
 
@@ -173,9 +173,7 @@ interface FrontmatterAsset {
 }
 
 function parseFrontmatterFile(filePath: string): FrontmatterAsset {
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const { frontmatterText, body } = splitFrontmatter(raw);
-  const attributes = frontmatterText ? (yaml.load(frontmatterText) as Record<string, any>) || {} : {};
+  const { body, attributes } = parseFrontmatter(fs.readFileSync(filePath, 'utf8'));
   return { content: body.trim(), attributes };
 }
 
