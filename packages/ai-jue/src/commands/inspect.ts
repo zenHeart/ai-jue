@@ -271,31 +271,26 @@ export const handler = async (argv: Arguments) => {
       return;
     }
 
-    let applyCheck: ApplyCheckInput | undefined;
-    try {
-      const userConfig: MergedConfig = await loadConfig();
-      if (!process.env.AI_JUE_LANG && userConfig.language) {
-        await initI18n(userConfig.language);
-      }
-      const registry = loadCapabilityRegistry(userConfig.extensions ?? [], process.cwd());
-      const finalConfig = await resolveFinalConfig(userConfig, {
-        persistLock: false,
-        readOnly: true,
-        registry,
-      });
-      applyCheck = {
-        canonical: toCanonicalDocument(
-          finalConfig,
-          (finalConfig as any)[RESOLVED_EXTENSION_CAPABILITIES],
-          registry,
-        ),
-        config: finalConfig,
-        projectDirectory: process.cwd(),
-        userHome: os.homedir(),
-      };
-    } catch {
-      // No project config in cwd — diagnostics still report Extension/Adapter facts alone.
+    const userConfig: MergedConfig = await loadConfig();
+    if (!process.env.AI_JUE_LANG && userConfig.language) {
+      await initI18n(userConfig.language);
     }
+    const registry = loadCapabilityRegistry(userConfig.extensions ?? [], process.cwd());
+    const finalConfig = await resolveFinalConfig(userConfig, {
+      persistLock: false,
+      readOnly: true,
+      registry,
+    });
+    const applyCheck: ApplyCheckInput = {
+      canonical: toCanonicalDocument(
+        finalConfig,
+        (finalConfig as any)[RESOLVED_EXTENSION_CAPABILITIES],
+        registry,
+      ),
+      config: finalConfig,
+      projectDirectory: process.cwd(),
+      userHome: os.homedir(),
+    };
 
     const result = await runExtensionDiagnostics(
       extension,

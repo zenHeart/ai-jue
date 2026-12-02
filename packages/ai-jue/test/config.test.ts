@@ -11,19 +11,19 @@ vi.mock('cosmiconfig', () => ({
     })
 }));
 
-vi.mock('../src/logger');
+import { ConfigError, ConfigSchema, loadConfig } from '../src/config';
 
-import { ConfigSchema, loadConfig } from '../src/config';
-import { logger } from '../src/logger';
+async function captureConfigError(promise: Promise<unknown>): Promise<ConfigError> {
+    const error = await promise.then(() => null, (caught) => caught);
+    expect(error).toBeInstanceOf(ConfigError);
+    expect((error as ConfigError).exitCode).toBe(1);
+    return error as ConfigError;
+}
 
 describe('loadConfig', () => {
     beforeEach(() => {
         vi.resetAllMocks();
-        // We don't need to mockReturnValue for cosmiconfig here because it's already called
-        // We just control searchMock
-        
-        // Mock process.exit
-        vi.spyOn(process, 'exit').mockImplementation((() => {}) as any);
+        // Control the cosmiconfig search result through searchMock.
     });
 
     afterEach(() => {
@@ -34,6 +34,56 @@ describe('loadConfig', () => {
         searchMock.mockResolvedValue(null);
         const config = await loadConfig();
         expect(config).toEqual({});
+    });
+
+    it('should fail closed when configuration discovery throws without echoing secrets', async () => {
+        const secret = 'fake-secret-value-test-fixture';
+        const cause = new SyntaxError(`Unexpected token in JSON: {"apiToken":"${secret}"}`);
+        searchMock.mockRejectedValue(cause);
+
+        const error = await captureConfigError(loadConfig());
+        expect(error.cause).toBe(cause);
+        expect(error.message).toContain('Unable to load configuration');
+        expect(error.message).toContain('SyntaxError');
+        expect(error.message).not.toContain(secret);
+    });
+
+    it('should not echo secret-like error names or codes', async () => {
+        const cause = new Error('safe message');
+        cause.name = 'fakeSecretValue';
+        (cause as Error & { code?: string }).code = 'FAKE_SECRET_CODE';
+        searchMock.mockRejectedValue(cause);
+
+        const error = await captureConfigError(loadConfig());
+        expect(error.message).toContain('Error');
+        expect(error.message).not.toContain('fakeSecretValue');
+        expect(error.message).not.toContain('FAKE_SECRET_CODE');
+    });
+
+    it('should fail closed when a configuration function throws without echoing its message', async () => {
+        const cause = new Error('config function failed with fake-secret-value-test-fixture');
+        searchMock.mockResolvedValue({
+            filepath: '/project/ai.config.cjs',
+            config: () => { throw cause; },
+        });
+
+        const error = await captureConfigError(loadConfig());
+        expect(error.cause).toBe(cause);
+        expect(error.message).toContain('Unable to evaluate configuration');
+        expect(error.message).toContain('/project/ai.config.cjs');
+        expect(error.message).not.toContain('fake-secret-value-test-fixture');
+    });
+
+    it('should fail closed when an async configuration function rejects', async () => {
+        const cause = new Error('async config failed');
+        searchMock.mockResolvedValue({
+            filepath: '/project/ai.config.cjs',
+            config: async () => { throw cause; },
+        });
+
+        const error = await captureConfigError(loadConfig());
+        expect(error.cause).toBe(cause);
+        expect(error.message).toContain('Unable to evaluate configuration');
     });
 
     it('should return validated config if valid', async () => {
@@ -87,10 +137,8 @@ describe('loadConfig', () => {
             }
         });
 
-        await loadConfig();
-        
-        expect(process.exit).toHaveBeenCalledWith(1);
-        expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Configuration validation failed'));
+        const error = await captureConfigError(loadConfig());
+        expect(error.message).toContain('Configuration validation failed');
     });
 
     it('should fail when preset and presets are both provided', async () => {
@@ -101,10 +149,11 @@ describe('loadConfig', () => {
             }
         });
 
-        await loadConfig();
-
-        expect(process.exit).toHaveBeenCalledWith(1);
-        expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Configuration validation failed'));
+        await expect(loadConfig()).rejects.toMatchObject({
+            name: 'ConfigError',
+            exitCode: 1,
+            message: expect.stringContaining('Configuration validation failed'),
+        });
     });
 
     it('should fail fast on unknown top-level capability fields', async () => {
@@ -117,11 +166,8 @@ describe('loadConfig', () => {
             }
         });
 
-        await loadConfig();
-
-        expect(process.exit).toHaveBeenCalledWith(1);
-        expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Configuration validation failed'));
-        expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Unknown top-level capability field "bugbot"'));
+        const error = await captureConfigError(loadConfig());
+        expect(error.message).toContain('Unknown top-level capability field "bugbot"');
     });
 
     it('should accept targets.<adapter>.artifact selection', async () => {

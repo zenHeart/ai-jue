@@ -2,6 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { stripVTControlCharacters } from "node:util";
+import chokidar from "chokidar";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   BUILTIN_AUTO_INSTALL_ADAPTERS,
@@ -105,6 +106,78 @@ describe("runAdapterList per-adapter isolation", () => {
       process.exitCode = 0;
     }
   });
+
+  it("fails closed before Adapter preparation even when watch is requested", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-invalid-config-"));
+    const secret = "fake-secret-value-test-fixture";
+    fs.writeFileSync(
+      path.join(root, "ai.config.cjs"),
+      `module.exports = () => { throw new Error(${JSON.stringify(secret)}); };\n`,
+    );
+    const originalCwd = process.cwd();
+    const errors: string[] = [];
+    const spawnMock = vi.fn(() => ({ status: 0 }) as any);
+    vi.spyOn(logger, "error").mockImplementation((message) => {
+      errors.push(stripVTControlCharacters(String(message)));
+    });
+    process.chdir(root);
+    try {
+      await handler({ adapter: ["claude"], watch: true } as any, { spawnSync: spawnMock as any });
+
+      expect(process.exitCode).toBe(1);
+      expect(spawnMock).not.toHaveBeenCalled();
+      expect(errors.join("\n")).not.toContain(secret);
+      expect(fs.readdirSync(root)).toEqual(["ai.config.cjs"]);
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  }, 2000);
+
+  it("preserves the current exit code when watch shuts down", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-watch-exit-"));
+    fs.writeFileSync(path.join(root, "ai.config.cjs"), "module.exports = {};\n");
+    const originalCwd = process.cwd();
+    const initialSigint = new Set(process.listeners("SIGINT"));
+    const initialSigterm = new Set(process.listeners("SIGTERM"));
+    const closeMock = vi.fn().mockResolvedValue(undefined);
+    const watcher = {
+      on: vi.fn().mockReturnThis(),
+      close: closeMock,
+    } as any;
+    const watchSpy = vi.spyOn(chokidar, "watch").mockReturnValue(watcher);
+    const exitSpy = vi.spyOn(process, "exit").mockImplementation(((code) => {
+      return undefined as never;
+    }) as any);
+    process.chdir(root);
+    try {
+      void handler({ adapter: ["claude"], watch: true } as any, noRealInstallRuntime).catch(() => {});
+      await vi.waitFor(() => expect(watchSpy).toHaveBeenCalledTimes(1));
+
+      process.exitCode = 7;
+      const cleanup = process.listeners("SIGTERM").find(
+        (listener) => !initialSigterm.has(listener),
+      );
+      expect(cleanup).toBeTypeOf("function");
+      await (cleanup as () => Promise<void>)();
+
+      expect(closeMock).toHaveBeenCalledTimes(1);
+      expect(exitSpy).toHaveBeenCalledWith(7);
+    } finally {
+      for (const [signal, initial] of [
+        ["SIGINT", initialSigint],
+        ["SIGTERM", initialSigterm],
+      ] as const) {
+        for (const listener of process.listeners(signal)) {
+          if (!initial.has(listener)) process.removeListener(signal, listener);
+        }
+      }
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  }, 5000);
 
   it("rejects an incompatible project-local Adapter before importing it", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-incompatible-adapter-"));

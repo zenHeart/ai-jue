@@ -9,3 +9,4 @@
 | [ADR-0003：Artifact 选择由 Adapter metadata 驱动](0003-artifact-selection-metadata.md) | Accepted | 删除具体 Agent fallback，仅保留通用 project 兼容 |
 | [ADR-0004：Hook Windows 字段统一为 commandWindows](0004-hook-windows-field.md) | Accepted | 唯一 Canonical 字段，scriptWindows 仅作输入兼容别名 |
 | [ADR-0005：测试默认禁止真实 Adapter 安装](0005-hermetic-tests.md) | Accepted | Vitest guard + 注入 installer + 假 npm 故障注入 |
+| [ADR-0006：配置加载 fail closed](0006-config-fail-closed.md) | Accepted | typed ConfigError、安全错误消息、watch 失败不启动 |

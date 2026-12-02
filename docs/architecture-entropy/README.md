@@ -38,6 +38,7 @@
 - [x] B3：移除 Artifact 选择的内置目标表。
 - [x] B4：归一 Hook 平台字段并迁移旧实现。
 - [x] B5：测试 hermetic 化。
+- [x] B6：配置加载 fail closed。
 
 ## 索引
 

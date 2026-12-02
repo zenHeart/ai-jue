@@ -22,7 +22,7 @@
 | A-014 | P1 | ready | 评估并整合多目标事务补丁 | 审核 `/tmp/ai-jue-user-changes.patch`；测试通过后作为独立 commit 整合 |
 | A-015 | P2 | ready | 命令结果对象化 | 命令返回结构化结果，退出码只在 CLI 边界设置，消除 `process.exitCode` 隐式耦合 |
 | A-016 | P0 | ready | 所有权的运行时强制执行 | Core 按 `full/managed-block/merged-keys` 校验实际变更边界；越权零写入 |
-| A-017 | P0 | ready | 配置加载 fail closed | 损坏配置抛出 typed error；只有无配置才返回空对象；CLI 统一退出码 |
+| A-017 | P0 | done | 配置加载 fail closed | 损坏配置抛出 `ConfigError`；安全消息不回显秘密；apply/inspect/watch 均零继续执行 |
 | A-018 | P1 | ready | mergedJson 托管键删除 | 删除 Canonical hook/MCP 键后同步删除原生托管键，保留未托管键 |
 | A-019 | P1 | ready | 扁平 Markdown 孤儿清理 | rules/commands/agents 重命名或删除后生成可恢复 delete |
 | A-020 | P1 | ready | 目录删除漂移防护 | 目录 tree hash 纳入 beforeHash；计划后修改触发 blocked-conflict |

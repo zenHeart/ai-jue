@@ -975,13 +975,13 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
     userHome: runtime.userHome,
   };
 
-  const runApply = async () => {
+  const runApply = async (): Promise<number> => {
     logger.info(pc.bold(pc.blue(t("commands.apply.running"))));
     const readOnly = applyOptions.dryRun || applyOptions.check;
     const configReady = await ensureConfigReadyForApply(!readOnly);
     if (!configReady) {
       process.exitCode = 1;
-      return;
+      return 1;
     }
 
     const configEntries = [
@@ -1036,13 +1036,17 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       if (exitCode === 0) {
         logger.success(pc.bold(pc.green(t("commands.apply.finished"))));
       }
+      return exitCode;
     } catch (error: any) {
       logger.error(t("commands.apply.failed", { message: error.message }));
-      process.exitCode = typeof error?.exitCode === "number" ? error.exitCode : 1;
+      const exitCode = typeof error?.exitCode === "number" ? error.exitCode : 1;
+      process.exitCode = exitCode;
+      return exitCode;
     }
   };
 
-  await runApply();
+  const initialExitCode = await runApply();
+  if (initialExitCode !== 0) return;
 
   if (argv.watch) {
     logger.info(pc.cyan(t("commands.apply.watch_start")));
@@ -1087,7 +1091,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
     const cleanup = async () => {
       logger.info(pc.cyan(t("commands.apply.watch_stop")));
       await watcher.close();
-      process.exit(0);
+      process.exit(process.exitCode ?? 0);
     };
 
     process.on("SIGINT", cleanup);
