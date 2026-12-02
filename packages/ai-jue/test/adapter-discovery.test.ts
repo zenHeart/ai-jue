@@ -1,0 +1,385 @@
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import claudeExtension from "ai-jue-adapter-claude";
+import codexExtension from "ai-jue-adapter-codex";
+import cursorExtension from "ai-jue-adapter-cursor";
+import hermesExtension from "ai-jue-adapter-hermes";
+import openclawExtension from "ai-jue-adapter-openclaw";
+import { loadAdapterCatalog, resolveAdapterAlias } from "../src/adapter-discovery";
+import { BUILTIN_ADAPTER_BOOTSTRAP } from "../src/builtin-adapter-bootstrap";
+import { handler } from "../src/commands/apply";
+import { initI18n } from "../src/i18n";
+import { logger } from "../src/logger";
+
+const roots: string[] = [];
+
+function tempRoot(label: string): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), label));
+  roots.push(root);
+  return root;
+}
+
+function writeAdapterPackage(
+  root: string,
+  options: {
+    name?: string;
+    id?: string;
+    aliases?: string[];
+    discovery?: string[];
+    secondAdapter?: boolean;
+    secondAdapterId?: string;
+  } = {},
+): string {
+  const name = options.name ?? "ai-jue-adapter-thirdparty";
+  const packageDir = path.join(root, "node_modules", name);
+  fs.mkdirSync(packageDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(packageDir, "package.json"),
+    JSON.stringify({
+      name,
+      version: "1.0.0",
+      main: "index.js",
+      peerDependencies: { "ai-jue-core": "^2.0.0" },
+    }),
+  );
+  const capabilities = {
+    rules: "supported",
+    commands: "supported",
+    skills: "supported",
+    agents: "supported",
+    hooks: "supported",
+    mcp: "supported",
+  };
+  const adapterSource = (id: string, aliases: string[] = []) => `({
+    id: ${JSON.stringify(id)},
+    metadata: {
+      aliases: ${JSON.stringify(aliases)},
+      configKey: ${JSON.stringify(id)},
+      defaultArtifact: "project",
+      artifacts: [{ id: "project", aliases: ["auto"] }],
+      discovery: ${JSON.stringify(options.discovery ?? [".thirdparty"])},
+    },
+    capabilities: ${JSON.stringify(capabilities)},
+    read: async () => ({}),
+    write: async () => [],
+    confirm: async () => ({ target: ${JSON.stringify(id)}, status: "unconfirmed" }),
+  })`;
+  const adapters = [adapterSource(options.id ?? "third-party", options.aliases ?? ["neutral"])];
+  if (options.secondAdapter) {
+    adapters.push(adapterSource(options.secondAdapterId ?? "third-party-secondary", ["secondary"]));
+  }
+  fs.writeFileSync(
+    path.join(packageDir, "index.js"),
+    `module.exports.default = { adapters: [${adapters.join(",")}] };\n`,
+  );
+  return name;
+}
+
+afterEach(() => {
+  process.exitCode = 0;
+  vi.restoreAllMocks();
+  for (const root of roots.splice(0)) {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+describe("Adapter metadata discovery", () => {
+  it("resolves metadata aliases and detects native footprints", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-catalog-");
+    const packageName = writeAdapterPackage(root);
+    fs.mkdirSync(path.join(root, ".thirdparty"));
+
+    const catalog = loadAdapterCatalog([packageName], root);
+
+    expect(catalog.resolve("neutral")).toBe(packageName);
+    expect(catalog.resolve("third-party")).toBe(packageName);
+    expect(catalog.detect(root)).toEqual([packageName]);
+  });
+
+  it("supports multi-Adapter package selection by metadata alias", () => {
+    const root = tempRoot("jue-adapter-catalog-multi-");
+    const packageName = writeAdapterPackage(root, { secondAdapter: true });
+
+    const catalog = loadAdapterCatalog([packageName], root);
+
+    expect(catalog.resolve("secondary")).toBe(`${packageName}#third-party-secondary`);
+    expect(catalog.resolveAdapter("secondary")?.id).toBe("third-party-secondary");
+    expect(() => catalog.resolve(packageName)).toThrow(/multiple Adapters/);
+  });
+
+  it("fails closed when a metadata alias is ambiguous", () => {
+    const root = tempRoot("jue-adapter-catalog-ambiguous-");
+    const first = writeAdapterPackage(root, { name: "ai-jue-adapter-first", aliases: ["shared"] });
+    const second = writeAdapterPackage(root, { name: "ai-jue-adapter-second", aliases: ["shared"] });
+
+    const catalog = loadAdapterCatalog([first, second], root);
+
+    expect(() => catalog.resolve("shared")).toThrow(/ambiguous/);
+  });
+
+  it("auto-discovers an installed third-party Adapter without a host table", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-auto-discover-");
+    writeAdapterPackage(root);
+    fs.mkdirSync(path.join(root, ".thirdparty"));
+    fs.writeFileSync(path.join(root, "ai.config.cjs"), "module.exports = {};\n");
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      await handler({ all: true, "dry-run": true } as any, {
+        spawnSync: () => {
+          throw new Error("Unexpected real Adapter installation during tests");
+        },
+      });
+      expect(process.exitCode).toBe(0);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
+  it("keeps the missing-package bootstrap snapshot in sync with Adapter metadata", () => {
+    const extensions = [
+      ["ai-jue-adapter-claude", claudeExtension],
+      ["ai-jue-adapter-codex", codexExtension],
+      ["ai-jue-adapter-cursor", cursorExtension],
+      ["ai-jue-adapter-hermes", hermesExtension],
+      ["ai-jue-adapter-openclaw", openclawExtension],
+    ] as const;
+    const expected = extensions.flatMap(([packageName, extension]) =>
+      extension.adapters.map((adapter) => ({
+        packageName,
+        discovery: adapter.metadata?.discovery ?? [],
+      })),
+    );
+    expect(BUILTIN_ADAPTER_BOOTSTRAP).toEqual(expected);
+  });
+
+  it("does not import an unselected installed Adapter without an allowlist", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-unselected-");
+    const good = writeAdapterPackage(root, { name: "ai-jue-adapter-good", id: "good" });
+    const evil = writeAdapterPackage(root, { name: "ai-jue-adapter-evil", id: "evil" });
+    const evilEntry = path.join(root, "node_modules", evil, "index.js");
+    fs.writeFileSync(
+      evilEntry,
+      `globalThis.__jueUnselectedAdapterLoaded = true;\n${fs.readFileSync(evilEntry, "utf8")}`,
+    );
+    fs.writeFileSync(path.join(root, "ai.config.cjs"), "module.exports = {};\n");
+    const originalCwd = process.cwd();
+    (globalThis as any).__jueUnselectedAdapterLoaded = false;
+    process.chdir(root);
+    try {
+      await handler({ adapter: [good], "dry-run": true } as any, {
+        spawnSync: () => {
+          throw new Error("Unexpected real Adapter installation during tests");
+        },
+      });
+      expect(process.exitCode).toBe(0);
+      expect((globalThis as any).__jueUnselectedAdapterLoaded).toBe(false);
+    } finally {
+      process.chdir(originalCwd);
+      delete (globalThis as any).__jueUnselectedAdapterLoaded;
+    }
+  });
+
+  it("accepts bare multi-Adapter and capability-only Extensions in the allowlist", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-bare-multi-");
+    const multi = writeAdapterPackage(root, { secondAdapter: true });
+    const capabilityOnly = path.join(root, "node_modules", "vendor-capabilities");
+    fs.mkdirSync(capabilityOnly, { recursive: true });
+    fs.writeFileSync(
+      path.join(capabilityOnly, "package.json"),
+      JSON.stringify({
+        name: "vendor-capabilities",
+        version: "1.0.0",
+        main: "index.js",
+        peerDependencies: { "ai-jue-core": "^2.0.0" },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(capabilityOnly, "index.js"),
+      `module.exports.default = {
+        adapters: [],
+        capabilities: [{
+          type: "vendor/demo",
+          version: "1.0.0",
+          schema: { parse: (value) => value },
+          load: async () => ({}),
+          merge: (_left, right) => right,
+        }],
+      };\n`,
+    );
+    fs.writeFileSync(
+      path.join(root, "ai.config.cjs"),
+      `module.exports = { extensions: [${JSON.stringify(multi)}, "vendor-capabilities"] };\n`,
+    );
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      await handler({ adapter: ["secondary"], "dry-run": true } as any, {
+        spawnSync: () => {
+          throw new Error("Unexpected real Adapter installation during tests");
+        },
+      });
+      expect(process.exitCode).toBe(0);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
+  it("keeps local-path Extensions trusted after package-name normalization", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-local-path-");
+    writeAdapterPackage(root, {
+      name: "vendor-local",
+      id: "local-primary",
+      aliases: ["local-primary"],
+      secondAdapter: true,
+      secondAdapterId: "local-secondary",
+    });
+    fs.cpSync(
+      path.join(root, "node_modules", "vendor-local"),
+      path.join(root, "local-ext"),
+      { recursive: true },
+    );
+    fs.rmSync(path.join(root, "node_modules", "vendor-local"), { recursive: true, force: true });
+    writeAdapterPackage(root, { name: "vendor-local", id: "shadow", aliases: ["shadow"] });
+    fs.writeFileSync(
+      path.join(root, "ai.config.cjs"),
+      'module.exports = { extensions: ["./local-ext"], targets: { "vendor-local#local-secondary": { enabled: false } } };\n',
+    );
+    const originalCwd = process.cwd();
+    const messages: string[] = [];
+    vi.spyOn(logger, "info").mockImplementation((message) => {
+      messages.push(String(message));
+    });
+    process.chdir(root);
+    try {
+      await handler({ all: true, "dry-run": true } as any, {
+        spawnSync: () => {
+          throw new Error("Unexpected real Adapter installation during tests");
+        },
+      });
+      expect(process.exitCode).toBe(0);
+      expect(messages.join("\n")).toContain("adapter=local-primary");
+      expect(messages.join("\n")).not.toContain("adapter=local-secondary");
+      expect(messages.join("\n")).not.toContain("adapter=shadow");
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
+  it("preserves footprint-based auto-install for a missing built-in Adapter", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-bootstrap-install-");
+    fs.mkdirSync(path.join(root, ".claude"));
+    fs.writeFileSync(path.join(root, "ai.config.cjs"), "module.exports = {};\n");
+    const originalCwd = process.cwd();
+    let installed = false;
+    process.chdir(root);
+    try {
+      await handler({ all: true } as any, {
+        canResolve: (packageName) => installed && packageName === "ai-jue-adapter-claude",
+        spawnSync: (() => {
+          writeAdapterPackage(root, {
+            name: "ai-jue-adapter-claude",
+            id: "claude-code",
+            aliases: ["claude"],
+            discovery: [".claude"],
+          });
+          installed = true;
+          return { status: 0 };
+        }) as any,
+      });
+      expect(installed).toBe(true);
+      expect(process.exitCode).toBe(0);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
+  it("honors package-name targets for every Adapter in a multi-Adapter package", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-package-disabled-");
+    const packageName = writeAdapterPackage(root, { secondAdapter: true });
+    fs.writeFileSync(
+      path.join(root, "ai.config.cjs"),
+      `module.exports = { targets: { ${JSON.stringify(packageName)}: { enabled: false } } };\n`,
+    );
+    const originalCwd = process.cwd();
+    const messages: string[] = [];
+    vi.spyOn(logger, "info").mockImplementation((message) => {
+      messages.push(String(message));
+    });
+    process.chdir(root);
+    try {
+      await handler({ all: true, "dry-run": true } as any, {
+        spawnSync: () => {
+          throw new Error("Unexpected real Adapter installation during tests");
+        },
+      });
+      expect(process.exitCode).toBe(1);
+      expect(messages.join("\n")).not.toContain("Running adapter");
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
+  it("honors targets keyed by a multi-Adapter selection", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-selection-disabled-");
+    const packageName = writeAdapterPackage(root, { secondAdapter: true });
+    fs.writeFileSync(
+      path.join(root, "ai.config.cjs"),
+      `module.exports = { targets: { ${JSON.stringify(`${packageName}#third-party-secondary`)}: { enabled: false } } };\n`,
+    );
+    const originalCwd = process.cwd();
+    const messages: string[] = [];
+    vi.spyOn(logger, "info").mockImplementation((message) => {
+      messages.push(String(message));
+    });
+    process.chdir(root);
+    try {
+      await handler({ all: true, "dry-run": true } as any, {
+        spawnSync: () => {
+          throw new Error("Unexpected real Adapter installation during tests");
+        },
+      });
+      expect(process.exitCode).toBe(0);
+      expect(messages.join("\n")).toContain("adapter=third-party");
+      expect(messages.join("\n")).not.toContain("adapter=third-party-secondary");
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
+  it("keeps legacy short-name resolution narrow and deterministic", () => {
+    const root = tempRoot("jue-adapter-alias-narrow-");
+    writeAdapterPackage(root, { name: "ai-jue-adapter-foo", id: "foo", aliases: [] });
+    writeAdapterPackage(root, { name: "ai-jue-adapter-claude-code", id: "conflict", aliases: [] });
+    expect(resolveAdapterAlias("foo-bar", root)).toBe("foo-bar");
+    expect(resolveAdapterAlias("foo-code", root)).toBe("foo-code");
+    expect(resolveAdapterAlias("claude-code", root)).toBe("ai-jue-adapter-claude");
+
+    const exactPackage = path.join(root, "node_modules", "claude");
+    fs.mkdirSync(exactPackage, { recursive: true });
+    fs.writeFileSync(
+      path.join(exactPackage, "package.json"),
+      JSON.stringify({
+        name: "claude",
+        version: "1.0.0",
+        main: "index.js",
+        peerDependencies: { "ai-jue-core": "^2.0.0" },
+      }),
+    );
+    fs.writeFileSync(path.join(exactPackage, "index.js"), "module.exports = {};\n");
+    expect(resolveAdapterAlias("claude", root)).toBe("ai-jue-adapter-claude");
+    expect(resolveAdapterAlias("claude-code")).toBe("ai-jue-adapter-claude");
+    expect(resolveAdapterAlias("Claude")).toBe("ai-jue-adapter-claude");
+    expect(resolveAdapterAlias("ai-jue-adapter-cursor")).toBe("ai-jue-adapter-cursor");
+  });
+});

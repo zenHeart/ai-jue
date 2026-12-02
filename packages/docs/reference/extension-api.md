@@ -162,9 +162,8 @@ interface ArtifactChange {
 Artifact kind、默认 Artifact 和发现线索；Capability mapping 由 `capabilities`，
 确认路径由 `confirm` 提供。当前 TypeScript `Adapter` 将 metadata 作为可选迁移字段，
 已加载的内置 Adapter 均提供它。省略 metadata 时，Host 只保留通用 `project` 默认值，且仅接受
-`project` 与 `auto`；目标专用默认值和别名必须通过 metadata 声明。CLI 与 Core 优先使用
-metadata，兼容路径和剩余静态目标表记录在
-[可扩展性审查](../developer/implementation-status.md#可扩展性审查)。
+`project` 与 `auto`；目标专用默认值和别名必须通过 metadata 声明。CLI 与 Core 使用
+同一份 metadata；缺失官方包的 footprint 安装快照由内置 metadata 生成并校验。
 
 `ownership` 记录 Adapter 对该路径拥有多少控制权：`full` 表示 Jue 拥有整个文件
 （可安全整体覆盖）；`managed-block` 表示只拥有 `AI-JUE:START/END` 之间的区块，

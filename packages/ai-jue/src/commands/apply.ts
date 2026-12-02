@@ -5,7 +5,6 @@ import chokidar from "chokidar";
 import { spawnSync } from "child_process";
 import { loadConfig, MergedConfig } from "../config";
 import { resolveFinalConfig } from "../resolver";
-import * as glob from "glob";
 import pc from "picocolors";
 import ora from "ora";
 import { createInterface } from "readline/promises";
@@ -30,11 +29,21 @@ import {
   type PreparedCoreAdapter,
 } from "../core-apply";
 import {
-  assertExtensionPackageCompatible,
+  loadAdapterSelection,
   loadCapabilityRegistry,
-  loadExtensionAdapterGuarded,
   resolveExtensionPackage,
 } from "../extension-loader";
+import {
+  adapterPackageName,
+  AdapterCatalog,
+  BUILTIN_AUTO_INSTALL_ADAPTERS,
+  findAdapterPackageNames,
+  loadAdapterCatalog,
+  resolveAdapterAlias,
+} from "../adapter-discovery";
+import { BUILTIN_ADAPTER_BOOTSTRAP } from "../builtin-adapter-bootstrap";
+
+export { BUILTIN_AUTO_INSTALL_ADAPTERS, resolveAdapterAlias } from "../adapter-discovery";
 
 export const command = "apply";
 export const describe = ""; // Managed in cli.ts for dynamic translation
@@ -90,55 +99,6 @@ export const builder: CommandBuilder = (yargs) => {
     });
 };
 
-const ADAPTER_ALIAS_MAP: Record<string, string> = {
-  codex: "ai-jue-adapter-codex",
-  claude: "ai-jue-adapter-claude",
-  "claude-code": "ai-jue-adapter-claude",
-  cursor: "ai-jue-adapter-cursor",
-  openclaw: "ai-jue-adapter-openclaw",
-  hermes: "ai-jue-adapter-hermes",
-};
-const KNOWN_ADAPTERS = [...new Set(Object.values(ADAPTER_ALIAS_MAP))];
-
-/**
- * Only the repository's built-in Adapter packages may be auto-installed during
- * `jue apply`. Any package outside this set must be installed manually by the
- * user.
- */
-export const BUILTIN_AUTO_INSTALL_ADAPTERS: ReadonlySet<string> = new Set(
-  KNOWN_ADAPTERS,
-);
-
-const ADAPTER_INDICATORS: Record<string, string[]> = {
-  "ai-jue-adapter-codex": [
-    "AGENTS.md",
-    ".agents/skills",
-    ".codex",
-  ],
-  "ai-jue-adapter-cursor": [
-    ".cursor",
-  ],
-  "ai-jue-adapter-claude": [
-    ".claude",
-    "CLAUDE.md",
-  ],
-  "ai-jue-adapter-openclaw": [
-    "openclaw.json",
-  ],
-  "ai-jue-adapter-hermes": [
-    // Not `config.yaml`: that filename is common across many unrelated
-    // tools (Docusaurus, mkdocs, Ansible, Serverless, etc.) and would
-    // false-positive-detect Hermes on unrelated projects, silently
-    // triggering an `npm install -D ai-jue-adapter-hermes` and an apply
-    // run against files it was never meant to read. `MEMORY.md` matches
-    // the specificity of the other Adapters' indicators (e.g. `CLAUDE.md`).
-    "MEMORY.md",
-  ],
-};
-
-export function resolveAdapterAlias(name: string): string {
-  return ADAPTER_ALIAS_MAP[name.toLowerCase()] || name;
-}
 const CONFIG_SEARCH_PATHS = [
   "ai.config.js",
   "ai.config.cjs",
@@ -168,8 +128,26 @@ export function parseRequestedAdapters(raw: unknown): string[] {
 export function filterEnabledAdapters(
   adapterNames: string[],
   config: MergedConfig,
+  catalog?: AdapterCatalog,
 ): string[] {
-  return adapterNames.filter((adapterName) => isTargetEnabled(config, adapterName));
+  return adapterNames.filter((adapterName) => {
+    if (config.targets?.[adapterName]?.enabled === false) return false;
+    const packageName = adapterPackageName(adapterName);
+    if (config.targets?.[packageName]?.enabled === false) return false;
+    const canonicalSelection = catalog?.canonicalSelection(adapterName);
+    if (canonicalSelection && config.targets?.[canonicalSelection]?.enabled === false) return false;
+    const adapter = catalog?.resolveAdapter(adapterName);
+    return isTargetEnabled(config, adapter?.id ?? packageName, adapter?.metadata);
+  });
+}
+
+function resolveDeclaredPackageName(selection: string, baseDir: string = process.cwd()): string {
+  const packageName = adapterPackageName(selection);
+  try {
+    return resolveExtensionPackage(packageName, baseDir).name;
+  } catch {
+    return adapterPackageName(resolveAdapterAlias(selection, baseDir));
+  }
 }
 
 /**
@@ -187,7 +165,7 @@ export function getTrustedExtensions(config: MergedConfig): Set<string> | null {
     const trimmed = entry.trim();
     if (!trimmed) continue;
     trusted.add(trimmed);
-    trusted.add(resolveAdapterAlias(trimmed));
+    trusted.add(resolveDeclaredPackageName(trimmed));
   }
   return trusted;
 }
@@ -198,7 +176,8 @@ export function isExtensionTrusted(
 ): boolean {
   const trusted = getTrustedExtensions(config);
   if (trusted === null) return true;
-  return trusted.has(adapterName) || trusted.has(resolveAdapterAlias(adapterName));
+  const packageName = adapterPackageName(adapterName);
+  return trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName)));
 }
 
 /**
@@ -217,7 +196,8 @@ export function filterTrustedAdapters(
   const allowed: string[] = [];
   const blocked: string[] = [];
   for (const adapterName of adapterNames) {
-    if (trusted.has(adapterName) || trusted.has(resolveAdapterAlias(adapterName))) {
+    const packageName = adapterPackageName(adapterName);
+    if (trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName)))) {
       allowed.push(adapterName);
     } else {
       blocked.push(adapterName);
@@ -236,29 +216,18 @@ export function filterTrustedAdapters(
   return { allowed, blocked };
 }
 
-function autoDetectAdapters(
-  discoveredAdapters: string[],
-  cwd: string,
-): string[] {
-  return discoveredAdapters.filter((adapterName) => {
-    const indicators = ADAPTER_INDICATORS[adapterName];
-    if (!indicators || indicators.length === 0) return false;
-    return indicators.some((relativePath) =>
-      fs.existsSync(path.join(cwd, relativePath)),
-    );
-  });
-}
-
 function toAdapterShortName(adapterName: string): string {
+  const packageName = adapterPackageName(adapterName);
   const prefix = "ai-jue-adapter-";
-  return adapterName.startsWith(prefix)
-    ? adapterName.slice(prefix.length)
-    : adapterName;
+  return packageName.startsWith(prefix)
+    ? packageName.slice(prefix.length)
+    : packageName;
 }
 
 function parseManualSelection(
   raw: string,
   discoveredAdapters: string[],
+  catalog?: AdapterCatalog,
 ): string[] {
   const input = raw.trim();
   if (!input) return [];
@@ -275,16 +244,12 @@ function parseManualSelection(
         const idx = Number(token) - 1;
         return discoveredAdapters[idx];
       }
-      const normalized = token.toLowerCase();
-      const aliased = resolveAdapterAlias(normalized);
-      return (
-        aliased !== normalized
-          ? aliased
-          : discoveredAdapters.find(
-              (name) =>
-                name === token || toAdapterShortName(name) === normalized,
-            )
-      );
+      return catalog?.resolve(token) ??
+        discoveredAdapters.find(
+          (name) =>
+            name === token || toAdapterShortName(name) === token.toLowerCase(),
+        ) ??
+        resolveAdapterAlias(token);
     })
     .filter((item): item is string => Boolean(item));
 
@@ -293,6 +258,7 @@ function parseManualSelection(
 
 async function promptManualAdapterSelection(
   discoveredAdapters: string[],
+  catalog?: AdapterCatalog,
 ): Promise<string[]> {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     logger.warn(pc.yellow(t("commands.apply.manual_selection_unavailable")));
@@ -335,7 +301,7 @@ async function promptManualAdapterSelection(
       const answer = await rl.question(
         `${t("commands.apply.manual_selection_prompt")} `,
       );
-      return parseManualSelection(answer, discoveredAdapters);
+      return parseManualSelection(answer, discoveredAdapters, catalog);
     } finally {
       rl.close();
     }
@@ -409,35 +375,6 @@ async function ensureConfigReadyForApply(allowInit: boolean): Promise<boolean> {
   return true;
 }
 
-async function findAdapters(): Promise<string[]> {
-  const rootDir = process.cwd();
-  const options = { cwd: rootDir, realpath: true as const };
-
-  const [monorepoAdapters, installedAdapters] = await Promise.all([
-    glob.glob("packages/ai-jue-adapter-*/package.json", options),
-    glob.glob("**/node_modules/ai-jue-adapter-*/package.json", options),
-  ]);
-
-  const allAdapterPackageJsons = [...monorepoAdapters, ...installedAdapters];
-  const uniqueAdapterPackageJsons = [...new Set(allAdapterPackageJsons)];
-
-  const packageNames: string[] = [];
-  await Promise.all(
-    uniqueAdapterPackageJsons.map(async (pkgJsonPath) => {
-      try {
-        const pkgJsonContent = await fs.promises.readFile(pkgJsonPath, "utf8");
-        const pkgJson = JSON.parse(pkgJsonContent);
-        if (pkgJson.name) {
-          packageNames.push(pkgJson.name);
-        }
-      } catch (e) {
-        logger.error(`Could not read or parse ${pkgJsonPath}`, e);
-      }
-    }),
-  );
-  return packageNames;
-}
-
 export interface AdapterInstallRuntime {
   /** Injectable spawnSync hook for tests verifying auto-install guards. */
   spawnSync?: typeof spawnSync;
@@ -465,7 +402,8 @@ function installAdapterPackage(
   adapterName: string,
   runtime: AdapterInstallRuntime = {},
 ): boolean {
-  if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(adapterName)) {
+  const packageName = adapterPackageName(adapterName);
+  if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(packageName)) {
     return false;
   }
   // Test and hardened CI environments can forbid real package installation.
@@ -474,11 +412,11 @@ function installAdapterPackage(
     return false;
   }
   const pm = detectPackageManager();
-  const args = buildInstallArgs(pm, adapterName);
+  const args = buildInstallArgs(pm, packageName);
   const runSpawn = runtime.spawnSync ?? spawnSync;
   logger.info(
     t("commands.apply.installing_adapter", {
-      packageName: adapterName,
+      packageName,
       command: `${pm} ${args.join(" ")}`,
     }),
   );
@@ -498,23 +436,24 @@ export async function ensureAdaptersInstalled(
   const resolveCheck = runtime.canResolve ?? canResolveAdapter;
   const ready: string[] = [];
   for (const adapterName of adapterNames) {
-    if (resolveCheck(adapterName)) {
+    const packageName = adapterPackageName(adapterName);
+    if (resolveCheck(packageName)) {
       ready.push(adapterName);
       continue;
     }
     if (!allowInstall) {
       logger.warn(
-        pc.yellow(t("commands.apply.read_only_missing_adapter", { packageName: adapterName })),
+        pc.yellow(t("commands.apply.read_only_missing_adapter", { packageName })),
       );
       continue;
     }
-    if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(adapterName)) {
+    if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(packageName)) {
       const pm = detectPackageManager();
-      const args = buildInstallArgs(pm, adapterName);
+      const args = buildInstallArgs(pm, packageName);
       logger.warn(
         pc.yellow(
           t("commands.apply.auto_install_blocked", {
-            packageName: adapterName,
+            packageName,
             command: `${pm} ${args.join(" ")}`,
           }),
         ),
@@ -522,14 +461,14 @@ export async function ensureAdaptersInstalled(
       continue;
     }
     const installed = installAdapterPackage(adapterName, runtime);
-    if (installed && resolveCheck(adapterName)) {
+    if (installed && resolveCheck(packageName)) {
       logger.success(
-        t("commands.apply.installed_adapter", { packageName: adapterName }),
+        t("commands.apply.installed_adapter", { packageName }),
       );
       ready.push(adapterName);
     } else {
       logger.warn(
-        t("commands.apply.install_adapter_failed", { packageName: adapterName }),
+        t("commands.apply.install_adapter_failed", { packageName }),
       );
     }
   }
@@ -537,47 +476,22 @@ export async function ensureAdaptersInstalled(
 }
 
 function canResolveAdapter(adapterName: string): boolean {
+  const packageName = adapterPackageName(adapterName);
   const localPackageJson = path.join(
-    path.resolve(process.cwd(), adapterName),
+    path.resolve(process.cwd(), packageName),
     "package.json",
   );
   if (fs.existsSync(localPackageJson)) {
     return true;
   }
   try {
-    require.resolve(adapterName, {
+    require.resolve(packageName, {
       paths: [process.cwd(), __dirname],
     });
     return true;
   } catch {
     return false;
   }
-}
-
-function discoverAvailableAdapters(
-  discoveredAdapters: string[],
-  config: MergedConfig,
-  resolveCheck: (adapterName: string) => boolean = canResolveAdapter,
-): string[] {
-  // Package discovery is only trusted when the project declares an explicit
-  // Extension allowlist. Otherwise target selection comes from configured
-  // targets or native footprint detection below, preventing workspace-local
-  // packages from leaking into an unrelated project.
-  const discovered = Array.isArray(config.extensions) ? discoveredAdapters : [];
-  const resolvableDeclaredExtensions = Array.isArray(config.extensions)
-    ? config.extensions
-        .filter((entry): entry is string => typeof entry === "string")
-        .map((entry) => entry.trim())
-        .filter(Boolean)
-        .map((entry) => resolveAdapterAlias(entry))
-        .filter((entry) => resolveCheck(entry))
-    : [];
-  return [
-    ...new Set([
-      ...discovered,
-      ...resolvableDeclaredExtensions,
-    ]),
-  ];
 }
 
 function parseCliArtifact(argv: Arguments): string | undefined {
@@ -588,10 +502,10 @@ function parseCliArtifact(argv: Arguments): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function configuredAdapters(config: MergedConfig): string[] {
+function configuredAdapters(config: MergedConfig, catalog?: AdapterCatalog): string[] {
   return Object.entries(config.targets ?? {})
     .filter(([, selection]) => selection?.enabled !== false)
-    .map(([name]) => resolveAdapterAlias(name));
+    .map(([name]) => catalog?.resolve(name) ?? resolveAdapterAlias(name));
 }
 
 async function runSingleAdapter(
@@ -615,9 +529,7 @@ async function runSingleAdapter(
     t("commands.apply.running_adapter", { name: adapterName }),
   ).start();
   try {
-    const resolved = resolveExtensionPackage(adapterName, process.cwd());
-    assertExtensionPackageCompatible(resolved);
-    const adapter = loadExtensionAdapterGuarded(resolved.entryPath);
+    const adapter = loadAdapterSelection(adapterName, process.cwd());
     adapterSpinner.stop();
     return await runCoreAdapter(adapter, config, outputDir, coreOptions);
   } catch (error: any) {
@@ -649,9 +561,7 @@ async function runTransactionalAdapterList(
       if (!isExtensionTrusted(adapterName, config)) {
         throw new Error(`Adapter "${adapterName}" is not trusted by this project.`);
       }
-      const resolved = resolveExtensionPackage(adapterName, process.cwd());
-      assertExtensionPackageCompatible(resolved);
-      const adapter = loadExtensionAdapterGuarded(resolved.entryPath);
+      const adapter = loadAdapterSelection(adapterName, process.cwd());
       prepared.push(await prepareCoreAdapter(adapter, config, outputDir, coreOptions));
       spinner.stop();
     } catch (error: any) {
@@ -776,34 +686,85 @@ async function runAdapters(
   const allowInstall = !options.dryRun && !options.check;
   const warnedUntrusted = new Set<string>();
   const spinner = ora(t("commands.apply.finding_adapters")).start();
-  const discoveredAdapters = await findAdapters();
-  const rawAvailableAdapters = discoverAvailableAdapters(
-    discoveredAdapters,
-    config,
-    runtime.canResolve,
+  const cwd = process.cwd();
+  const discoveredPackages = await findAdapterPackageNames(cwd);
+  const declaredExtensions = Array.isArray(config.extensions)
+    ? config.extensions
+        .filter((entry): entry is string => typeof entry === "string")
+        .map((entry) => entry.trim())
+        .filter(Boolean)
+    : null;
+  const declaredPackages = declaredExtensions
+    ? declaredExtensions.map((entry) => {
+        const selector = adapterPackageName(resolveAdapterAlias(entry, cwd));
+        return { selector, packageName: resolveDeclaredPackageName(entry, cwd) };
+      })
+    : null;
+  const declaredSelectors = declaredPackages
+    ? [...new Set(declaredPackages.map((entry) => entry.selector))]
+    : null;
+  const declaredPackageNames = declaredPackages
+    ? [...new Set(declaredPackages.map((entry) => entry.packageName))]
+    : null;
+  const configuredPackages = Object.entries(config.targets ?? {})
+    .filter(([, selection]) => selection?.enabled !== false)
+    .map(([name]) => adapterPackageName(resolveAdapterAlias(name, cwd)));
+  const requestedPackages = options.requestedAdapters.map((selection) =>
+    adapterPackageName(resolveAdapterAlias(selection, cwd)),
   );
-  const { allowed: availableAdapters } = filterTrustedAdapters(
-    rawAvailableAdapters,
+  const candidatePackages = declaredSelectors ?? [
+    ...new Set([
+      ...configuredPackages,
+      ...requestedPackages,
+      ...(options.all ? discoveredPackages : []),
+    ]),
+  ];
+  const resolveCheck = runtime.canResolve ?? canResolveAdapter;
+  const catalog = loadAdapterCatalog(
+    candidatePackages.filter((packageName) => resolveCheck(packageName)),
+    cwd,
+    {
+      onError: (packageName) => {
+        logger.warn(pc.yellow(`Could not load Adapter package "${packageName}"`));
+      },
+    },
+  );
+  if (declaredExtensions) {
+    filterTrustedAdapters(discoveredPackages, config, warnedUntrusted);
+  }
+  const resolveSelection = (selection: string): string =>
+    catalog.resolve(selection) ?? resolveAdapterAlias(selection, cwd);
+  const requestedAdapters = [...new Set(options.requestedAdapters.map(resolveSelection))];
+  const availableAdapters = filterTrustedAdapters(
+    catalog.selections(),
     config,
     warnedUntrusted,
-  );
-
-  const fallbackCandidates = Array.isArray(config.extensions)
-    ? [
-        ...new Set(
-          config.extensions
-            .filter((entry): entry is string => typeof entry === "string")
-            .map((entry) => entry.trim())
-            .filter(Boolean)
-            .map((entry) => resolveAdapterAlias(entry)),
-        ),
-      ]
-    : KNOWN_ADAPTERS;
+  ).allowed;
+  const loadedPackages = catalog.packageNames();
+  const bootstrapCandidates = BUILTIN_ADAPTER_BOOTSTRAP
+    .filter((entry) => !declaredPackageNames || declaredPackageNames.includes(entry.packageName))
+    .filter((entry) => entry.discovery.some((relativePath) =>
+      fs.existsSync(path.join(cwd, relativePath)),
+    ))
+    .map((entry) => entry.packageName)
+    .filter((packageName) => !loadedPackages.includes(packageName));
+  const detectedAdapters = [...new Set([...catalog.detect(cwd), ...bootstrapCandidates])];
+  const fallbackCandidates = declaredPackages
+    ? [...new Set([
+        ...availableAdapters,
+        ...declaredPackages
+          .filter((entry) => !loadedPackages.includes(entry.packageName))
+          .map((entry) => entry.selector),
+      ])]
+    : [...new Set([
+        ...discoveredPackages,
+        ...BUILTIN_ADAPTER_BOOTSTRAP.map((entry) => entry.packageName),
+      ])];
 
   if (availableAdapters.length === 0) {
     spinner.warn(pc.yellow(t("commands.apply.no_adapters")));
-    if (!options.all && options.requestedAdapters.length === 0) {
-      const configured = configuredAdapters(config);
+    if (!options.all && requestedAdapters.length === 0) {
+      const configured = configuredAdapters(config, catalog);
       if (configured.length > 0) {
         return await runAdapterList(
           configured,
@@ -815,8 +776,9 @@ async function runAdapters(
       }
       if (options.scope !== "user") {
         const footprintDetected = filterEnabledAdapters(
-          autoDetectAdapters(fallbackCandidates, process.cwd()),
+          detectedAdapters,
           config,
+          catalog,
         );
         if (footprintDetected.length > 0) {
           logger.info(
@@ -840,7 +802,7 @@ async function runAdapters(
         logger.warn(pc.yellow(t("commands.apply.no_adapter_selected")));
         return 1;
       }
-      const manualSelected = await promptManualAdapterSelection(fallbackCandidates);
+      const manualSelected = await promptManualAdapterSelection(fallbackCandidates, catalog);
       if (manualSelected.length === 0) {
         logger.warn(pc.yellow(t("commands.apply.no_adapter_selected")));
         return 1;
@@ -862,9 +824,9 @@ async function runAdapters(
       );
     }
 
-    if (options.requestedAdapters.length > 0) {
+    if (requestedAdapters.length > 0) {
       return await runAdapterList(
-        options.requestedAdapters,
+        requestedAdapters,
         config,
         outputDir,
         coreOptions,
@@ -874,8 +836,9 @@ async function runAdapters(
 
     if (options.all) {
       const detected = filterEnabledAdapters(
-        autoDetectAdapters(fallbackCandidates, process.cwd()),
+        detectedAdapters,
         config,
+        catalog,
       );
       if (detected.length === 0) {
         logger.warn(pc.yellow(t("commands.apply.no_adapter_selected")));
@@ -888,11 +851,11 @@ async function runAdapters(
   }
 
   let targetAdapters = options.all
-    ? filterEnabledAdapters(availableAdapters, config)
+    ? filterEnabledAdapters([...availableAdapters, ...bootstrapCandidates], config, catalog)
     : availableAdapters;
   if (!options.all) {
-    if (options.requestedAdapters.length === 0) {
-      const configured = configuredAdapters(config);
+    if (requestedAdapters.length === 0) {
+      const configured = configuredAdapters(config, catalog);
       if (configured.length > 0) {
         const { allowed: trustedConfigured } = filterTrustedAdapters(
           configured,
@@ -915,18 +878,20 @@ async function runAdapters(
         );
       } else if (options.scope === "user") {
         spinner.warn(pc.yellow(t("commands.apply.user_scope_requires_selection")));
-        const manualSelected = await promptManualAdapterSelection(availableAdapters);
+        const manualSelected = await promptManualAdapterSelection(availableAdapters, catalog);
         if (manualSelected.length === 0) return 1;
         targetAdapters = manualSelected;
       } else {
         const detected = filterEnabledAdapters(
-          autoDetectAdapters(availableAdapters, process.cwd()),
+          detectedAdapters,
           config,
+          catalog,
         );
         if (detected.length === 0) {
           spinner.warn(pc.yellow(t("commands.apply.no_adapter_detected")));
           const manualSelected = await promptManualAdapterSelection(
             availableAdapters,
+            catalog,
           );
           if (manualSelected.length === 0) {
             logger.warn(pc.yellow(t("commands.apply.no_adapter_selected")));
@@ -955,7 +920,7 @@ async function runAdapters(
       }
     } else {
       const { allowed: trustedRequested } = filterTrustedAdapters(
-        options.requestedAdapters,
+        requestedAdapters,
         config,
         warnedUntrusted,
       );

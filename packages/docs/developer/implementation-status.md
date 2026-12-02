@@ -418,17 +418,10 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   确认指向真实包名而非虚构 stub。新增回归测试
   `packages/ai-jue/test/capability-source.test.ts`"honors AI_JUE_CACHE_DIR
   when options.cacheDir is not supplied"。
-- 修正两处 `packages/ai-jue/src/commands/apply.ts` 里 OpenClaw/Hermes 短名解析
-  的真实 bug：①`ADAPTER_ALIAS_MAP` 此前没有 `openclaw`/`hermes` 条目，
-  `jue apply --adapter openclaw` 会把短名直接当 npm 包名去装——在全新项目里
-  实测真的从公共 npm registry 装并加载了一个同名但完全无关的第三方包
-  （`openclaw@2026.7.1-2`，一个消息网关工具），触发 ESM/CJS 冲突崩溃；已补
-  齐别名映射。②`ADAPTER_INDICATORS` 给 Hermes 用的 footprint 探测文件最初
-  选了裸 `config.yaml`——这个文件名在 Docusaurus、mkdocs、Ansible、
-  Serverless 等大量无关工具里都很常见，会让 `jue apply`（未显式传
-  `--adapter`）在毫不相关的项目里误判并静默触发
-  `npm install -D ai-jue-adapter-hermes` 与一次错误的 apply；已改为
-  `MEMORY.md`，与其余 Adapter 探测文件（如 `CLAUDE.md`）的特异性对齐。
+- Adapter 发现与选择由 `packages/ai-jue/src/adapter-discovery.ts` 统一解析：
+  包名先发现后导入，metadata 别名、`package#adapterId`、本地路径身份和
+  `metadata.discovery` footprint 使用同一 catalog；未选择包不执行。缺失官方包的
+  footprint 安装快照由内置 metadata 生成，并通过 parity 测试防止漂移。
 - 五个内置 Adapter 合同与安全加固（2026-11-28 基线）：
   - `packages/ai-jue/src/core-apply.ts` 已在 `apply`（`applied`/`no-change`）与
     `--check`（`no-change`）后接入原生 `confirm()` 生命周期，并对终端回显的确认证据

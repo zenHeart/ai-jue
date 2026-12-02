@@ -106,8 +106,9 @@ export function resolveTargetSelection(
 export function isTargetEnabled(
   config: ResolveArtifactKindInput["config"],
   adapterName: string,
+  metadata?: AdapterMetadata,
 ): boolean {
-  return resolveTargetSelection(config, adapterName)?.enabled !== false;
+  return resolveTargetSelection(config, adapterName, metadata)?.enabled !== false;
 }
 
 /**

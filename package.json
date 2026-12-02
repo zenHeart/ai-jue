@@ -20,6 +20,7 @@
     "site:build": "npm run docs:build",
     "check-consistency": "node scripts/check-consistency.js",
     "check-base-i18n": "node scripts/check-base-i18n.js",
+    "generate:adapter-bootstrap": "node scripts/generate-builtin-adapter-bootstrap.js",
     "smoke-apply": "node scripts/smoke-apply.js",
     "smoke:preset-local": "node scripts/smoke-local-preset.js --packages-dir packages/ai-jue/test/fixtures/local-preset-monorepo --entry jue-preset-neutral-bundle --cleanup delete",
     "release-gate:v1.1": "node scripts/release-gate-v1.1.js",

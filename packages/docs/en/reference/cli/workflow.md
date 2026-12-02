@@ -41,12 +41,13 @@ One invocation reads and validates the config, converts it to the Canonical DSL,
 initialize config, install packages, update `ai-jue.lock`, or populate the
 durable Capability cache. Exact pinned remote Capabilities may use an existing
 cache entry; uncached remote Capabilities fail with guidance to run a real
-apply first. They write neither the config root nor the Artifact root. Before
-invoking each writer Jue. Adapter discovery reads only packages listed in
-`extensions`, or enabled `targets` when no Extension list is present. Other
-installed Adapter packages are not imported because their filenames happen to
-match a pattern. Jue
-prints one resolved-target line:
+apply first. They write neither the config root nor the Artifact root. Adapter
+discovery reads package names without executing entrypoints. Only packages
+selected by `extensions`, enabled `targets`, explicit `--adapter`, or `--all`
+enter the trusted catalog. Installed Adapter footprints come from
+`metadata.discovery`; the missing-official-package installation snapshot is
+generated from built-in metadata and checked for parity. Before invoking each
+writer Jue prints one resolved-target line:
 
 ```text
 adapter=<id> scope=<project|user> root=<absolute path> artifact=<kind>

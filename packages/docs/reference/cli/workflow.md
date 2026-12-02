@@ -42,9 +42,10 @@ jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
 `--dry-run` 与 `--check` 要求配置和 Adapter 已存在，不触发初始化或安装，也不更新
 `ai-jue.lock` 或持久 Capability cache。精确固定且已缓存的远程 Capability 可直接
 读取；未缓存的远程 Capability 明确失败并提示先执行正式 apply。两种模式对配置根
-与 Artifact 根都保持零写入。Adapter discovery 只读取配置中的 `extensions`，或在
-没有 Extension 列表时读取启用的 `targets`。工作区中其他已安装的 Adapter 包不会因
-文件名匹配而自动加载。每个 Adapter 在调用 writer 前输出唯一的已解析目标行：
+与 Artifact 根都保持零写入。Adapter discovery 先只读取包名，不执行入口；只有
+`extensions`、启用的 `targets`、显式 `--adapter` 或 `--all` 选择的包才进入受信
+catalog。已安装 Adapter 的 footprint 来自 `metadata.discovery`；缺失内置包的
+安装快照由内置 metadata 生成并校验。每个 Adapter 在调用 writer 前输出唯一的已解析目标行：
 
 ```text
 adapter=<id> scope=<project|user> root=<absolute path> artifact=<kind>

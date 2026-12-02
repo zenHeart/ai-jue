@@ -33,7 +33,7 @@
 ## 当前批次
 
 - [x] B0：建立隔离 worktree 与干净基线。
-- [ ] B1：建立架构审计、ADR 与优化任务池。
+- [x] B1：建立架构审计、ADR 与优化任务池。
 - [x] B2：收敛 Capability 定义单一事实源。
 - [x] B3：移除 Artifact 选择的内置目标表。
 - [x] B4：归一 Hook 平台字段并迁移旧实现。
@@ -47,6 +47,7 @@
 - [x] B12：整合多目标 apply 事务补丁。
 - [x] B13：统一 apply 与 inspect Adapter 上下文。
 - [x] B14：解除 Preset 与 Capability Source 循环依赖。
+- [x] B15：Adapter 发现元数据化。
 
 ## 索引
 

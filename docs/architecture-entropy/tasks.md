@@ -13,7 +13,7 @@
 | A-005 | P1 | done | 统一 Markdown frontmatter 解析 | Core/Preset/Cursor/Hermes/OpenClaw 共用 parser；BOM、CRLF、null、非法 YAML 与正文空白均有回归 |
 | A-006 | P1 | done | 统一路径安全原语 | Artifact/Source/Support/confirm 共用校验；symlink、Windows、dangling root 与旧 lock 兼容均有回归 |
 | A-007 | P1 | ready | 拆解 `apply.ts` 深模块 | 发现、安装、选择、执行、watch 分责；handler 只编排；公开行为不变 |
-| A-008 | P0 | ready | Adapter 发现元数据化 | CLI 删除 `ADAPTER_ALIAS_MAP`/`ADAPTER_INDICATORS`；第三方 Adapter 可被自动发现 |
+| A-008 | P0 | done | Adapter 发现元数据化 | 删除 Host 别名/指示器表；受信 catalog；第三方发现；本地路径与 footprint 安装兼容 |
 | A-009 | P0 | blocked | 动态 Canonical DSL | 需先完成 VNext R0 合同；通用 envelope + 注册 schema；未知类型 fail closed |
 | A-010 | P1 | blocked | 目标版本探测与策略协商 | Adapter 报告版本与能力证据；未知版本不假定兼容 |
 | A-011 | P2 | deferred | 删除历史 CLI 命令 | `format/validate/check/list/create-preset` 调用方迁移完成后删除 |
