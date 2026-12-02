@@ -19,7 +19,7 @@
 | A-011 | P2 | deferred | 删除历史 CLI 命令 | `format/validate/check/list/create-preset` 调用方迁移完成后删除 |
 | A-012 | P0 | ready | 建立架构防回归检查 | CI 禁止 Core→CLI/Adapter、Adapter→Adapter、CLI 硬编码目标表 |
 | A-013 | P1 | ready | 文档基线自动核对 | 测试数量、包版本、实现状态来自单一验证产物 |
-| A-014 | P1 | ready | 评估并整合多目标事务补丁 | 审核 `/tmp/ai-jue-user-changes.patch`；测试通过后作为独立 commit 整合 |
+| A-014 | P1 | done | 整合多目标事务补丁 | 全目标预检、跨根祖先优先回滚、未就绪零写入、confirm 异常可见 |
 | A-015 | P2 | ready | 命令结果对象化 | 命令返回结构化结果，退出码只在 CLI 边界设置，消除 `process.exitCode` 隐式耦合 |
 | A-016 | P0 | ready | 所有权的运行时强制执行 | Core 按 `full/managed-block/merged-keys` 校验实际变更边界；越权零写入 |
 | A-017 | P0 | done | 配置加载 fail closed | 损坏配置抛出 `ConfigError`；安全消息不回显秘密；apply/inspect/watch 均零继续执行 |

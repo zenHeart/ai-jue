@@ -15,3 +15,4 @@
 | [ADR-0009：目录删除漂移防护](0009-directory-delete-drift.md) | Accepted | tree hash、raw symlink bytes、特殊文件 fail closed |
 | [ADR-0010：Markdown frontmatter 统一解析](0010-canonical-frontmatter.md) | Accepted | Core/Preset/Adapter 共用 parser，保留各自正文合同 |
 | [ADR-0011：路径安全单一事实源](0011-path-safety-ssot.md) | Accepted | Artifact/Source/Support/confirm 共用路径与 symlink 校验 |
+| [ADR-0012：多目标 apply 事务边界](0012-transactional-multi-target-apply.md) | Accepted | 全目标预检、跨根回滚、未就绪零写入、confirm 错误可见 |

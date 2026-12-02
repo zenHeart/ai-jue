@@ -33,12 +33,11 @@ describe("runAdapterList per-adapter isolation", () => {
     vi.restoreAllMocks();
   });
 
-  it("continues the batch when one Adapter fails and aggregates its exit code", async () => {
+  it("does not commit other targets when one Adapter fails during preparation", async () => {
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-batch-"));
     try {
-      // Codex user scope rejects Plugin Artifacts, so runCoreAdapter throws
-      // before any write; Hermes must still run afterwards and apply its
-      // workspace Artifact.
+      // Codex user scope rejects Plugin Artifacts. The batch must fail before
+      // Hermes writes its workspace Artifact.
       const config = {
         targets: { codex: { scope: "user", artifact: "plugin" } },
         context: { global: "Neutral context." },
@@ -51,9 +50,88 @@ describe("runAdapterList per-adapter isolation", () => {
         noRealInstallRuntime,
       );
       expect(exitCode).toBe(2);
-      expect(fs.readdirSync(outputDir).length).toBeGreaterThan(0);
+      expect(fs.readdirSync(outputDir)).toEqual([]);
     } finally {
       fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
+  it("does not partially commit when one of multiple selected Adapters is unavailable", async () => {
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-partial-batch-"));
+    const spawnMock = vi.fn(() => ({ status: 1 }) as any);
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
+        {} as MergedConfig,
+        outputDir,
+        {},
+        {
+          canResolve: (name) => name === "ai-jue-adapter-claude",
+          spawnSync: spawnMock as any,
+        },
+      );
+
+      expect(exitCode).toBe(1);
+      expect(fs.readdirSync(outputDir)).toEqual([]);
+    } finally {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
+  it("logs confirmation exceptions during a transactional batch", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-confirm-error-"));
+    const outputDir = path.join(root, "output");
+    fs.mkdirSync(outputDir);
+    const capabilities = {
+      rules: "supported",
+      commands: "supported",
+      skills: "supported",
+      agents: "supported",
+      hooks: "supported",
+      mcp: "supported",
+    };
+    for (const [name, confirmBody] of [
+      ["ai-jue-adapter-confirm-throw", "throw 'confirm string boom'"],
+      ["ai-jue-adapter-confirm-ok", "return { target: 'ai-jue-adapter-confirm-ok', status: 'unconfirmed' }"],
+    ] as const) {
+      const packageDir = path.join(root, "node_modules", name);
+      fs.mkdirSync(packageDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(packageDir, "package.json"),
+        JSON.stringify({
+          name,
+          version: "1.0.0",
+          main: "index.js",
+          peerDependencies: { "ai-jue-core": "^2.0.0" },
+        }),
+      );
+      fs.writeFileSync(
+        path.join(packageDir, "index.js"),
+        `module.exports.default = { adapters: [{ id: ${JSON.stringify(name)}, capabilities: ${JSON.stringify(capabilities)}, read: async () => ({}), write: async () => [], confirm: async () => { ${confirmBody} } }] };\n`,
+      );
+    }
+    const originalCwd = process.cwd();
+    const errors: string[] = [];
+    vi.spyOn(logger, "error").mockImplementation((message) => {
+      errors.push(stripVTControlCharacters(String(message)));
+    });
+    process.chdir(root);
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-confirm-throw", "ai-jue-adapter-confirm-ok"],
+        {} as MergedConfig,
+        outputDir,
+        {},
+        noRealInstallRuntime,
+      );
+
+      expect(exitCode).toBe(1);
+      expect(errors.join("\n")).toContain("confirm string boom");
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
       process.exitCode = 0;
     }
   });

@@ -77,6 +77,8 @@ const resources = {
             "Skipping extension {{packageName}}: not listed in `extensions` allowlist.",
           running_adapter: "Running adapter: {{name}}",
           adapter_failed: "Error running adapter {{name}}: {{message}}",
+          batch_rolled_back:
+            "Multi-target apply was not committed because at least one target failed during preparation.",
           dry_run_describe:
             "Preview Artifact changes without mutating config, lock, or Artifact roots",
           check_describe:
@@ -321,6 +323,8 @@ const resources = {
             "已跳过未信任的扩展 {{packageName}}：未在 `extensions` 白名单中声明。",
           running_adapter: "正在运行适配器: {{name}}",
           adapter_failed: "运行适配器 {{name}} 出错: {{message}}",
+          batch_rolled_back:
+            "多目标 apply 未提交，因为至少一个目标在准备阶段失败。",
           dry_run_describe: "预览 Artifact 变更，不修改配置、lock 或 Artifact 根",
           check_describe:
             "只读检查：如需变更、存在漂移或存在未授权动作则以非零码退出",

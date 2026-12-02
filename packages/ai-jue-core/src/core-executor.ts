@@ -55,6 +55,11 @@ export interface ExecutionResult extends ExecutionPlan {
   error?: string;
 }
 
+export interface BatchExecutionEntry {
+  root: string;
+  changes: ArtifactChange[];
+  options?: ExecutionOptions;
+}
 /**
  * Resolves a target through its deepest existing parent so an Adapter cannot
  * escape the Core-authorized root through an existing symbolic link.
@@ -172,6 +177,7 @@ export function checkExecution(
 }
 
 interface Snapshot {
+  root: string;
   change: ArtifactChange;
   existed: boolean;
   originalKind: 'missing' | 'file' | 'directory';
@@ -238,6 +244,7 @@ function snapshotBeforeWrite(root: string, change: ArtifactChange): Snapshot {
   }
   if (!existed) {
     return {
+      root,
       change,
       existed: false,
       originalKind: 'missing',
@@ -248,6 +255,7 @@ function snapshotBeforeWrite(root: string, change: ArtifactChange): Snapshot {
   }
   if (fs.statSync(absolute).isDirectory()) {
     return {
+      root,
       change,
       existed: true,
       originalKind: 'directory',
@@ -257,6 +265,7 @@ function snapshotBeforeWrite(root: string, change: ArtifactChange): Snapshot {
     };
   }
   return {
+    root,
     change,
     existed: true,
     originalKind: 'file',
@@ -395,6 +404,86 @@ export function applyExecution(
   }
   const outcome = applyAtomically(root, plan.pending);
   return { ...plan, ...outcome };
+}
+
+/**
+ * Applies several artifact batches as one transaction. Every entry is
+ * planned before the first write. If a later entry fails, snapshots for all
+ * touched paths restore the complete pre-batch state across every root.
+ */
+export function applyExecutionBatch(entries: BatchExecutionEntry[]): ExecutionResult[] {
+  const plans = entries.map(({ root, changes, options }) => ({
+    root,
+    options,
+    plan: planExecution(root, changes, options),
+  }));
+
+  if (plans.some(({ plan }) => plan.conflicts.length > 0 || plan.unauthorized.length > 0)) {
+    return plans.map(({ plan }) => ({ ...plan, status: statusForPlan(plan), results: [] }));
+  }
+
+  if (plans.every(({ plan }) => plan.pending.length === 0)) {
+    return plans.map(({ plan }) => ({ ...plan, status: 'no-change', results: [] }));
+  }
+
+  const snapshots: Snapshot[] = [];
+  const seen = new Set<string>();
+  let rollbackErrors = 0;
+  const batchError = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error);
+  const rootDepth = (root: string): number =>
+    path.resolve(root).split(path.sep).filter(Boolean).length;
+
+  try {
+    for (const { root, plan } of plans) {
+      for (const change of plan.pending) {
+        const key = `${path.resolve(root)}\0${change.path}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        snapshots.push(snapshotBeforeWrite(root, change));
+      }
+    }
+
+    const results: ExecutionResult[] = [];
+    for (const { root, options, plan } of plans) {
+      const result = applyExecution(root, plan.pending, options);
+      results.push(result);
+      if (
+        result.status === 'rolled-back' ||
+        result.status === 'blocked-conflict' ||
+        result.status === 'blocked-unauthorized'
+      ) {
+        throw new Error(result.error ?? `Batch entry ended with status ${result.status}`);
+      }
+    }
+    return results;
+  } catch (error) {
+    const ordered = snapshots
+      .map((snapshot, index) => ({ snapshot, index }))
+      .sort((left, right) =>
+        rootDepth(left.snapshot.root) - rootDepth(right.snapshot.root) ||
+        right.index - left.index,
+      );
+    for (const { snapshot } of ordered) {
+      try {
+        restoreSnapshot(snapshot.root, snapshot);
+      } catch {
+        rollbackErrors += 1;
+      }
+    }
+    const baseMessage = batchError(error);
+    const message = rollbackErrors > 0
+      ? `${baseMessage}; rollback incomplete (${rollbackErrors} snapshot(s) failed)`
+      : baseMessage;
+    return plans.map(({ plan }) => ({
+      ...plan,
+      status: 'rolled-back',
+      results: [],
+      error: message,
+    }));
+  } finally {
+    if (rollbackErrors === 0) cleanupSnapshots(snapshots);
+  }
 }
 
 /**

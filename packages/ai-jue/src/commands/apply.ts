@@ -12,15 +12,22 @@ import { createInterface } from "readline/promises";
 import { logger } from "../logger";
 import { initI18n, t } from "../i18n";
 import { runInitFlow } from "./init";
-import type { ApplyScope } from "ai-jue-core";
-import type { CapabilityRegistry } from "ai-jue-core";
+import {
+  applyExecutionBatch,
+  type ApplyScope,
+  type CapabilityRegistry,
+  type ExecutionResult,
+} from "ai-jue-core";
 import {
   isTargetEnabled,
   resolveTargetSelection,
 } from "../artifact-kind";
 import {
+  prepareCoreAdapter,
   runCoreAdapter,
+  runPreparedCoreAdapter,
   RunCoreAdapterOptions,
+  type PreparedCoreAdapter,
 } from "../core-apply";
 import {
   assertExtensionPackageCompatible,
@@ -627,11 +634,83 @@ async function runSingleAdapter(
   }
 }
 
+async function runTransactionalAdapterList(
+  adapterNames: string[],
+  config: MergedConfig,
+  outputDir: string,
+  coreOptions: RunCoreAdapterOptions,
+): Promise<number> {
+  const prepared: PreparedCoreAdapter[] = [];
+  let preparationExitCode = 0;
+
+  for (const adapterName of adapterNames) {
+    const spinner = ora(t("commands.apply.running_adapter", { name: adapterName })).start();
+    try {
+      if (!isExtensionTrusted(adapterName, config)) {
+        throw new Error(`Adapter "${adapterName}" is not trusted by this project.`);
+      }
+      const resolved = resolveExtensionPackage(adapterName, process.cwd());
+      assertExtensionPackageCompatible(resolved);
+      const adapter = loadExtensionAdapterGuarded(resolved.entryPath);
+      prepared.push(await prepareCoreAdapter(adapter, config, outputDir, coreOptions));
+      spinner.stop();
+    } catch (error: any) {
+      spinner.fail(
+        pc.red(
+          t("commands.apply.adapter_failed", {
+            name: adapterName,
+            message: error.message,
+          }),
+        ),
+      );
+      preparationExitCode = Math.max(
+        preparationExitCode,
+        typeof error?.exitCode === "number" ? error.exitCode : 1,
+      );
+    }
+  }
+
+  if (preparationExitCode !== 0 || prepared.length !== adapterNames.length) {
+    logger.warn(pc.yellow(t("commands.apply.batch_rolled_back")));
+    process.exitCode = preparationExitCode || 1;
+    return process.exitCode;
+  }
+
+  const results: ExecutionResult[] = applyExecutionBatch(
+    prepared.map(({ artifactRoot, changes, scope }) => ({
+      root: artifactRoot,
+      changes,
+      options: { expectedScope: scope },
+    })),
+  );
+
+  let exitCode = 0;
+  for (let index = 0; index < prepared.length; index += 1) {
+    try {
+      exitCode = Math.max(
+        exitCode,
+        await runPreparedCoreAdapter(prepared[index], coreOptions, results[index]),
+      );
+    } catch (error: any) {
+      const message = error instanceof Error ? error.message : String(error);
+      logger.error(
+        pc.red(t("commands.apply.adapter_failed", {
+          name: prepared[index].adapterName,
+          message,
+        })),
+      );
+      exitCode = Math.max(
+        exitCode,
+        typeof error?.exitCode === "number" ? error.exitCode : 1,
+      );
+    }
+  }
+  return exitCode;
+}
+
 /**
- * Run one Adapter per iteration with per-Adapter failure isolation: a
- * failing Adapter is reported (runSingleAdapter) and its exit code is
- * aggregated, but it must not skip the rest of an `--all` batch — otherwise
- * one broken Adapter silently leaves every later target un-applied.
+ * Run a selected Adapter list. Normal multi-target applies are transactional
+ * so preparation or write failure leaves every target at its pre-batch state.
  */
 export async function runAdapterList(
   adapterNames: string[],
@@ -653,6 +732,14 @@ export async function runAdapterList(
     logger.warn(pc.yellow(t("commands.apply.no_adapter_selected")));
     process.exitCode = 1;
     return 1;
+  }
+  if (adapterNames.length > 1 && readyAdapters.length !== adapterNames.length) {
+    logger.warn(pc.yellow(t("commands.apply.batch_rolled_back")));
+    process.exitCode = 1;
+    return 1;
+  }
+  if (!coreOptions.dryRun && !coreOptions.check && readyAdapters.length > 1) {
+    return runTransactionalAdapterList(readyAdapters, config, outputDir, coreOptions);
   }
   let exitCode = 0;
   for (const adapterName of readyAdapters) {
@@ -918,6 +1005,11 @@ async function runAdapters(
     process.exitCode = 1;
     return 1;
   }
+  if (targetAdapters.length > 1 && runnableAdapters.length !== targetAdapters.length) {
+    spinner.fail(pc.red(t("commands.apply.batch_rolled_back")));
+    process.exitCode = 1;
+    return 1;
+  }
 
   spinner.succeed(
     pc.green(
@@ -927,6 +1019,10 @@ async function runAdapters(
       }),
     ),
   );
+
+  if (!coreOptions.dryRun && !coreOptions.check && runnableAdapters.length > 1) {
+    return runTransactionalAdapterList(runnableAdapters, config, outputDir, coreOptions);
+  }
 
   let exitCode = 0;
   for (const adapterName of runnableAdapters) {
