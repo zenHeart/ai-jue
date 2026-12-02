@@ -1,6 +1,6 @@
 {
   "name": "ai-jue-adapter-claude",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Adapter for generating Claude AI configurations.",
   "main": "dist/index.js",
   "exports": {
@@ -14,10 +14,10 @@
     "build": "tsc"
   },
   "devDependencies": {
-    "ai-jue-core": "^2.1.2"
+    "ai-jue-core": "^2.2.0"
   },
   "peerDependencies": {
-    "ai-jue-core": "^2.1.2"
+    "ai-jue-core": "^2.2.0"
   },
   "author": "AI-Jue Team",
   "license": "MIT",
