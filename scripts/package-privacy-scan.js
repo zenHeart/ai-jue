@@ -39,7 +39,12 @@ function scanText(content) {
       ) {
         continue;
       }
-      if (pattern.test(line)) findings.push({ line: index + 1, rule });
+      // GitHub compare links contain `package@version...package@version` selectors,
+      // which the email rule otherwise misreads as an address.
+      const scanLine = rule === "Email address"
+        ? line.replace(/https:\/\/github\.com\/[^\s)]+\/compare\/[^\s)]+/g, "")
+        : line;
+      if (pattern.test(scanLine)) findings.push({ line: index + 1, rule });
     }
   });
   return findings;

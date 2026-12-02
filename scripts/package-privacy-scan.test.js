@@ -43,6 +43,15 @@ test("allows public project metadata without an email", () => {
   );
 });
 
+test("allows GitHub compare URLs with package version selectors", () => {
+  assert.deepEqual(
+    scanText(
+      "## [1.2.0](https://github.com/zenHeart/ai-jue/compare/jue-preset-base@v1.1.0...jue-preset-base@v1.2.0)",
+    ),
+    [],
+  );
+});
+
 test("allows credential environment references without allowing literals", () => {
   assert.deepEqual(scanText('"TOKEN": "${DEMO_TOKEN}"'), []);
   const literal = ["literal", "sensitive", "value"].join("-");
