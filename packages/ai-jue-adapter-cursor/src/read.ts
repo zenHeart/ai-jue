@@ -1,4 +1,4 @@
-import { readCapabilities, toCanonicalDocument } from "ai-jue-core";
+import { mergeReadToolValues, readCapabilities, resolveReadArtifactKind, toCanonicalDocument } from "ai-jue-core";
 import type { CanonicalDocument, ReadContext as CoreReadContext } from "ai-jue-core";
 import { agents } from "./capabilities/agents";
 import { commands } from "./capabilities/commands";
@@ -12,9 +12,14 @@ import { skills } from "./capabilities/skills";
 
 export type ReadContext = CoreReadContext;
 
-export async function read({ artifactRoot, scope }: ReadContext): Promise<CanonicalDocument> {
-  // manifest 标记优先于 `.cursor/` 目录检测;两者都没有时回退 project(与 write 默认一致)。
-  const artifactKind = detectArtifactKind(artifactRoot) ?? "project";
+export async function read(readContext: ReadContext): Promise<CanonicalDocument> {
+  const { artifactRoot, scope } = readContext;
+  const artifactKind = resolveReadArtifactKind(
+    readContext.artifactKind,
+    ["project", "plugin"] as const,
+    () => detectArtifactKind(artifactRoot),
+    "project",
+  );
 
   const canonical = readCapabilities(
     scope === "user"
@@ -36,7 +41,7 @@ export async function read({ artifactRoot, scope }: ReadContext): Promise<Canoni
       canonical.context = { global: globalContext };
     }
     const cursorTools = readCursorTools(artifactRoot);
-    if (cursorTools) canonical.tools = { cursor: cursorTools };
+    if (cursorTools) mergeReadToolValues(readContext, "cursor", cursorTools);
   }
 
   return toCanonicalDocument(canonical as unknown as Record<string, unknown>);

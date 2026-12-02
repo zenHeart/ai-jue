@@ -1,4 +1,4 @@
-import { readCapabilities, toCanonicalDocument } from "ai-jue-core";
+import { readCapabilities, resolveReadArtifactKind, toCanonicalDocument } from "ai-jue-core";
 import type { CanonicalDocument, ReadContext as CoreReadContext } from "ai-jue-core";
 import { agents } from "./capabilities/agents";
 import { commands } from "./capabilities/commands";
@@ -10,17 +10,31 @@ import { skills } from "./capabilities/skills";
 
 export type ReadContext = CoreReadContext;
 
-export async function read({ artifactRoot }: ReadContext): Promise<CanonicalDocument> {
-  const artifactKind = detectArtifactKind(artifactRoot) ?? "project";
+export async function read(readContext: ReadContext): Promise<CanonicalDocument> {
+  const artifactRoot = readContext.artifactRoot;
+  const artifactKind = resolveReadArtifactKind(
+    readContext.artifactKind,
+    ["project", "plugin"] as const,
+    () => detectArtifactKind(artifactRoot),
+    "project",
+  );
   const canonical = readCapabilities(
-    {
-      context: context(),
-      commands: commands(),
-      agents: agents(),
-      skills: skills(artifactKind),
-      hooks: hooks(),
-      mcp: mcp(artifactKind),
-    },
+    artifactKind === "project"
+      ? {
+          context: context(),
+          commands: commands(),
+          agents: agents(),
+          skills: skills(artifactKind),
+          hooks: hooks(),
+          mcp: mcp(artifactKind),
+        }
+      : {
+          commands: commands(),
+          agents: agents(),
+          skills: skills(artifactKind),
+          hooks: hooks(),
+          mcp: mcp(artifactKind),
+        },
     artifactRoot,
   );
   return toCanonicalDocument(canonical as unknown as Record<string, unknown>);

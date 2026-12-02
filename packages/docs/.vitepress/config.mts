@@ -135,6 +135,10 @@ const zhDeveloperSidebar = [
         text: "RFC-0008 Extension-owned Capability Registry",
         link: "/developer/rfcs/0008-extension-owned-capability-registry",
       },
+      {
+        text: "RFC-0009 Adapter Read 合同",
+        link: "/developer/rfcs/0009-adapter-read-contract",
+      },
     ],
   },
 ];
@@ -287,6 +291,10 @@ const enDeveloperSidebar = [
       {
         text: "RFC-0008 Extension-owned Capability Registry",
         link: "/en/developer/rfcs/0008-extension-owned-capability-registry",
+      },
+      {
+        text: "RFC-0009 Adapter Read contract",
+        link: "/en/developer/rfcs/0009-adapter-read-contract",
       },
     ],
   },

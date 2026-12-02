@@ -26,6 +26,7 @@ RFC 记录会改变公共合同、Canonical、Adapter 或 Extension 机制的方
 | [RFC-0006：同一运行时的 Skill 碰撞规划](0006-skill-same-runtime-collision.md) | Proposed | Adapter 提供发现根证据，Core 在写入前规划同名碰撞 |
 | [RFC-0007：Hermes Cron Capability 边界](0007-hermes-cron-capability.md) | Accepted | Hermes 定时任务留在 `tools.hermes.cron`，由 workspace Adapter 写入 `cron/jobs.json` |
 | [RFC-0008：Extension-owned Capability Registry](0008-extension-owned-capability-registry.md) | Implemented | 命名空间 Capability 通过 immutable registry 复用同一 Canonical DSL、schema、loader、merge 和 lock 管线 |
+| [RFC-0009：Adapter Read 合同](0009-adapter-read-contract.md) | Implemented | 显式 Artifact 优先，目标私有读结果通过调用方输出容器返回 |
 
 ## 新 RFC 必需章节
 

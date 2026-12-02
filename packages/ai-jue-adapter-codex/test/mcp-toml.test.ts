@@ -98,4 +98,37 @@ describe("codex project MCP TOML reading", () => {
     const canonical = await read({ scope: "project", artifactRoot: root });
     expect(canonical.mcp).toBeUndefined();
   });
+
+  it("prefers an explicit Artifact kind over contradictory layout markers", async () => {
+    const root = tempRoot("explicit-kind");
+    fs.mkdirSync(path.join(root, ".codex"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, ".codex", "config.toml"),
+      '[mcp_servers.project]\ncommand = "node"\nargs = ["project.js"]\n',
+    );
+    fs.mkdirSync(path.join(root, ".codex-plugin"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".codex-plugin", "plugin.json"), JSON.stringify({ name: "mixed" }));
+    fs.writeFileSync(
+      path.join(root, ".mcp.json"),
+      JSON.stringify({ mcpServers: { plugin: { command: "node", args: ["plugin.js"] } } }),
+    );
+    fs.writeFileSync(
+      path.join(root, "AGENTS.md"),
+      "<!-- AI-JUE:START -->\nProject-only context.\n<!-- AI-JUE:END -->\n",
+    );
+
+    const project = await read({ scope: "project", artifactRoot: root, artifactKind: "project" });
+    expect(Object.keys(project.mcp?.servers ?? {})).toEqual(["project"]);
+    expect(project.context?.global).toBe("Project-only context.");
+
+    const plugin = await read({ scope: "project", artifactRoot: root, artifactKind: "plugin" });
+    expect(Object.keys(plugin.mcp?.servers ?? {})).toEqual(["plugin"]);
+    expect(plugin.context).toBeUndefined();
+  });
+
+  it("rejects unsupported explicit Artifact kinds", async () => {
+    const root = tempRoot("invalid-kind");
+    await expect(read({ scope: "project", artifactRoot: root, artifactKind: "workspace" }))
+      .rejects.toThrow('Unsupported read artifactKind "workspace"');
+  });
 });

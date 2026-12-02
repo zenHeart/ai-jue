@@ -47,12 +47,39 @@ export interface ArtifactTargetContext {
 
 export interface ReadContext extends ArtifactTargetContext {
   /**
-   * Optional target-private output container supplied by the caller.
-   * Adapters with target-private native surfaces (such as Hermes `cron/jobs.json`)
-   * populate `tools.<target>` here so round-trips stay lossless while the returned
-   * `CanonicalDocument` remains strictly closed to context and the six Capabilities.
+   * Optional target-private output outbox supplied by the caller. Adapters
+   * populate `tools.<target>` here so round-trips stay lossless while the
+   * returned `CanonicalDocument` remains closed to context and Capabilities.
    */
   tools?: Record<string, Record<string, unknown>>;
+}
+
+/** Resolve an explicit read Artifact kind before Adapter auto-detection. */
+export function resolveReadArtifactKind<T extends string>(
+  requested: string | undefined,
+  allowed: readonly T[],
+  detect: () => T | undefined,
+  fallback: T,
+): T {
+  if (requested === undefined) return detect() ?? fallback;
+  if (!allowed.includes(requested as T)) {
+    throw new Error(`Unsupported read artifactKind "${requested}"`);
+  }
+  return requested as T;
+}
+
+/** Merge target-private read values into the caller-owned outbox. */
+export function mergeReadToolValues(
+  context: ReadContext,
+  target: string,
+  values: Record<string, unknown>,
+): void {
+  if (!context.tools) return;
+  const existing = context.tools[target];
+  context.tools[target] = {
+    ...(existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {}),
+    ...values,
+  };
 }
 
 export interface WriteContext extends ArtifactTargetContext {

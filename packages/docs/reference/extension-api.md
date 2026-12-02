@@ -94,7 +94,9 @@ interface ArtifactTargetContext {
   artifactKind?: string;
 }
 
-interface ReadContext extends ArtifactTargetContext {}
+interface ReadContext extends ArtifactTargetContext {
+  tools?: Record<string, Record<string, unknown>>;
+}
 
 interface WriteContext extends ArtifactTargetContext {
   toolsConfig?: Record<string, unknown>;
@@ -124,10 +126,13 @@ interface ConfirmContext extends ArtifactTargetContext {}
 
 `ArtifactTargetContext` 是 Core 解析、校验后传给 Adapter 的唯一目标环境。
 `read`、`write` 与 `confirm` 接收相同的必填 `scope` 和 `artifactRoot`；Adapter
-不得重新缺省 scope 或维护第二个根字段。`toolsConfig` 与 `pluginManifest` 保持
-target-private，只用于当前 Artifact 转换。`artifactWriter` 是 Host 注入的通用组合
-回调，允许聚合 Artifact 复用另一个 Adapter 的 writer，不允许 Adapter 自行导入具体
-Agent 包。
+不得重新缺省 scope 或维护第二个根字段。`read` 的显式 `artifactKind` 优先于 Adapter
+自动检测，非法值在读取前失败。`ReadContext.tools` 是调用方持有的目标私有输出容器：
+Adapter 将无法进入 Canonical 的目标私有读结果合并到 `tools.<target>`，不得写回
+`CanonicalDocument`；调用方未提供 `tools` 时，正常读取不受影响。`toolsConfig` 与
+`pluginManifest` 保持 target-private，只用于当前 Artifact 转换。`artifactWriter` 是
+Host 注入的通用组合回调，允许聚合 Artifact 复用另一个 Adapter 的 writer，不允许
+Adapter 自行导入具体 Agent 包。
 
 Core 校验并执行经过批准的 `ArtifactChange`。Extension 不获得通用写文件、安装、
 联网或启动进程的执行回调；需要副作用的 Artifact 必须通过 Core 支持的 kind 和

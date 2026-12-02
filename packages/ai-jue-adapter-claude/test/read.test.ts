@@ -1,5 +1,7 @@
+import fs from "fs";
+import os from "os";
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { read } from "../src/read";
 
 const FIXTURES_ROOT = path.join(__dirname, "..", "fixtures");
@@ -136,4 +138,49 @@ describe("Claude Code Adapter read() — failure fixtures", () => {
   });
   // Sensitive-reference rejection is covered by the shared Adapter contract
   // suite (contract.test.ts, securityRejectionCases) — see JUE-202.
+});
+
+describe("Claude Code Adapter read() — explicit Artifact kind", () => {
+  const roots: string[] = [];
+  afterEach(() => {
+    for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  function mixedRoot(): string {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-claude-read-kind-"));
+    roots.push(root);
+    fs.mkdirSync(path.join(root, ".claude", "skills", "project-skill"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, ".claude", "skills", "project-skill", "SKILL.md"),
+      "---\nname: project-skill\ndescription: Project layout\n---\nProject body.\n",
+    );
+    fs.mkdirSync(path.join(root, ".claude-plugin"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "mixed" }));
+    fs.mkdirSync(path.join(root, "skills", "plugin-skill"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "skills", "plugin-skill", "SKILL.md"),
+      "---\nname: plugin-skill\ndescription: Plugin layout\n---\nPlugin body.\n",
+    );
+    return root;
+  }
+
+  it("prefers explicit project over a contradictory Plugin marker", async () => {
+    const canonical = await read({ scope: "project", artifactRoot: mixedRoot(), artifactKind: "project" });
+    expect(Object.keys(canonical.skills ?? {})).toEqual(["project-skill"]);
+  });
+
+  it("prefers explicit plugin over a contradictory project marker", async () => {
+    const canonical = await read({ scope: "project", artifactRoot: mixedRoot(), artifactKind: "plugin" });
+    expect(Object.keys(canonical.skills ?? {})).toEqual(["plugin-skill"]);
+  });
+
+  it("rejects unsupported explicit Artifact kinds", async () => {
+    await expect(read({ scope: "project", artifactRoot: mixedRoot(), artifactKind: "workspace" }))
+      .rejects.toThrow('Unsupported read artifactKind "workspace"');
+  });
+
+  it("rejects Plugin reads in user scope", async () => {
+    await expect(read({ scope: "user", artifactRoot: mixedRoot(), artifactKind: "plugin" }))
+      .rejects.toThrow("Claude Code user scope supports only project reads");
+  });
 });

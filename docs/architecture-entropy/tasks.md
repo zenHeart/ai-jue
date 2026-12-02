@@ -28,7 +28,7 @@
 | A-020 | P1 | done | 目录删除漂移防护 | 目录 tree hash 纳入 beforeHash；嵌套内容/名称/symlink/特殊文件漂移均 fail closed |
 | A-021 | P1 | done | unsupported/degraded 执行语义 | unsupported 写入前阻塞 exit 2；degraded 结构化警告；多目标零写入 |
 | A-022 | P1 | done | apply/inspect 共享 WriteContext | 单一 resolver；委托懒加载；显式 root/baseDir 统一；compatible-bundle 诊断通过 |
-| A-023 | P1 | ready | Read 合同统一 | 显式 artifactKind 优先；目标私有读结果使用统一 outbox |
+| A-023 | P1 | done | Read 合同统一 | 显式 artifactKind 优先；目标私有读结果使用统一 outbox；五 Adapter 与 fixture 调用方完成迁移 |
 | A-024 | P2 | ready | Skill 诊断根元数据化 | Core 不再硬编码 Agent Skill 根；inspect 聚合 Adapter 证据 |
 | A-025 | P2 | done | 移除 CLI 的 Codex 运行时依赖 | CLI 仅依赖 Core；release contract 禁止 dependencies/optionalDependencies 包含 Adapter |
 | A-026 | P2 | done | 解除 Preset/Capability Source 循环依赖 | contracts/loaders 分层；静态导入；CommonJS import graph 无环 |

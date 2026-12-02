@@ -53,6 +53,7 @@
 - [x] B18：移除 CLI 的 Codex 运行时依赖。
 - [x] B19：文档 RFC 合同动态化。
 - [x] B20：统一 unsupported/degraded 执行语义。
+- [x] B21：统一 Adapter Read 合同与目标私有输出容器（RFC-0009）。
 
 ## 索引
 

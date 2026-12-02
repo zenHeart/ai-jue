@@ -100,7 +100,9 @@ interface ArtifactTargetContext {
   artifactKind?: string;
 }
 
-interface ReadContext extends ArtifactTargetContext {}
+interface ReadContext extends ArtifactTargetContext {
+  tools?: Record<string, Record<string, unknown>>;
+}
 
 interface WriteContext extends ArtifactTargetContext {
   toolsConfig?: Record<string, unknown>;
@@ -139,10 +141,15 @@ policies. `confirm` uses the target Agent's parser, CLI, or real read path.
 `ArtifactTargetContext` is the only target environment Core passes after
 resolution and validation. `read`, `write`, and `confirm` receive the same
 required `scope` and `artifactRoot`; an Adapter does not default scope or keep a
-second root field. `toolsConfig` and `pluginManifest` remain target-private and
-apply only to the current Artifact conversion. `artifactWriter` is a generic
-Host-injected composition callback. It lets an aggregate Artifact reuse
-another Adapter's writer without importing a concrete Agent package.
+second root field. An explicit `read.artifactKind` wins over Adapter detection,
+and an invalid value fails before reading. `ReadContext.tools` is a caller-owned
+target-private outbox: Adapters merge native values that cannot enter Canonical
+into `tools.<target>` and never write them back to `CanonicalDocument`. Reads
+continue normally when the caller omits `tools`. `toolsConfig` and
+`pluginManifest` remain target-private and apply only to the current Artifact
+conversion. `artifactWriter` is a generic Host-injected composition callback.
+It lets an aggregate Artifact reuse another Adapter's writer without importing
+a concrete Agent package.
 
 `supportedScopes` defaults to `["project"]`; an Adapter declares it only when
 it safely maps an additional apply root. Core exclusively owns scope defaulting
