@@ -128,6 +128,62 @@ describe('flatMarkdownDirectory', () => {
       'rules/team_style.1.md',
     ]);
   });
+
+  it('deletes renamed or removed entries while preserving unmanaged files', () => {
+    const root = tempDir();
+    const rulesDir = path.join(root, 'rules');
+    fs.mkdirSync(rulesDir, { recursive: true });
+    fs.writeFileSync(path.join(rulesDir, 'old.md'), 'Old rule.');
+    fs.writeFileSync(path.join(rulesDir, 'notes.txt'), 'User notes.');
+
+    const changes = mapping.write(root, { current: { content: 'Current rule.' } }, 'neutral-agent');
+    expect(changes.map((change) => `${change.kind}:${change.path}`).sort()).toEqual([
+      'create:rules/current.md',
+      'delete:rules/old.md',
+    ]);
+    expect(changes.find((change) => change.kind === 'delete')?.beforeHash).toBeTruthy();
+
+    applyChangesOrThrow(root, changes);
+    expect(mapping.read(root)).toEqual({
+      current: { content: 'Current rule.', prompt: 'Current rule.' },
+    });
+    expect(fs.readFileSync(path.join(rulesDir, 'notes.txt'), 'utf8')).toBe('User notes.');
+    expect(mapping.write(root, { current: { content: 'Current rule.' } }, 'neutral-agent')).toEqual([]);
+  });
+
+  it('deletes every recognized entry for an empty Canonical object', () => {
+    const root = tempDir();
+    const rulesDir = path.join(root, 'rules');
+    fs.mkdirSync(rulesDir, { recursive: true });
+    fs.writeFileSync(path.join(rulesDir, 'first.md'), 'First.');
+    fs.writeFileSync(path.join(rulesDir, 'second.md'), 'Second.');
+
+    const changes = mapping.write(root, {}, 'neutral-agent');
+    expect(changes.map((change) => change.path).sort()).toEqual([
+      'rules/first.md',
+      'rules/second.md',
+    ]);
+    applyChangesOrThrow(root, changes);
+    expect(mapping.read(root)).toBeUndefined();
+  });
+
+  it('cleans dotfile-like Markdown entries that are invalid Canonical names', () => {
+    const root = tempDir();
+    const rulesDir = path.join(root, 'rules');
+    fs.mkdirSync(rulesDir, { recursive: true });
+    for (const name of ['.md', '..md', '...md']) {
+      fs.writeFileSync(path.join(rulesDir, name), 'Orphan.');
+    }
+
+    const changes = mapping.write(root, {}, 'neutral-agent');
+    expect(changes.map((change) => change.path).sort()).toEqual([
+      'rules/.md',
+      'rules/..md',
+      'rules/...md',
+    ].sort());
+    applyChangesOrThrow(root, changes);
+    expect(mapping.read(root)).toBeUndefined();
+  });
 });
 
 describe('directoryPerItem', () => {

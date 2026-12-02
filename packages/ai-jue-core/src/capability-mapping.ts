@@ -254,8 +254,30 @@ export function flatMarkdownDirectory(options: {
     write(root, value, target, scope = 'project') {
       const dirPath = options.dirPath(root);
       const changes: ArtifactChange[] = [];
-      for (const [name, rawEntry] of Object.entries(value)) {
+      const declaredNames = new Set(Object.keys(value));
+      for (const name of declaredNames) {
         assertCapabilityItemName(name);
+      }
+      for (const name of Object.keys(this.read(root) ?? {})) {
+        if (declaredNames.has(name)) continue;
+        // `read()` only returns direct `.md` children. Filesystem names such
+        // as `.md` are safe to remove even though they are invalid Canonical
+        // declaration names, so do not re-apply the input-name validator.
+        const absolute = path.join(dirPath, `${name}.md`);
+        changes.push({
+          target,
+          kind: 'delete',
+          ownership: 'full',
+          scope,
+          path: relativePortablePath(root, absolute),
+          beforeHash: hashArtifactContent(fs.readFileSync(absolute)),
+          afterHash: null,
+          risk: 'low',
+          requiresApproval: false,
+          atomicState: 'planned',
+        });
+      }
+      for (const [name, rawEntry] of Object.entries(value)) {
         const { content, prompt, ...rest } = rawEntry as Record<string, any>;
         const nativeAttributes = options.fieldRenames
           ? renameKeys(rest, options.fieldRenames, 'toNative')

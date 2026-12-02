@@ -40,6 +40,7 @@
 - [x] B5：测试 hermetic 化。
 - [x] B6：配置加载 fail closed。
 - [x] B7：mergedJson 托管键收敛。
+- [x] B8：扁平 Markdown 孤儿清理。
 
 ## 索引
 
