@@ -124,8 +124,10 @@ The target Extension contract uses Adapter metadata for Agent identity, aliases,
 Artifact kinds, the default Artifact, and discovery hints. Capability mappings
 come from `capabilities`, and confirmation comes from `confirm`. The current
 TypeScript `Adapter` keeps metadata optional during migration, and all built-in
-Adapters provide it. The CLI and Core prefer metadata. Compatibility paths and
-remaining static target tables are tracked in the
+Adapters provide it. When metadata is omitted, the Host keeps only the generic
+`project` default and accepts only `project` and `auto`; target-specific defaults
+and aliases must be declared through metadata. The CLI and Core prefer metadata.
+Compatibility paths and remaining static target tables are tracked in the
 [extensibility audit](../developer/implementation-status.md#extensibility-audit).
 
 `read` converts Agent-native config to the Canonical DSL. `write` computes exact
