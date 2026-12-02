@@ -25,7 +25,7 @@
 | A-017 | P0 | done | 配置加载 fail closed | 损坏配置抛出 `ConfigError`；安全消息不回显秘密；apply/inspect/watch 均零继续执行 |
 | A-018 | P1 | done | mergedJson 托管键删除 | 带 key 替换/删除托管子树；无 key 保持 whole-file 深合并；非法根值 fail closed |
 | A-019 | P1 | done | 扁平 Markdown 孤儿清理 | rules/commands/agents 重命名或删除后生成带 hash 的 delete；非 Markdown 保留 |
-| A-020 | P1 | ready | 目录删除漂移防护 | 目录 tree hash 纳入 beforeHash；计划后修改触发 blocked-conflict |
+| A-020 | P1 | done | 目录删除漂移防护 | 目录 tree hash 纳入 beforeHash；嵌套内容/名称/symlink/特殊文件漂移均 fail closed |
 | A-021 | P1 | ready | unsupported/degraded 执行语义 | unsupported 能力阻塞或显式跳过；degraded 有可验证降级结果 |
 | A-022 | P1 | ready | apply/inspect 共享 WriteContext | 两入口使用同一上下文构建，覆盖 compatible-bundle 等 Artifact |
 | A-023 | P1 | ready | Read 合同统一 | 显式 artifactKind 优先；目标私有读结果使用统一 outbox |

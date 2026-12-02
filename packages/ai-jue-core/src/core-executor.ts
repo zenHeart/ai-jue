@@ -7,6 +7,7 @@ import {
   artifactContentBytes,
   assertArtifactChange,
   hashArtifactContent,
+  hashArtifactDirectory,
 } from './artifact-change';
 import type { ApplyScope } from './extension-host';
 
@@ -96,8 +97,13 @@ function absolutePathFor(root: string, relativePath: string): string {
 function currentHash(root: string, relativePath: string): string | null {
   const absolute = absolutePathFor(root, relativePath);
   if (!fs.existsSync(absolute)) return null;
-  if (fs.statSync(absolute).isDirectory()) return null;
-  return hashArtifactContent(fs.readFileSync(absolute));
+  const stat = fs.lstatSync(absolute);
+  if (stat.isSymbolicLink()) {
+    return hashArtifactContent(fs.readlinkSync(absolute, { encoding: 'buffer' }));
+  }
+  if (stat.isDirectory()) return hashArtifactDirectory(absolute);
+  if (stat.isFile()) return hashArtifactContent(fs.readFileSync(absolute));
+  throw new Error(`Unsupported special file type in artifact path: ${relativePath}`);
 }
 
 function driftReasonFor(

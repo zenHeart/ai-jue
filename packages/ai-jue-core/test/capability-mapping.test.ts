@@ -279,9 +279,9 @@ describe('directoryPerItem', () => {
     fs.writeFileSync(path.join(root, 'skills', 'human-made', 'notes.txt'), 'keep');
 
     const v2 = mapping.write(root, { 'new-name': { content: 'Do the thing.' } }, 'neutral-agent');
-    expect(v2.filter((change) => change.kind === 'delete').map((change) => change.path)).toEqual([
-      'skills/old-name',
-    ]);
+    const deletes = v2.filter((change) => change.kind === 'delete');
+    expect(deletes.map((change) => change.path)).toEqual(['skills/old-name']);
+    expect(deletes[0].beforeHash).toBeTruthy();
     applyChangesOrThrow(root, v2);
 
     expect(fs.existsSync(path.join(root, 'skills', 'new-name', 'SKILL.md'))).toBe(true);

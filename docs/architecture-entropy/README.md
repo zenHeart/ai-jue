@@ -41,6 +41,7 @@
 - [x] B6：配置加载 fail closed。
 - [x] B7：mergedJson 托管键收敛。
 - [x] B8：扁平 Markdown 孤儿清理。
+- [x] B9：目录删除漂移防护。
 
 ## 索引
 

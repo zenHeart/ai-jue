@@ -3,7 +3,7 @@ import path from 'path';
 import * as yaml from 'js-yaml';
 import { computeManagedMarkdown, computeMergedJson, computeMergedJsonKey } from './merge-strategies';
 import { splitFrontmatter } from './frontmatter';
-import { hashArtifactContent, type ArtifactChange, type ArtifactScope } from './artifact-change';
+import { hashArtifactContent, hashArtifactDirectory, type ArtifactChange, type ArtifactScope } from './artifact-change';
 import { resolveSupportFilePath } from './file-io';
 
 /**
@@ -381,7 +381,7 @@ export function directoryPerItem(options: {
           ownership: 'full',
           scope,
           path: relativePortablePath(root, path.join(dirPath, name)),
-          beforeHash: null,
+          beforeHash: hashArtifactDirectory(path.join(dirPath, name)),
           afterHash: null,
           risk: 'low',
           requiresApproval: false,

@@ -8,7 +8,7 @@ import {
   checkExecution,
   planExecution,
 } from '../src/core-executor';
-import { ArtifactChange, hashArtifactContent } from '../src/artifact-change';
+import { ArtifactChange, hashArtifactContent, hashArtifactDirectory } from '../src/artifact-change';
 
 const tempDirs: string[] = [];
 function tempDir(): string {
@@ -104,6 +104,123 @@ describe('planExecution', () => {
     expect(plan.conflicts).toEqual([
       { path: 'notes.md', reason: 'missing', expectedHash: hashArtifactContent('hello'), actualHash: null },
     ]);
+  });
+
+  it('rejects special file targets before reading their content', () => {
+    const root = tempDir();
+    const specialPath = path.join(root, 'special');
+    fs.writeFileSync(specialPath, 'fixture');
+    const realSpecialPath = fs.realpathSync(specialPath);
+    const originalLstat = fs.lstatSync.bind(fs);
+    vi.spyOn(fs, 'lstatSync').mockImplementation(((candidate: fs.PathLike) => {
+      const stat = originalLstat(candidate);
+      if (String(candidate) === realSpecialPath) {
+        return {
+          isSymbolicLink: () => false,
+          isDirectory: () => false,
+          isFile: () => false,
+        } as fs.Stats;
+      }
+      return stat;
+    }) as typeof fs.lstatSync);
+    const readSpy = vi.spyOn(fs, 'readFileSync');
+
+    expect(() => planExecution(root, [createChange({
+      kind: 'delete',
+      path: 'special',
+      beforeHash: hashArtifactContent('fixture'),
+      afterHash: null,
+      content: undefined,
+    })])).toThrow('Unsupported special file type');
+    expect(readSpy).not.toHaveBeenCalledWith(specialPath);
+  });
+
+  it('blocks a directory delete when nested content changes after planning', () => {
+    const root = tempDir();
+    const itemDir = path.join(root, 'skills', 'old-skill');
+    fs.mkdirSync(path.join(itemDir, 'references'), { recursive: true });
+    fs.writeFileSync(path.join(itemDir, 'references', 'guide.md'), 'original');
+    const change = createChange({
+      kind: 'delete',
+      path: 'skills/old-skill',
+      beforeHash: hashArtifactDirectory(itemDir),
+      afterHash: null,
+      content: undefined,
+    });
+
+    expect(planExecution(root, [change]).pending).toEqual([change]);
+    fs.writeFileSync(path.join(itemDir, 'references', 'guide.md'), 'tampered');
+
+    const result = applyExecution(root, [change]);
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts).toEqual([
+      {
+        path: 'skills/old-skill',
+        reason: 'modified',
+        expectedHash: change.beforeHash,
+        actualHash: hashArtifactDirectory(itemDir),
+      },
+    ]);
+    expect(fs.readFileSync(path.join(itemDir, 'references', 'guide.md'), 'utf8')).toBe('tampered');
+  });
+
+  it('preflights the whole batch so a later conflict prevents an earlier delete', () => {
+    const root = tempDir();
+    const cleanDir = path.join(root, 'skills', 'clean');
+    const driftDir = path.join(root, 'skills', 'drift');
+    fs.mkdirSync(cleanDir, { recursive: true });
+    fs.mkdirSync(driftDir, { recursive: true });
+    fs.writeFileSync(path.join(cleanDir, 'SKILL.md'), 'clean');
+    fs.writeFileSync(path.join(driftDir, 'SKILL.md'), 'original');
+    const changes = [
+      createChange({
+        kind: 'delete',
+        path: 'skills/clean',
+        beforeHash: hashArtifactDirectory(cleanDir),
+        afterHash: null,
+        content: undefined,
+      }),
+      createChange({
+        kind: 'delete',
+        path: 'skills/drift',
+        beforeHash: hashArtifactDirectory(driftDir),
+        afterHash: null,
+        content: undefined,
+      }),
+    ];
+
+    expect(planExecution(root, changes).pending).toEqual(changes);
+    fs.writeFileSync(path.join(driftDir, 'SKILL.md'), 'tampered');
+
+    const result = applyExecution(root, changes);
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.results).toEqual([]);
+    expect(fs.readFileSync(path.join(cleanDir, 'SKILL.md'), 'utf8')).toBe('clean');
+    expect(fs.readFileSync(path.join(driftDir, 'SKILL.md'), 'utf8')).toBe('tampered');
+  });
+
+  it('blocks when a planned directory root is replaced by a symlink', () => {
+    const root = tempDir();
+    const itemDir = path.join(root, 'skills', 'old-skill');
+    const backupDir = path.join(root, 'skills', 'backup');
+    fs.mkdirSync(itemDir, { recursive: true });
+    fs.writeFileSync(path.join(itemDir, 'SKILL.md'), 'original');
+    const change = createChange({
+      kind: 'delete',
+      path: 'skills/old-skill',
+      beforeHash: hashArtifactDirectory(itemDir),
+      afterHash: null,
+      content: undefined,
+    });
+
+    expect(planExecution(root, [change]).pending).toEqual([change]);
+    fs.renameSync(itemDir, backupDir);
+    fs.symlinkSync(backupDir, itemDir, 'dir');
+
+    const result = applyExecution(root, [change]);
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.lstatSync(itemDir).isSymbolicLink()).toBe(true);
+    expect(fs.readFileSync(path.join(backupDir, 'SKILL.md'), 'utf8')).toBe('original');
   });
 
   it('routes a requiresApproval change to unauthorized unless its path is authorized', () => {

@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
 
 export type ArtifactChangeKind = 'create' | 'update' | 'delete';
@@ -44,6 +45,60 @@ export interface Confirmation {
 /** Content hashing shared by every Adapter so `beforeHash`/`afterHash` are comparable across targets. */
 export function hashArtifactContent(content: string | Buffer): string {
   return crypto.createHash('sha256').update(content).digest('hex');
+}
+
+/**
+ * Deterministic hash for a directory tree. Names, entry types, file bytes and
+ * symlink targets participate so a delete plan detects any nested drift.
+ */
+export function hashArtifactDirectory(root: string): string {
+  const hash = crypto.createHash('sha256');
+  const updateField = (value: string | Buffer): void => {
+    const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value, 'utf8');
+    hash.update(`${bytes.length}:`);
+    hash.update(bytes);
+    hash.update('\0');
+  };
+  const visit = (absolute: string, relative: string): void => {
+    const stat = fs.lstatSync(absolute);
+    if (stat.isSymbolicLink()) {
+      updateField(`l:${relative}`);
+      updateField(fs.readlinkSync(absolute, { encoding: 'buffer' }));
+      return;
+    }
+    if (stat.isDirectory()) {
+      updateField(`d:${relative}`);
+      const entries = fs.readdirSync(absolute, { withFileTypes: true })
+        .sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
+      for (const entry of entries) {
+        visit(
+          path.join(absolute, entry.name),
+          relative ? `${relative}/${entry.name}` : entry.name,
+        );
+      }
+      return;
+    }
+    if (stat.isFile()) {
+      updateField(`f:${relative}`);
+      updateField(fs.readFileSync(absolute));
+      return;
+    }
+    throw new Error(
+      `Unsupported special file type in artifact directory: ${relative || '<root>'}`,
+    );
+  };
+
+  const rootStat = fs.lstatSync(root);
+  if (rootStat.isSymbolicLink()) {
+    updateField('root-symlink');
+    updateField(fs.readlinkSync(root, { encoding: 'buffer' }));
+  } else if (rootStat.isDirectory()) {
+    updateField('root-directory');
+  } else {
+    throw new Error('Artifact directory hash root must be a directory or symlink');
+  }
+  visit(fs.realpathSync(root), '');
+  return hash.digest('hex');
 }
 
 const ARTIFACT_CHANGE_KINDS = new Set<ArtifactChangeKind>(['create', 'update', 'delete']);

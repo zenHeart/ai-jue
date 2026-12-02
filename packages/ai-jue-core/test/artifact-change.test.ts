@@ -1,10 +1,27 @@
-import { describe, expect, it } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ArtifactChange,
   assertArtifactChange,
   assertConfirmation,
   hashArtifactContent,
+  hashArtifactDirectory,
 } from '../src/artifact-change';
+
+const tempDirs: string[] = [];
+function tempDir(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jue-artifact-change-'));
+  tempDirs.push(dir);
+  return dir;
+}
+afterEach(() => {
+  vi.restoreAllMocks();
+  for (const dir of tempDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 function baseChange(overrides: Partial<ArtifactChange> = {}): ArtifactChange {
   return {
@@ -125,6 +142,98 @@ describe('hashArtifactContent', () => {
 
   it('differs for different content', () => {
     expect(hashArtifactContent('a')).not.toBe(hashArtifactContent('b'));
+  });
+});
+
+describe('hashArtifactDirectory', () => {
+  it('is deterministic and sensitive to nested content and names', () => {
+    const left = tempDir();
+    const right = tempDir();
+    for (const root of [left, right]) {
+      fs.mkdirSync(path.join(root, 'nested', 'empty'), { recursive: true });
+      fs.writeFileSync(path.join(root, 'nested', 'guide.md'), 'guide');
+    }
+    expect(hashArtifactDirectory(left)).toBe(hashArtifactDirectory(right));
+
+    fs.writeFileSync(path.join(right, 'nested', 'guide.md'), 'changed');
+    expect(hashArtifactDirectory(left)).not.toBe(hashArtifactDirectory(right));
+
+    fs.writeFileSync(path.join(right, 'nested', 'guide.md'), 'guide');
+    fs.renameSync(path.join(right, 'nested', 'guide.md'), path.join(right, 'nested', 'renamed.md'));
+    expect(hashArtifactDirectory(left)).not.toBe(hashArtifactDirectory(right));
+  });
+
+  it('length-prefixes fields so different trees cannot serialize identically', () => {
+    const left = tempDir();
+    const right = tempDir();
+    fs.writeFileSync(path.join(left, 'a'), Buffer.from([120, 0, 102, 58, 98, 0, 121]));
+    fs.writeFileSync(path.join(right, 'a'), Buffer.from([120]));
+    fs.writeFileSync(path.join(right, 'b'), Buffer.from([121]));
+
+    expect(hashArtifactDirectory(left)).not.toBe(hashArtifactDirectory(right));
+  });
+
+  it('distinguishes a root symlink from a real directory with identical content', () => {
+    const root = tempDir();
+    const target = path.join(root, 'target');
+    const link = path.join(root, 'link');
+    fs.mkdirSync(target);
+    fs.writeFileSync(path.join(target, 'file.md'), 'same');
+    fs.symlinkSync(target, link, 'dir');
+
+    expect(hashArtifactDirectory(link)).not.toBe(hashArtifactDirectory(target));
+  });
+
+  it('hashes raw symlink target bytes without lossy string decoding', () => {
+    const root = tempDir();
+    const target = path.join(root, 'target');
+    const link = path.join(root, 'link');
+    fs.mkdirSync(target);
+    fs.symlinkSync(target, link, 'dir');
+    const targets = [Buffer.from([0x80]), Buffer.from([0x81])];
+    let index = 0;
+    vi.spyOn(fs, 'readlinkSync').mockImplementation(((_path, options) => {
+      const bytes = targets[index++];
+      const encoding = typeof options === 'string' ? options : options?.encoding;
+      return encoding === 'buffer' ? bytes : bytes.toString('utf8');
+    }) as typeof fs.readlinkSync);
+
+    expect(hashArtifactDirectory(link)).not.toBe(hashArtifactDirectory(link));
+  });
+
+  it('hashes raw nested symlink target bytes without lossy string decoding', () => {
+    const root = tempDir();
+    const target = path.join(root, 'target');
+    fs.mkdirSync(target);
+    fs.symlinkSync(target, path.join(root, 'link'), 'dir');
+    const targets = [Buffer.from([0x80]), Buffer.from([0x81])];
+    let index = 0;
+    vi.spyOn(fs, 'readlinkSync').mockImplementation(((_path, options) => {
+      const bytes = targets[index++];
+      const encoding = typeof options === 'string' ? options : options?.encoding;
+      return encoding === 'buffer' ? bytes : bytes.toString('utf8');
+    }) as typeof fs.readlinkSync);
+
+    expect(hashArtifactDirectory(root)).not.toBe(hashArtifactDirectory(root));
+  });
+
+  it('fails closed on unsupported special file types', () => {
+    const root = tempDir();
+    fs.writeFileSync(path.join(root, 'special'), 'fixture');
+    const originalLstat = fs.lstatSync.bind(fs);
+    vi.spyOn(fs, 'lstatSync').mockImplementation(((candidate: fs.PathLike) => {
+      const stat = originalLstat(candidate);
+      if (String(candidate).endsWith('special')) {
+        return {
+          isSymbolicLink: () => false,
+          isDirectory: () => false,
+          isFile: () => false,
+        } as fs.Stats;
+      }
+      return stat;
+    }) as typeof fs.lstatSync);
+
+    expect(() => hashArtifactDirectory(root)).toThrow('Unsupported special file type');
   });
 });
 
