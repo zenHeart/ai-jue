@@ -10,6 +10,7 @@ import {
   hashArtifactDirectory,
 } from './artifact-change';
 import type { ApplyScope } from './extension-host';
+import { validateArtifactOwnership } from './artifact-ownership';
 import {
   PathSafetyError,
   isWithinRoot,
@@ -24,13 +25,14 @@ export type ExecutionStatus =
   | 'blocked-unauthorized'
   | 'rolled-back';
 
-export type DriftReason = 'modified' | 'missing' | 'unexpected-exists';
+export type DriftReason = 'modified' | 'missing' | 'unexpected-exists' | 'ownership';
 
 export interface DriftConflict {
   path: string;
   reason: DriftReason;
   expectedHash: string | null;
   actualHash: string | null;
+  detail?: string;
 }
 
 export interface ExecutionOptions {
@@ -133,6 +135,17 @@ export function planExecution(
       );
     }
     const actualHash = currentHash(root, change.path);
+    const ownershipDetail = validateArtifactOwnership(root, change);
+    if (ownershipDetail) {
+      conflicts.push({
+        path: change.path,
+        reason: 'ownership',
+        expectedHash: change.beforeHash,
+        actualHash,
+        detail: ownershipDetail,
+      });
+      continue;
+    }
 
     if (change.afterHash !== null && actualHash === change.afterHash) {
       continue; // desired state already on disk
@@ -500,7 +513,9 @@ export function applyChangesOrThrow(
     return result.results;
   }
   if (result.status === 'blocked-conflict') {
-    const detail = result.conflicts.map((c) => `${c.path} (${c.reason})`).join(', ');
+    const detail = result.conflicts
+      .map((c) => `${c.path} (${c.reason}${c.detail ? `: ${c.detail}` : ''})`)
+      .join(', ');
     throw new Error(`applyChangesOrThrow: conflicting on-disk state for: ${detail}`);
   }
   if (result.status === 'blocked-unauthorized') {

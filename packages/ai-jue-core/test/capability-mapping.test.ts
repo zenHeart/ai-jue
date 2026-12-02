@@ -417,6 +417,7 @@ describe('mergedJsonFile', () => {
 
     const changes = mapping.write(root, {}, 'neutral-agent');
     expect(changes).toHaveLength(1);
+    expect(changes[0].ownedKeys).toEqual(['mcpServers']);
     expect(JSON.parse(changes[0].content as string)).toEqual({ unrelated: true });
   });
 
@@ -431,10 +432,21 @@ describe('mergedJsonFile', () => {
     );
 
     const changes = mapping.write(root, { nested: { replace: 2 } }, 'neutral-agent');
+    expect(changes[0].ownedKeys).toEqual(['nested']);
     expect(JSON.parse(changes[0].content as string)).toEqual({
       nested: { keep: 1, replace: 2 },
       unrelated: true,
     });
+  });
+
+  it('does not emit an empty whole-file merge with no owned keys', () => {
+    const mapping = mergedJsonFile<Record<string, unknown>>({
+      filePath: (root) => path.join(root, 'settings.json'),
+    });
+    const root = tempDir();
+
+    expect(mapping.write(root, {}, 'neutral-agent')).toEqual([]);
+    expect(fs.existsSync(path.join(root, 'settings.json'))).toBe(false);
   });
 
   it('applies toCanonical/toNative transforms', () => {

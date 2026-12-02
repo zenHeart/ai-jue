@@ -165,6 +165,7 @@ interface ArtifactChange {
   beforeHash: string | null;
   afterHash: string | null;
   content?: string | { content: string; encoding: "utf8" | "base64" };
+  ownedKeys?: readonly string[];
   risk: "low" | "medium" | "high";
   requiresApproval: boolean;
   atomicState: "planned" | "applied" | "rolled-back" | "failed";
@@ -174,9 +175,10 @@ interface ArtifactChange {
 `ownership` records how much of the path an Adapter controls: `full` means Jue
 owns the whole file (safe to fully overwrite); `managed-block` means Jue owns
 only the content between `AI-JUE:START/END`, with the rest of the file left to
-the user; `merged-keys` means Jue owns specific keys in a JSON document and
-replaces or removes those owned subtrees while preserving other top-level keys.
-When no key is declared, Jue deep-merges the whole file. `atomicState` tracks
+the user; `merged-keys` means Jue owns specific top-level keys in a JSON/YAML
+document and must declare them through `ownedKeys`. Missing `ownedKeys` blocks.
+Whole-file deep merge lists the incoming top-level keys as `ownedKeys`.
+`atomicState` tracks
 this change's lifecycle as Core executes it;
 a batch of `ArtifactChange`s either all reach `applied` or all roll back to
 `rolled-back` on any failure, never a partial write. `beforeHash` must be

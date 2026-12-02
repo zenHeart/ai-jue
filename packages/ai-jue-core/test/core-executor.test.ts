@@ -600,6 +600,338 @@ describe('checkExecution', () => {
   });
 });
 
+describe('ownership enforcement', () => {
+  const start = '<!-- AI-JUE:START -->';
+  const end = '<!-- AI-JUE:END -->';
+
+  it('allows managed-block updates that preserve user content', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    const after = `User notes.\n\n${start}\nNew\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'update',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('applied');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(after);
+  });
+
+  it('blocks managed-block updates that modify user content with zero writes', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    const after = `Tampered notes.\n\n${start}\nNew\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'update',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0]).toMatchObject({ path: 'CLAUDE.md', reason: 'ownership' });
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('blocks deleting a managed-block file that still contains user content', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'delete',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: null,
+      content: undefined,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('allows deleting a file that contains only the managed block', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `${start}\nOld\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'delete',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: null,
+      content: undefined,
+    })]);
+
+    expect(result.status).toBe('applied');
+    expect(fs.existsSync(filePath)).toBe(false);
+  });
+
+  it('blocks managed-block updates that change whitespace outside the block', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    const after = `User notes.\n\n\n${start}\nNew\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'update',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('blocks moving the managed block through user content', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    const after = `${start}\nNew\n${end}\n\nUser notes.`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'update',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('allows merged-key updates inside owned keys and preserves unrelated keys', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const before = JSON.stringify({ hooks: { a: 1 }, user: 'keep' });
+    const after = JSON.stringify({ hooks: { a: 2 }, user: 'keep' });
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'update',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('applied');
+    expect(JSON.parse(fs.readFileSync(filePath, 'utf8'))).toEqual({ hooks: { a: 2 }, user: 'keep' });
+  });
+
+  it('blocks merged-key updates that modify an unowned key with zero writes', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const before = JSON.stringify({ hooks: { a: 1 }, user: 'keep' });
+    const after = JSON.stringify({ hooks: { a: 2 }, user: 'changed' });
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'update',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0]).toMatchObject({ path: 'settings.json', reason: 'ownership' });
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('blocks creating merged-key content with an unowned key', () => {
+    const root = tempDir();
+    const after = JSON.stringify({ hooks: {}, extra: true });
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'create',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.existsSync(path.join(root, 'settings.json'))).toBe(false);
+  });
+
+  it('blocks deleting a merged-key document that still has unowned keys', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const before = JSON.stringify({ hooks: {}, user: 'keep' });
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'delete',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      beforeHash: hashArtifactContent(before),
+      afterHash: null,
+      content: undefined,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('rejects a YAML scalar root even when the parser returns a Date object', () => {
+    const root = tempDir();
+    const after = '2020-01-01';
+
+    const result = applyExecution(root, [createChange({
+      path: 'config.yaml',
+      kind: 'create',
+      ownership: 'merged-keys',
+      ownedKeys: ['mcp'],
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.existsSync(path.join(root, 'config.yaml'))).toBe(false);
+  });
+
+  it('rejects parent symlinks for non-full ownership changes', () => {
+    const root = tempDir();
+    const realDirectory = path.join(root, 'real');
+    fs.mkdirSync(realDirectory);
+    fs.symlinkSync(realDirectory, path.join(root, 'alias'), 'dir');
+    const after = JSON.stringify({ hooks: {} });
+
+    const result = applyExecution(root, [createChange({
+      path: 'alias/settings.json',
+      kind: 'create',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.existsSync(path.join(realDirectory, 'settings.json'))).toBe(false);
+  });
+
+  it('fails closed when a merged-key change omits ownedKeys', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const before = JSON.stringify({ hooks: { a: 1 }, user: 'keep' });
+    const after = JSON.stringify({ hooks: { a: 2 }, user: 'keep' });
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'update',
+      ownership: 'merged-keys',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0]).toMatchObject({ path: 'settings.json', reason: 'ownership' });
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('validates missing ownedKeys before the idempotent shortcut', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const after = JSON.stringify({ hooks: { a: 2 }, user: 'keep' });
+    fs.writeFileSync(filePath, after);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'update',
+      ownership: 'merged-keys',
+      beforeHash: hashArtifactContent(JSON.stringify({ hooks: { a: 1 }, user: 'keep' })),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0].reason).toBe('ownership');
+  });
+
+  it('validates parent symlinks before the idempotent shortcut', () => {
+    const root = tempDir();
+    const realDirectory = path.join(root, 'real');
+    fs.mkdirSync(realDirectory);
+    fs.symlinkSync(realDirectory, path.join(root, 'alias'), 'dir');
+    const after = JSON.stringify({ hooks: {} });
+    fs.writeFileSync(path.join(realDirectory, 'settings.json'), after);
+
+    const result = applyExecution(root, [createChange({
+      path: 'alias/settings.json',
+      kind: 'create',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0].reason).toBe('ownership');
+  });
+
+  it('blocks an entire cross-root batch when one ownership boundary fails', () => {
+    const firstRoot = tempDir();
+    const secondRoot = tempDir();
+    const secondPath = path.join(secondRoot, 'settings.json');
+    const before = JSON.stringify({ hooks: {}, user: 'keep' });
+    const after = JSON.stringify({ hooks: {}, user: 'changed' });
+    fs.writeFileSync(secondPath, before);
+
+    const results = applyExecutionBatch([
+      { root: firstRoot, changes: [createChange({ path: 'first.md' })] },
+      {
+        root: secondRoot,
+        changes: [createChange({
+          path: 'settings.json',
+          kind: 'update',
+          ownership: 'merged-keys',
+          ownedKeys: ['hooks'],
+          beforeHash: hashArtifactContent(before),
+          afterHash: hashArtifactContent(after),
+          content: after,
+        })],
+      },
+    ]);
+
+    expect(results[0].status).toBe('pending');
+    expect(results[1].status).toBe('blocked-conflict');
+    expect(fs.existsSync(path.join(firstRoot, 'first.md'))).toBe(false);
+    expect(fs.readFileSync(secondPath, 'utf8')).toBe(before);
+  });
+});
+
 describe('applyChangesOrThrow', () => {
   it('writes changes and returns their results', () => {
     const root = tempDir();

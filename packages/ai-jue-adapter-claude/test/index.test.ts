@@ -161,6 +161,25 @@ describe('ai-jue-adapter-claude Extension', () => {
     expect(settings.statusLine).toEqual({ type: 'command', command: './status.sh' });
   });
 
+  it('merges owned keys when hooks and tools config share settings.json', async () => {
+    const changes = await extension.adapters[0].write(
+      toCanonicalDocument({
+        hooks: { PreToolUse: 'npm test' },
+        tools: { claude: { statusLine: { type: 'command', command: './status.sh' } } },
+      }),
+      {
+        artifactRoot: TEST_DIR,
+        scope: 'project',
+        artifactKind: 'project',
+        toolsConfig: { statusLine: { type: 'command', command: './status.sh' } },
+      } as any,
+    );
+
+    const settings = changes.find((change) => change.path === '.claude/settings.json');
+    expect(settings?.ownedKeys).toEqual(expect.arrayContaining(['hooks', 'statusLine']));
+    applyChangesOrThrow(TEST_DIR, changes);
+  });
+
   it('preserves nested UTF-8/binary attachments, user content, and is idempotent on a second apply', async () => {
     fs.writeFileSync(path.join(TEST_DIR, 'CLAUDE.md'), '# Claude user notes\n');
     const config = {

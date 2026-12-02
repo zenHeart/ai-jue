@@ -21,7 +21,7 @@
 | A-013 | P1 | ready | 文档基线自动核对 | 测试数量、包版本、实现状态来自单一验证产物 |
 | A-014 | P1 | done | 整合多目标事务补丁 | 全目标预检、跨根祖先优先回滚、未就绪零写入、confirm 异常可见 |
 | A-015 | P2 | ready | 命令结果对象化 | 命令返回结构化结果，退出码只在 CLI 边界设置，消除 `process.exitCode` 隐式耦合 |
-| A-016 | P0 | ready | 所有权的运行时强制执行 | Core 按 `full/managed-block/merged-keys` 校验实际变更边界；越权零写入 |
+| A-016 | P0 | done | 所有权的运行时强制执行 | managed-block 严格原地替换；merged-keys 必需 ownedKeys；越权/ symlink 零写入 |
 | A-017 | P0 | done | 配置加载 fail closed | 损坏配置抛出 `ConfigError`；安全消息不回显秘密；apply/inspect/watch 均零继续执行 |
 | A-018 | P1 | done | mergedJson 托管键删除 | 带 key 替换/删除托管子树；无 key 保持 whole-file 深合并；非法根值 fail closed |
 | A-019 | P1 | done | 扁平 Markdown 孤儿清理 | rules/commands/agents 重命名或删除后生成带 hash 的 delete；非 Markdown 保留 |

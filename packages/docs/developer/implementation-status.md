@@ -88,7 +88,10 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   hash 是否存在与 `kind` 一致、`confirmed` 必须带脱敏 `evidence`
   （JUE-102，`packages/ai-jue-core/src/artifact-change.ts`）。`ownership`
   （`full`/`managed-block`/`merged-keys`）与 `atomicState` 已写入
-  `packages/docs/reference/extension-api.md`。
+  `packages/docs/reference/extension-api.md`。Core 在执行前强制校验所有权：
+  `managed-block` 原地替换托管区块，`merged-keys` 必须声明 `ownedKeys`，缺失或越权
+  均以 `blocked-conflict` 零写入阻塞；非 `full` 所有权拒绝 symlink 路径段。
+  第三方 `merged-keys` Extension 需补齐 `ownedKeys`，否则运行时退出码 3。
 - `Adapter`/`ExtensionDefinition`/`CapabilitySupport`/`defineExtension` 冻结
   于 `packages/ai-jue-core/src/extension-host.ts`：Adapter 只暴露
   `read`/`write`/`confirm`，`capabilities` 对六类原子 Capability 逐项声明

@@ -49,6 +49,7 @@
 - [x] B14：解除 Preset 与 Capability Source 循环依赖。
 - [x] B15：Adapter 发现元数据化。
 - [x] B16：建立跨包架构防回归检查。
+- [x] B17：Artifact 所有权运行时强制执行。
 
 ## 索引
 

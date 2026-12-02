@@ -147,6 +147,15 @@ function buildMergedJsonArtifactChange(
       throw new Error('Existing JSON file is invalid and cannot be merged');
     }
   }
+  if (
+    replaceKey === undefined &&
+    content &&
+    typeof content === 'object' &&
+    !Array.isArray(content) &&
+    Object.keys(content as Record<string, unknown>).length === 0
+  ) {
+    return null;
+  }
   const finalContent = replaceKey !== undefined
     ? computeMergedJsonKey(existingParsed === undefined ? {} : existingParsed, replaceKey, content)
     : computeMergedJson(existingParsed, content);
@@ -161,6 +170,11 @@ function buildMergedJsonArtifactChange(
     beforeHash: existingRaw !== undefined ? hashArtifactContent(existingRaw) : null,
     afterHash: hashArtifactContent(finalRaw),
     content: finalRaw,
+    ...(replaceKey !== undefined
+      ? { ownedKeys: [replaceKey] }
+      : content && typeof content === 'object' && !Array.isArray(content)
+        ? { ownedKeys: Object.keys(content as Record<string, unknown>) }
+        : {}),
     risk: 'low',
     requiresApproval: false,
     atomicState: 'planned',

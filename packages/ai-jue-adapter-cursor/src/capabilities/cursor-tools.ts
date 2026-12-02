@@ -80,6 +80,7 @@ export function writeCursorTools(
         beforeHash: existingRaw !== undefined ? hashArtifactContent(existingRaw) : null,
         afterHash: hashArtifactContent(finalRaw),
         content: finalRaw,
+        ownedKeys: Object.keys(settings),
         risk: "low",
         requiresApproval: false,
         atomicState: "planned",

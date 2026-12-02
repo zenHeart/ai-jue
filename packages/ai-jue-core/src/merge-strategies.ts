@@ -34,13 +34,19 @@ export function deepMerge(target: any, source: any): any {
   return target;
 }
 
-const AI_JUE_START_TAG = '<!-- AI-JUE:START -->';
-const AI_JUE_END_TAG = '<!-- AI-JUE:END -->';
+export const AI_JUE_START_TAG = '<!-- AI-JUE:START -->';
+export const AI_JUE_END_TAG = '<!-- AI-JUE:END -->';
 const ESCAPED_START = AI_JUE_START_TAG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ESCAPED_END = AI_JUE_END_TAG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const MANAGED_BLOCK_RE = new RegExp(`${ESCAPED_START}[\\s\\S]*?${ESCAPED_END}\\n?`, 'g');
+const MANAGED_BLOCK_PATTERN = `${ESCAPED_START}[\\s\\S]*?${ESCAPED_END}`;
+const MANAGED_BLOCK_RE = new RegExp(MANAGED_BLOCK_PATTERN, 'g');
 const ORPHAN_TAG_RE = new RegExp(`^\\s*(?:${ESCAPED_START}|${ESCAPED_END})\\s*$`, 'gm');
 const MANAGED_BLOCK_CONTENT_RE = new RegExp(`${ESCAPED_START}\\n([\\s\\S]*?)\\n${ESCAPED_END}`);
+
+/** Removes only complete managed blocks, preserving every other byte. */
+export function stripManagedBlocksPreservingText(content: string): string {
+  return content.replace(MANAGED_BLOCK_RE, '');
+}
 
 /**
  * Strips `<!-- AI-JUE:START -->...<!-- AI-JUE:END -->` managed blocks
@@ -78,8 +84,22 @@ export function computeManagedMarkdown(existingContent: string | undefined, cont
     if (existingContent === undefined) {
         return managedContent;
     }
-    const userContent = stripManagedBlock(existingContent);
-    return userContent ? `${userContent}\n\n${managedContent}` : managedContent;
+    const firstBlock = new RegExp(MANAGED_BLOCK_PATTERN, 'g').exec(existingContent);
+    if (firstBlock) {
+        const prefix = existingContent.slice(0, firstBlock.index);
+        const suffix = stripManagedBlocksPreservingText(
+            existingContent.slice(firstBlock.index + firstBlock[0].length),
+        );
+        return `${prefix}${managedContent}${suffix}`;
+    }
+    const separator = existingContent.length === 0
+        ? ''
+        : existingContent.endsWith('\n\n')
+            ? ''
+            : existingContent.endsWith('\n')
+                ? '\n'
+                : '\n\n';
+    return `${existingContent}${separator}${managedContent}`;
 }
 
 /**

@@ -63,6 +63,7 @@ export function mcp(): CapabilityMapping<CanonicalMcp> {
         beforeHash: exists ? hashArtifactContent(existingRaw as string) : null,
         afterHash: hashArtifactContent(finalRaw),
         content: finalRaw,
+        ownedKeys: ["mcp"],
         risk: "low",
         requiresApproval: false,
         atomicState: "planned",

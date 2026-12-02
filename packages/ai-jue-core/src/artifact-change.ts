@@ -25,6 +25,8 @@ export interface ArtifactChange {
   afterHash: string | null;
   /** Present for `create`/`update` (what Core writes); absent for `delete`. */
   content?: ArtifactContent;
+  /** Top-level keys owned by a `merged-keys` change. Required at runtime; omission fails closed. */
+  ownedKeys?: readonly string[];
   risk: ArtifactRisk;
   requiresApproval: boolean;
   atomicState: ArtifactAtomicState;
@@ -108,6 +110,7 @@ const ARTIFACT_RISKS = new Set<ArtifactRisk>(['low', 'medium', 'high']);
 const ARTIFACT_SCOPES = new Set<ArtifactScope>(['project', 'local', 'user']);
 const ARTIFACT_ATOMIC_STATES = new Set<ArtifactAtomicState>(['planned', 'applied', 'rolled-back', 'failed']);
 const CONFIRMATION_STATUSES = new Set<ConfirmationStatus>(['confirmed', 'unconfirmed', 'failed']);
+const UNSAFE_OWNERSHIP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function assertOneOf<T extends string>(
   field: string,
@@ -199,6 +202,27 @@ export function assertArtifactChange(value: unknown): asserts value is ArtifactC
   }
   if (kind === 'update' && (change.beforeHash === null || change.afterHash === null)) {
     throw new Error('ArtifactChange.beforeHash and afterHash must both be set when kind is "update"');
+  }
+  if (change.ownedKeys !== undefined) {
+    if (change.ownership !== 'merged-keys') {
+      throw new Error('ArtifactChange.ownedKeys is only valid when ownership is "merged-keys"');
+    }
+    if (!Array.isArray(change.ownedKeys) || change.ownedKeys.length === 0) {
+      throw new Error('ArtifactChange.ownedKeys must be a non-empty string array');
+    }
+    const seen = new Set<string>();
+    for (const key of change.ownedKeys) {
+      if (typeof key !== 'string' || !key) {
+        throw new Error('ArtifactChange.ownedKeys must contain non-empty strings');
+      }
+      if (UNSAFE_OWNERSHIP_KEYS.has(key)) {
+        throw new Error('ArtifactChange.ownedKeys contains an unsafe key');
+      }
+      if (seen.has(key)) {
+        throw new Error('ArtifactChange.ownedKeys must not contain duplicates');
+      }
+      seen.add(key);
+    }
   }
   assertContentMatchesKind(kind, change.content, change.afterHash);
 }

@@ -100,6 +100,31 @@ describe('assertArtifactChange', () => {
     ).toThrow('must be a string or { content, encoding }');
   });
 
+  it('accepts explicit owned keys for merged-key changes', () => {
+    expect(() => assertArtifactChange(baseChange({
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks', 'mcp'],
+    }))).not.toThrow();
+  });
+
+  it.each([
+    ['empty', []],
+    ['duplicate', ['hooks', 'hooks']],
+    ['unsafe', ['__proto__']],
+    ['non-string', ['hooks', 1]],
+  ])('rejects %s ownedKeys', (_label, ownedKeys) => {
+    expect(() => assertArtifactChange(baseChange({
+      ownership: 'merged-keys',
+      ownedKeys: ownedKeys as any,
+    }))).toThrow(/ownedKeys/);
+  });
+
+  it('rejects ownedKeys on non-merged ownership', () => {
+    expect(() => assertArtifactChange(baseChange({ ownedKeys: ['hooks'] }))).toThrow(
+      'only valid when ownership is "merged-keys"',
+    );
+  });
+
   it('rejects an "update" missing either hash', () => {
     expect(() =>
       assertArtifactChange(baseChange({ beforeHash: null })),
