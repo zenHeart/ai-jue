@@ -1,0 +1,37 @@
+# 优化任务池
+
+状态：`ready`、`in-progress`、`blocked`、`done`、`deferred`。
+
+优先级：P0 直接阻塞架构目标；P1 高价值低风险；P2 后续增强。
+
+| ID | 优先级 | 状态 | 任务 | 完成标准 |
+| --- | --- | --- | --- | --- |
+| A-001 | P0 | ready | 收敛 Capability 定义 SSOT | 类型、顺序、schema 键只有一处权威定义；Core/CLI 全部迁移；契约测试通过 |
+| A-002 | P0 | ready | 移除 Artifact 选择内置目标表 | `artifact-kind.ts` 不再包含具体 Agent 分支；所有内置 Adapter 由 metadata 驱动；外部兼容合同有测试 |
+| A-003 | P1 | ready | 归一 Hook 平台字段 | Canonical 只使用一个 Windows 字段；Claude/Codex、文档、测试全部迁移；旧字段删除 |
+| A-004 | P0 | ready | 测试 hermetic 化 | `npm test` 不改写 `package.json`/lockfile；默认无真实网络/安装；副作用可注入 |
+| A-005 | P1 | ready | 统一 Markdown frontmatter 解析 | Core 与 CLI 使用同一解析器；行为测试覆盖 BOM、CRLF、非法 YAML |
+| A-006 | P1 | ready | 统一路径安全原语 | Source 与 Artifact 使用同一路径边界实现；symlink/traversal 负例齐全 |
+| A-007 | P1 | ready | 拆解 `apply.ts` 深模块 | 发现、安装、选择、执行、watch 分责；handler 只编排；公开行为不变 |
+| A-008 | P0 | ready | Adapter 发现元数据化 | CLI 删除 `ADAPTER_ALIAS_MAP`/`ADAPTER_INDICATORS`；第三方 Adapter 可被自动发现 |
+| A-009 | P0 | blocked | 动态 Canonical DSL | 需先完成 VNext R0 合同；通用 envelope + 注册 schema；未知类型 fail closed |
+| A-010 | P1 | blocked | 目标版本探测与策略协商 | Adapter 报告版本与能力证据；未知版本不假定兼容 |
+| A-011 | P2 | deferred | 删除历史 CLI 命令 | `format/validate/check/list/create-preset` 调用方迁移完成后删除 |
+| A-012 | P0 | ready | 建立架构防回归检查 | CI 禁止 Core→CLI/Adapter、Adapter→Adapter、CLI 硬编码目标表 |
+| A-013 | P1 | ready | 文档基线自动核对 | 测试数量、包版本、实现状态来自单一验证产物 |
+| A-014 | P1 | ready | 评估并整合多目标事务补丁 | 审核 `/tmp/ai-jue-user-changes.patch`；测试通过后作为独立 commit 整合 |
+| A-015 | P2 | ready | 命令结果对象化 | 命令返回结构化结果，退出码只在 CLI 边界设置，消除 `process.exitCode` 隐式耦合 |
+
+## 待确认事项
+
+| ID | 事项 | 阻塞范围 | 建议 |
+| --- | --- | --- | --- |
+| Q-001 | VNext 动态 DSL 的最终 envelope 字段 | A-009、A-010 | 以 #44 R0 合同为准，先写 RFC/ADR 再实现 |
+| Q-002 | 历史 CLI 命令的删除版本 | A-011 | 下一主版本删除，当前只停止扩展并标注 deprecated |
+| Q-003 | 外部 Adapter 省略 metadata 的兼容期限 | A-002、A-008 | 保留一个通用 `project` fallback，删除目标专用 fallback |
+
+## 已完成
+
+| ID | 结果 |
+| --- | --- |
+| B0 | 隔离 worktree 与干净基线建立，700 测试通过 |
