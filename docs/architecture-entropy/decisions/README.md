@@ -21,3 +21,4 @@
 | [ADR-0015：Adapter 发现与选择由 metadata 驱动](0015-adapter-discovery-metadata.md) | Accepted | 受信 catalog、本地路径身份、生成式 footprint 快照 |
 | [ADR-0016：跨包架构边界由 AST 测试强制执行](0016-enforceable-package-boundaries.md) | Accepted | Core/Adapter 依赖方向、CLI 目标表与 legacy 例外门禁 |
 | [ADR-0017：Artifact 所有权在 Core 执行前强制执行](0017-runtime-ownership-enforcement.md) | Accepted | managed-block 原地替换、merged-keys 必需 ownedKeys、symlink fail closed |
+| [ADR-0018：CLI 运行时独立于具体 Adapter](0018-cli-adapter-runtime-independence.md) | Accepted | 删除 Codex 运行时依赖，发布合同禁止 Adapter 依赖 |
