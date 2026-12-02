@@ -1,8 +1,8 @@
 # 实现状态
 
-> 快照日期：2026-11-28。Architecture 与 Reference 是目标合同；本页是当前事实。
+> 快照日期：2026-12-02。Architecture 与 Reference 是目标合同；本页是当前事实。
 >
-> 当前测试基线（2026-11-28，Linux 全量实测）：`npm test` 667 通过、3 跳过、0 失败（共 670 条）
+> 当前测试基线（2026-12-02，本地全量实测）：`npm test` 701 通过、3 跳过、0 失败（共 704 条）
 > （覆盖 5 个内置 Adapter 合同测试套件、跨 Adapter 交叉转换回归与文档契约测试）。
 >
 > 当前实现主线：R1（Claude）与 R2（Scale Gate）已完成；R3 并行迁移
@@ -16,6 +16,12 @@
 > dry-run/check 不初始化配置、不安装 Adapter、不更新 lock，也不写 Artifact。
 > 跨 Adapter 交叉转换回归测试（Claude/Cursor/Codex）已落地；Hermes `cron` 已迁入
 > `tools.hermes.cron`，保持六类原子 Capability 封闭。
+
+多目标 apply 已完成事务边界收敛。`ai-jue-core` 的
+`applyExecutionBatch()` 会先为所有目标做零写入规划，再统一应用并在任一目标失败时
+跨 Artifact 根回滚；CLI 的多目标 `runAdapterList()` 先准备全部 Adapter，准备阶段任一
+失败时整批不写入。`core-executor.test.ts` 与 `commands/apply.test.ts` 分别覆盖跨根写入
+失败回滚和目标准备失败零写入，形成 R4 JUE-402 至 JUE-406 的本地验证证据。
 
 ## CLI
 

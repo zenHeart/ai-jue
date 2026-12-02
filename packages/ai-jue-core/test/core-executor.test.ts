@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   applyChangesOrThrow,
   applyExecution,
+  applyExecutionBatch,
   checkExecution,
   planExecution,
 } from '../src/core-executor';
@@ -406,6 +407,32 @@ describe('applyExecution', () => {
       expect(path.relative(realRoot, backupDir).startsWith('..')).toBe(true);
       expect(fs.existsSync(backupDir)).toBe(false);
     }
+  });
+});
+
+describe('applyExecutionBatch', () => {
+  it('rolls back every root when a later target fails', () => {
+    const firstRoot = tempDir();
+    const secondRoot = tempDir();
+    fs.writeFileSync(path.join(secondRoot, 'broken'), 'not a directory');
+
+    const result = applyExecutionBatch([
+      {
+        root: firstRoot,
+        changes: [createChange({ path: 'target-a.md', content: 'first', afterHash: hashArtifactContent('first') })],
+        options: { expectedScope: 'project' },
+      },
+      {
+        root: secondRoot,
+        changes: [createChange({ path: 'broken/target-b.md' })],
+        options: { expectedScope: 'project' },
+      },
+    ]);
+
+    expect(result).toHaveLength(2);
+    expect(result.every((entry) => entry.status === 'rolled-back')).toBe(true);
+    expect(fs.existsSync(path.join(firstRoot, 'target-a.md'))).toBe(false);
+    expect(fs.readFileSync(path.join(secondRoot, 'broken'), 'utf8')).toBe('not a directory');
   });
 });
 

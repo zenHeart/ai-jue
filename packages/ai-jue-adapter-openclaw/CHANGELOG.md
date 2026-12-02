@@ -1,3 +1,9 @@
+## [0.4.2](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-openclaw@v0.4.1...ai-jue-adapter-openclaw@v0.4.2) (2026-12-02)
+
+### Bug fixes
+
+- Align the Adapter release with the transactional Core executor.
+
 ## [0.4.1](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-openclaw@v0.4.0...ai-jue-adapter-openclaw@v0.4.1) (2026-11-28)
 
 ### Bug fixes

@@ -15,6 +15,7 @@ import {
   type Confirmation,
   type ConfirmContext,
   type DriftConflict,
+  type ExecutionResult,
   type ExecutionStatus,
   type ApplyScope,
   type CapabilityRegistry,
@@ -281,21 +282,23 @@ async function confirmTarget(
   return confirmation;
 }
 
-/**
- * Runs `jue apply`'s Core-driven path for a `write()`-capable Adapter:
- * computes the Artifact from the resolved config, then either previews it
- * (`--dry-run`: always zero-write, always exits 0), gates it (`--check`:
- * zero-write, exit code reflects whether a change/conflict/authorization is
- * outstanding), or applies it atomically through the real Core executor.
- * Sets `process.exitCode` per the CLI Reference's exit-code table for every
- * branch; a blocked or pending outcome is reported, not thrown.
- */
-export async function runCoreAdapter(
+export interface PreparedCoreAdapter {
+  adapter: Adapter;
+  adapterName: string;
+  artifactRoot: string;
+  scope: ApplyScope;
+  artifactKind: string;
+  changes: ArtifactChange[];
+  confirmContext: ConfirmContext;
+}
+
+/** Computes one Adapter's changes without applying them. */
+export async function prepareCoreAdapter(
   adapter: Adapter,
   config: MergedConfig,
   outputDir: string,
   options: RunCoreAdapterOptions,
-): Promise<number> {
+): Promise<PreparedCoreAdapter> {
   const adapterName = adapter.id;
   const short = shortAdapterName(adapterName);
   const configKey = adapterConfigKey(adapterName, adapter.metadata);
@@ -356,6 +359,28 @@ export async function runCoreAdapter(
   };
   const changes = await adapter.write(canonical, writeContext);
 
+  return {
+    adapter,
+    adapterName,
+    artifactRoot,
+    scope,
+    artifactKind,
+    changes,
+    confirmContext: { artifactRoot, scope, artifactKind },
+  };
+}
+
+/**
+ * Executes a previously prepared Adapter plan. Preparation and execution are
+ * separate so a multi-target apply can validate every target before writing.
+ */
+export async function runPreparedCoreAdapter(
+  prepared: PreparedCoreAdapter,
+  options: RunCoreAdapterOptions,
+  appliedResult?: ExecutionResult,
+): Promise<number> {
+  const { adapter, adapterName, artifactRoot, scope, artifactKind, changes, confirmContext } = prepared;
+
   if (options.dryRun) {
     const preview = checkExecution(artifactRoot, changes, { expectedScope: scope });
     reportPlan(adapterName, preview);
@@ -369,17 +394,18 @@ export async function runCoreAdapter(
     let exitCode = EXIT_CODE_BY_STATUS[result.status];
     if (result.status === "no-change") {
       const confirmation = await confirmTarget(adapter, [], {
-        artifactRoot,
-        scope,
-        artifactKind,
-      });
+      artifactRoot,
+      scope,
+      artifactKind,
+    });
       if (confirmation.status === "failed") exitCode = 1;
     }
     process.exitCode = exitCode;
     return exitCode;
   }
 
-  const result = applyExecution(artifactRoot, changes, { expectedScope: scope });
+  const result =
+    appliedResult ?? applyExecution(artifactRoot, changes, { expectedScope: scope });
   reportPlan(adapterName, result, result.status === "applied" ? "applied" : "planned");
   if (result.status === "rolled-back") {
     logger.error(
@@ -387,9 +413,7 @@ export async function runCoreAdapter(
     );
   } else if (result.status === "applied" || result.status === "no-change") {
     const confirmation = await confirmTarget(adapter, result.results, {
-      artifactRoot,
-      scope,
-      artifactKind,
+      ...confirmContext,
     });
     if (confirmation.status === "failed") {
       process.exitCode = 1;
@@ -399,4 +423,19 @@ export async function runCoreAdapter(
   const exitCode = EXIT_CODE_BY_STATUS[result.status];
   process.exitCode = exitCode;
   return exitCode;
+}
+
+/**
+ * Runs `jue apply`'s Core-driven path for one Adapter. Multi-target callers
+ * use `prepareCoreAdapter` and the batch executor to validate all targets
+ * before any artifact is written.
+ */
+export async function runCoreAdapter(
+  adapter: Adapter,
+  config: MergedConfig,
+  outputDir: string,
+  options: RunCoreAdapterOptions,
+): Promise<number> {
+  const prepared = await prepareCoreAdapter(adapter, config, outputDir, options);
+  return runPreparedCoreAdapter(prepared, options);
 }

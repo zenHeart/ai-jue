@@ -1,3 +1,9 @@
+## [2.2.2](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.2.1...ai-jue@v2.2.2) (2026-12-02)
+
+### Bug fixes
+
+- `apply --all` prepares every selected Adapter before committing any target Artifact and reports a single transactional failure.
+
 ## [2.2.1](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.2.0...ai-jue@v2.2.1) (2026-11-28)
 
 ### Bug fixes

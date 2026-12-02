@@ -1,3 +1,9 @@
+## [2.1.2](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-claude@v2.1.1...ai-jue-adapter-claude@v2.1.2) (2026-12-02)
+
+### Bug fixes
+
+- Align the Adapter release with the transactional Core executor.
+
 ## [2.1.1](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-claude@v2.1.0...ai-jue-adapter-claude@v2.1.1) (2026-11-28)
 
 ### Bug fixes

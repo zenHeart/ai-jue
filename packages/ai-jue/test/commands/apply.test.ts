@@ -25,12 +25,11 @@ describe("runAdapterList per-adapter isolation", () => {
     vi.restoreAllMocks();
   });
 
-  it("continues the batch when one Adapter fails and aggregates its exit code", async () => {
+  it("does not commit other targets when one Adapter fails during preparation", async () => {
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-batch-"));
     try {
-      // Codex user scope rejects Plugin Artifacts, so runCoreAdapter throws
-      // before any write; Hermes must still run afterwards and apply its
-      // workspace Artifact.
+      // Codex user scope rejects Plugin Artifacts. The batch must fail before
+      // Hermes writes its workspace Artifact.
       const config = {
         targets: { codex: { scope: "user", artifact: "plugin" } },
         context: { global: "Neutral context." },
@@ -41,7 +40,7 @@ describe("runAdapterList per-adapter isolation", () => {
         outputDir,
       );
       expect(exitCode).toBe(2);
-      expect(fs.readdirSync(outputDir).length).toBeGreaterThan(0);
+      expect(fs.readdirSync(outputDir)).toEqual([]);
     } finally {
       fs.rmSync(outputDir, { recursive: true, force: true });
       process.exitCode = 0;

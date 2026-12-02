@@ -1,3 +1,9 @@
+## [2.1.2](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.1.1...ai-jue-core@v2.1.2) (2026-12-02)
+
+### Bug fixes
+
+- Multi-target execution now plans every Artifact before writing and rolls back all roots when a later target fails.
+
 ## [2.1.1](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.1.0...ai-jue-core@v2.1.1) (2026-11-28)
 
 ### Bug fixes

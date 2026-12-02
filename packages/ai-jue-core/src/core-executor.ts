@@ -49,6 +49,12 @@ export interface ExecutionResult extends ExecutionPlan {
   error?: string;
 }
 
+export interface BatchExecutionEntry {
+  root: string;
+  changes: ArtifactChange[];
+  options?: ExecutionOptions;
+}
+
 function isWithinRoot(root: string, candidate: string): boolean {
   const relative = path.relative(root, candidate);
   return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
@@ -184,6 +190,7 @@ export function checkExecution(
 }
 
 interface Snapshot {
+  root: string;
   change: ArtifactChange;
   existed: boolean;
   originalKind: 'missing' | 'file' | 'directory';
@@ -250,6 +257,7 @@ function snapshotBeforeWrite(root: string, change: ArtifactChange): Snapshot {
   }
   if (!existed) {
     return {
+      root,
       change,
       existed: false,
       originalKind: 'missing',
@@ -260,6 +268,7 @@ function snapshotBeforeWrite(root: string, change: ArtifactChange): Snapshot {
   }
   if (fs.statSync(absolute).isDirectory()) {
     return {
+      root,
       change,
       existed: true,
       originalKind: 'directory',
@@ -269,6 +278,7 @@ function snapshotBeforeWrite(root: string, change: ArtifactChange): Snapshot {
     };
   }
   return {
+    root,
     change,
     existed: true,
     originalKind: 'file',
@@ -407,6 +417,70 @@ export function applyExecution(
   }
   const outcome = applyAtomically(root, plan.pending);
   return { ...plan, ...outcome };
+}
+
+/**
+ * Applies several artifact batches as one transaction. Every entry is
+ * planned before the first write. If a later entry fails, snapshots for all
+ * touched paths restore the complete pre-batch state across every root.
+ */
+export function applyExecutionBatch(entries: BatchExecutionEntry[]): ExecutionResult[] {
+  const plans = entries.map(({ root, changes, options }) => ({
+    root,
+    options,
+    plan: planExecution(root, changes, options),
+  }));
+
+  if (plans.some(({ plan }) => plan.conflicts.length > 0 || plan.unauthorized.length > 0)) {
+    return plans.map(({ plan }) => ({ ...plan, status: statusForPlan(plan), results: [] }));
+  }
+
+  if (plans.every(({ plan }) => plan.pending.length === 0)) {
+    return plans.map(({ plan }) => ({ ...plan, status: 'no-change', results: [] }));
+  }
+
+  const snapshots: Snapshot[] = [];
+  const seen = new Set<string>();
+  const batchError = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error);
+
+  try {
+    for (const { root, plan } of plans) {
+      for (const change of plan.pending) {
+        const key = `${path.resolve(root)}\0${change.path}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        snapshots.push(snapshotBeforeWrite(root, change));
+      }
+    }
+
+    const results: ExecutionResult[] = [];
+    for (const { root, options, plan } of plans) {
+      const result = applyExecution(root, plan.pending, options);
+      results.push(result);
+      if (
+        result.status === 'rolled-back' ||
+        result.status === 'blocked-conflict' ||
+        result.status === 'blocked-unauthorized'
+      ) {
+        throw new Error(result.error ?? `Batch entry ended with status ${result.status}`);
+      }
+    }
+    return results;
+  } catch (error) {
+    for (const snapshot of [...snapshots].reverse()) {
+      restoreSnapshot(snapshot.root, snapshot);
+    }
+    const message = batchError(error);
+    return plans.map(({ plan }) => ({
+      ...plan,
+      status: 'rolled-back',
+      results: [],
+      error: message,
+    }));
+  } finally {
+    cleanupSnapshots(snapshots);
+  }
 }
 
 /**
