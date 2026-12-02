@@ -10,3 +10,4 @@
 | [ADR-0004：Hook Windows 字段统一为 commandWindows](0004-hook-windows-field.md) | Accepted | 唯一 Canonical 字段，scriptWindows 仅作输入兼容别名 |
 | [ADR-0005：测试默认禁止真实 Adapter 安装](0005-hermetic-tests.md) | Accepted | Vitest guard + 注入 installer + 假 npm 故障注入 |
 | [ADR-0006：配置加载 fail closed](0006-config-fail-closed.md) | Accepted | typed ConfigError、安全错误消息、watch 失败不启动 |
+| [ADR-0007：mergedJson 托管键替换与 whole-file 深合并](0007-merged-json-ownership.md) | Accepted | 带 key 替换/删除，无 key 深合并 |

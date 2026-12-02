@@ -288,7 +288,7 @@ describe('managedMarkdownFile', () => {
 });
 
 describe('mergedJsonFile', () => {
-  it('reads and writes a keyed value, preserving unrelated keys', () => {
+  it('replaces an owned key while preserving unrelated top-level keys', () => {
     const mapping = mergedJsonFile<Record<string, unknown>>({
       filePath: (root) => path.join(root, 'settings.json'),
       key: 'hooks',
@@ -306,7 +306,41 @@ describe('mergedJsonFile', () => {
     expect(changes[0].ownership).toBe('merged-keys');
     const written = JSON.parse(changes[0].content as string);
     expect(written).toEqual({
-      hooks: { PreToolUse: 'existing', PostToolUse: 'new' },
+      hooks: { PostToolUse: 'new' },
+      unrelated: true,
+    });
+  });
+
+  it('removes an owned key when the Canonical value is empty', () => {
+    const mapping = mergedJsonFile<Record<string, unknown>>({
+      filePath: (root) => path.join(root, 'settings.json'),
+      key: 'mcpServers',
+      toNative: () => undefined,
+    });
+    const root = tempDir();
+    fs.writeFileSync(
+      path.join(root, 'settings.json'),
+      JSON.stringify({ mcpServers: { stale: { command: 'node' } }, unrelated: true }, null, 2),
+    );
+
+    const changes = mapping.write(root, {}, 'neutral-agent');
+    expect(changes).toHaveLength(1);
+    expect(JSON.parse(changes[0].content as string)).toEqual({ unrelated: true });
+  });
+
+  it('keeps deep-merge semantics for whole-file mappings', () => {
+    const mapping = mergedJsonFile<Record<string, unknown>>({
+      filePath: (root) => path.join(root, 'settings.json'),
+    });
+    const root = tempDir();
+    fs.writeFileSync(
+      path.join(root, 'settings.json'),
+      JSON.stringify({ nested: { keep: 1, replace: 1 }, unrelated: true }, null, 2),
+    );
+
+    const changes = mapping.write(root, { nested: { replace: 2 } }, 'neutral-agent');
+    expect(JSON.parse(changes[0].content as string)).toEqual({
+      nested: { keep: 1, replace: 2 },
       unrelated: true,
     });
   });
@@ -337,6 +371,7 @@ describe('mergedJsonFile', () => {
     ['invalid JSON', '{'],
     ['a JSON array', '[]'],
     ['a JSON scalar', '"text"'],
+    ['a JSON null', 'null'],
   ])('refuses to replace an existing target containing %s', (_label, existing) => {
     const mapping = mergedJsonFile({
       filePath: (root) => path.join(root, 'settings.json'),

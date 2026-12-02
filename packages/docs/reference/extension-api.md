@@ -168,8 +168,8 @@ metadata，兼容路径和剩余静态目标表记录在
 
 `ownership` 记录 Adapter 对该路径拥有多少控制权：`full` 表示 Jue 拥有整个文件
 （可安全整体覆盖）；`managed-block` 表示只拥有 `AI-JUE:START/END` 之间的区块，
-文件其余部分是用户内容；`merged-keys` 表示只通过深合并拥有 JSON 文档中的特定
-键。`atomicState` 记录 Core 执行该项变更时所处的生命周期阶段；一批
+文件其余部分是用户内容；`merged-keys` 表示 Jue 拥有 JSON 文档中的特定键，写入时替换
+或删除该托管子树并保留其他顶层键；未声明键时对 whole-file 深合并。`atomicState` 记录 Core 执行该项变更时所处的生命周期阶段；一批
 `ArtifactChange` 要么全部到达 `applied`，要么在任意一项失败时整体回退到
 `rolled-back`，不产生部分写入。`kind` 为 `create` 时 `beforeHash` 必须为
 `null`；为 `delete` 时 `afterHash` 必须为 `null`；为 `update` 时两者都必须存在。

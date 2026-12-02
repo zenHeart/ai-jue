@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import * as yaml from 'js-yaml';
-import { computeManagedMarkdown, computeMergedJson } from './merge-strategies';
+import { computeManagedMarkdown, computeMergedJson, computeMergedJsonKey } from './merge-strategies';
 import { splitFrontmatter } from './frontmatter';
 import { hashArtifactContent, type ArtifactChange, type ArtifactScope } from './artifact-change';
 import { resolveSupportFilePath } from './file-io';
@@ -134,6 +134,7 @@ function buildMergedJsonArtifactChange(
   absolutePath: string,
   content: unknown,
   scope: ArtifactScope,
+  replaceKey?: string,
 ): ArtifactChange | null {
   const exists = fs.existsSync(absolutePath);
   let existingRaw: string | undefined;
@@ -146,7 +147,9 @@ function buildMergedJsonArtifactChange(
       throw new Error('Existing JSON file is invalid and cannot be merged');
     }
   }
-  const finalContent = computeMergedJson(existingParsed, content);
+  const finalContent = replaceKey !== undefined
+    ? computeMergedJsonKey(existingParsed === undefined ? {} : existingParsed, replaceKey, content)
+    : computeMergedJson(existingParsed, content);
   const finalRaw = JSON.stringify(finalContent, null, 2);
   if (existingRaw !== undefined && existingRaw.trim() === finalRaw.trim()) return null;
   return {
@@ -423,12 +426,12 @@ export function managedMarkdownFile(options: {
 }
 
 /**
- * A JSON file Jue owns only a `key` within (or the whole file, when `key`
- * is omitted), deep-merged so unrelated keys survive, e.g. Claude Code's
- * `settings.json`/`hooks.json` `hooks` key or `.mcp.json`'s `mcpServers`.
- * `toCanonical`/`toNative` convert between the native JSON shape and the
- * Canonical value — this is where an Adapter's target-specific shape
- * knowledge lives, not in the generic engine.
+ * A JSON file where Jue replaces or removes one owned `key`, or deep-merges
+ * the whole document when no key is given. With a key, Jue preserves
+ * unrelated top-level keys. `toCanonical`/
+ * `toNative` convert between the native JSON shape and the Canonical value —
+ * this is where an Adapter's target-specific shape knowledge lives, not in
+ * the generic engine.
  */
 export function mergedJsonFile<T>(options: {
   filePath: (root: string) => string;
@@ -448,9 +451,20 @@ export function mergedJsonFile<T>(options: {
     write(root, value, target, scope = 'project') {
       const filePath = options.filePath(root);
       const native = options.toNative ? options.toNative(value) : value;
+      if (options.key) {
+        if (native === undefined && !fs.existsSync(filePath)) return [];
+        const change = buildMergedJsonArtifactChange(
+          target,
+          root,
+          filePath,
+          native,
+          scope,
+          options.key,
+        );
+        return change ? [change] : [];
+      }
       if (native === undefined) return [];
-      const content = options.key ? { [options.key]: native } : native;
-      const change = buildMergedJsonArtifactChange(target, root, filePath, content, scope);
+      const change = buildMergedJsonArtifactChange(target, root, filePath, native, scope);
       return change ? [change] : [];
     },
   };

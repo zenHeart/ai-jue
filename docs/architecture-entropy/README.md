@@ -39,6 +39,7 @@
 - [x] B4：归一 Hook 平台字段并迁移旧实现。
 - [x] B5：测试 hermetic 化。
 - [x] B6：配置加载 fail closed。
+- [x] B7：mergedJson 托管键收敛。
 
 ## 索引
 

@@ -123,6 +123,27 @@ export function computeMergedJson(existingContent: any | undefined, content: any
 }
 
 /**
+ * Replaces one owned top-level key while preserving every unrelated key.
+ * Passing `undefined` removes the owned key, allowing Canonical deletions to
+ * converge instead of resurrecting stale native entries on the next read.
+ */
+export function computeMergedJsonKey(
+  existingContent: unknown,
+  key: string,
+  value: unknown,
+): Record<string, unknown> {
+  if (!isJsonObject(existingContent)) {
+    throw new Error('Existing JSON content must be an object');
+  }
+  assertNoUnsafeMergeKeys(existingContent);
+  assertNoUnsafeMergeKeys({ [key]: value });
+  const next = { ...existingContent };
+  if (value === undefined) delete next[key];
+  else next[key] = value;
+  return next;
+}
+
+/**
  * Generates a JSON file with "Deep Merge" strategy.
  */
 export function generateJsonFile(filePath: string, content: any) {
