@@ -461,6 +461,11 @@ function installAdapterPackage(
   if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(adapterName)) {
     return false;
   }
+  // Test and hardened CI environments can forbid real package installation.
+  // Injected installers remain allowed so auto-install behavior stays testable.
+  if (process.env.AI_JUE_DISABLE_AUTO_INSTALL === "1" && runtime.spawnSync === undefined) {
+    return false;
+  }
   const pm = detectPackageManager();
   const args = buildInstallArgs(pm, adapterName);
   const runSpawn = runtime.spawnSync ?? spawnSync;

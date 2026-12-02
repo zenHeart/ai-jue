@@ -8,6 +8,7 @@ import {
   ensureAdaptersInstalled,
   handler,
   runAdapterList,
+  type AdapterInstallRuntime,
 } from "../../src/commands/apply";
 import type { MergedConfig } from "../../src/config";
 import { initI18n } from "../../src/i18n";
@@ -16,6 +17,12 @@ import { logger } from "../../src/logger";
 beforeAll(async () => {
   await initI18n("en");
 });
+
+const noRealInstallRuntime: AdapterInstallRuntime = {
+  spawnSync: () => {
+    throw new Error("Unexpected real Adapter installation during tests");
+  },
+};
 
 describe("runAdapterList per-adapter isolation", () => {
   afterEach(() => {
@@ -39,6 +46,8 @@ describe("runAdapterList per-adapter isolation", () => {
         ["ai-jue-adapter-codex", "ai-jue-adapter-hermes"],
         config,
         outputDir,
+        {},
+        noRealInstallRuntime,
       );
       expect(exitCode).toBe(2);
       expect(fs.readdirSync(outputDir).length).toBeGreaterThan(0);
@@ -67,12 +76,14 @@ describe("runAdapterList per-adapter isolation", () => {
         {} as MergedConfig,
         process.cwd(),
         { dryRun: true },
+        noRealInstallRuntime,
       );
 
       expect(exitCode).toBe(1);
       expect(fs.existsSync(marker)).toBe(false);
     } finally {
-      process.env.PATH = originalPath;
+      if (originalPath === undefined) delete process.env.PATH;
+      else process.env.PATH = originalPath;
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
@@ -86,7 +97,7 @@ describe("runAdapterList per-adapter isolation", () => {
     );
     try {
       process.chdir(root);
-      await handler({ all: true, "dry-run": true } as any);
+      await handler({ all: true, "dry-run": true } as any, noRealInstallRuntime);
       expect(process.exitCode).toBe(1);
     } finally {
       process.chdir(originalCwd);
@@ -124,6 +135,7 @@ describe("runAdapterList per-adapter isolation", () => {
         {} as MergedConfig,
         outputDir,
         { dryRun: true },
+        noRealInstallRuntime,
       );
 
       expect(exitCode).toBe(2);
@@ -182,7 +194,7 @@ describe("runAdapterList per-adapter isolation", () => {
             scope: "user",
             [mode]: true,
           } as any,
-          { userHome },
+          { userHome, ...noRealInstallRuntime },
         );
 
         expect(snapshot(projectRoot)).toEqual(beforeProject);
@@ -217,14 +229,14 @@ describe("runAdapterList per-adapter isolation", () => {
     process.chdir(projectRoot);
     try {
       // Initial non-frozen apply writes ai-jue.lock.
-      await handler({ adapter: ["claude"] } as any, { userHome });
+      await handler({ adapter: ["claude"] } as any, { userHome, ...noRealInstallRuntime });
       expect(process.exitCode ?? 0).toBe(0);
       const lockPath = path.join(projectRoot, "ai-jue.lock");
       const lockBefore = fs.readFileSync(lockPath, "utf8");
 
       // Matching frozen apply exits 0 and keeps ai-jue.lock unchanged.
       process.exitCode = 0;
-      await handler({ adapter: ["claude"], frozen: true } as any, { userHome });
+      await handler({ adapter: ["claude"], frozen: true } as any, { userHome, ...noRealInstallRuntime });
       expect(process.exitCode).toBe(0);
       expect(fs.readFileSync(lockPath, "utf8")).toBe(lockBefore);
 
@@ -235,7 +247,7 @@ describe("runAdapterList per-adapter isolation", () => {
       );
       vi.spyOn(logger, "error").mockImplementation(() => {});
       process.exitCode = 0;
-      await handler({ adapter: ["claude"], frozen: true } as any, { userHome });
+      await handler({ adapter: ["claude"], frozen: true } as any, { userHome, ...noRealInstallRuntime });
       expect(process.exitCode).toBe(1);
       expect(fs.readFileSync(lockPath, "utf8")).toBe(lockBefore);
       const appliedSkill = fs.readFileSync(
@@ -289,6 +301,47 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
     } finally {
       process.chdir(originalCwd);
       fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("blocks real auto-install when the test guard is active", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-guard-"));
+    const binDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-guard-bin-"));
+    const marker = path.join(binDir, "installer-called");
+    const executable = path.join(binDir, process.platform === "win32" ? "npm.cmd" : "npm");
+    fs.writeFileSync(
+      executable,
+      process.platform === "win32"
+        ? `@echo called>"${marker}"\r\n@exit /b 0\r\n`
+        : `#!/bin/sh\nprintf called > "${marker}"\nexit 0\n`,
+    );
+    if (process.platform !== "win32") fs.chmodSync(executable, 0o755);
+
+    const originalCwd = process.cwd();
+    const originalPath = process.env.PATH;
+    const originalGuard = process.env.AI_JUE_DISABLE_AUTO_INSTALL;
+    process.env.AI_JUE_DISABLE_AUTO_INSTALL = "1";
+    process.env.PATH = `${binDir}${path.delimiter}${originalPath ?? ""}`;
+    process.chdir(root);
+    vi.spyOn(logger, "warn").mockImplementation(() => {});
+    try {
+      const ready = await ensureAdaptersInstalled(
+        ["ai-jue-adapter-codex"],
+        true,
+        { canResolve: () => false },
+      );
+
+      expect(ready).toEqual([]);
+      expect(fs.existsSync(marker)).toBe(false);
+      expect(fs.readdirSync(root)).toEqual([]);
+    } finally {
+      process.chdir(originalCwd);
+      if (originalPath === undefined) delete process.env.PATH;
+      else process.env.PATH = originalPath;
+      if (originalGuard === undefined) delete process.env.AI_JUE_DISABLE_AUTO_INSTALL;
+      else process.env.AI_JUE_DISABLE_AUTO_INSTALL = originalGuard;
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(binDir, { recursive: true, force: true });
     }
   });
 
@@ -393,7 +446,7 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
     const originalCwd = process.cwd();
     process.chdir(root);
     try {
-      await handler({ all: true } as any);
+      await handler({ all: true } as any, noRealInstallRuntime);
 
       expect(process.exitCode).toBe(0);
       expect(fs.existsSync(marker)).toBe(false);
