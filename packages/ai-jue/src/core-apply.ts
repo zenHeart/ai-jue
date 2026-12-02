@@ -9,6 +9,7 @@ import {
   type Adapter,
   type ArtifactChange,
   type ArtifactResult,
+  CANONICAL_CAPABILITY_TYPES,
   type CanonicalCapabilityType,
   type CanonicalDocument,
   type CapabilitySupportLevel,
@@ -67,15 +68,6 @@ export interface CapabilityDegradationWarning {
   count: number;
 }
 
-const CANONICAL_CAPABILITY_ORDER: ReadonlyArray<CanonicalCapabilityType> = [
-  "rules",
-  "commands",
-  "skills",
-  "agents",
-  "hooks",
-  "mcp",
-];
-
 function countCanonicalCapabilityItems(
   canonical: CanonicalDocument,
   capability: CanonicalCapabilityType,
@@ -97,7 +89,7 @@ export function collectCapabilityWarnings(
   canonical: CanonicalDocument,
 ): CapabilityDegradationWarning[] {
   const warnings: CapabilityDegradationWarning[] = [];
-  for (const capability of CANONICAL_CAPABILITY_ORDER) {
+  for (const capability of CANONICAL_CAPABILITY_TYPES) {
     const count = countCanonicalCapabilityItems(canonical, capability);
     if (count === 0) continue;
     const level = adapter.capabilities[capability];

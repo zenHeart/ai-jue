@@ -3,8 +3,10 @@
  * exactly one of these — never a whole preset-like directory.
  */
 import { isExtensionCapabilityType } from './capability-registry';
+import { isBuiltinCapabilityType, type BuiltinCapabilityType } from './capability-types';
 
-export type BuiltinCapabilityType = 'rule' | 'command' | 'skill' | 'agent' | 'hook' | 'mcp';
+export type { BuiltinCapabilityType } from './capability-types';
+
 export type CapabilityType = BuiltinCapabilityType | `${string}/${string}`;
 
 export type CapabilitySource =
@@ -21,15 +23,6 @@ export interface CapabilityRef {
     integrity?: string;
     status?: string;
 }
-
-const BUILTIN_CAPABILITY_TYPES = new Set<BuiltinCapabilityType>([
-    'rule',
-    'command',
-    'skill',
-    'agent',
-    'hook',
-    'mcp',
-]);
 
 /**
  * Validates the public Capability Source contract without coupling core to a
@@ -52,7 +45,7 @@ export function assertCapabilityRef(name: string, value: unknown): asserts value
     }
     if (
         typeof ref.type !== 'string' ||
-        !(BUILTIN_CAPABILITY_TYPES.has(ref.type as BuiltinCapabilityType) ||
+        !(isBuiltinCapabilityType(ref.type) ||
           isExtensionCapabilityType(ref.type))
     ) {
         throw new Error(`Capability "${name}" has an unknown type`);

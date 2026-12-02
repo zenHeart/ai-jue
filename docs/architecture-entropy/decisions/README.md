@@ -5,3 +5,4 @@
 | ADR | 状态 | 决策 |
 | --- | --- | --- |
 | [ADR-0001：架构降熵批次协议](0001-architecture-entropy-batches.md) | Accepted | 每批必须完成迁移、删除、复审、验证和防回归 |
+| [ADR-0002：Capability 定义单一事实源](0002-capability-definitions-ssot.md) | Accepted | 类型、顺序、Canonical 键与 loader 索引统一派生 |

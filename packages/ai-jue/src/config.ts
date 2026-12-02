@@ -14,6 +14,8 @@ import {
   SupportFileSchema,
   toCanonicalDocument,
   isExtensionCapabilityType,
+  isBuiltinCapabilityType,
+  CANONICAL_DOCUMENT_KEYS,
 } from 'ai-jue-core';
 import type { CanonicalDocument } from 'ai-jue-core';
 import { logger } from './logger';
@@ -22,7 +24,7 @@ const CapabilityRefSchema = z.object({
   source: z.string().regex(/^(file|npm|github):.+/),
   type: z.string().refine(
     (value) =>
-      ['rule', 'command', 'skill', 'agent', 'hook', 'mcp'].includes(value) ||
+      isBuiltinCapabilityType(value) ||
       isExtensionCapabilityType(value),
     { message: 'Capability type must be a built-in type or a namespaced Extension type' },
   ),
@@ -70,23 +72,19 @@ const ConfigSchema = z
     // Allow other properties for flexibility, but validate core ones
   })
   .superRefine((config, ctx) => {
-    const allowedTopLevelKeys = new Set([
+    const projectConfigKeys = [
       'preset',
       'presets',
       'extends',
-      'extensions',
       'language',
-      'mcp',
-      'context',
-      'commands',
       'prompts',
-      'rules',
-      'skills',
-      'hooks',
-      'agents',
       'tools',
       'capabilities',
       'targets',
+    ] as const;
+    const allowedTopLevelKeys = new Set<string>([
+      ...projectConfigKeys,
+      ...CANONICAL_DOCUMENT_KEYS,
     ]);
 
     for (const key of Object.keys(config)) {

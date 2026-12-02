@@ -8,7 +8,9 @@ import {
   assertCapabilityRef,
   assertNoLiteralCredentials,
   CapabilityRef,
+  isBuiltinCapabilityType,
   isExtensionCapabilityType,
+  type BuiltinCapabilityType,
   type CapabilityRegistry,
 } from 'ai-jue-core';
 import { MergedConfig } from '../config';
@@ -927,7 +929,7 @@ async function loadMcpCapability({ name, ref, sourceDir }: CapabilityLoadContext
  * if/else chain) keeps adding a type a single-line change and makes the
  * "one CapabilityRef -> one leaf Capability" mapping visible at a glance.
  */
-const CAPABILITY_LOADERS: Record<CapabilityRef['type'], CapabilityLoader> = {
+const CAPABILITY_LOADERS: Record<BuiltinCapabilityType, CapabilityLoader> = {
   skill: ({ name, sourceDir, userLanguage }) => loadSkillFromDir(name, sourceDir, userLanguage),
   rule: ({ name, sourceDir, userLanguage }) => loadRuleFromDir(name, sourceDir, userLanguage),
   command: ({ name, sourceDir, userLanguage }) => loadCommandFromDir(name, sourceDir, userLanguage),
@@ -942,6 +944,9 @@ function convertCapability(
   sourceDir: string,
   userLanguage?: string,
 ): Promise<MergedConfig> {
+  if (!isBuiltinCapabilityType(ref.type)) {
+    throw new Error(`Capability "${name}" has no built-in loader for type "${ref.type}"`);
+  }
   return CAPABILITY_LOADERS[ref.type]({ name, ref, sourceDir, userLanguage });
 }
 

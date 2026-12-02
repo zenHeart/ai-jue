@@ -6,7 +6,7 @@
 
 | ID | 优先级 | 状态 | 任务 | 完成标准 |
 | --- | --- | --- | --- | --- |
-| A-001 | P0 | ready | 收敛 Capability 定义 SSOT | 类型、顺序、schema 键只有一处权威定义；Core/CLI 全部迁移；契约测试通过 |
+| A-001 | P0 | done | 收敛 Capability 定义 SSOT | 类型、顺序、schema 键只有一处权威定义；Core/CLI 全部迁移；契约测试通过 |
 | A-002 | P0 | ready | 移除 Artifact 选择内置目标表 | `artifact-kind.ts` 不再包含具体 Agent 分支；所有内置 Adapter 由 metadata 驱动；外部兼容合同有测试 |
 | A-003 | P1 | ready | 归一 Hook 平台字段 | Canonical 只使用一个 Windows 字段；Claude/Codex、文档、测试全部迁移；旧字段删除 |
 | A-004 | P0 | ready | 测试 hermetic 化 | `npm test` 不改写 `package.json`/lockfile；默认无真实网络/安装；副作用可注入 |
@@ -21,6 +21,18 @@
 | A-013 | P1 | ready | 文档基线自动核对 | 测试数量、包版本、实现状态来自单一验证产物 |
 | A-014 | P1 | ready | 评估并整合多目标事务补丁 | 审核 `/tmp/ai-jue-user-changes.patch`；测试通过后作为独立 commit 整合 |
 | A-015 | P2 | ready | 命令结果对象化 | 命令返回结构化结果，退出码只在 CLI 边界设置，消除 `process.exitCode` 隐式耦合 |
+| A-016 | P0 | ready | 所有权的运行时强制执行 | Core 按 `full/managed-block/merged-keys` 校验实际变更边界；越权零写入 |
+| A-017 | P0 | ready | 配置加载 fail closed | 损坏配置抛出 typed error；只有无配置才返回空对象；CLI 统一退出码 |
+| A-018 | P1 | ready | mergedJson 托管键删除 | 删除 Canonical hook/MCP 键后同步删除原生托管键，保留未托管键 |
+| A-019 | P1 | ready | 扁平 Markdown 孤儿清理 | rules/commands/agents 重命名或删除后生成可恢复 delete |
+| A-020 | P1 | ready | 目录删除漂移防护 | 目录 tree hash 纳入 beforeHash；计划后修改触发 blocked-conflict |
+| A-021 | P1 | ready | unsupported/degraded 执行语义 | unsupported 能力阻塞或显式跳过；degraded 有可验证降级结果 |
+| A-022 | P1 | ready | apply/inspect 共享 WriteContext | 两入口使用同一上下文构建，覆盖 compatible-bundle 等 Artifact |
+| A-023 | P1 | ready | Read 合同统一 | 显式 artifactKind 优先；目标私有读结果使用统一 outbox |
+| A-024 | P2 | ready | Skill 诊断根元数据化 | Core 不再硬编码 Agent Skill 根；inspect 聚合 Adapter 证据 |
+| A-025 | P2 | ready | 移除 CLI 的 Codex 运行时依赖 | release contract 禁止 CLI dependencies 包含 Adapter 包 |
+| A-026 | P2 | ready | 解除 Preset/Capability Source 循环依赖 | 抽出纯 merge/lock 模块；import graph 无环 |
+| A-027 | P2 | ready | 文档 RFC 合同动态化 | RFC 清单从索引或目录派生，自动覆盖 0007/0008 及后续 RFC |
 
 ## 待确认事项
 
