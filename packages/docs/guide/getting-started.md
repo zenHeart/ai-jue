@@ -1,7 +1,8 @@
-# 快速上手
+# 命令行快速上手
 
-本页跑通第一个可验证闭环。更完整的资产管理、跨设备同步、迁移和故障诊断见
-[日常使用手册](./daily-workflows.md)。
+本页面向需要项目级安装、多 Agent 同步和 CI 集成的用户。第一次只想先把任务做完，请从[复制一段 Prompt](./start-with-a-prompt.md)开始；下面的命令和配置属于进阶路径。
+
+更完整的资产管理、跨设备同步、迁移和故障诊断见[日常使用手册](./daily-workflows.md)。
 
 ## 1. 安装
 
@@ -20,8 +21,8 @@ npx jue init
 ```
 
 初始化会询问是否创建配置、使用哪个 Preset，以及是否创建 `.ai/` 目录。已存在的
-配置会被保留。项目使用 ESM 时，初始化创建 `ai.config.cjs`；其他项目通常使用
-`ai.config.js`。
+配置会被保留。初始化始终创建 `ai.config.js`：ESM 项目使用 `export default`，其他
+项目通常使用 `module.exports`。
 
 ## 3. 选择目标
 

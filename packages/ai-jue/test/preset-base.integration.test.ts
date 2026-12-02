@@ -2,9 +2,11 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { spawnSync } from 'child_process';
 import { resolveFinalConfig } from '../src/resolver';
 import claudeExtension from '../../ai-jue-adapter-claude/src/index';
 import cursorExtension from '../../ai-jue-adapter-cursor/src/index';
+import codexExtension from '../../ai-jue-adapter-codex/src/index';
 import { applyExtension } from './helpers/apply-extension';
 
 const CORE_COMMANDS = [
@@ -43,16 +45,55 @@ describe('jue-preset-base integration', () => {
     }
   });
 
-  it('base preset assets are consumable by all adapters', async () => {
+  it('loads the user-facing ai-jue skill in both supported languages', async () => {
+    const english = await resolveFinalConfig({ preset: 'base', language: 'en' } as any);
+    const chinese = await resolveFinalConfig({ preset: 'base', language: 'zh' } as any);
+
+    expect(english.skills?.['ai-jue']?.name).toBe('ai-jue');
+    expect(english.skills?.['ai-jue']?.content).toContain('ai-jue collaboration workflow');
+    expect(english.skills?.['ai-jue']?.content).not.toMatch(/[一-鿿]/);
+    expect(chinese.skills?.['ai-jue']?.content).toContain('ai-jue 协作工作流');
+  });
+
+  it('includes both skill locales in the npm tarball', () => {
+    const baseDir = path.join(process.cwd(), 'packages', 'jue-preset-base');
+    const result = spawnSync(
+      'npm',
+      ['pack', '--dry-run', '--ignore-scripts', '--json'],
+      { cwd: baseDir, encoding: 'utf8' },
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    const packed = JSON.parse(result.stdout)[0];
+    const paths = packed.files.map((entry: { path: string }) => entry.path);
+    expect(paths).toEqual(expect.arrayContaining([
+      'skills/ai-jue/SKILL.md',
+      'skills/ai-jue/SKILL.en.md',
+    ]));
+  });
+
+  it('writes the ai-jue skill for Claude, Cursor, and Codex', async () => {
     const config = await resolveFinalConfig({ preset: 'base', language: 'en' } as any);
 
     await Promise.all([
       applyExtension(claudeExtension, config, outDir),
       applyExtension(cursorExtension, config, outDir),
+      applyExtension(codexExtension, config, outDir),
     ]);
 
     expect(fs.existsSync(path.join(outDir, 'CLAUDE.md'))).toBe(true);
     expect(fs.existsSync(path.join(outDir, 'AGENTS.md'))).toBe(true);
+    const skillPaths = [
+      path.join(outDir, '.claude', 'skills', 'ai-jue', 'SKILL.md'),
+      path.join(outDir, '.cursor', 'skills', 'ai-jue', 'SKILL.md'),
+      path.join(outDir, '.agents', 'skills', 'ai-jue', 'SKILL.md'),
+    ];
+    for (const skillPath of skillPaths) {
+      const content = fs.readFileSync(skillPath, 'utf8');
+      expect(content).toContain('name: ai-jue');
+      expect(content).toContain('description:');
+      expect(content).toContain('ai-jue collaboration workflow');
+    }
   });
 
   it('checks bilingual completeness of AGENTS and commands in base preset', () => {
@@ -70,6 +111,18 @@ describe('jue-preset-base integration', () => {
       const commandDir = path.join(commandsDir, name);
       expect(fs.existsSync(path.join(commandDir, 'prompt.md'))).toBe(true);
       expect(fs.existsSync(path.join(commandDir, 'prompt.en.md'))).toBe(true);
+    }
+
+    const skillsDir = path.join(baseDir, 'skills');
+    const skillNames = fs
+      .readdirSync(skillsDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+
+    for (const name of skillNames) {
+      const skillDir = path.join(skillsDir, name);
+      expect(fs.existsSync(path.join(skillDir, 'SKILL.md'))).toBe(true);
+      expect(fs.existsSync(path.join(skillDir, 'SKILL.en.md'))).toBe(true);
     }
   });
 });

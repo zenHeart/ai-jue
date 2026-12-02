@@ -1,5 +1,7 @@
 # What is Jue?
 
+> Just want to finish a development task? [Copy a Prompt into your current Agent](./start-with-a-prompt.md). You do not need to learn the technical model below first.
+
 Jue is an AI capability standardization and Agent adaptation layer.
 
 It organizes `skills`, `agents`, `commands`, `rules`, `hooks`, and MCP

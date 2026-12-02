@@ -1,5 +1,7 @@
 # 什么是 Jue？
 
+> 只想先完成一个开发任务？[复制一段 Prompt 到你正在用的 Agent](./start-with-a-prompt.md)，不需要先了解下面的技术模型。
+
 Jue 是 AI 能力标准化与 Agent 接入适配层。
 
 它把散落在不同工具中的 `skills`、`agents`、`commands`、`rules`、`hooks`

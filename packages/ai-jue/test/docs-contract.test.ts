@@ -181,6 +181,38 @@ function sidebarBindsVariable(
 }
 
 describe("documentation contract", () => {
+  it("keeps novice and CLI guides paired across locales", () => {
+    for (const file of [
+      "what-is-ai-jue.md",
+      "start-with-a-prompt.md",
+      "getting-started.md",
+      "presets.md",
+    ]) {
+      expectLocalePair("guide", file);
+    }
+  });
+
+  it("keeps Prompt-first guides jargon-free, complete, and navigable", () => {
+    const chinese = readRepoFile("packages", "docs", "guide", "start-with-a-prompt.md");
+    const english = readRepoFile("packages", "docs", "en", "guide", "start-with-a-prompt.md");
+
+    for (const content of [markdownProse(chinese), markdownProse(english)]) {
+      expect(content).not.toMatch(/Canonical DSL|Adapter|Artifact|ai\.config|npx jue|\bCLI\b|Preset/);
+    }
+    for (const raw of [chinese, english]) {
+      expect((raw.match(/^### /gm) ?? []).length).toBe(4);
+      expect((raw.match(/^```/gm) ?? []).length).toBe(10);
+    }
+
+    const sidebar = readRepoFile("packages", "docs", ".vitepress", "config.mts");
+    expect(sidebarLinksForVariable(sidebar, "zhGuideSidebar")).toContain(
+      "/guide/start-with-a-prompt",
+    );
+    expect(sidebarLinksForVariable(sidebar, "enGuideSidebar")).toContain(
+      "/en/guide/start-with-a-prompt",
+    );
+  });
+
   it("keeps public specifications and references paired across locales", () => {
     for (const file of [
       "jue-mvp.md",

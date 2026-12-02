@@ -1,44 +1,59 @@
 # Official Presets
 
-`ai-jue` provides a series of officially maintained presets designed to offer out-of-the-box best practices for different technology stacks and development scenarios.
+Official Presets package reusable collaboration workflows for projects and teams. You do not need to install a package for your first task: [copy a Prompt](./start-with-a-prompt.md) into your current Agent and start.
 
 ## jue-preset-base
 
-**The Basic Preset**, suitable for all types of projects. It contains general software engineering best practices.
+`jue-preset-base` supports everyday software development with one `ai-jue` Skill and seven high-frequency commands: implement, fix, explain, refactor, review, test, and document.
 
-* **Contents**:
-  * Code Review Guidelines
-  * Git Commit Conventions
-  * General Error Handling Recommendations
-  * Performance Optimization Tips
-  * Security Audit Basics
-  * Documentation Writing Guide
+### Try it first
 
-**Installation**:
+- [Implement a feature](./start-with-a-prompt.md#_1-implement-a-feature)
+- [Fix a defect](./start-with-a-prompt.md#_2-fix-a-defect)
+- [Review code before merge](./start-with-a-prompt.md#_3-review-code-before-merge)
+- [Understand an unfamiliar project](./start-with-a-prompt.md#_4-understand-an-unfamiliar-project)
+
+Each Prompt works on its own. No project setup is required.
+
+### Project-level setup
+
+Install the base Preset when every project session should start with the same workflow, or when the same capabilities must reach several Agents:
 
 ```bash
 npm install -D jue-preset-base
 ```
 
-## jue-preset-internal (Repo-only Preset)
+See the [CLI Quick Start](./getting-started.md) for the complete setup.
 
-**Repository governance preset** used to bootstrap the `ai-jue` monorepo itself. It is not intended as a general public preset.
+### Included capabilities
 
-* **Capability boundary**:
-  * `base` handles reusable engineering capabilities
-  * `internal` handles repo governance and release constraints
+| Capability | Purpose |
+| --- | --- |
+| `ai-jue` Skill | One collaboration workflow from intent to verified delivery |
+| `impl` | Implement a feature |
+| `fix` | Fix a defect |
+| `review` | Review code |
+| `refactor` | Refactor while preserving behavior |
+| `explain` | Explain code and call paths |
+| `test` | Add tests |
+| `doc` | Write documentation |
 
-## Combination Usage
+## jue-preset-internal (repository-only)
 
-You can combine multiple presets using the `presets` array in `ai.config.js`.
+`jue-preset-internal` governs the `ai-jue` repository itself, including bootstrap and release constraints. It is not a general-purpose public Preset.
+
+- `base` provides reusable engineering capabilities.
+- `internal` provides repository governance and release constraints.
+
+## Combine Presets
+
+Advanced users can combine Presets in `ai.config.js`:
 
 ```javascript
 // ai.config.js
 export default {
-  presets: [
-    'base'
-  ]
+  presets: ['base', 'team']
 }
 ```
 
-`ai-jue` loads presets in the order of the array, so later configurations will overwrite or merge with earlier ones.
+`ai-jue` loads the array in order and merges later configuration with earlier entries.

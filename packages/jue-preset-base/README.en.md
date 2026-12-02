@@ -1,37 +1,46 @@
 # jue-preset-base
 
-<div align="center">
+> A scenario-first ai-jue Preset: copy a Prompt to start, then install it into a project when you need persistent workflows.
 
-**Scenario-first preset for everyday agentic engineering workflows**
+Part of the [ai-jue](https://github.com/zenHeart/ai-jue) monorepo.
 
-[![NPM version](https://img.shields.io/npm/v/jue-preset-base.svg?style=flat)](https://www.npmjs.com/package/jue-preset-base)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+**English** | [简体中文](README.md)
 
-[English](README.en.md) | [简体中文](README.md)
+## Copy this Prompt
 
-</div>
+Open the project directory in a coding Agent that can read project files, copy the text below, and replace the bracketed task:
 
-## Core Idea
+```text
+You are my engineering collaborator. Read the current project, restate my goal, then give me a minimal plan, affected scope, and verification approach. After I confirm the direction, implement in small steps, preserve existing behavior, and report only tests, builds, and unverified items that actually ran.
 
-`jue-preset-base` is not a large prompt collection.
-It is a minimal, high-frequency command preset focused on reducing rework in daily coding workflows.
+My task is: [describe the task]
+```
 
-Core scenarios:
+Common scenarios:
 
-1. Intent clarification before coding
-2. New project bootstrap with shared constraints
-3. Existing project development and refactor with verification
+- **Implement a feature:** ask for affected files and a verification plan first.
+- **Fix a defect:** require reproduction, root-cause analysis, and a regression test.
+- **Review code:** require severity-ranked findings with file, line, and evidence.
+- **Understand a project:** ask for a trace from user request through data flow.
 
-## Quick Start
+See [Start with a Prompt](https://github.com/zenHeart/ai-jue/blob/main/packages/docs/en/guide/start-with-a-prompt.md) for complete examples.
+
+## Project-level setup
+
+Install the Preset when every project session should start with the same workflow:
 
 ```bash
-npm install -D ai-jue jue-preset-base
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude
 ```
 
 ```js
 // ai.config.js
 module.exports = {
-  presets: ['base']
+  presets: ['base'],
+  extensions: ['ai-jue-adapter-claude'],
+  targets: {
+    claude: { artifact: 'project' }
+  }
 }
 ```
 
@@ -39,64 +48,18 @@ module.exports = {
 npx jue apply
 ```
 
-## Discovery
+## Included capabilities
 
-Across Agent project roots, follow the preferred / secondary / last-choice
-contract in
-[creating a preset](../docs/en/guide/creating-a-preset.md)
-([RFC-0004](../docs/en/developer/rfcs/0004-inspect-link-pattern.md)).
+- `ai-jue` Skill: one collaboration workflow from intent to verified delivery.
+- Seven high-frequency commands: `impl`, `fix`, `review`, `refactor`, `explain`, `test`, and `doc`.
+- Content defaults to English. Set `language: 'zh'` in the project configuration to use Chinese.
 
-## Capability Surface
-
-- `AGENTS.md` as the global meta-rule entry
-- Canonical 7-command interface:
-  - `jue:impl`
-  - `jue:fix`
-  - `jue:rev`
-  - `jue:ref`
-  - `jue:exp`
-  - `jue:test`
-  - `jue:doc`
-- Adapter-friendly output via `ai-jue` conversion
-
-## Bilingual Notes
+## Bilingual convention
 
 - Keep `AGENTS.md` and `AGENTS.en.md` semantically aligned.
-- Keep command prompts aligned across `prompt.md` and `prompt.en.md`.
-- Current command folder mapping:
-  - `jue:exp -> commands/explain`
-  - `jue:ref -> commands/refactor`
-  - `jue:rev -> commands/review`
-  - `jue:test -> commands/test`
-  - `jue:doc -> commands/doc`
-  - `jue:impl -> commands/impl`
-  - `jue:fix -> commands/fix`
-
-## Conventional Commits Alignment
-
-To align with [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) without increasing user cognitive load:
-
-- Keep user commands unchanged: `jue:impl`, `jue:fix`, `jue:rev`, `jue:ref`, `jue:exp`, `jue:test`, `jue:doc`.
-- Add commit-type suggestion mapping in command outputs:
-  - `jue:impl -> feat`
-  - `jue:fix -> fix`
-  - `jue:ref -> refactor`
-  - `jue:test -> test`
-  - `jue:doc -> docs`
-  - `jue:rev -> chore` (only when code changes are produced)
-  - `jue:exp -> docs` (only when documentation changes are produced)
-- Suggested header format:
-  - `<type>(<scope>): <description>`
-  - Use `!` or `BREAKING CHANGE:` footer for breaking changes.
-
-## Quality Target
-
-"Zero-edit review" is a quality target, not a claim that every output already meets it.
-
-## Naming Note
-
-- Canonical term: `agents`
+- Commands use `prompt.md` and `prompt.en.md`.
+- Skills use `SKILL.md` and `SKILL.en.md`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/zenHeart/ai-jue/blob/main/LICENSE)

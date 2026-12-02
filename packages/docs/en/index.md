@@ -9,10 +9,27 @@ titleTemplate: false
 
 <div class="jue-home">
 
-<section class="signal-strip" aria-label="Jue MVP status">
-  <span><strong>6</strong> atomic capabilities</span>
-  <span><strong>5</strong> production adapters</span>
-  <span><strong>1</strong> source of truth</span>
+<section class="home-section split-section">
+  <div>
+    <p class="eyebrow">TRY IT FIRST</p>
+    <h2>Copy a Prompt. Start now.</h2>
+    <p class="section-lead">
+      No installation or setup required. Open the project directory in a coding Agent
+      that can read project files, paste the Prompt, and add your task. It will inspect
+      the project before planning, implementing, and verifying the result.
+    </p>
+    <a class="cta-button" href="/en/guide/start-with-a-prompt">Get the full Prompt</a>
+  </div>
+  <div class="code-window" aria-label="Starter Prompt example">
+    <div class="code-window-bar"><span></span><span></span><span></span></div>
+    <pre role="region" aria-label="Copyable starter Prompt" tabindex="0"><code>You are my engineering collaborator.
+Read the current project and restate my goal.
+Give me a minimal plan, affected scope,
+and verification approach. After I confirm,
+implement in small steps, preserve behavior,
+and report only checks that actually ran.
+My task is: [describe the task]</code></pre>
+  </div>
 </section>
 
 <section class="home-section">
@@ -67,13 +84,13 @@ titleTemplate: false
 </section>
 
 <section class="home-section quickstart">
-  <div><p class="eyebrow">START SMALL</p><h2>Run your first capability loop in three steps.</h2></div>
+  <div><p class="eyebrow">PROJECT-LEVEL SETUP</p><h2>When you need the workflow installed in a project, complete three steps.</h2></div>
   <ol>
     <li><span>01</span><div><strong>Initialize</strong><code>npx jue init</code></div></li>
     <li><span>02</span><div><strong>Compose Presets</strong><code>presets: ['base', 'my-team']</code></div></li>
     <li><span>03</span><div><strong>Generate native outputs</strong><code>npx jue apply --all</code></div></li>
   </ol>
-  <a class="cta-button" href="/en/guide/getting-started">Start with Jue</a>
+  <a class="cta-button" href="/en/guide/getting-started">Open the CLI Quick Start</a>
 </section>
 
 </div>

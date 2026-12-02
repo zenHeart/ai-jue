@@ -12,8 +12,23 @@ const props = withDefaults(defineProps<Props>(), {
 
 const copy = computed(() =>
   props.locale === "en"
-    ? { lead: "Define once.", accent: "Adapt", tail: " everywhere." }
-    : { lead: "定义一次。", accent: "适配", tail: "所有 Agent。" },
+    ? {
+        lead: "Copy a Prompt.",
+        accent: "Start",
+        tail: " delivering.",
+        intro:
+          "No installation. Open your project in a coding Agent that can read files and paste one Prompt.",
+        cta: "Get the Prompt",
+        href: "/en/guide/start-with-a-prompt",
+      }
+    : {
+        lead: "复制 Prompt。",
+        accent: "立刻",
+        tail: "开始交付。",
+        intro: "不需要安装。打开项目目录，使用能读取项目文件的编程 Agent，放入一段 Prompt。",
+        cta: "获取 Prompt",
+        href: "/guide/start-with-a-prompt",
+      },
 );
 </script>
 
@@ -37,6 +52,10 @@ const copy = computed(() =>
         <span>{{ copy.lead }}</span>
         <span><em>{{ copy.accent }}</em><span class="reference-title-tail">{{ copy.tail }}</span></span>
       </h1>
+      <p class="hero-intro">{{ copy.intro }}</p>
+      <a class="hero-cta" :href="copy.href">
+        {{ copy.cta }} <span aria-hidden="true">→</span>
+      </a>
     </div>
 
     <CapabilityFlow class="reference-flow" />
@@ -127,6 +146,38 @@ const copy = computed(() =>
 
 .reference-title-tail {
   display: inline;
+}
+
+.hero-intro {
+  max-width: 30rem;
+  margin: 28px 0 0;
+  color: rgba(245, 241, 232, 0.76);
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.7;
+}
+
+.hero-cta {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 28px;
+  padding: 13px 20px;
+  align-items: center;
+  gap: 10px;
+  color: #111411;
+  background: #c5df3d;
+  border-radius: 8px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.hero-cta:hover {
+  background: #d3e967;
+}
+
+.hero-cta:focus-visible {
+  outline: 2px solid #f5f1e8;
+  outline-offset: 4px;
 }
 
 .reference-flow {
