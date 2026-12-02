@@ -125,7 +125,7 @@ every fixture from Phase 2.
    - `flatMarkdownDirectory` — one `<name>.md` file per item (frontmatter + body)
    - `directoryPerItem` — one directory per item, main file + attachment bundle
    - `managedMarkdownFile` — a single `AI-JUE:START/END`-managed file
-   - `mergedJsonFile` — a JSON file where Jue owns one key (or the whole file), deep-merged
+   - `mergedJsonFile` — a JSON file where Jue replaces/removes one owned key, or deep-merges the whole file when no key is given
 2. **Use the matching factory before writing bespoke parse/serialize
    logic.** Declare the mapping in `packages/ai-jue-adapter-{agent}/src/
    capabilities/<capability>.ts` (see `rules.ts`/`commands.ts`/`hooks.ts`/

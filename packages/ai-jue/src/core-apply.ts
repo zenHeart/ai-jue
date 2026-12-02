@@ -1,5 +1,6 @@
 import pc from "picocolors";
 import os from "os";
+import path from "path";
 import { stripVTControlCharacters } from "node:util";
 import {
   applyExecution,
@@ -9,6 +10,7 @@ import {
   type Adapter,
   type ArtifactChange,
   type ArtifactResult,
+  CANONICAL_CAPABILITY_TYPES,
   type CanonicalCapabilityType,
   type CanonicalDocument,
   type CapabilitySupportLevel,
@@ -49,6 +51,10 @@ export interface RunCoreAdapterOptions {
   scope?: ApplyScope;
   /** Isolated user root injection for tests; production defaults to os.homedir(). */
   userHome?: string;
+  /** Explicit Artifact root for read-only diagnostics. */
+  artifactRoot?: string;
+  /** Base directory used to resolve delegated Extensions. */
+  baseDir?: string;
   registry?: CapabilityRegistry;
 }
 
@@ -68,14 +74,21 @@ export interface CapabilityDegradationWarning {
   count: number;
 }
 
-const CANONICAL_CAPABILITY_ORDER: ReadonlyArray<CanonicalCapabilityType> = [
-  "rules",
-  "commands",
-  "skills",
-  "agents",
-  "hooks",
-  "mcp",
-];
+export class UnsupportedCapabilityError extends Error {
+  readonly exitCode = 2;
+
+  constructor(
+    readonly warnings: CapabilityDegradationWarning[],
+    message = warnings
+      .map((warning) =>
+        `Adapter "${warning.target}" does not support capability "${warning.capability}" (${warning.count} item(s))`,
+      )
+      .join("; "),
+  ) {
+    super(message);
+    this.name = "UnsupportedCapabilityError";
+  }
+}
 
 function countCanonicalCapabilityItems(
   canonical: CanonicalDocument,
@@ -98,7 +111,7 @@ export function collectCapabilityWarnings(
   canonical: CanonicalDocument,
 ): CapabilityDegradationWarning[] {
   const warnings: CapabilityDegradationWarning[] = [];
-  for (const capability of CANONICAL_CAPABILITY_ORDER) {
+  for (const capability of CANONICAL_CAPABILITY_TYPES) {
     const count = countCanonicalCapabilityItems(canonical, capability);
     if (count === 0) continue;
     const level = adapter.capabilities[capability];
@@ -149,17 +162,18 @@ function describeConflict(conflict: DriftConflict): string {
 function resolveArtifactWriter(
   toolsConfig: Record<string, unknown> | undefined,
   currentAdapterId: string,
+  baseDir: string,
 ): WriteContext["artifactWriter"] {
   const selection = toolsConfig?.bundleAdapter;
   if (selection === undefined) return undefined;
   if (typeof selection !== "string" || !selection.trim()) {
     throw new Error("tools.bundleAdapter must be a non-empty Extension selection");
   }
-  const delegate = loadAdapterSelection(selection.trim(), process.cwd());
-  if (delegate.id === currentAdapterId) {
-    throw new Error(`Artifact writer cannot delegate back to Adapter "${currentAdapterId}"`);
-  }
   return async (canonical, context) => {
+    const delegate = loadAdapterSelection(selection.trim(), baseDir);
+    if (delegate.id === currentAdapterId) {
+      throw new Error(`Artifact writer cannot delegate back to Adapter "${currentAdapterId}"`);
+    }
     const { toolsConfig: _toolsConfig, artifactWriter: _artifactWriter, ...delegateContext } = context;
     return delegate.write(canonical, {
       ...delegateContext,
@@ -289,23 +303,36 @@ export interface PreparedCoreAdapter {
   scope: ApplyScope;
   artifactKind: string;
   changes: ArtifactChange[];
+  capabilityWarnings: CapabilityDegradationWarning[];
   confirmContext: ConfirmContext;
 }
 
-/** Computes one Adapter's changes without applying them. */
-export async function prepareCoreAdapter(
+export interface ResolvedAdapterWriteContext {
+  artifactRoot: string;
+  scope: ApplyScope;
+  artifactKind: string;
+  writeContext: WriteContext;
+}
+
+/**
+ * Resolves the target environment once for both apply and inspect. Keeping
+ * this in one place prevents diagnostics from drifting away from real writes.
+ */
+export function resolveAdapterWriteContext(
   adapter: Adapter,
   config: MergedConfig,
   outputDir: string,
   options: RunCoreAdapterOptions,
-): Promise<PreparedCoreAdapter> {
+): ResolvedAdapterWriteContext {
   const adapterName = adapter.id;
   const short = shortAdapterName(adapterName);
   const configKey = adapterConfigKey(adapterName, adapter.metadata);
   const targetSelection = resolveTargetSelection(config, adapterName, adapter.metadata);
   const scope = resolveApplyScope(options.scope, targetSelection?.scope);
   assertAdapterSupportsScope(short, adapter.supportedScopes, scope);
-  const artifactRoot = resolveArtifactRoot(scope, outputDir, options.userHome ?? os.homedir());
+  const artifactRoot = options.artifactRoot !== undefined
+    ? path.resolve(options.artifactRoot)
+    : resolveArtifactRoot(scope, outputDir, options.userHome ?? os.homedir());
   const artifactKind = resolveArtifactKind({
     adapterName,
     metadata: adapter.metadata,
@@ -322,6 +349,47 @@ export async function prepareCoreAdapter(
     );
   }
 
+  const toolsConfig = (config as Record<string, any>)?.tools?.[configKey];
+  const pluginManifest = resolveApplyPluginManifest(
+    config as Record<string, unknown>,
+    short,
+    artifactKind,
+    toolsConfig,
+  );
+  const artifactWriter = resolveArtifactWriter(
+    toolsConfig,
+    adapter.id,
+    options.baseDir ?? process.cwd(),
+  );
+  const writeContext: WriteContext = {
+    artifactRoot,
+    scope,
+    artifactKind,
+    toolsConfig: toolsConfig && Object.keys(toolsConfig).length > 0 ? toolsConfig : undefined,
+    artifactWriter,
+    pluginManifest,
+    ...(typeof config.language === "string" && config.language.trim()
+      ? { language: config.language.trim() }
+      : {}),
+  };
+  return { artifactRoot, scope, artifactKind, writeContext };
+}
+
+/** Computes one Adapter's changes without applying them. */
+export async function prepareCoreAdapter(
+  adapter: Adapter,
+  config: MergedConfig,
+  outputDir: string,
+  options: RunCoreAdapterOptions,
+): Promise<PreparedCoreAdapter> {
+  const adapterName = adapter.id;
+  const { artifactRoot, scope, artifactKind, writeContext } = resolveAdapterWriteContext(
+    adapter,
+    config,
+    outputDir,
+    options,
+  );
+
   logger.info(
     pc.dim(
       `adapter=${adapterName} scope=${scope} root=${artifactRoot} artifact=${artifactKind}`,
@@ -336,27 +404,19 @@ export async function prepareCoreAdapter(
     extensionValues,
     options.registry,
   );
-  reportCapabilityWarnings(adapter, canonical);
-  const toolsConfig = (config as Record<string, any>)?.tools?.[configKey];
-  const pluginManifest = resolveApplyPluginManifest(
-    config as Record<string, unknown>,
-    short,
-    artifactKind,
-    toolsConfig,
-  );
-  const artifactWriter = resolveArtifactWriter(toolsConfig, adapter.id);
-
-  const writeContext: WriteContext = {
-    artifactRoot,
-    scope,
-    artifactKind,
-    toolsConfig: toolsConfig && Object.keys(toolsConfig).length > 0 ? toolsConfig : undefined,
-    artifactWriter,
-    pluginManifest,
-    ...(typeof config.language === "string" && config.language.trim()
-      ? { language: config.language.trim() }
-      : {}),
-  };
+  const capabilityWarnings = reportCapabilityWarnings(adapter, canonical);
+  const unsupported = capabilityWarnings.filter((warning) => warning.level === "unsupported");
+  if (unsupported.length > 0) {
+    const capabilities = unsupported
+      .map((warning) => `${warning.capability} (${warning.count} item(s))`)
+      .join(", ");
+    const message = t("commands.apply.core.capability_unsupported_error", {
+      target: adapter.id,
+      capabilities,
+    });
+    logger.error(pc.red(message));
+    throw new UnsupportedCapabilityError(unsupported, message);
+  }
   const changes = await adapter.write(canonical, writeContext);
 
   return {
@@ -366,6 +426,7 @@ export async function prepareCoreAdapter(
     scope,
     artifactKind,
     changes,
+    capabilityWarnings,
     confirmContext: { artifactRoot, scope, artifactKind },
   };
 }

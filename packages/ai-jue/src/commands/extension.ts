@@ -17,6 +17,7 @@ export interface FixtureCheckResult {
   path: string;
   ok: boolean;
   error?: string;
+  tools?: Record<string, Record<string, unknown>>;
 }
 
 /**
@@ -41,9 +42,15 @@ export async function runExtensionFixtureCheck(
   for (const entry of entries) {
     const fixturePath = path.join(fixturesDir, entry.name);
     try {
-      const canonical = await adapter.read({ artifactRoot: fixturePath, scope: "project" });
+      const tools: Record<string, Record<string, unknown>> = {};
+      const canonical = await adapter.read({ artifactRoot: fixturePath, scope: "project", tools });
       CanonicalDocumentSchema.parse(canonical);
-      results.push({ name: entry.name, path: fixturePath, ok: true });
+      results.push({
+        name: entry.name,
+        path: fixturePath,
+        ok: true,
+        ...(Object.keys(tools).length > 0 ? { tools } : {}),
+      });
     } catch (error: any) {
       results.push({ name: entry.name, path: fixturePath, ok: false, error: error.message });
     }

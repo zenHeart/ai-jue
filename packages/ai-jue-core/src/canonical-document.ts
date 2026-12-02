@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { assertNoLiteralCredentials } from './security';
 import type { CapabilityRegistry } from './capability-registry';
+import {
+  CANONICAL_DOCUMENT_KEYS,
+  type CanonicalDocumentKey,
+} from './capability-types';
 
 const StringListSchema = z.array(z.string());
 
@@ -80,6 +84,8 @@ const CommandSchema = PromptLikeAssetSchema.extend({
 const HookObjectSchema = z.looseObject({
   script: z.string(),
   commandWindows: z.string().optional(),
+  // Compatibility input only. Canonical parsing removes this alias below.
+  scriptWindows: z.string().optional(),
   matcher: z.string().optional(),
   tools: StringListSchema.optional(),
   type: z.string().optional(),
@@ -87,12 +93,25 @@ const HookObjectSchema = z.looseObject({
   timeout: z.number().int().positive().optional(),
 });
 
-export type HookObject = z.infer<typeof HookObjectSchema>;
+const NormalizedHookObjectSchema = HookObjectSchema.transform(({ scriptWindows, ...hook }, ctx) => {
+  if (scriptWindows === undefined) return hook;
+  if (hook.commandWindows !== undefined && hook.commandWindows !== scriptWindows) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['commandWindows'],
+      message: 'commandWindows and scriptWindows must match when both are provided',
+    });
+    return z.NEVER;
+  }
+  return { ...hook, commandWindows: scriptWindows };
+});
+
+export type HookObject = z.infer<typeof NormalizedHookObjectSchema>;
 
 const HookSchema = z.union([
   z.string(),
-  HookObjectSchema,
-  z.array(HookObjectSchema).min(1),
+  NormalizedHookObjectSchema,
+  z.array(NormalizedHookObjectSchema).min(1),
 ]);
 
 const AgentSchema = PromptLikeAssetSchema.extend({
@@ -112,7 +131,7 @@ const ContextSchema = z.looseObject({
  * legacy `prompts` bag) never appear on it. It lives in `ai-jue-core` (not
  * the CLI package) because Adapters depend only on `ai-jue-core`.
  */
-const CanonicalDocumentSchema = z.strictObject({
+const canonicalDocumentShape = {
   context: ContextSchema.optional(),
   rules: z.record(z.string(), RuleSchema).optional(),
   commands: z.record(z.string(), CommandSchema).optional(),
@@ -122,27 +141,18 @@ const CanonicalDocumentSchema = z.strictObject({
   mcp: z.object({ servers: z.record(z.string(), McpServerSchema).optional() }).optional(),
   // Extension-owned values are validated by the immutable registry at runtime.
   extensions: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
-});
+} satisfies Record<CanonicalDocumentKey, z.ZodType>;
+
+const CanonicalDocumentSchema = z.strictObject(canonicalDocumentShape);
 
 export type CanonicalDocument = z.infer<typeof CanonicalDocumentSchema>;
-
-const CANONICAL_KEYS: ReadonlyArray<keyof CanonicalDocument> = [
-  'context',
-  'rules',
-  'commands',
-  'skills',
-  'agents',
-  'hooks',
-  'mcp',
-  'extensions',
-];
 
 /**
  * Projects a resolved config bag down to `CanonicalDocument`. This is the
  * single place that enforces "target-private configuration does not enter
- * Canonical": any field not in `CANONICAL_KEYS` is dropped, not merely
+ * Canonical": any field not in `CANONICAL_DOCUMENT_KEYS` is dropped, not merely
  * ignored by convention. Accepts any keyed record (not just `ProjectConfig`'s
- * `MergedConfig`, which is CLI-package-owned) since only the seven Canonical
+ * `MergedConfig`, which is CLI-package-owned) since only Canonical document
  * keys are ever read from it.
  */
 export function toCanonicalDocument(
@@ -151,7 +161,7 @@ export function toCanonicalDocument(
   registry?: CapabilityRegistry,
 ): CanonicalDocument {
   const picked: Record<string, unknown> = {};
-  for (const key of CANONICAL_KEYS) {
+  for (const key of CANONICAL_DOCUMENT_KEYS) {
     // `ProjectConfig.extensions` is the trusted package allowlist. Only the
     // resolved registry values may cross into Canonical as a record.
     if (key === 'extensions' && Array.isArray(config[key])) continue;

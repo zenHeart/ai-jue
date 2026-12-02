@@ -104,7 +104,9 @@ const resources = {
             capability_degraded:
               "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) will be degraded or partially converted)",
             capability_unsupported:
-              "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) are unsupported by this target and will be ignored)",
+              "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) are unsupported by this target; apply is blocked)",
+            capability_unsupported_error:
+              "target={{target}} cannot apply unsupported capabilities: {{capabilities}}",
           },
           loaded_config: "Loaded user config.",
           finished: "✨ Apply command finished.",
@@ -346,7 +348,9 @@ const resources = {
             capability_degraded:
               "target={{target}} capability={{capability}} level={{level}}（{{count}} 项能力将被降级或部分转换）",
             capability_unsupported:
-              "target={{target}} capability={{capability}} level={{level}}（该目标不支持此能力，{{count}} 项将被忽略）",
+              "target={{target}} capability={{capability}} level={{level}}（该目标不支持此能力，apply 已阻塞）",
+            capability_unsupported_error:
+              "target={{target}} 无法应用不支持的能力：{{capabilities}}",
           },
           loaded_config: "已加载用户配置。",
           finished: "✨ Apply 命令执行完毕。",

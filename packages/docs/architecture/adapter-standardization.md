@@ -60,7 +60,7 @@ normalize(read(write(read(Native)))) = normalize(read(Native))
 - 第二次应用不得产生变化。
 - 同一目标中未托管的合法字段必须保留。
 - 目标私有字段不得迁移到另一 Agent。
-- 降级和不支持必须在写入前可见，不能静默丢弃。
+- `unsupported` 能力在写入前阻塞；`degraded` 能力输出结构化告警并继续部分转换。
 
 ## Artifact 写入
 
@@ -95,7 +95,8 @@ Agent 提供 headless 模式时必须增加真实读取或执行验证；没有 
 
 多个 Agent 的 Capability 原生形态经常落入几类可复用形状：按名称平铺的
 Markdown 文件、每项一个目录（主文件 + 附件）、单文件 managed-block 共存、
-按键深合并的 JSON 文件。`packages/ai-jue-core/src/capability-mapping.ts`
+按托管键替换/删除的 JSON 文件；未声明键时对 whole-file 深合并。
+`packages/ai-jue-core/src/capability-mapping.ts`
 提供这四类形状的声明式工厂与通用 `read`/`write` 组合函数，供 Adapter 实现
 按 Capability 声明而非逐个手写解析/序列化逻辑复用；同一 Capability 的
 读写从同一份声明派生，天然互逆，而不是靠约定维持一致。这是 Adapter 内部的

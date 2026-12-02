@@ -26,7 +26,7 @@ jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
 | `--adapter <name>...` | 指定目标 Adapter，可多次传入；接受包名、Adapter metadata 别名和 `package#adapterId` 多 Adapter 选择 |
 | `--all`, `-a` | 应用配置中的全部可用目标 |
 | `--frozen` | 要求 Capability Source 引用不可变，并校验 Extension-owned Capability 的 lock identity |
-| `--dry-run` | 预览变更，不写入，恒退出 0 |
+| `--dry-run` | 预览变更，不写入；unsupported capability 退出 2 |
 | `--check` | 检查配置、漂移、授权与目标确认，不写入 |
 | `--scope <project\|user>` | 选择 Artifact 安装边界；优先于 `targets.<adapter>.scope`，默认 `project` |
 | `--artifact <kind>`, `--artifact-kind <kind>` | 指定 Artifact kind：`project`、`workspace`、`plugin`、`compatible-bundle`、`skill-plugin`，依 adapter 支持范围而定 |
@@ -42,9 +42,10 @@ jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
 `--dry-run` 与 `--check` 要求配置和 Adapter 已存在，不触发初始化或安装，也不更新
 `ai-jue.lock` 或持久 Capability cache。精确固定且已缓存的远程 Capability 可直接
 读取；未缓存的远程 Capability 明确失败并提示先执行正式 apply。两种模式对配置根
-与 Artifact 根都保持零写入。Adapter discovery 只读取配置中的 `extensions`，或在
-没有 Extension 列表时读取启用的 `targets`。工作区中其他已安装的 Adapter 包不会因
-文件名匹配而自动加载。每个 Adapter 在调用 writer 前输出唯一的已解析目标行：
+与 Artifact 根都保持零写入。Adapter discovery 先只读取包名，不执行入口；只有
+`extensions`、启用的 `targets`、显式 `--adapter` 或 `--all` 选择的包才进入受信
+catalog。已安装 Adapter 的 footprint 来自 `metadata.discovery`；缺失内置包的
+安装快照由内置 metadata 生成并校验。每个 Adapter 在调用 writer 前输出唯一的已解析目标行：
 
 ```text
 adapter=<id> scope=<project|user> root=<absolute path> artifact=<kind>
@@ -60,8 +61,9 @@ apply 不要求交互授权确认，预览与 CI 校验使用 `--dry-run` 与 `-
 作为用户目录授权。拼写错误的 `--adpater` 仍被接受并显示警告。
 
 退出码：无变更或已应用 0，待定或漂移冲突 3，未授权 4，回滚或原生确认失败 1。
-Adapter Core peer range 缺失、非法或不兼容，Adapter 不支持所选 scope，或 user
-scope 与 Plugin 类 Artifact 组合时退出码 2；这些错误均发生在 Adapter 导入和写入前。
+Adapter Core peer range 缺失、非法或不兼容，Adapter 不支持所选 scope，Canonical 包含
+Adapter 声明为 `unsupported` 的非空能力，或 user scope 与 Plugin 类 Artifact 组合时
+退出码 2；这些错误均发生在 Adapter 写入前。
 
 ## `jue inspect`
 

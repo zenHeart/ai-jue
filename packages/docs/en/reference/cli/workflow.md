@@ -24,7 +24,7 @@ jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
 | `--adapter <name>...` | Target specific Adapters; repeatable. Accepts package names, Adapter metadata aliases, and `package#adapterId` for multi-Adapter Extensions |
 | `--all`, `-a` | Apply to every available target in the config |
 | `--frozen` | Require immutable Capability Source references and validate Extension-owned Capability lock identities |
-| `--dry-run` | Preview changes without writing; always exits 0 |
+| `--dry-run` | Preview changes without writing; unsupported capabilities exit 2 |
 | `--check` | Check configuration, drift, authorization, and target confirmation without writing |
 | `--scope <project\|user>` | Select the Artifact installation boundary; overrides `targets.<adapter>.scope`, default `project` |
 | `--artifact <kind>`, `--artifact-kind <kind>` | Artifact kind: `project`, `workspace`, `plugin`, `compatible-bundle`, `skill-plugin`, depending on what the adapter supports |
@@ -41,12 +41,13 @@ One invocation reads and validates the config, converts it to the Canonical DSL,
 initialize config, install packages, update `ai-jue.lock`, or populate the
 durable Capability cache. Exact pinned remote Capabilities may use an existing
 cache entry; uncached remote Capabilities fail with guidance to run a real
-apply first. They write neither the config root nor the Artifact root. Before
-invoking each writer Jue. Adapter discovery reads only packages listed in
-`extensions`, or enabled `targets` when no Extension list is present. Other
-installed Adapter packages are not imported because their filenames happen to
-match a pattern. Jue
-prints one resolved-target line:
+apply first. They write neither the config root nor the Artifact root. Adapter
+discovery reads package names without executing entrypoints. Only packages
+selected by `extensions`, enabled `targets`, explicit `--adapter`, or `--all`
+enter the trusted catalog. Installed Adapter footprints come from
+`metadata.discovery`; the missing-official-package installation snapshot is
+generated from built-in metadata and checked for parity. Before invoking each
+writer Jue prints one resolved-target line:
 
 ```text
 adapter=<id> scope=<project|user> root=<absolute path> artifact=<kind>
@@ -66,8 +67,9 @@ is still accepted and prints a warning.
 
 Exit codes: no change or applied 0, pending or blocked by drift 3, unauthorized
 4, rolled back or native confirmation failed 1. A missing, invalid, or
-Host-incompatible Adapter Core peer range, an unsupported scope, or a user-scope
-Plugin-class Artifact combination exits 2 before Adapter import or writes.
+Host-incompatible Adapter Core peer range, an unsupported scope, a non-empty
+Canonical capability declared `unsupported` by the Adapter, or a user-scope
+Plugin-class Artifact combination exits 2 before Adapter writes.
 
 ## `jue inspect`
 

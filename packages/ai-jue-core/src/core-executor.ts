@@ -7,8 +7,15 @@ import {
   artifactContentBytes,
   assertArtifactChange,
   hashArtifactContent,
+  hashArtifactDirectory,
 } from './artifact-change';
 import type { ApplyScope } from './extension-host';
+import { validateArtifactOwnership } from './artifact-ownership';
+import {
+  PathSafetyError,
+  isWithinRoot,
+  resolvePathWithinRoot,
+} from './path-safety';
 
 export type ExecutionStatus =
   | 'no-change'
@@ -18,13 +25,14 @@ export type ExecutionStatus =
   | 'blocked-unauthorized'
   | 'rolled-back';
 
-export type DriftReason = 'modified' | 'missing' | 'unexpected-exists';
+export type DriftReason = 'modified' | 'missing' | 'unexpected-exists' | 'ownership';
 
 export interface DriftConflict {
   path: string;
   reason: DriftReason;
   expectedHash: string | null;
   actualHash: string | null;
+  detail?: string;
 }
 
 export interface ExecutionOptions {
@@ -54,56 +62,37 @@ export interface BatchExecutionEntry {
   changes: ArtifactChange[];
   options?: ExecutionOptions;
 }
-
-function isWithinRoot(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
-}
-
 /**
  * Resolves a target through its deepest existing parent so an Adapter cannot
  * escape the Core-authorized root through an existing symbolic link.
  */
 function absolutePathFor(root: string, relativePath: string): string {
-  const realRoot = fs.realpathSync(root);
-  const absolute = path.resolve(realRoot, ...relativePath.split('/'));
-  if (!isWithinRoot(realRoot, absolute)) {
-    throw new Error(`ArtifactChange.path escapes the authorized root: ${relativePath}`);
-  }
-
-  let candidate = realRoot;
-  for (const segment of path.relative(realRoot, absolute).split(path.sep).filter(Boolean)) {
-    candidate = path.join(candidate, segment);
-    let stat: fs.Stats;
-    try {
-      stat = fs.lstatSync(candidate);
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code === 'ENOENT' || code === 'ENOTDIR') break;
-      throw error;
-    }
-    if (!stat.isSymbolicLink()) continue;
-    let realCandidate: string;
-    try {
-      realCandidate = fs.realpathSync(candidate);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+  try {
+    return resolvePathWithinRoot(root, relativePath);
+  } catch (error) {
+    if (error instanceof PathSafetyError) {
+      if (error.code === 'dangling-symlink') {
         throw new Error(`ArtifactChange.path traverses a dangling symlink: ${relativePath}`);
       }
-      throw error;
+      if (error.code === 'symlink-escape') {
+        throw new Error(`ArtifactChange.path escapes the authorized root through a symlink: ${relativePath}`);
+      }
+      throw new Error(`ArtifactChange.path escapes the authorized root: ${relativePath}`);
     }
-    if (!isWithinRoot(realRoot, realCandidate)) {
-      throw new Error(`ArtifactChange.path escapes the authorized root through a symlink: ${relativePath}`);
-    }
+    throw error;
   }
-  return absolute;
 }
 
 function currentHash(root: string, relativePath: string): string | null {
   const absolute = absolutePathFor(root, relativePath);
   if (!fs.existsSync(absolute)) return null;
-  if (fs.statSync(absolute).isDirectory()) return null;
-  return hashArtifactContent(fs.readFileSync(absolute));
+  const stat = fs.lstatSync(absolute);
+  if (stat.isSymbolicLink()) {
+    return hashArtifactContent(fs.readlinkSync(absolute, { encoding: 'buffer' }));
+  }
+  if (stat.isDirectory()) return hashArtifactDirectory(absolute);
+  if (stat.isFile()) return hashArtifactContent(fs.readFileSync(absolute));
+  throw new Error(`Unsupported special file type in artifact path: ${relativePath}`);
 }
 
 function driftReasonFor(
@@ -146,6 +135,17 @@ export function planExecution(
       );
     }
     const actualHash = currentHash(root, change.path);
+    const ownershipDetail = validateArtifactOwnership(root, change);
+    if (ownershipDetail) {
+      conflicts.push({
+        path: change.path,
+        reason: 'ownership',
+        expectedHash: change.beforeHash,
+        actualHash,
+        detail: ownershipDetail,
+      });
+      continue;
+    }
 
     if (change.afterHash !== null && actualHash === change.afterHash) {
       continue; // desired state already on disk
@@ -441,8 +441,11 @@ export function applyExecutionBatch(entries: BatchExecutionEntry[]): ExecutionRe
 
   const snapshots: Snapshot[] = [];
   const seen = new Set<string>();
+  let rollbackErrors = 0;
   const batchError = (error: unknown): string =>
     error instanceof Error ? error.message : String(error);
+  const rootDepth = (root: string): number =>
+    path.resolve(root).split(path.sep).filter(Boolean).length;
 
   try {
     for (const { root, plan } of plans) {
@@ -468,10 +471,23 @@ export function applyExecutionBatch(entries: BatchExecutionEntry[]): ExecutionRe
     }
     return results;
   } catch (error) {
-    for (const snapshot of [...snapshots].reverse()) {
-      restoreSnapshot(snapshot.root, snapshot);
+    const ordered = snapshots
+      .map((snapshot, index) => ({ snapshot, index }))
+      .sort((left, right) =>
+        rootDepth(left.snapshot.root) - rootDepth(right.snapshot.root) ||
+        right.index - left.index,
+      );
+    for (const { snapshot } of ordered) {
+      try {
+        restoreSnapshot(snapshot.root, snapshot);
+      } catch {
+        rollbackErrors += 1;
+      }
     }
-    const message = batchError(error);
+    const baseMessage = batchError(error);
+    const message = rollbackErrors > 0
+      ? `${baseMessage}; rollback incomplete (${rollbackErrors} snapshot(s) failed)`
+      : baseMessage;
     return plans.map(({ plan }) => ({
       ...plan,
       status: 'rolled-back',
@@ -479,7 +495,7 @@ export function applyExecutionBatch(entries: BatchExecutionEntry[]): ExecutionRe
       error: message,
     }));
   } finally {
-    cleanupSnapshots(snapshots);
+    if (rollbackErrors === 0) cleanupSnapshots(snapshots);
   }
 }
 
@@ -497,7 +513,9 @@ export function applyChangesOrThrow(
     return result.results;
   }
   if (result.status === 'blocked-conflict') {
-    const detail = result.conflicts.map((c) => `${c.path} (${c.reason})`).join(', ');
+    const detail = result.conflicts
+      .map((c) => `${c.path} (${c.reason}${c.detail ? `: ${c.detail}` : ''})`)
+      .join(', ');
     throw new Error(`applyChangesOrThrow: conflicting on-disk state for: ${detail}`);
   }
   if (result.status === 'blocked-unauthorized') {

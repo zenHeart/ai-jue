@@ -123,12 +123,12 @@ Jue 项目的开发 Artifact
 
 | 优先级 | 偏差 | 位置 | 完成标准 |
 | --- | --- | --- | --- |
-| P2 | CLI 仅保留 `claude-code` 兼容别名，发现线索和已知包列表已迁移到 Adapter metadata | `packages/ai-jue/src/commands/apply.ts` | 兼容别名迁移完成后删除最后的内置别名 |
+| P2 | CLI 仅保留 `claude-code` 单一兼容别名；包发现、metadata 别名与 footprint 均从 Adapter metadata 解析 | `packages/ai-jue/src/adapter-discovery.ts` | 兼容别名退役后删除该分支 |
 | P2 | `artifact-kind.ts` 为旧的直接函数调用保留静态 fallback，运行时已优先使用 Adapter metadata | `packages/ai-jue/src/artifact-kind.ts` | 迁移所有外部调用后删除静态 fallback，Artifact strategy 完全来自 Adapter |
 | 已修复 | Extension-owned Capability 通过命名空间 registry 进入同一 Canonical DSL | `packages/ai-jue-core/src/capability-registry.ts`, `packages/ai-jue/src/capability-source/index.ts` | 解析、schema、合并、映射和 lock identity 使用同一个 registry snapshot |
 | 已修复 | OpenClaw `compatible-bundle` 通过 target-private `tools.openclaw.bundleAdapter` 选择 Extension；旧 `bundleFormat` 在通用规范化阶段迁移为显式 provider | `packages/ai-jue-adapter-openclaw/src/write.ts`, `packages/ai-jue/src/normalize.ts` | Adapter 只消费显式 strategy |
 | 已修复 | apply 与 inspect 支持 `package#adapterId` 选择多 Adapter Extension | `packages/ai-jue/src/extension-loader.ts`, `packages/ai-jue/src/commands/apply.ts`, `packages/ai-jue/src/commands/inspect.ts` | 多 Adapter Extension 按 identity 选择，诊断与 apply 使用同一 Adapter |
-| 已修复 | apply discovery 只读取显式 `extensions` 或启用的 `targets` | `packages/ai-jue/src/commands/apply.ts` | 配置边界之外已安装的 Adapter 包不会因名称匹配而被导入 |
+| 已修复 | apply discovery 先读包名，仅导入显式选择或受信配置中的 Adapter | `packages/ai-jue/src/adapter-discovery.ts`, `packages/ai-jue/src/commands/apply.ts` | 未选择包不执行；本地路径保持声明身份；footprint 安装快照与 metadata 同步 |
 | P2 | 自举目前主要依赖 `jue-preset-internal` 生成资产，CLI 与文档仍保留目标专用路径 | `packages/jue-preset-internal`, `packages/ai-jue/src` | 内部规则、命令、测试合同和 Extension metadata 使用公开扩展机制 |
 | P2 | README 与 Architecture 已描述通用适配，但实现状态未在入口处提示上述边界 | `README.md`, `packages/docs/developer/implementation-status.md` | 愿景、目标合同、当前事实和阻塞项分层呈现 |
 

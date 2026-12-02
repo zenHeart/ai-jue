@@ -67,8 +67,8 @@ Skill/Command/Agent 三类组件共享同一套 frontmatter 执行语义字段�
 | Artifact | project-native 配置，或 Claude Plugin（`.claude-plugin/plugin.json` + 组件目录，manifest 可选） |
 | Confirm | `claude plugin validate <path> [--strict]`；headless `system/init`（见 §3） |
 
-Hook 对象可同时提供 `script` 与 `scriptWindows`。Windows 写入优先选择
-`scriptWindows`，而 `jue validate` 会提示 POSIX 内联环境变量命令补充 Windows 分支。
+Hook 对象可同时提供 `script` 与 `commandWindows`。Windows 写入优先选择
+`commandWindows`，而 `jue validate` 会提示 POSIX 内联环境变量命令补充 Windows 分支。
 
 ## 3. 转换边界
 

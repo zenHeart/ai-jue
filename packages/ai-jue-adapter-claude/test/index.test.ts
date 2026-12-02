@@ -125,7 +125,7 @@ describe('ai-jue-adapter-claude Extension', () => {
     expect(settings.hooks.PreToolUse[0].hooks[0].command).toBe('npm test');
   });
 
-  it('uses scriptWindows when projecting hooks on Windows', async () => {
+  it('uses commandWindows when projecting hooks on Windows', async () => {
     const platform = Object.getOwnPropertyDescriptor(process, 'platform');
     Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
     try {
@@ -134,7 +134,7 @@ describe('ai-jue-adapter-claude Extension', () => {
           hooks: {
             PreToolUse: {
               script: 'FOO=bar node hook.js',
-              scriptWindows: '$env:FOO="bar"; node hook.js',
+              commandWindows: '$env:FOO="bar"; node hook.js',
             },
           },
         },
@@ -159,6 +159,25 @@ describe('ai-jue-adapter-claude Extension', () => {
     const settings = JSON.parse(fs.readFileSync(path.join(TEST_DIR, '.claude', 'settings.json'), 'utf8'));
     expect(settings.hooks.PreToolUse).toBeDefined();
     expect(settings.statusLine).toEqual({ type: 'command', command: './status.sh' });
+  });
+
+  it('merges owned keys when hooks and tools config share settings.json', async () => {
+    const changes = await extension.adapters[0].write(
+      toCanonicalDocument({
+        hooks: { PreToolUse: 'npm test' },
+        tools: { claude: { statusLine: { type: 'command', command: './status.sh' } } },
+      }),
+      {
+        artifactRoot: TEST_DIR,
+        scope: 'project',
+        artifactKind: 'project',
+        toolsConfig: { statusLine: { type: 'command', command: './status.sh' } },
+      } as any,
+    );
+
+    const settings = changes.find((change) => change.path === '.claude/settings.json');
+    expect(settings?.ownedKeys).toEqual(expect.arrayContaining(['hooks', 'statusLine']));
+    applyChangesOrThrow(TEST_DIR, changes);
   });
 
   it('preserves nested UTF-8/binary attachments, user content, and is idempotent on a second apply', async () => {

@@ -3,7 +3,7 @@ import path from "path";
 import vm from "vm";
 import { createHash } from "crypto";
 import * as yaml from "js-yaml";
-import type { ArtifactChange, CapabilityMapping } from "ai-jue-core";
+import { parseFrontmatter, type ArtifactChange, type CapabilityMapping } from "ai-jue-core";
 
 const SAFE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 const SHELL_HOOK_HEADER = "// ai-jue:openclaw-shell-hook v1";
@@ -240,19 +240,11 @@ function toShellCommandSpec(entry: Record<string, unknown>): ShellHookCommandSpe
  * field (Claude's `mergeStrategy` / Codex's `appMetadata` follow the
  * same pattern).
  */
-function parseFrontmatter(text: string): { body: string; data: Record<string, unknown> } {
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-  if (!match) return { body: text, data: {} };
-  // Use the real YAML parser (js-yaml is already an ai-jue-core
-  // dependency) so nested structures like `metadata.openclaw.events`
-  // round-trip correctly. A hand-rolled top-level-only parser would lose
-  // them. Strip the leading whitespace that the regex captures from
-  // after the closing `---` so the body round-trips symmetrically
-  // with how the write side renders it (no leading newline).
-  const parsed = yaml.load(match[1]) as Record<string, unknown> | null | undefined;
+function parseHookFrontmatter(text: string): { body: string; data: Record<string, unknown> } {
+  const { body, attributes } = parseFrontmatter(text);
   return {
-    body: match[2].replace(/^\r?\n/, ""),
-    data: parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {},
+    body: body.replace(/^\n/, ""),
+    data: attributes,
   };
 }
 
@@ -277,7 +269,7 @@ export function hooks(): CapabilityMapping<Record<string, unknown>> {
         const hookDir = path.join(dir, name);
         const mdPath = path.join(hookDir, "HOOK.md");
         if (!fs.existsSync(mdPath)) continue;
-        const { body, data } = parseFrontmatter(fs.readFileSync(mdPath, "utf8"));
+        const { body, data } = parseHookFrontmatter(fs.readFileSync(mdPath, "utf8"));
         const meta = (data.metadata as Record<string, unknown> | undefined) ?? {};
         const openclawMeta = (meta.openclaw as Record<string, unknown> | undefined) ?? {};
         const events = Array.isArray(openclawMeta.events)

@@ -9,6 +9,11 @@ export default defineConfig({
     },
   },
   test: {
+    env: {
+      // Prevent accidental real npm installs when a test reaches Apply's
+      // default installer. Tests that verify installation inject a mock.
+      AI_JUE_DISABLE_AUTO_INSTALL: "1",
+    },
     include: ["packages/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     exclude: ["**/node_modules/**", "**/dist/**"],
   },

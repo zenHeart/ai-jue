@@ -1,4 +1,4 @@
-import { readCapabilities, toCanonicalDocument } from "ai-jue-core";
+import { readCapabilities, resolveReadArtifactKind, toCanonicalDocument } from "ai-jue-core";
 import type { CanonicalDocument, ReadContext as CoreReadContext } from "ai-jue-core";
 import { agents } from "./capabilities/agents";
 import { commands } from "./capabilities/commands";
@@ -6,10 +6,21 @@ import { context } from "./capabilities/context";
 import { hooks } from "./capabilities/hooks";
 import { mcp } from "./capabilities/mcp";
 import { skills } from "./capabilities/skills";
+import { detectArtifactKind } from "./capabilities/layout";
 
 export type ReadContext = CoreReadContext;
 
-export async function read({ artifactRoot }: ReadContext): Promise<CanonicalDocument> {
+export async function read(readContext: ReadContext): Promise<CanonicalDocument> {
+  const { artifactRoot } = readContext;
+  const artifactKind = resolveReadArtifactKind(
+    readContext.artifactKind,
+    ["workspace", "compatible-bundle", "plugin", "bundle"] as const,
+    () => detectArtifactKind(artifactRoot),
+    "workspace",
+  );
+  if (artifactKind !== "workspace") {
+    throw new Error("OpenClaw read supports workspace Artifacts only");
+  }
   const canonical = readCapabilities(
     {
       context: context(),

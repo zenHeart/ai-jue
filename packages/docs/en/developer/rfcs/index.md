@@ -27,6 +27,7 @@ require an RFC.
 | [RFC-0006: Same-runtime Skill collision planning](0006-skill-same-runtime-collision.md) | Proposed | Adapters supply discovery-root evidence; Core plans same-name collisions before write |
 | [RFC-0007: Hermes Cron Capability boundary](0007-hermes-cron-capability.md) | Accepted | Hermes jobs remain in `tools.hermes.cron` and are written by the workspace Adapter to `cron/jobs.json` |
 | [RFC-0008: Extension-owned Capability Registry](0008-extension-owned-capability-registry.md) | Implemented | Namespaced Capabilities use one immutable registry and the shared Canonical DSL, schema, loader, merge, and lock pipeline |
+| [RFC-0009: Adapter Read contract](0009-adapter-read-contract.md) | Implemented | Explicit Artifact selection wins; target-private read values return through a caller-owned container |
 
 New RFCs include context, goals/non-goals, alternatives, decision, contract,
 security, compatibility/migration, acceptance, and open questions. Accepted

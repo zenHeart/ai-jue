@@ -135,7 +135,7 @@ R1 收尾：JUE-101 至 JUE-110 全部 `done`；下一个 `ready` 任务是 JUE-
 | JUE-401 portable Canonical fixture | `done` | JUE-301、JUE-302、JUE-303 | `packages/ai-jue-adapter-hermes/audit/JUE-401-portable-canonical.md`：基于四个 R3 Adapter `capabilities` 声明直接核验的可移植子集矩阵——`context`/`skills` 四 Agent 均 `supported`（各自 `directoryPerItem`/等价手写映射 + `managedMarkdownFile`/`extractManagedContent`）；`mcp` 仅 Claude/Hermes 完整支持，Codex 支持 project/user 与 Plugin MCP 映射，OpenClaw 不处理（全局专属）；`commands`/`agents`/`rules`/`hooks` 各自的可移植程度逐项列出，附四目标对可移植子集（`context + skills`）的具体原生投影路径。该矩阵是覆盖面声明，验收依据是四个 Adapter 各自的 JUE-202 合同套件（每个 5/5 通过），未新增独立测试 |
 | JUE-402 两两交叉转换 | `done` | JUE-401 | `packages/ai-jue/test/cross-conversion.test.ts` 覆盖 Claude/Codex/Cursor 双向矩阵，以及 Claude/OpenClaw hooks、Claude/Hermes skills 交叉往返；支持投影键集合、语义字段和二次 apply 零差异均通过 |
 | JUE-403 目标私有保留 | `done` | JUE-402 | 交叉矩阵向每个源目标注入 settings/TOML/ignore 等私有值与未托管文本，断言 Canonical 和目标 B 均无私有泄露；Hermes cron、Cursor marketplace/pluginManifest 仍经 `tools.<target>` 专属通道 |
-| JUE-404 `apply --all` | `done` | JUE-403 | `runAdapterList` 为多目标 apply 预先构建全部 Adapter 计划，并通过 `applyExecutionBatch` 一次提交；所有目标基于同一 resolved config 生成目标投影，并使用独立 Artifact 根 |
+| JUE-404 `apply --all` | `done` | JUE-403 | `runAdapterList` 为多目标 apply 预先构建全部 Adapter 计划，并通过 `applyExecutionBatch` 一次提交；所有目标共享同一 Canonical 解析结果和独立 Artifact 根 |
 | JUE-405 并发与隔离 | `done` | JUE-404 | `ai-jue-core/test/core-executor.test.ts` 验证跨根写入失败时全部回滚；CLI 测试验证目标准备失败时其他目标零写入，退出码保留失败目标的具体错误 |
 | JUE-406 最终回归 | `done` | JUE-405 | `npm test`、`npm run build`、`npm run check-consistency`、`npm run check-base-i18n`、`npm run docs:build`、`npm run privacy-scan:release`、`npm audit --audit-level=high --omit=dev` 与 `git diff --check` 全部通过 |
 

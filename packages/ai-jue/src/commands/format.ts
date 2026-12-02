@@ -7,6 +7,7 @@ import { logger } from "../logger";
 import { t } from "../i18n";
 import { TOOL_PATTERNS } from "./format-rules";
 import { warnDeprecatedCommand } from "./deprecated";
+import type { CanonicalCapabilityType } from "ai-jue-core";
 
 const MARKDOWN_EXTENSIONS = new Set([".md", ".mdc", ".mdx", ".markdown"]);
 
@@ -52,7 +53,7 @@ interface DetectedTool {
 interface MigrationItem {
   source: string;
   target: string;
-  type: "agents" | "commands" | "rules" | "skills" | "hooks" | "mcp" | "config";
+  type: CanonicalCapabilityType | "config";
   status: "pending" | "conflict" | "needs_review" | "migrated";
   conflict?: {
     existingTarget: string;

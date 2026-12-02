@@ -14,10 +14,15 @@
 
 [**📖 为什么叫 ai-jue (AI 诀)？**](#为什么叫-ai-jue-ai-诀)
 
-```bash
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
-npx jue apply --all
+**先复制一段 Prompt 到你正在用的 Agent，不需要安装任何东西：**
+
+```text
+你是我的工程协作助手。先阅读当前项目，复述我的目标，然后给出最小计划、影响范围和验证方式。确认方向后小步实现，保持现有行为兼容，最后只报告实际执行过的检查。
+
+我的任务是：[描述任务]
 ```
+
+需要项目级安装、多 Agent 同步或 CI 集成？继续看[进阶设置](#进阶命令行与多-agent-配置)。
 
 </div>
 
@@ -31,9 +36,9 @@ npx jue apply --all
   - [为什么叫 ai-jue (AI 诀)？](#为什么叫-ai-jue-ai-诀)
   - [为什么需要 ai-jue？](#为什么需要-ai-jue)
   - [快速开始](#快速开始)
-    - [1. 安装](#1-安装)
-    - [2. 创建配置](#2-创建配置)
-    - [3. 生成配置文件](#3-生成配置文件)
+    - [复制 Prompt](#复制-prompt)
+    - [进阶：命令行与多 Agent 配置](#进阶命令行与多-agent-配置)
+  - [典型场景](#典型场景)
   - [核心功能](#核心功能)
     - [🧭 最小知识原则（能力目录约定）](#-最小知识原则能力目录约定)
     - [🎯 多预设组合](#-多预设组合)
@@ -84,7 +89,21 @@ npx jue apply --all
 
 ## 快速开始
 
-### 1. 安装
+### 复制 Prompt
+
+打开项目目录，使用能读取项目文件的编程 Agent，复制下面内容，把方括号换成你的任务：
+
+```text
+你是我的工程协作助手。先阅读当前项目，复述我的目标，然后给出最小计划、影响范围和验证方式。确认方向后小步实现，保持现有行为兼容，最后只报告实际执行过的检查。
+
+我的任务是：[描述任务]
+```
+
+更多场景与预期结果见[提示词上手](packages/docs/guide/start-with-a-prompt.md)。
+
+### 进阶：命令行与多 Agent 配置
+
+#### 1. 安装
 
 ```bash
 npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
@@ -137,6 +156,17 @@ npx jue apply --adapter codex --artifact plugin
 
 Cursor Plugin 输出 `.cursor-plugin/plugin.json` 与根级 `rules/`、`skills/` 等；本地加载见
 [`packages/ai-jue-adapter-cursor/fixtures/README.md`](packages/ai-jue-adapter-cursor/fixtures/README.md)。
+
+## 典型场景
+
+| 场景 | 复制这句 Prompt | 你会先得到 |
+| --- | --- | --- |
+| 实现功能 | “增加 [功能]，先给影响范围和验证方案，等我确认后再实现。” | 最小计划、文件清单、验证命令 |
+| 修复缺陷 | “按 [步骤] 复现，定位根因，做最小修复并补回归测试。” | 复现证据、根因、修复范围 |
+| 代码审查 | “按严重程度审查当前改动，每个问题给出文件、行号和证据。” | 优先级明确的问题清单 |
+| 理解项目 | “按用户请求到数据流解释主流程，标出关键入口和风险点。” | 可追踪的主流程与关键文件 |
+
+完整示例见[提示词上手](packages/docs/guide/start-with-a-prompt.md)。
 
 ---
 

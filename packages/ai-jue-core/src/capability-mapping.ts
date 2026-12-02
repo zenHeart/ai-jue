@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import * as yaml from 'js-yaml';
-import { computeManagedMarkdown, computeMergedJson } from './merge-strategies';
-import { splitFrontmatter } from './frontmatter';
-import { hashArtifactContent, type ArtifactChange, type ArtifactScope } from './artifact-change';
+import { computeManagedMarkdown, computeMergedJson, computeMergedJsonKey } from './merge-strategies';
+import { parseFrontmatter } from './frontmatter';
+import { hashArtifactContent, hashArtifactDirectory, type ArtifactChange, type ArtifactScope } from './artifact-change';
 import { resolveSupportFilePath } from './file-io';
 
 /**
@@ -134,6 +134,7 @@ function buildMergedJsonArtifactChange(
   absolutePath: string,
   content: unknown,
   scope: ArtifactScope,
+  replaceKey?: string,
 ): ArtifactChange | null {
   const exists = fs.existsSync(absolutePath);
   let existingRaw: string | undefined;
@@ -146,7 +147,18 @@ function buildMergedJsonArtifactChange(
       throw new Error('Existing JSON file is invalid and cannot be merged');
     }
   }
-  const finalContent = computeMergedJson(existingParsed, content);
+  if (
+    replaceKey === undefined &&
+    content &&
+    typeof content === 'object' &&
+    !Array.isArray(content) &&
+    Object.keys(content as Record<string, unknown>).length === 0
+  ) {
+    return null;
+  }
+  const finalContent = replaceKey !== undefined
+    ? computeMergedJsonKey(existingParsed === undefined ? {} : existingParsed, replaceKey, content)
+    : computeMergedJson(existingParsed, content);
   const finalRaw = JSON.stringify(finalContent, null, 2);
   if (existingRaw !== undefined && existingRaw.trim() === finalRaw.trim()) return null;
   return {
@@ -158,6 +170,11 @@ function buildMergedJsonArtifactChange(
     beforeHash: existingRaw !== undefined ? hashArtifactContent(existingRaw) : null,
     afterHash: hashArtifactContent(finalRaw),
     content: finalRaw,
+    ...(replaceKey !== undefined
+      ? { ownedKeys: [replaceKey] }
+      : content && typeof content === 'object' && !Array.isArray(content)
+        ? { ownedKeys: Object.keys(content as Record<string, unknown>) }
+        : {}),
     risk: 'low',
     requiresApproval: false,
     atomicState: 'planned',
@@ -170,9 +187,7 @@ interface FrontmatterAsset {
 }
 
 function parseFrontmatterFile(filePath: string): FrontmatterAsset {
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const { frontmatterText, body } = splitFrontmatter(raw);
-  const attributes = frontmatterText ? (yaml.load(frontmatterText) as Record<string, any>) || {} : {};
+  const { body, attributes } = parseFrontmatter(fs.readFileSync(filePath, 'utf8'));
   return { content: body.trim(), attributes };
 }
 
@@ -251,8 +266,30 @@ export function flatMarkdownDirectory(options: {
     write(root, value, target, scope = 'project') {
       const dirPath = options.dirPath(root);
       const changes: ArtifactChange[] = [];
-      for (const [name, rawEntry] of Object.entries(value)) {
+      const declaredNames = new Set(Object.keys(value));
+      for (const name of declaredNames) {
         assertCapabilityItemName(name);
+      }
+      for (const name of Object.keys(this.read(root) ?? {})) {
+        if (declaredNames.has(name)) continue;
+        // `read()` only returns direct `.md` children. Filesystem names such
+        // as `.md` are safe to remove even though they are invalid Canonical
+        // declaration names, so do not re-apply the input-name validator.
+        const absolute = path.join(dirPath, `${name}.md`);
+        changes.push({
+          target,
+          kind: 'delete',
+          ownership: 'full',
+          scope,
+          path: relativePortablePath(root, absolute),
+          beforeHash: hashArtifactContent(fs.readFileSync(absolute)),
+          afterHash: null,
+          risk: 'low',
+          requiresApproval: false,
+          atomicState: 'planned',
+        });
+      }
+      for (const [name, rawEntry] of Object.entries(value)) {
         const { content, prompt, ...rest } = rawEntry as Record<string, any>;
         const nativeAttributes = options.fieldRenames
           ? renameKeys(rest, options.fieldRenames, 'toNative')
@@ -356,7 +393,7 @@ export function directoryPerItem(options: {
           ownership: 'full',
           scope,
           path: relativePortablePath(root, path.join(dirPath, name)),
-          beforeHash: null,
+          beforeHash: hashArtifactDirectory(path.join(dirPath, name)),
           afterHash: null,
           risk: 'low',
           requiresApproval: false,
@@ -423,12 +460,12 @@ export function managedMarkdownFile(options: {
 }
 
 /**
- * A JSON file Jue owns only a `key` within (or the whole file, when `key`
- * is omitted), deep-merged so unrelated keys survive, e.g. Claude Code's
- * `settings.json`/`hooks.json` `hooks` key or `.mcp.json`'s `mcpServers`.
- * `toCanonical`/`toNative` convert between the native JSON shape and the
- * Canonical value — this is where an Adapter's target-specific shape
- * knowledge lives, not in the generic engine.
+ * A JSON file where Jue replaces or removes one owned `key`, or deep-merges
+ * the whole document when no key is given. With a key, Jue preserves
+ * unrelated top-level keys. `toCanonical`/
+ * `toNative` convert between the native JSON shape and the Canonical value —
+ * this is where an Adapter's target-specific shape knowledge lives, not in
+ * the generic engine.
  */
 export function mergedJsonFile<T>(options: {
   filePath: (root: string) => string;
@@ -448,9 +485,20 @@ export function mergedJsonFile<T>(options: {
     write(root, value, target, scope = 'project') {
       const filePath = options.filePath(root);
       const native = options.toNative ? options.toNative(value) : value;
+      if (options.key) {
+        if (native === undefined && !fs.existsSync(filePath)) return [];
+        const change = buildMergedJsonArtifactChange(
+          target,
+          root,
+          filePath,
+          native,
+          scope,
+          options.key,
+        );
+        return change ? [change] : [];
+      }
       if (native === undefined) return [];
-      const content = options.key ? { [options.key]: native } : native;
-      const change = buildMergedJsonArtifactChange(target, root, filePath, content, scope);
+      const change = buildMergedJsonArtifactChange(target, root, filePath, native, scope);
       return change ? [change] : [];
     },
   };

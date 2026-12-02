@@ -94,7 +94,9 @@ interface ArtifactTargetContext {
   artifactKind?: string;
 }
 
-interface ReadContext extends ArtifactTargetContext {}
+interface ReadContext extends ArtifactTargetContext {
+  tools?: Record<string, Record<string, unknown>>;
+}
 
 interface WriteContext extends ArtifactTargetContext {
   toolsConfig?: Record<string, unknown>;
@@ -124,10 +126,13 @@ interface ConfirmContext extends ArtifactTargetContext {}
 
 `ArtifactTargetContext` 是 Core 解析、校验后传给 Adapter 的唯一目标环境。
 `read`、`write` 与 `confirm` 接收相同的必填 `scope` 和 `artifactRoot`；Adapter
-不得重新缺省 scope 或维护第二个根字段。`toolsConfig` 与 `pluginManifest` 保持
-target-private，只用于当前 Artifact 转换。`artifactWriter` 是 Host 注入的通用组合
-回调，允许聚合 Artifact 复用另一个 Adapter 的 writer，不允许 Adapter 自行导入具体
-Agent 包。
+不得重新缺省 scope 或维护第二个根字段。`read` 的显式 `artifactKind` 优先于 Adapter
+自动检测，非法值在读取前失败。`ReadContext.tools` 是调用方持有的目标私有输出容器：
+Adapter 将无法进入 Canonical 的目标私有读结果合并到 `tools.<target>`，不得写回
+`CanonicalDocument`；调用方未提供 `tools` 时，正常读取不受影响。`toolsConfig` 与
+`pluginManifest` 保持 target-private，只用于当前 Artifact 转换。`artifactWriter` 是
+Host 注入的通用组合回调，允许聚合 Artifact 复用另一个 Adapter 的 writer，不允许
+Adapter 自行导入具体 Agent 包。
 
 Core 校验并执行经过批准的 `ArtifactChange`。Extension 不获得通用写文件、安装、
 联网或启动进程的执行回调；需要副作用的 Artifact 必须通过 Core 支持的 kind 和
@@ -152,6 +157,7 @@ interface ArtifactChange {
   beforeHash: string | null;
   afterHash: string | null;
   content?: string | { content: string; encoding: "utf8" | "base64" };
+  ownedKeys?: readonly string[];
   risk: "low" | "medium" | "high";
   requiresApproval: boolean;
   atomicState: "planned" | "applied" | "rolled-back" | "failed";
@@ -161,13 +167,15 @@ interface ArtifactChange {
 目标扩展合同要求 Adapter 提供一份自描述 metadata，覆盖 Agent identity、别名、
 Artifact kind、默认 Artifact 和发现线索；Capability mapping 由 `capabilities`，
 确认路径由 `confirm` 提供。当前 TypeScript `Adapter` 将 metadata 作为可选迁移字段，
-已加载的内置 Adapter 均提供它。CLI 与 Core 优先使用 metadata，兼容路径和剩余静态目标表记录在
-[可扩展性审查](../developer/implementation-status.md#可扩展性审查)。
+已加载的内置 Adapter 均提供它。省略 metadata 时，Host 只保留通用 `project` 默认值，且仅接受
+`project` 与 `auto`；目标专用默认值和别名必须通过 metadata 声明。CLI 与 Core 使用
+同一份 metadata；缺失官方包的 footprint 安装快照由内置 metadata 生成并校验。
 
 `ownership` 记录 Adapter 对该路径拥有多少控制权：`full` 表示 Jue 拥有整个文件
 （可安全整体覆盖）；`managed-block` 表示只拥有 `AI-JUE:START/END` 之间的区块，
-文件其余部分是用户内容；`merged-keys` 表示只通过深合并拥有 JSON 文档中的特定
-键。`atomicState` 记录 Core 执行该项变更时所处的生命周期阶段；一批
+文件其余部分是用户内容；`merged-keys` 表示 Jue 拥有 JSON/YAML 文档中的特定顶层键，
+必须通过 `ownedKeys` 声明，缺少时 Core 阻塞。whole-file 深合并由 mapping 将传入内容的
+顶层键列为 `ownedKeys`。`atomicState` 记录 Core 执行该项变更时所处的生命周期阶段；一批
 `ArtifactChange` 要么全部到达 `applied`，要么在任意一项失败时整体回退到
 `rolled-back`，不产生部分写入。`kind` 为 `create` 时 `beforeHash` 必须为
 `null`；为 `delete` 时 `afterHash` 必须为 `null`；为 `update` 时两者都必须存在。

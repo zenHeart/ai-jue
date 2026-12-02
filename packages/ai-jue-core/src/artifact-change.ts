@@ -1,5 +1,7 @@
 import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
+import { assertSafeRelativePath } from './path-safety';
 
 export type ArtifactChangeKind = 'create' | 'update' | 'delete';
 
@@ -23,6 +25,8 @@ export interface ArtifactChange {
   afterHash: string | null;
   /** Present for `create`/`update` (what Core writes); absent for `delete`. */
   content?: ArtifactContent;
+  /** Top-level keys owned by a `merged-keys` change. Required at runtime; omission fails closed. */
+  ownedKeys?: readonly string[];
   risk: ArtifactRisk;
   requiresApproval: boolean;
   atomicState: ArtifactAtomicState;
@@ -46,14 +50,67 @@ export function hashArtifactContent(content: string | Buffer): string {
   return crypto.createHash('sha256').update(content).digest('hex');
 }
 
+/**
+ * Deterministic hash for a directory tree. Names, entry types, file bytes and
+ * symlink targets participate so a delete plan detects any nested drift.
+ */
+export function hashArtifactDirectory(root: string): string {
+  const hash = crypto.createHash('sha256');
+  const updateField = (value: string | Buffer): void => {
+    const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value, 'utf8');
+    hash.update(`${bytes.length}:`);
+    hash.update(bytes);
+    hash.update('\0');
+  };
+  const visit = (absolute: string, relative: string): void => {
+    const stat = fs.lstatSync(absolute);
+    if (stat.isSymbolicLink()) {
+      updateField(`l:${relative}`);
+      updateField(fs.readlinkSync(absolute, { encoding: 'buffer' }));
+      return;
+    }
+    if (stat.isDirectory()) {
+      updateField(`d:${relative}`);
+      const entries = fs.readdirSync(absolute, { withFileTypes: true })
+        .sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
+      for (const entry of entries) {
+        visit(
+          path.join(absolute, entry.name),
+          relative ? `${relative}/${entry.name}` : entry.name,
+        );
+      }
+      return;
+    }
+    if (stat.isFile()) {
+      updateField(`f:${relative}`);
+      updateField(fs.readFileSync(absolute));
+      return;
+    }
+    throw new Error(
+      `Unsupported special file type in artifact directory: ${relative || '<root>'}`,
+    );
+  };
+
+  const rootStat = fs.lstatSync(root);
+  if (rootStat.isSymbolicLink()) {
+    updateField('root-symlink');
+    updateField(fs.readlinkSync(root, { encoding: 'buffer' }));
+  } else if (rootStat.isDirectory()) {
+    updateField('root-directory');
+  } else {
+    throw new Error('Artifact directory hash root must be a directory or symlink');
+  }
+  visit(fs.realpathSync(root), '');
+  return hash.digest('hex');
+}
+
 const ARTIFACT_CHANGE_KINDS = new Set<ArtifactChangeKind>(['create', 'update', 'delete']);
 const ARTIFACT_OWNERSHIPS = new Set<ArtifactOwnership>(['full', 'managed-block', 'merged-keys']);
 const ARTIFACT_RISKS = new Set<ArtifactRisk>(['low', 'medium', 'high']);
 const ARTIFACT_SCOPES = new Set<ArtifactScope>(['project', 'local', 'user']);
 const ARTIFACT_ATOMIC_STATES = new Set<ArtifactAtomicState>(['planned', 'applied', 'rolled-back', 'failed']);
 const CONFIRMATION_STATUSES = new Set<ConfirmationStatus>(['confirmed', 'unconfirmed', 'failed']);
-
-const UNSAFE_PATH_SEGMENT = /(^|\/)\.\.(\/|$)/;
+const UNSAFE_OWNERSHIP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function assertOneOf<T extends string>(
   field: string,
@@ -66,11 +123,10 @@ function assertOneOf<T extends string>(
 }
 
 function assertArtifactRootRelativePath(value: unknown): asserts value is string {
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new Error('ArtifactChange.path must be a non-empty string');
-  }
-  if (path.isAbsolute(value) || UNSAFE_PATH_SEGMENT.test(value)) {
-    throw new Error(`ArtifactChange.path must be a safe artifact-root-relative path: ${value}`);
+  try {
+    assertSafeRelativePath(value, 'ArtifactChange.path');
+  } catch {
+    throw new Error(`ArtifactChange.path must be a safe artifact-root-relative path: ${String(value)}`);
   }
 }
 
@@ -146,6 +202,27 @@ export function assertArtifactChange(value: unknown): asserts value is ArtifactC
   }
   if (kind === 'update' && (change.beforeHash === null || change.afterHash === null)) {
     throw new Error('ArtifactChange.beforeHash and afterHash must both be set when kind is "update"');
+  }
+  if (change.ownedKeys !== undefined) {
+    if (change.ownership !== 'merged-keys') {
+      throw new Error('ArtifactChange.ownedKeys is only valid when ownership is "merged-keys"');
+    }
+    if (!Array.isArray(change.ownedKeys) || change.ownedKeys.length === 0) {
+      throw new Error('ArtifactChange.ownedKeys must be a non-empty string array');
+    }
+    const seen = new Set<string>();
+    for (const key of change.ownedKeys) {
+      if (typeof key !== 'string' || !key) {
+        throw new Error('ArtifactChange.ownedKeys must contain non-empty strings');
+      }
+      if (UNSAFE_OWNERSHIP_KEYS.has(key)) {
+        throw new Error('ArtifactChange.ownedKeys contains an unsafe key');
+      }
+      if (seen.has(key)) {
+        throw new Error('ArtifactChange.ownedKeys must not contain duplicates');
+      }
+      seen.add(key);
+    }
   }
   assertContentMatchesKind(kind, change.content, change.afterHash);
 }

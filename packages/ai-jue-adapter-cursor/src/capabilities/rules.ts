@@ -2,15 +2,11 @@ import fs from "fs";
 import path from "path";
 import * as yaml from "js-yaml";
 import type { ArtifactChange, CapabilityMapping } from "ai-jue-core";
-import { assertCapabilityItemName, hashArtifactContent, splitFrontmatter } from "ai-jue-core";
+import { assertCapabilityItemName, hashArtifactContent, parseFrontmatter } from "ai-jue-core";
 import { componentRoot, type CursorArtifactKind } from "./layout";
 
 function parseMdc(filePath: string) {
-  const raw = fs.readFileSync(filePath, "utf8");
-  const { frontmatterText, body } = splitFrontmatter(raw);
-  const attributes = frontmatterText
-    ? ((yaml.load(frontmatterText) as Record<string, unknown>) ?? {})
-    : {};
+  const { body, attributes } = parseFrontmatter(fs.readFileSync(filePath, "utf8"));
   return { content: body.trim(), attributes };
 }
 

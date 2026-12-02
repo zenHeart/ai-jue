@@ -2,12 +2,14 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { stripVTControlCharacters } from "node:util";
+import chokidar from "chokidar";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   BUILTIN_AUTO_INSTALL_ADAPTERS,
   ensureAdaptersInstalled,
   handler,
   runAdapterList,
+  type AdapterInstallRuntime,
 } from "../../src/commands/apply";
 import type { MergedConfig } from "../../src/config";
 import { initI18n } from "../../src/i18n";
@@ -17,12 +19,91 @@ beforeAll(async () => {
   await initI18n("en");
 });
 
+const noRealInstallRuntime: AdapterInstallRuntime = {
+  spawnSync: () => {
+    throw new Error("Unexpected real Adapter installation during tests");
+  },
+};
+
 describe("runAdapterList per-adapter isolation", () => {
   afterEach(() => {
     // runCoreAdapter writes process.exitCode for each branch; do not leak it
     // into the rest of the test process.
     process.exitCode = 0;
     vi.restoreAllMocks();
+  });
+
+  it("blocks a real Adapter's unsupported capability before writing", async () => {
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-unsupported-"));
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-hermes"],
+        { rules: { style: { content: "Unsupported rule body" } } } as unknown as MergedConfig,
+        outputDir,
+        {},
+        noRealInstallRuntime,
+      );
+      expect(exitCode).toBe(2);
+      expect(fs.readdirSync(outputDir)).toEqual([]);
+    } finally {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
+  it.each([
+    { label: "apply", options: {}, adapters: ["ai-jue-adapter-claude", "ai-jue-adapter-hermes"] },
+    { label: "dry-run", options: { dryRun: true }, adapters: ["ai-jue-adapter-claude", "ai-jue-adapter-hermes"] },
+    { label: "check", options: { check: true }, adapters: ["ai-jue-adapter-claude", "ai-jue-adapter-hermes"] },
+    { label: "reverse apply", options: {}, adapters: ["ai-jue-adapter-hermes", "ai-jue-adapter-claude"] },
+    { label: "reverse dry-run", options: { dryRun: true }, adapters: ["ai-jue-adapter-hermes", "ai-jue-adapter-claude"] },
+    { label: "reverse check", options: { check: true }, adapters: ["ai-jue-adapter-hermes", "ai-jue-adapter-claude"] },
+  ])("keeps unsupported exit code 2 across multiple targets in $label mode", async ({ options, adapters }) => {
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-multi-unsupported-"));
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    try {
+      const exitCode = await runAdapterList(
+        adapters,
+        { rules: { style: { content: "Unsupported rule body" } } } as unknown as MergedConfig,
+        outputDir,
+        options,
+        noRealInstallRuntime,
+      );
+      expect(exitCode).toBe(2);
+      expect(process.exitCode).toBe(2);
+      expect(fs.readdirSync(outputDir)).toEqual([]);
+    } finally {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
+  it("allows degraded capabilities alongside supported output", async () => {
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-degraded-mixed-"));
+    const warnings: string[] = [];
+    vi.spyOn(logger, "warn").mockImplementation((message) => {
+      warnings.push(stripVTControlCharacters(String(message)));
+    });
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-hermes"],
+        {
+          commands: { review: { prompt: "Degraded command" } },
+          skills: { demo: { content: "Supported skill" } },
+        } as unknown as MergedConfig,
+        outputDir,
+        {},
+        noRealInstallRuntime,
+      );
+      expect(exitCode).toBe(0);
+      expect(warnings.join("\n")).toContain("capability=commands");
+      expect(warnings.join("\n")).toContain("level=degraded");
+      expect(fs.existsSync(path.join(outputDir, "skills", "general", "demo", "SKILL.md"))).toBe(true);
+    } finally {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
   });
 
   it("does not commit other targets when one Adapter fails during preparation", async () => {
@@ -38,11 +119,93 @@ describe("runAdapterList per-adapter isolation", () => {
         ["ai-jue-adapter-codex", "ai-jue-adapter-hermes"],
         config,
         outputDir,
+        {},
+        noRealInstallRuntime,
       );
       expect(exitCode).toBe(2);
       expect(fs.readdirSync(outputDir)).toEqual([]);
     } finally {
       fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
+  it("does not partially commit when one of multiple selected Adapters is unavailable", async () => {
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-partial-batch-"));
+    const spawnMock = vi.fn(() => ({ status: 1 }) as any);
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
+        {} as MergedConfig,
+        outputDir,
+        {},
+        {
+          canResolve: (name) => name === "ai-jue-adapter-claude",
+          spawnSync: spawnMock as any,
+        },
+      );
+
+      expect(exitCode).toBe(1);
+      expect(fs.readdirSync(outputDir)).toEqual([]);
+    } finally {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  });
+
+  it("logs confirmation exceptions during a transactional batch", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-confirm-error-"));
+    const outputDir = path.join(root, "output");
+    fs.mkdirSync(outputDir);
+    const capabilities = {
+      rules: "supported",
+      commands: "supported",
+      skills: "supported",
+      agents: "supported",
+      hooks: "supported",
+      mcp: "supported",
+    };
+    for (const [name, confirmBody] of [
+      ["ai-jue-adapter-confirm-throw", "throw 'confirm string boom'"],
+      ["ai-jue-adapter-confirm-ok", "return { target: 'ai-jue-adapter-confirm-ok', status: 'unconfirmed' }"],
+    ] as const) {
+      const packageDir = path.join(root, "node_modules", name);
+      fs.mkdirSync(packageDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(packageDir, "package.json"),
+        JSON.stringify({
+          name,
+          version: "1.0.0",
+          main: "index.js",
+          peerDependencies: { "ai-jue-core": "^2.0.0" },
+        }),
+      );
+      fs.writeFileSync(
+        path.join(packageDir, "index.js"),
+        `module.exports.default = { adapters: [{ id: ${JSON.stringify(name)}, capabilities: ${JSON.stringify(capabilities)}, read: async () => ({}), write: async () => [], confirm: async () => { ${confirmBody} } }] };\n`,
+      );
+    }
+    const originalCwd = process.cwd();
+    const errors: string[] = [];
+    vi.spyOn(logger, "error").mockImplementation((message) => {
+      errors.push(stripVTControlCharacters(String(message)));
+    });
+    process.chdir(root);
+    try {
+      const exitCode = await runAdapterList(
+        ["ai-jue-adapter-confirm-throw", "ai-jue-adapter-confirm-ok"],
+        {} as MergedConfig,
+        outputDir,
+        {},
+        noRealInstallRuntime,
+      );
+
+      expect(exitCode).toBe(1);
+      expect(process.exitCode).toBe(1);
+      expect(errors.join("\n")).toContain("confirm string boom");
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
       process.exitCode = 0;
     }
   });
@@ -66,12 +229,14 @@ describe("runAdapterList per-adapter isolation", () => {
         {} as MergedConfig,
         process.cwd(),
         { dryRun: true },
+        noRealInstallRuntime,
       );
 
       expect(exitCode).toBe(1);
       expect(fs.existsSync(marker)).toBe(false);
     } finally {
-      process.env.PATH = originalPath;
+      if (originalPath === undefined) delete process.env.PATH;
+      else process.env.PATH = originalPath;
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
@@ -85,7 +250,7 @@ describe("runAdapterList per-adapter isolation", () => {
     );
     try {
       process.chdir(root);
-      await handler({ all: true, "dry-run": true } as any);
+      await handler({ all: true, "dry-run": true } as any, noRealInstallRuntime);
       expect(process.exitCode).toBe(1);
     } finally {
       process.chdir(originalCwd);
@@ -93,6 +258,78 @@ describe("runAdapterList per-adapter isolation", () => {
       process.exitCode = 0;
     }
   });
+
+  it("fails closed before Adapter preparation even when watch is requested", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-invalid-config-"));
+    const secret = "fake-secret-value-test-fixture";
+    fs.writeFileSync(
+      path.join(root, "ai.config.cjs"),
+      `module.exports = () => { throw new Error(${JSON.stringify(secret)}); };\n`,
+    );
+    const originalCwd = process.cwd();
+    const errors: string[] = [];
+    const spawnMock = vi.fn(() => ({ status: 0 }) as any);
+    vi.spyOn(logger, "error").mockImplementation((message) => {
+      errors.push(stripVTControlCharacters(String(message)));
+    });
+    process.chdir(root);
+    try {
+      await handler({ adapter: ["claude"], watch: true } as any, { spawnSync: spawnMock as any });
+
+      expect(process.exitCode).toBe(1);
+      expect(spawnMock).not.toHaveBeenCalled();
+      expect(errors.join("\n")).not.toContain(secret);
+      expect(fs.readdirSync(root)).toEqual(["ai.config.cjs"]);
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  }, 2000);
+
+  it("preserves the current exit code when watch shuts down", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-watch-exit-"));
+    fs.writeFileSync(path.join(root, "ai.config.cjs"), "module.exports = {};\n");
+    const originalCwd = process.cwd();
+    const initialSigint = new Set(process.listeners("SIGINT"));
+    const initialSigterm = new Set(process.listeners("SIGTERM"));
+    const closeMock = vi.fn().mockResolvedValue(undefined);
+    const watcher = {
+      on: vi.fn().mockReturnThis(),
+      close: closeMock,
+    } as any;
+    const watchSpy = vi.spyOn(chokidar, "watch").mockReturnValue(watcher);
+    const exitSpy = vi.spyOn(process, "exit").mockImplementation(((code) => {
+      return undefined as never;
+    }) as any);
+    process.chdir(root);
+    try {
+      void handler({ adapter: ["claude"], watch: true } as any, noRealInstallRuntime).catch(() => {});
+      await vi.waitFor(() => expect(watchSpy).toHaveBeenCalledTimes(1));
+
+      process.exitCode = 7;
+      const cleanup = process.listeners("SIGTERM").find(
+        (listener) => !initialSigterm.has(listener),
+      );
+      expect(cleanup).toBeTypeOf("function");
+      await (cleanup as () => Promise<void>)();
+
+      expect(closeMock).toHaveBeenCalledTimes(1);
+      expect(exitSpy).toHaveBeenCalledWith(7);
+    } finally {
+      for (const [signal, initial] of [
+        ["SIGINT", initialSigint],
+        ["SIGTERM", initialSigterm],
+      ] as const) {
+        for (const listener of process.listeners(signal)) {
+          if (!initial.has(listener)) process.removeListener(signal, listener);
+        }
+      }
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+      process.exitCode = 0;
+    }
+  }, 5000);
 
   it("rejects an incompatible project-local Adapter before importing it", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-incompatible-adapter-"));
@@ -123,6 +360,7 @@ describe("runAdapterList per-adapter isolation", () => {
         {} as MergedConfig,
         outputDir,
         { dryRun: true },
+        noRealInstallRuntime,
       );
 
       expect(exitCode).toBe(2);
@@ -181,7 +419,7 @@ describe("runAdapterList per-adapter isolation", () => {
             scope: "user",
             [mode]: true,
           } as any,
-          { userHome },
+          { userHome, ...noRealInstallRuntime },
         );
 
         expect(snapshot(projectRoot)).toEqual(beforeProject);
@@ -216,14 +454,14 @@ describe("runAdapterList per-adapter isolation", () => {
     process.chdir(projectRoot);
     try {
       // Initial non-frozen apply writes ai-jue.lock.
-      await handler({ adapter: ["claude"] } as any, { userHome });
+      await handler({ adapter: ["claude"] } as any, { userHome, ...noRealInstallRuntime });
       expect(process.exitCode ?? 0).toBe(0);
       const lockPath = path.join(projectRoot, "ai-jue.lock");
       const lockBefore = fs.readFileSync(lockPath, "utf8");
 
       // Matching frozen apply exits 0 and keeps ai-jue.lock unchanged.
       process.exitCode = 0;
-      await handler({ adapter: ["claude"], frozen: true } as any, { userHome });
+      await handler({ adapter: ["claude"], frozen: true } as any, { userHome, ...noRealInstallRuntime });
       expect(process.exitCode).toBe(0);
       expect(fs.readFileSync(lockPath, "utf8")).toBe(lockBefore);
 
@@ -234,7 +472,7 @@ describe("runAdapterList per-adapter isolation", () => {
       );
       vi.spyOn(logger, "error").mockImplementation(() => {});
       process.exitCode = 0;
-      await handler({ adapter: ["claude"], frozen: true } as any, { userHome });
+      await handler({ adapter: ["claude"], frozen: true } as any, { userHome, ...noRealInstallRuntime });
       expect(process.exitCode).toBe(1);
       expect(fs.readFileSync(lockPath, "utf8")).toBe(lockBefore);
       const appliedSkill = fs.readFileSync(
@@ -288,6 +526,47 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
     } finally {
       process.chdir(originalCwd);
       fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("blocks real auto-install when the test guard is active", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-guard-"));
+    const binDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-guard-bin-"));
+    const marker = path.join(binDir, "installer-called");
+    const executable = path.join(binDir, process.platform === "win32" ? "npm.cmd" : "npm");
+    fs.writeFileSync(
+      executable,
+      process.platform === "win32"
+        ? `@echo called>"${marker}"\r\n@exit /b 0\r\n`
+        : `#!/bin/sh\nprintf called > "${marker}"\nexit 0\n`,
+    );
+    if (process.platform !== "win32") fs.chmodSync(executable, 0o755);
+
+    const originalCwd = process.cwd();
+    const originalPath = process.env.PATH;
+    const originalGuard = process.env.AI_JUE_DISABLE_AUTO_INSTALL;
+    process.env.AI_JUE_DISABLE_AUTO_INSTALL = "1";
+    process.env.PATH = `${binDir}${path.delimiter}${originalPath ?? ""}`;
+    process.chdir(root);
+    vi.spyOn(logger, "warn").mockImplementation(() => {});
+    try {
+      const ready = await ensureAdaptersInstalled(
+        ["ai-jue-adapter-codex"],
+        true,
+        { canResolve: () => false },
+      );
+
+      expect(ready).toEqual([]);
+      expect(fs.existsSync(marker)).toBe(false);
+      expect(fs.readdirSync(root)).toEqual([]);
+    } finally {
+      process.chdir(originalCwd);
+      if (originalPath === undefined) delete process.env.PATH;
+      else process.env.PATH = originalPath;
+      if (originalGuard === undefined) delete process.env.AI_JUE_DISABLE_AUTO_INSTALL;
+      else process.env.AI_JUE_DISABLE_AUTO_INSTALL = originalGuard;
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(binDir, { recursive: true, force: true });
     }
   });
 
@@ -392,7 +671,7 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
     const originalCwd = process.cwd();
     process.chdir(root);
     try {
-      await handler({ all: true } as any);
+      await handler({ all: true } as any, noRealInstallRuntime);
 
       expect(process.exitCode).toBe(0);
       expect(fs.existsSync(marker)).toBe(false);

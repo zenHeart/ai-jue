@@ -41,7 +41,7 @@ being projected into a user root with project semantics.
 metadata and authorization are preserved by the Adapter or handled as Artifact install
 facets. Jue manages one hook representation per layer.
 
-Hooks may provide both `script` and `scriptWindows` for platform-specific commands.
+Hooks may provide both `script` and `commandWindows` for platform-specific commands.
 Codex's native `command` and `commandWindows` fields round-trip without loss.
 
 ## 4. Current gaps

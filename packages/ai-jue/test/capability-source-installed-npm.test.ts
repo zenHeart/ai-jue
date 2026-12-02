@@ -223,7 +223,7 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
         undefined,
         { cacheDir: path.join(root, 'cache') },
       ),
-    ).rejects.toThrow('must stay inside');
+    ).rejects.toThrow('must not contain symlinks');
   });
 
   it('resolves a nested Preset from the parent Preset, not only process cwd', async () => {

@@ -9,10 +9,25 @@ titleTemplate: false
 
 <div class="jue-home">
 
-<section class="signal-strip" aria-label="Jue MVP 状态">
-  <span><strong>6</strong> 个原子能力</span>
-  <span><strong>5</strong> 个生产级 Adapter</span>
-  <span><strong>1</strong> 份唯一事实源</span>
+<section class="home-section split-section">
+  <div>
+    <p class="eyebrow">先体验</p>
+    <h2>复制一段 Prompt，立刻开始。</h2>
+    <p class="section-lead">
+      不需要安装或配置。打开项目目录，使用能读取项目文件的编程 Agent，
+      把 Prompt 放进它并补上任务，它就会先理解项目，再给出计划、实现和验证证据。
+    </p>
+    <a class="cta-button" href="/guide/start-with-a-prompt">查看完整 Prompt</a>
+  </div>
+  <div class="code-window" aria-label="入门 Prompt 示例">
+    <div class="code-window-bar"><span></span><span></span><span></span></div>
+    <pre role="region" aria-label="可复制的入门 Prompt" tabindex="0"><code>你是我的工程协作助手。
+先阅读当前项目，复述我的目标，
+然后给出最小计划、影响范围和验证方式。
+确认方向后小步实现，保持现有行为兼容，
+最后只报告实际执行过的检查。
+我的任务是：[描述任务]</code></pre>
+  </div>
 </section>
 
 <section class="home-section">
@@ -81,15 +96,15 @@ titleTemplate: false
 
 <section class="home-section quickstart">
   <div>
-    <p class="eyebrow">从小处开始</p>
-    <h2>三步跑通你的第一个能力闭环。</h2>
+    <p class="eyebrow">项目级集成</p>
+    <h2>需要随项目安装时，按三步完成集成。</h2>
   </div>
   <ol>
     <li><span>01</span><div><strong>初始化</strong><code>npx jue init</code></div></li>
     <li><span>02</span><div><strong>组合 Preset</strong><code>presets: ['base', 'my-team']</code></div></li>
     <li><span>03</span><div><strong>生成原生配置</strong><code>npx jue apply --all</code></div></li>
   </ol>
-  <a class="cta-button" href="/guide/getting-started">开始使用 Jue</a>
+  <a class="cta-button" href="/guide/getting-started">查看命令行快速上手</a>
 </section>
 
 </div>

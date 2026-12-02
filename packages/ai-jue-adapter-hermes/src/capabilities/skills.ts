@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import * as yaml from "js-yaml";
-import { hashArtifactContent, resolveSupportFilePath, splitFrontmatter } from "ai-jue-core";
+import { directoryPerItem, hashArtifactContent, parseFrontmatter, resolveSupportFilePath } from "ai-jue-core";
 import type { ArtifactChange, CapabilityMapping } from "ai-jue-core";
 
 const SAFE_SEGMENT = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
@@ -21,9 +21,7 @@ function relativePortablePath(root: string, absolutePath: string): string {
 }
 
 function parseFrontmatterFile(filePath: string): { content: string; attributes: Record<string, any> } {
-  const raw = fs.readFileSync(filePath, "utf8");
-  const { frontmatterText, body } = splitFrontmatter(raw);
-  const attributes = frontmatterText ? ((yaml.load(frontmatterText) as Record<string, any>) ?? {}) : {};
+  const { body, attributes } = parseFrontmatter(fs.readFileSync(filePath, "utf8"));
   return { content: body.trim(), attributes };
 }
 
@@ -60,6 +58,15 @@ function buildTextChange(
     requiresApproval: false,
     atomicState: "planned",
   };
+}
+
+/** Flat `skills/<name>/SKILL.md` layout used by Hermes skill-plugin Artifacts. */
+export function skillPluginSkills(): CapabilityMapping<Record<string, any>> {
+  return directoryPerItem({
+    dirPath: (root) => path.join(root, "skills"),
+    mainFileName: MAIN_FILE,
+    bundleKeys: [...BUNDLE_KEYS, "files"],
+  });
 }
 
 /**

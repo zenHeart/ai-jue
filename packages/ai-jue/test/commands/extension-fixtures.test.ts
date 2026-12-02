@@ -49,6 +49,26 @@ describe("runExtensionFixtureCheck", () => {
     ]);
   });
 
+  it("returns non-empty target-private read results and keeps each fixture outbox isolated", async () => {
+    const root = tempDir();
+    fs.mkdirSync(path.join(root, "a"));
+    fs.mkdirSync(path.join(root, "b"));
+    const adapter = stubAdapter(async () => ({}));
+    adapter.read = async ({ artifactRoot, tools }) => {
+      if (path.basename(artifactRoot) === "a") {
+        tools!.cursor = { ignore: ["dist/"] };
+      }
+      return {};
+    };
+
+    const results = await runExtensionFixtureCheck(adapter, root);
+
+    expect(results).toEqual([
+      { name: "a", path: path.join(root, "a"), ok: true, tools: { cursor: { ignore: ["dist/"] } } },
+      { name: "b", path: path.join(root, "b"), ok: true },
+    ]);
+  });
+
   it("reports a failing case with the schema error when read() output is not a valid CanonicalDocument", async () => {
     const root = tempDir();
     fs.mkdirSync(path.join(root, "broken"));

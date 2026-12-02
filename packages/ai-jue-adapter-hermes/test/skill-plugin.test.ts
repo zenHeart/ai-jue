@@ -3,6 +3,7 @@ import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyChangesOrThrow, type CanonicalDocument } from "ai-jue-core";
+import { read } from "../src/read";
 import { write } from "../src/write";
 import { detectArtifactKind } from "../src/capabilities/layout";
 
@@ -49,6 +50,79 @@ describe("hermes skill-plugin", () => {
     // MCP stays on workspace — not packed into skill-plugin.
     expect(fs.existsSync(path.join(root, "config.yaml"))).toBe(false);
     expect(fs.existsSync(path.join(root, "MEMORY.md"))).toBe(false);
+  });
+
+  it("reads flat skill-plugin skills and sidecars without workspace capabilities", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-hermes-skill-plugin-read-"));
+    roots.push(root);
+    const canonical: CanonicalDocument = {
+      context: { global: "workspace only" },
+      mcp: { servers: { demo: { command: "node", args: ["server.js"] } } },
+      skills: {
+        "general/demo": {
+          name: "demo",
+          description: "Demo skill",
+          content: "Do the demo.",
+          prompt: "Do the demo.",
+          references: { "notes.md": "Note body" },
+          files: { "root.txt": "Root sidecar" },
+        },
+      },
+    };
+    applyChangesOrThrow(root, await write(canonical, {
+      scope: "project",
+      artifactRoot: root,
+      artifactKind: "skill-plugin",
+    }));
+    fs.mkdirSync(path.join(root, "cron"), { recursive: true });
+    fs.writeFileSync(path.join(root, "cron", "jobs.json"), JSON.stringify({ job: { name: "keep out" } }));
+    const tools = { hermes: { existing: true } };
+
+    const readBack = await read({ scope: "project", artifactRoot: root, artifactKind: "skill-plugin", tools });
+
+    expect(readBack.context).toBeUndefined();
+    expect(readBack.mcp).toBeUndefined();
+    expect(readBack.skills?.demo).toMatchObject({
+      name: "demo",
+      content: "Do the demo.",
+      references: { "notes.md": "Note body" },
+      files: { "root.txt": "Root sidecar" },
+    });
+    expect(readBack).not.toHaveProperty("tools");
+    expect(tools).toEqual({ hermes: { existing: true } });
+  });
+
+  it("prefers explicit workspace over a contradictory skill-plugin marker", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-hermes-read-kind-"));
+    roots.push(root);
+    applyChangesOrThrow(root, await write(
+      { skills: { demo: { content: "Plugin skill", prompt: "Plugin skill" } } },
+      { scope: "project", artifactRoot: root, artifactKind: "skill-plugin" },
+    ));
+    applyChangesOrThrow(root, await write(
+      {
+        context: { global: "Workspace context" },
+        mcp: { servers: { workspace: { command: "node", args: ["workspace.js"] } } },
+      },
+      { scope: "project", artifactRoot: root, artifactKind: "workspace" },
+    ));
+
+    expect(detectArtifactKind(root)).toBe("skill-plugin");
+    const workspace = await read({ scope: "project", artifactRoot: root, artifactKind: "workspace" });
+    expect(workspace.context?.global).toBe("Workspace context");
+    expect(Object.keys(workspace.mcp?.servers ?? {})).toEqual(["workspace"]);
+
+    const plugin = await read({ scope: "project", artifactRoot: root, artifactKind: "plugin" });
+    expect(plugin.context).toBeUndefined();
+    expect(plugin.mcp).toBeUndefined();
+    expect(Object.keys(plugin.skills ?? {})).toEqual(["demo"]);
+  });
+
+  it("rejects unsupported explicit Artifact kinds", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-hermes-read-invalid-kind-"));
+    roots.push(root);
+    await expect(read({ scope: "project", artifactRoot: root, artifactKind: "compatible-bundle" }))
+      .rejects.toThrow('Unsupported read artifactKind "compatible-bundle"');
   });
 
   it("rejects category collisions during flat skill-plugin conversion", async () => {

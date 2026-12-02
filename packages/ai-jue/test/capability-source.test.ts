@@ -68,6 +68,23 @@ function tempDir(): string {
   return dir;
 }
 
+function legacyHashDirectory(rootDir: string): string {
+  const hash = crypto.createHash('sha256');
+  const visit = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      const absolute = path.join(dir, entry.name);
+      const relative = path.relative(rootDir, absolute).split(path.sep).join('/');
+      hash.update(entry.isDirectory() ? `d:${relative}\0` : `f:${relative}\0`);
+      if (entry.isDirectory()) visit(absolute);
+      if (entry.isFile()) hash.update(fs.readFileSync(absolute));
+    }
+  };
+  visit(rootDir);
+  return hash.digest('hex');
+}
+
 function writeSkill(root: string, body = 'Use the neutral workflow.'): Buffer {
   fs.mkdirSync(path.join(root, 'references', 'nested'), { recursive: true });
   fs.mkdirSync(path.join(root, 'assets'), { recursive: true });
@@ -128,6 +145,72 @@ describe('Capability Source', () => {
       'search.md': 'Root sidecar',
     });
     expect(JSON.stringify(result.lock)).not.toContain(root);
+    expect(result.lock.capabilities['neutral-skill'].contentHash).toBe(
+      legacyHashDirectory(skillDir),
+    );
+  });
+
+  it('rejects nested symlinks that escape the selected Capability source', async () => {
+    const root = tempDir();
+    const skillDir = path.join(root, 'capabilities', 'neutral-skill');
+    writeSkill(skillDir);
+    const outside = path.join(root, 'outside.md');
+    fs.writeFileSync(outside, 'Outside content');
+    fs.unlinkSync(path.join(skillDir, 'SKILL.md'));
+    fs.symlinkSync(outside, path.join(skillDir, 'SKILL.md'));
+
+    await expect(loadCapabilityRefs(
+      {
+        'neutral-skill': {
+          source: 'file:./capabilities/neutral-skill',
+          type: 'skill',
+        },
+      },
+      root,
+      'en',
+      { cacheDir: path.join(root, 'cache') },
+    )).rejects.toThrow(/symlink/);
+  });
+
+  it('rejects symlinks in the ref.path selection chain', async () => {
+    const root = tempDir();
+    const sourceDir = path.join(root, 'source');
+    const realSkill = path.join(sourceDir, 'real-skill');
+    writeSkill(realSkill);
+    fs.symlinkSync(realSkill, path.join(sourceDir, 'alias-skill'), 'dir');
+
+    await expect(loadCapabilityRefs(
+      {
+        'neutral-skill': {
+          source: 'file:./source',
+          path: 'alias-skill',
+          type: 'skill',
+        },
+      },
+      root,
+      'en',
+      { cacheDir: path.join(root, 'cache') },
+    )).rejects.toThrow(/symlink/);
+  });
+
+  it('rejects a symlink source root even when ref.path is also selected', async () => {
+    const root = tempDir();
+    const sourceDir = path.join(root, 'source');
+    writeSkill(path.join(sourceDir, 'demo'));
+    fs.symlinkSync(sourceDir, path.join(root, 'source-link'), 'dir');
+
+    await expect(loadCapabilityRefs(
+      {
+        'neutral-skill': {
+          source: 'file:./source-link',
+          path: 'demo',
+          type: 'skill',
+        },
+      },
+      root,
+      'en',
+      { cacheDir: path.join(root, 'cache') },
+    )).rejects.toThrow(/symlink/);
   });
 
   it('records only redacted source metadata and hashes in the lock', async () => {

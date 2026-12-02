@@ -100,7 +100,9 @@ interface ArtifactTargetContext {
   artifactKind?: string;
 }
 
-interface ReadContext extends ArtifactTargetContext {}
+interface ReadContext extends ArtifactTargetContext {
+  tools?: Record<string, Record<string, unknown>>;
+}
 
 interface WriteContext extends ArtifactTargetContext {
   toolsConfig?: Record<string, unknown>;
@@ -124,9 +126,11 @@ The target Extension contract uses Adapter metadata for Agent identity, aliases,
 Artifact kinds, the default Artifact, and discovery hints. Capability mappings
 come from `capabilities`, and confirmation comes from `confirm`. The current
 TypeScript `Adapter` keeps metadata optional during migration, and all built-in
-Adapters provide it. The CLI and Core prefer metadata. Compatibility paths and
-remaining static target tables are tracked in the
-[extensibility audit](../developer/implementation-status.md#extensibility-audit).
+Adapters provide it. When metadata is omitted, the Host keeps only the generic
+`project` default and accepts only `project` and `auto`; target-specific defaults
+and aliases must be declared through metadata. The CLI and Core use the same
+metadata. The footprint installation snapshot for missing official packages is
+generated from built-in metadata and checked for parity.
 
 `read` converts Agent-native config to the Canonical DSL. `write` computes exact
 Artifact changes without mutating state. Core validates and executes approved
@@ -137,10 +141,15 @@ policies. `confirm` uses the target Agent's parser, CLI, or real read path.
 `ArtifactTargetContext` is the only target environment Core passes after
 resolution and validation. `read`, `write`, and `confirm` receive the same
 required `scope` and `artifactRoot`; an Adapter does not default scope or keep a
-second root field. `toolsConfig` and `pluginManifest` remain target-private and
-apply only to the current Artifact conversion. `artifactWriter` is a generic
-Host-injected composition callback. It lets an aggregate Artifact reuse
-another Adapter's writer without importing a concrete Agent package.
+second root field. An explicit `read.artifactKind` wins over Adapter detection,
+and an invalid value fails before reading. `ReadContext.tools` is a caller-owned
+target-private outbox: Adapters merge native values that cannot enter Canonical
+into `tools.<target>` and never write them back to `CanonicalDocument`. Reads
+continue normally when the caller omits `tools`. `toolsConfig` and
+`pluginManifest` remain target-private and apply only to the current Artifact
+conversion. `artifactWriter` is a generic Host-injected composition callback.
+It lets an aggregate Artifact reuse another Adapter's writer without importing
+a concrete Agent package.
 
 `supportedScopes` defaults to `["project"]`; an Adapter declares it only when
 it safely maps an additional apply root. Core exclusively owns scope defaulting
@@ -163,6 +172,7 @@ interface ArtifactChange {
   beforeHash: string | null;
   afterHash: string | null;
   content?: string | { content: string; encoding: "utf8" | "base64" };
+  ownedKeys?: readonly string[];
   risk: "low" | "medium" | "high";
   requiresApproval: boolean;
   atomicState: "planned" | "applied" | "rolled-back" | "failed";
@@ -172,8 +182,11 @@ interface ArtifactChange {
 `ownership` records how much of the path an Adapter controls: `full` means Jue
 owns the whole file (safe to fully overwrite); `managed-block` means Jue owns
 only the content between `AI-JUE:START/END`, with the rest of the file left to
-the user; `merged-keys` means Jue owns specific keys in a JSON document via
-deep merge. `atomicState` tracks this change's lifecycle as Core executes it;
+the user; `merged-keys` means Jue owns specific top-level keys in a JSON/YAML
+document and must declare them through `ownedKeys`. Missing `ownedKeys` blocks.
+Whole-file deep merge lists the incoming top-level keys as `ownedKeys`.
+`atomicState` tracks
+this change's lifecycle as Core executes it;
 a batch of `ArtifactChange`s either all reach `applied` or all roll back to
 `rolled-back` on any failure, never a partial write. `beforeHash` must be
 `null` when `kind` is `create`; `afterHash` must be `null` when `kind` is

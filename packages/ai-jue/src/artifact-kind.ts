@@ -60,66 +60,6 @@ function metadataKeys(adapterName: string, metadata?: AdapterMetadata): string[]
   ].filter((value): value is string => Boolean(value && value.trim())))];
 }
 
-const DEFAULT_KIND: Record<string, string> = {
-  claude: "project",
-  codex: "project",
-  openclaw: "workspace",
-  hermes: "workspace",
-  cursor: "project",
-};
-
-/** User-facing aliases → canonical kind per adapter. */
-const ALIASES: Record<string, Record<string, string>> = {
-  claude: {
-    project: "project",
-    workspace: "project",
-    plugin: "plugin",
-    bundle: "plugin",
-    "compatible-bundle": "plugin",
-    auto: "project",
-  },
-  codex: {
-    project: "project",
-    workspace: "project",
-    plugin: "plugin",
-    bundle: "plugin",
-    "compatible-bundle": "plugin",
-    auto: "project",
-  },
-  openclaw: {
-    workspace: "workspace",
-    project: "workspace",
-    // Minimum cognitive load: users say "plugin"; OpenClaw installs Claude/Codex bundles.
-    plugin: "compatible-bundle",
-    bundle: "compatible-bundle",
-    "compatible-bundle": "compatible-bundle",
-    auto: "workspace",
-  },
-  hermes: {
-    workspace: "workspace",
-    project: "workspace",
-    auto: "workspace",
-    plugin: "skill-plugin",
-    "skill-plugin": "skill-plugin",
-  },
-  cursor: {
-    project: "project",
-    workspace: "project",
-    plugin: "plugin",
-    bundle: "plugin",
-    auto: "project",
-  },
-};
-
-/** Kinds that may be passed to write() today. */
-const IMPLEMENTED: Record<string, string[]> = {
-  claude: ["project", "plugin"],
-  codex: ["project", "plugin"],
-  openclaw: ["workspace", "compatible-bundle"],
-  hermes: ["workspace", "skill-plugin"],
-  cursor: ["project", "plugin"],
-};
-
 export interface ResolveArtifactKindInput {
   /** Full package name or short id. */
   adapterName: string;
@@ -166,8 +106,9 @@ export function resolveTargetSelection(
 export function isTargetEnabled(
   config: ResolveArtifactKindInput["config"],
   adapterName: string,
+  metadata?: AdapterMetadata,
 ): boolean {
-  return resolveTargetSelection(config, adapterName)?.enabled !== false;
+  return resolveTargetSelection(config, adapterName, metadata)?.enabled !== false;
 }
 
 /**
@@ -176,15 +117,17 @@ export function isTargetEnabled(
  */
 export function resolveArtifactKind(input: ResolveArtifactKindInput): string {
   const short = shortAdapterName(input.adapterName);
-  const key = normalizeAdapterKey(short);
   const metadataArtifacts = input.metadata?.artifacts;
-  const implemented = metadataArtifacts?.map(({ id }) => id) ?? IMPLEMENTED[key] ?? ["project"];
+  // Legacy third-party Adapters may omit metadata. They retain a generic
+  // project-only contract; target-specific defaults and aliases live solely
+  // in each Adapter's metadata.
+  const implemented = metadataArtifacts?.map(({ id }) => id) ?? ["project"];
   const aliases = metadataArtifacts
     ? Object.fromEntries(metadataArtifacts.flatMap((artifact) =>
       [artifact.id, ...(artifact.aliases ?? [])].map((alias) => [alias.toLowerCase(), artifact.id]),
     ))
-    : ALIASES[key];
-  const defaultKind = input.metadata?.defaultArtifact ?? DEFAULT_KIND[key] ?? "project";
+    : { project: "project", auto: "project" };
+  const defaultKind = input.metadata?.defaultArtifact ?? "project";
 
   const fromCli = normalizeRaw(input.cliArtifact);
   const targetSelection = resolveTargetSelection(input.config, input.adapterName, input.metadata);

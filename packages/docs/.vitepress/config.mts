@@ -6,7 +6,8 @@ const zhGuideSidebar = [
     text: "开始使用",
     items: [
       { text: "什么是 ai-jue?", link: "/guide/what-is-ai-jue" },
-      { text: "快速上手", link: "/guide/getting-started" },
+      { text: "提示词上手", link: "/guide/start-with-a-prompt" },
+      { text: "命令行快速上手", link: "/guide/getting-started" },
       { text: "日常使用手册", link: "/guide/daily-workflows" },
       { text: "配置指南", link: "/guide/configuration-guide" },
       { text: "官方预设", link: "/guide/presets" },
@@ -135,6 +136,10 @@ const zhDeveloperSidebar = [
         text: "RFC-0008 Extension-owned Capability Registry",
         link: "/developer/rfcs/0008-extension-owned-capability-registry",
       },
+      {
+        text: "RFC-0009 Adapter Read 合同",
+        link: "/developer/rfcs/0009-adapter-read-contract",
+      },
     ],
   },
 ];
@@ -144,7 +149,8 @@ const enGuideSidebar = [
     text: "Get Started",
     items: [
       { text: "What is ai-jue?", link: "/en/guide/what-is-ai-jue" },
-      { text: "Getting Started", link: "/en/guide/getting-started" },
+      { text: "Start with a Prompt", link: "/en/guide/start-with-a-prompt" },
+      { text: "CLI Quick Start", link: "/en/guide/getting-started" },
       { text: "Daily Workflows", link: "/en/guide/daily-workflows" },
       {
         text: "Configuration Guide",
@@ -287,6 +293,10 @@ const enDeveloperSidebar = [
       {
         text: "RFC-0008 Extension-owned Capability Registry",
         link: "/en/developer/rfcs/0008-extension-owned-capability-registry",
+      },
+      {
+        text: "RFC-0009 Adapter Read contract",
+        link: "/en/developer/rfcs/0009-adapter-read-contract",
       },
     ],
   },

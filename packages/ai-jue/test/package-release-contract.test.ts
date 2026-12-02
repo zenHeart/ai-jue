@@ -13,6 +13,7 @@ interface PackageManifest {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
 }
 
 const PUBLISHED_DIRS = [
@@ -106,6 +107,14 @@ describe("published package release contract", () => {
     for (const entry of Object.values(cli.bin ?? {})) {
       expect(fs.existsSync(path.join(process.cwd(), "packages", "ai-jue", entry))).toBe(true);
     }
+  });
+
+  it("keeps the CLI runtime free of Adapter packages", () => {
+    const cli = manifest("ai-jue");
+    expect(Object.keys({
+      ...cli.dependencies,
+      ...cli.optionalDependencies,
+    }).filter((name) => name.startsWith("ai-jue-adapter-"))).toEqual([]);
   });
 
   it("ships the Codex TOML parser as a runtime dependency", () => {

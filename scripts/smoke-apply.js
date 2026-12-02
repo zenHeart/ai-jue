@@ -12,7 +12,7 @@ function runApplySmoke(preset) {
   const configFile = path.join(tmpDir, "ai.config.js");
   fs.writeFileSync(
     configFile,
-    `module.exports = { preset: "${preset}", language: "en", extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-cursor"] };\n`,
+    `module.exports = { preset: "${preset}", language: "en", extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-cursor", "ai-jue-adapter-codex"] };\n`,
   );
 
   fs.symlinkSync(path.join(repoRoot, "packages"), path.join(tmpDir, "packages"), "dir");
@@ -40,7 +40,12 @@ function runApplySmoke(preset) {
   const requiredOutputs = ["AGENTS.md", "CLAUDE.md"];
 
   if (preset === "base") {
-    requiredOutputs.push(path.join(".cursor", "commands", "explain.md"));
+    requiredOutputs.push(
+      path.join(".cursor", "commands", "explain.md"),
+      path.join(".claude", "skills", "ai-jue", "SKILL.md"),
+      path.join(".cursor", "skills", "ai-jue", "SKILL.md"),
+      path.join(".agents", "skills", "ai-jue", "SKILL.md"),
+    );
   }
   if (preset === "internal") {
     requiredOutputs.push(path.join(".cursor", "commands", "repo-governance.md"));

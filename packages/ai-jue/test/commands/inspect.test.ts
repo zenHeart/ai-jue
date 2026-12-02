@@ -1,14 +1,18 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { afterEach, describe, expect, it } from "vitest";
-import { runExtensionDiagnostics, runProjectLinkDiagnostics } from "../../src/commands/inspect";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { handler, runExtensionDiagnostics, runProjectLinkDiagnostics } from "../../src/commands/inspect";
+import { initI18n } from "../../src/i18n";
+import { logger } from "../../src/logger";
 
 const CLAUDE_ADAPTER = "ai-jue-adapter-claude";
+const OPENCLAW_ADAPTER = "ai-jue-adapter-openclaw";
 const HOST_CORE_VERSION = JSON.parse(
   fs.readFileSync(path.join(process.cwd(), "packages", "ai-jue-core", "package.json"), "utf8"),
 ).version as string;
 
+const originalCwd = process.cwd();
 const tempDirs: string[] = [];
 function tempDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-inspect-"));
@@ -16,6 +20,10 @@ function tempDir(): string {
   return dir;
 }
 afterEach(() => {
+  process.chdir(originalCwd);
+  process.exitCode = 0;
+  delete (globalThis as { __JUE_INSPECT_CONFIG_GUARD_IMPORTED__?: unknown }).__JUE_INSPECT_CONFIG_GUARD_IMPORTED__;
+  vi.restoreAllMocks();
   for (const dir of tempDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -124,6 +132,56 @@ describe("runExtensionDiagnostics", () => {
     expect(fs.readdirSync(userHome)).toEqual([]);
   });
 
+  it("uses the apply-equivalent writer context for compatible bundles", async () => {
+    const root = tempDir();
+    const config = {
+      presets: ["team"],
+      targets: { openclaw: { artifact: "compatible-bundle" } },
+      tools: { openclaw: { bundleAdapter: "ai-jue-adapter-cursor" } },
+    } as any;
+    const diagnostics = await runExtensionDiagnostics(OPENCLAW_ADAPTER, {
+      applyCheck: {
+        canonical: { commands: { demo: { content: "Demo command" } } } as any,
+        config,
+        projectDirectory: root,
+        artifactRoot: root,
+      },
+    });
+
+    expect(diagnostics.applyReadiness).toMatchObject({
+      adapterId: "openclaw",
+      artifactKind: "compatible-bundle",
+      status: "pending",
+    });
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
+  it("resolves relative bundle Adapters from the diagnostics cwd", async () => {
+    const root = tempDir();
+    const cursorPackage = path.join(process.cwd(), "packages", "ai-jue-adapter-cursor");
+    const config = {
+      presets: ["team"],
+      targets: { openclaw: { artifact: "compatible-bundle" } },
+      tools: { openclaw: { bundleAdapter: "./" } },
+    } as any;
+    const diagnostics = await runExtensionDiagnostics(OPENCLAW_ADAPTER, {
+      cwd: cursorPackage,
+      applyCheck: {
+        canonical: { commands: { demo: { content: "Demo command" } } } as any,
+        config,
+        projectDirectory: root,
+        artifactRoot: root,
+      },
+    });
+
+    expect(diagnostics.applyReadiness).toMatchObject({
+      adapterId: "openclaw",
+      artifactKind: "compatible-bundle",
+      status: "pending",
+    });
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
   it("reports incompatible package identity without importing or calling write", async () => {
     const root = tempDir();
     const sideEffectPath = path.join(root, "should-not-exist.txt");
@@ -161,5 +219,45 @@ describe("runExtensionDiagnostics", () => {
     ]);
     expect(diagnostics.applyReadiness).toBeUndefined();
     expect(fs.existsSync(sideEffectPath)).toBe(false);
+  });
+});
+
+describe("inspect handler configuration failures", () => {
+  it("fails closed without loading the Extension or echoing secrets", async () => {
+    await initI18n("en");
+    const root = tempDir();
+    const extensionRoot = tempDir();
+    const importSignal = "__JUE_INSPECT_CONFIG_GUARD_IMPORTED__";
+    const secret = "fake-secret-value-test-fixture";
+    fs.writeFileSync(
+      path.join(root, "ai.config.cjs"),
+      `module.exports = () => { throw new Error(${JSON.stringify(secret)}); };\n`,
+    );
+    fs.writeFileSync(
+      path.join(extensionRoot, "package.json"),
+      JSON.stringify({
+        name: "jue-extension-config-guard",
+        version: "1.0.0",
+        main: "index.js",
+        peerDependencies: { "ai-jue-core": "^2.0.0" },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(extensionRoot, "index.js"),
+      `globalThis[${JSON.stringify(importSignal)}] = true;\n` +
+        `module.exports.default = { adapters: [] };\n`,
+    );
+    const errors: string[] = [];
+    vi.spyOn(logger, "error").mockImplementation((message) => {
+      errors.push(String(message));
+    });
+    process.chdir(root);
+
+    await handler({ extension: extensionRoot, diagnostics: true } as any);
+
+    expect(process.exitCode).toBe(1);
+    expect(errors.join("\n")).not.toContain(secret);
+    expect((globalThis as { __JUE_INSPECT_CONFIG_GUARD_IMPORTED__?: unknown }).__JUE_INSPECT_CONFIG_GUARD_IMPORTED__).toBeUndefined();
+    expect(fs.readdirSync(root)).toEqual(["ai.config.cjs"]);
   });
 });

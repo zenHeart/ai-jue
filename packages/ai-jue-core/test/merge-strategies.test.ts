@@ -63,7 +63,7 @@ describe('computeManagedMarkdown', () => {
         'Before\n<!-- AI-JUE:START -->\nOld\n<!-- AI-JUE:END -->\nAfter',
         'New',
       ),
-    ).toBe('Before\nAfter\n\n<!-- AI-JUE:START -->\nNew\n<!-- AI-JUE:END -->');
+    ).toBe('Before\n<!-- AI-JUE:START -->\nNew\n<!-- AI-JUE:END -->\nAfter');
   });
 
   it('matches what generateMarkdownFile actually writes to disk', () => {
@@ -154,7 +154,7 @@ describe('generateMarkdownFile', () => {
     generateMarkdownFile(filePath, 'New');
     expect(fs.writeFileSync).toHaveBeenCalledWith(
       filePath,
-      'Before\nAfter\n\n<!-- AI-JUE:START -->\nNew\n<!-- AI-JUE:END -->'
+      'Before\n<!-- AI-JUE:START -->\nNew\n<!-- AI-JUE:END -->\nAfter'
     );
   });
 
@@ -167,7 +167,7 @@ describe('generateMarkdownFile', () => {
     generateMarkdownFile(filePath, 'New');
     expect(fs.writeFileSync).toHaveBeenCalledWith(
       filePath,
-      'User Notes\n\n<!-- AI-JUE:START -->\nNew\n<!-- AI-JUE:END -->'
+      '<!-- AI-JUE:START -->\nNew\n<!-- AI-JUE:END -->\n\nUser Notes\n\n'
     );
   });
 
@@ -180,7 +180,7 @@ describe('generateMarkdownFile', () => {
     generateMarkdownFile(filePath, 'New');
     expect(fs.writeFileSync).toHaveBeenCalledWith(
       filePath,
-      'User Header\n\n<!-- AI-JUE:START -->\nNew\n<!-- AI-JUE:END -->'
+      'User Header\n\n<!-- AI-JUE:END -->\n\n<!-- AI-JUE:START -->\nNew\n<!-- AI-JUE:END -->\n'
     );
   });
 });

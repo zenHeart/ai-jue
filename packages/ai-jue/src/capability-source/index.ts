@@ -7,9 +7,13 @@ import { spawnSync, SpawnSyncReturns } from 'child_process';
 import {
   assertCapabilityRef,
   assertNoLiteralCredentials,
+  assertNoSymlinks,
   CapabilityRef,
+  isBuiltinCapabilityType,
   isExtensionCapabilityType,
-  type CapabilityRegistry,
+  PathSafetyError,
+  resolvePathWithinRoot,
+  type BuiltinCapabilityType,
 } from 'ai-jue-core';
 import { MergedConfig } from '../config';
 import { mergeConfigWithLayeredContext } from '../merge';
@@ -19,42 +23,14 @@ import {
   loadHookFromDir,
   loadRuleFromDir,
   loadSkillFromDir,
-} from '../preset';
+} from './builtin-loaders';
+import type {
+  CapabilityLockEntry,
+  CapabilitySourceOptions,
+  LoadedCapabilities,
+} from './contracts';
 
-export interface CapabilityLockEntry {
-  type: CapabilityRef['type'];
-  contentHash: string;
-  locatorHash: string;
-  sourceType: 'file' | 'npm' | 'github';
-  registration?: {
-    type: string;
-    version: string;
-    owner: string;
-  };
-}
-
-export interface CapabilitySourceOptions {
-  cacheDir?: string;
-  fetch?: typeof fetch;
-  /** Timeout in milliseconds for remote archive fetches (default: 30_000). */
-  fetchTimeoutMs?: number;
-  /** Maximum archive size in bytes for remote fetches (default: 64 MiB). */
-  maxArchiveBytes?: number;
-  frozen?: boolean;
-  mirrorDir?: string;
-  /** For dry-run/check/diagnostics: permit direct files and populated caches only. */
-  readOnly?: boolean;
-  /** `true` forces every Capability to bypass the cache; a name set scopes the bypass to those Capabilities only. */
-  forceRefresh?: boolean | ReadonlySet<string>;
-  /** Frozen registry assembled from explicitly trusted Extensions. */
-  registry?: CapabilityRegistry;
-}
-
-export interface LoadedCapabilities {
-  config: MergedConfig;
-  extensions?: Record<string, Record<string, unknown>>;
-  lock: { version: 1; capabilities: Record<string, CapabilityLockEntry> };
-}
+export * from './contracts';
 
 const SAFE_ARCHIVE_ENTRY = /^(?!\/)(?!.*\\)(?!.*(?:^|\/)\.\.(?:\/|$)).+$/;
 const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
@@ -326,19 +302,23 @@ function isPopulated(destination: string): boolean {
 }
 
 function safeChild(baseDir: string, relativePath: string): string {
-  const base = path.resolve(baseDir);
-  const target = path.resolve(base, relativePath);
-  if (target !== base && !target.startsWith(`${base}${path.sep}`)) {
-    throw new Error(`Capability path must stay inside its source: ${relativePath}`);
-  }
-  if (fs.existsSync(target)) {
-    const realBase = fs.realpathSync(base);
-    const realTarget = fs.realpathSync(target);
-    if (realTarget !== realBase && !realTarget.startsWith(`${realBase}${path.sep}`)) {
+  try {
+    return resolvePathWithinRoot(baseDir, relativePath, { allowRoot: true, rejectSymlinks: true });
+  } catch (error) {
+    if (error instanceof PathSafetyError) {
+      if (error.code === 'dangling-symlink') {
+        throw new Error(`Capability path traverses a dangling symlink: ${relativePath}`);
+      }
+      if (error.code === 'symlink') {
+        throw new Error(`Capability path must not contain symlinks: ${relativePath}`);
+      }
+      if (error.code === 'symlink-escape') {
+        throw new Error(`Capability path must stay inside its source through a symlink: ${relativePath}`);
+      }
       throw new Error(`Capability path must stay inside its source: ${relativePath}`);
     }
+    throw error;
   }
-  return target;
 }
 
 function runTar(args: string[], cwd?: string): string {
@@ -505,6 +485,10 @@ function extractArchive(archivePath: string, destination: string): string {
   return extractedRoot(destination);
 }
 
+/**
+ * Legacy version 1 lock identity. Keep this algorithm stable so existing
+ * ai-jue.lock files remain valid; symlink rejection happens before hashing.
+ */
 function hashDirectory(rootDir: string): string {
   const hash = crypto.createHash('sha256');
   const visit = (dir: string): void => {
@@ -927,7 +911,7 @@ async function loadMcpCapability({ name, ref, sourceDir }: CapabilityLoadContext
  * if/else chain) keeps adding a type a single-line change and makes the
  * "one CapabilityRef -> one leaf Capability" mapping visible at a glance.
  */
-const CAPABILITY_LOADERS: Record<CapabilityRef['type'], CapabilityLoader> = {
+const CAPABILITY_LOADERS: Record<BuiltinCapabilityType, CapabilityLoader> = {
   skill: ({ name, sourceDir, userLanguage }) => loadSkillFromDir(name, sourceDir, userLanguage),
   rule: ({ name, sourceDir, userLanguage }) => loadRuleFromDir(name, sourceDir, userLanguage),
   command: ({ name, sourceDir, userLanguage }) => loadCommandFromDir(name, sourceDir, userLanguage),
@@ -942,6 +926,9 @@ function convertCapability(
   sourceDir: string,
   userLanguage?: string,
 ): Promise<MergedConfig> {
+  if (!isBuiltinCapabilityType(ref.type)) {
+    throw new Error(`Capability "${name}" has no built-in loader for type "${ref.type}"`);
+  }
   return CAPABILITY_LOADERS[ref.type]({ name, ref, sourceDir, userLanguage });
 }
 
@@ -969,6 +956,7 @@ export async function loadCapabilityRefs(
         ? options.forceRefresh.has(name)
         : Boolean(options.forceRefresh);
     const resolved = await resolveSource(name, value, baseDir, { ...options, forceRefresh });
+    assertNoSymlinks(resolved);
     let registration:
       | { type: string; version: string; owner: string }
       | undefined;
@@ -1009,127 +997,4 @@ export async function loadCapabilityRefs(
     };
   }
   return { config, ...(extensions ? { extensions } : {}), lock: { version: 1, capabilities } };
-}
-
-export function mergeCapabilityLocks(
-  ...locks: Array<LoadedCapabilities['lock']>
-): LoadedCapabilities['lock'] {
-  return {
-    version: 1,
-    capabilities: Object.assign({}, ...locks.map((lock) => lock.capabilities)),
-  };
-}
-
-export function mergeCapabilityExtensions(
-  left: Record<string, Record<string, unknown>> | undefined,
-  right: Record<string, Record<string, unknown>> | undefined,
-  registry?: CapabilityRegistry,
-): Record<string, Record<string, unknown>> | undefined {
-  if (!left && !right) return undefined;
-  if (!registry) {
-    throw new Error('Extension Capability values require a frozen registry');
-  }
-  const result: Record<string, Record<string, unknown>> = {};
-  for (const source of [left, right]) {
-    if (!source) continue;
-    for (const [namespace, values] of Object.entries(source)) {
-      result[namespace] ??= {};
-      for (const [name, value] of Object.entries(values)) {
-        const previous = result[namespace][name];
-        const type = `${namespace}/${name}`;
-        result[namespace][name] = previous === undefined
-          ? value
-          : registry.merge(type, previous, value);
-      }
-    }
-  }
-  return result;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-/**
- * Reads and validates an existing `ai-jue.lock` file before frozen resolution.
- * Returns `null` when no lock file exists; throws on malformed JSON or schema
- * corruption so `--frozen` never trusts a damaged lock.
- */
-export function readCapabilityLock(lockPath: string): LoadedCapabilities['lock'] | null {
-  if (!fs.existsSync(lockPath)) {
-    return null;
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(`Unable to parse ai-jue.lock: ${detail}`);
-  }
-  if (
-    !isPlainObject(parsed) ||
-    parsed.version !== 1 ||
-    !isPlainObject(parsed.capabilities)
-  ) {
-    throw new Error(
-      'Invalid ai-jue.lock format: expected version 1 with a capabilities object',
-    );
-  }
-  for (const [name, entry] of Object.entries(parsed.capabilities)) {
-    if (
-      !isPlainObject(entry) ||
-      typeof entry.contentHash !== 'string' ||
-      entry.contentHash.length === 0
-    ) {
-      throw new Error(`Invalid ai-jue.lock entry for Capability "${name}"`);
-    }
-  }
-  return parsed as unknown as LoadedCapabilities['lock'];
-}
-
-/**
- * Verifies every resolved Capability entry against the pre-read `ai-jue.lock`
- * under `--frozen`. Blocks on missing lock, missing entry, or hash/metadata drift.
- */
-export function verifyCapabilityLock(
-  resolved: LoadedCapabilities['lock'],
-  expected: LoadedCapabilities['lock'] | null,
-): void {
-  const resolvedEntries = Object.entries(resolved.capabilities);
-  if (resolvedEntries.length === 0) {
-    return;
-  }
-  if (!expected) {
-    throw new Error(
-      'Frozen resolution requires an existing ai-jue.lock; run jue apply without --frozen first',
-    );
-  }
-  for (const [name, actual] of resolvedEntries) {
-    const locked = expected.capabilities[name];
-    if (!locked) {
-      throw new Error(
-        `Frozen resolution failed: Capability "${name}" is missing from ai-jue.lock`,
-      );
-    }
-    if (locked.contentHash !== actual.contentHash) {
-      throw new Error(
-        `Frozen resolution failed: Capability "${name}" contentHash does not match ai-jue.lock`,
-      );
-    }
-    if (locked.locatorHash !== undefined && locked.locatorHash !== actual.locatorHash) {
-      throw new Error(
-        `Frozen resolution failed: Capability "${name}" locatorHash does not match ai-jue.lock`,
-      );
-    }
-    if (locked.type !== undefined && locked.type !== actual.type) {
-      throw new Error(
-        `Frozen resolution failed: Capability "${name}" type does not match ai-jue.lock`,
-      );
-    }
-    if (locked.sourceType !== undefined && locked.sourceType !== actual.sourceType) {
-      throw new Error(
-        `Frozen resolution failed: Capability "${name}" sourceType does not match ai-jue.lock`,
-      );
-    }
-  }
 }

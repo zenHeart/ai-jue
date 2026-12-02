@@ -14,10 +14,15 @@ Standardize project AI capabilities (Prompts, Skills, MCP Servers), automaticall
 
 [**📖 Why the name ai-jue (AI 诀)?**](#why-the-name-ai-jue-ai-诀)
 
-```bash
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
-npx jue apply --all
+**Copy a Prompt into your current Agent. No installation required:**
+
+```text
+You are my engineering collaborator. Read the current project, restate my goal, then give me a minimal plan, affected scope, and verification approach. After I confirm the direction, implement in small steps, preserve existing behavior, and report only checks that actually ran.
+
+My task is: [describe the task]
 ```
+
+Need project-level setup, multi-Agent synchronization, or CI integration? Continue to [advanced setup](#advanced-cli-and-multi-agent-setup).
 
 </div>
 
@@ -31,9 +36,9 @@ npx jue apply --all
   - [Why the name ai-jue (AI 诀)?](#why-the-name-ai-jue-ai-诀)
   - [Why ai-jue?](#why-ai-jue)
   - [Quick Start](#quick-start)
-    - [1. Installation](#1-installation)
-    - [2. Create Configuration](#2-create-configuration)
-    - [3. Generate Config Files](#3-generate-config-files)
+    - [Copy a Prompt](#copy-a-prompt)
+    - [Advanced CLI and multi-Agent setup](#advanced-cli-and-multi-agent-setup)
+  - [Common Scenarios](#common-scenarios)
   - [Core Features](#core-features)
     - [Minimal Knowledge Principle](#minimal-knowledge-principle)
     - [🎯 Multi-Preset Composition](#-multi-preset-composition)
@@ -82,7 +87,21 @@ npx jue apply --all
 
 ## Quick Start
 
-### 1. Installation
+### Copy a Prompt
+
+Open the project directory in a coding Agent that can read project files, copy the text below, and replace the bracketed task:
+
+```text
+You are my engineering collaborator. Read the current project, restate my goal, then give me a minimal plan, affected scope, and verification approach. After I confirm the direction, implement in small steps, preserve existing behavior, and report only checks that actually ran.
+
+My task is: [describe the task]
+```
+
+See [Start with a Prompt](packages/docs/en/guide/start-with-a-prompt.md) for more scenarios and expected results.
+
+### Advanced CLI and multi-Agent setup
+
+#### 1. Installation
 
 ```bash
 npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
@@ -132,6 +151,17 @@ npx jue apply --adapter codex --artifact plugin
 
 Cursor Plugin output includes `.cursor-plugin/plugin.json` plus root-level `rules/`, `skills/`, etc. See
 [`packages/ai-jue-adapter-cursor/fixtures/README.md`](packages/ai-jue-adapter-cursor/fixtures/README.md) for local loading steps.
+
+## Common Scenarios
+
+| Scenario | Prompt to copy | What you get first |
+| --- | --- | --- |
+| Implement a feature | "Add [feature]. Show the affected scope and verification plan, then wait for my confirmation." | Minimal plan, file list, verification commands |
+| Fix a defect | "Reproduce [steps], find the root cause, make the smallest fix, and add a regression test." | Reproduction evidence, root cause, fix scope |
+| Review code | "Review the current changes by severity. Give a file, line, and evidence for each finding." | Prioritized findings |
+| Understand a project | "Trace the main flow from user request through data processing. Identify entry points and risks." | Traceable flow and key files |
+
+See [Start with a Prompt](packages/docs/en/guide/start-with-a-prompt.md) for complete examples.
 
 ---
 

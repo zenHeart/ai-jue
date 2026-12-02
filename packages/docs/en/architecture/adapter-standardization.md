@@ -53,7 +53,7 @@ normalize(read(write(read(Native)))) = normalize(read(Native))
 
 Output is deterministic, a second apply produces no changes, valid unmanaged
 same-target fields survive, target-private fields never cross Agents, and
-degradation or unsupported semantics are visible before writing.
+`unsupported` capabilities block before writing; `degraded` capabilities emit structured warnings and continue with partial conversion.
 
 ## Artifact writes and confirmation
 
@@ -87,7 +87,8 @@ target usability.
 Multiple Agents' Capability native shapes frequently fall into a handful of
 reusable forms: one flat Markdown file per named item, one directory per
 item (main file plus attachments), a single managed-block coexistence file,
-or a JSON file deep-merged by key. `packages/ai-jue-core/src/
+or a JSON file with an owned key replaced or removed; without a key, Jue
+deep-merges the whole file. `packages/ai-jue-core/src/
 capability-mapping.ts` provides declarative factories for these four shapes
 plus generic `read`/`write` composition functions, so an Adapter declares
 each Capability's mapping instead of hand-writing parse/serialize logic per

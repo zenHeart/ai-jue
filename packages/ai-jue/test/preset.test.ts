@@ -34,6 +34,30 @@ Review prompt`,
     expect(config.commands?.review?.prompt).toBe('Review prompt');
   });
 
+  it('loads BOM and CRLF frontmatter through the canonical parser', async () => {
+    const dir = makeTempDir();
+    const commandDir = path.join(dir, 'commands', 'windows');
+    fs.mkdirSync(commandDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(commandDir, 'prompt.md'),
+      '\uFEFF---\r\ndescription: Windows fixture\r\n---\r\n  Windows body  \r\n',
+    );
+
+    const config = await loadAssetsFromDir(dir, 'en');
+    expect(config.commands?.windows?.description).toBe('Windows fixture');
+    expect(config.commands?.windows?.prompt).toBe('  Windows body  \n');
+  });
+
+  it('preserves Markdown body whitespace for Preset assets', async () => {
+    const dir = makeTempDir();
+    const commandDir = path.join(dir, 'commands', 'whitespace');
+    fs.mkdirSync(commandDir, { recursive: true });
+    fs.writeFileSync(path.join(commandDir, 'prompt.md'), '  indented body  \n');
+
+    const config = await loadAssetsFromDir(dir, 'en');
+    expect(config.commands?.whitespace?.prompt).toBe('  indented body  \n');
+  });
+
   it('parses markdown yaml frontmatter and merges metadata', async () => {
     const dir = makeTempDir();
     const commandDir = path.join(dir, 'commands', 'refactor');

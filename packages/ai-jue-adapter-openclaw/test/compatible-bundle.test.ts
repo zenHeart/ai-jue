@@ -3,6 +3,7 @@ import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyChangesOrThrow, type CanonicalDocument } from "ai-jue-core";
+import { read } from "../src/read";
 import { write } from "../src/write";
 
 const CANONICAL: CanonicalDocument = {
@@ -34,6 +35,47 @@ describe("openclaw compatible-bundle", () => {
       fs.rmSync(root, { recursive: true, force: true });
     }
     roots.length = 0;
+  });
+
+  it("prefers explicit workspace over a contradictory compatible-bundle marker", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-read-kind-"));
+    roots.push(root);
+    fs.mkdirSync(path.join(root, ".claude-plugin"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "mixed" }));
+    fs.writeFileSync(path.join(root, "AGENTS.md"), "Workspace context.\n");
+    fs.mkdirSync(path.join(root, "skills", "demo"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "skills", "demo", "SKILL.md"),
+      "---\nname: demo\ndescription: Workspace skill\n---\nWorkspace body.\n",
+    );
+
+    const canonical = await read({ scope: "project", artifactRoot: root, artifactKind: "workspace" });
+    expect(canonical.context?.global).toContain("Workspace context.");
+    expect(canonical.skills?.demo).toMatchObject({ name: "demo", content: "Workspace body." });
+  });
+
+  it("fails closed when a compatible bundle is auto-detected", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-read-bundle-auto-"));
+    roots.push(root);
+    fs.mkdirSync(path.join(root, ".codex-plugin"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".codex-plugin", "plugin.json"), JSON.stringify({ name: "bundle" }));
+
+    await expect(read({ scope: "project", artifactRoot: root }))
+      .rejects.toThrow("OpenClaw read supports workspace Artifacts only");
+  });
+
+  it("fails closed for an explicit compatible-bundle read", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-read-bundle-explicit-"));
+    roots.push(root);
+    await expect(read({ scope: "project", artifactRoot: root, artifactKind: "compatible-bundle" }))
+      .rejects.toThrow("OpenClaw read supports workspace Artifacts only");
+  });
+
+  it("rejects unsupported explicit Artifact kinds", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-read-invalid-kind-"));
+    roots.push(root);
+    await expect(read({ scope: "project", artifactRoot: root, artifactKind: "skill-plugin" }))
+      .rejects.toThrow('Unsupported read artifactKind "skill-plugin"');
   });
 
   it("delegates to Claude plugin writer by default (no hooks) with skills + mcp", async () => {

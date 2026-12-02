@@ -9,7 +9,7 @@ import {
   checkExecution,
   planExecution,
 } from '../src/core-executor';
-import { ArtifactChange, hashArtifactContent } from '../src/artifact-change';
+import { ArtifactChange, hashArtifactContent, hashArtifactDirectory } from '../src/artifact-change';
 
 const tempDirs: string[] = [];
 function tempDir(): string {
@@ -105,6 +105,123 @@ describe('planExecution', () => {
     expect(plan.conflicts).toEqual([
       { path: 'notes.md', reason: 'missing', expectedHash: hashArtifactContent('hello'), actualHash: null },
     ]);
+  });
+
+  it('rejects special file targets before reading their content', () => {
+    const root = tempDir();
+    const specialPath = path.join(root, 'special');
+    fs.writeFileSync(specialPath, 'fixture');
+    const realSpecialPath = fs.realpathSync(specialPath);
+    const originalLstat = fs.lstatSync.bind(fs);
+    vi.spyOn(fs, 'lstatSync').mockImplementation(((candidate: fs.PathLike) => {
+      const stat = originalLstat(candidate);
+      if (String(candidate) === realSpecialPath) {
+        return {
+          isSymbolicLink: () => false,
+          isDirectory: () => false,
+          isFile: () => false,
+        } as fs.Stats;
+      }
+      return stat;
+    }) as typeof fs.lstatSync);
+    const readSpy = vi.spyOn(fs, 'readFileSync');
+
+    expect(() => planExecution(root, [createChange({
+      kind: 'delete',
+      path: 'special',
+      beforeHash: hashArtifactContent('fixture'),
+      afterHash: null,
+      content: undefined,
+    })])).toThrow('Unsupported special file type');
+    expect(readSpy).not.toHaveBeenCalledWith(specialPath);
+  });
+
+  it('blocks a directory delete when nested content changes after planning', () => {
+    const root = tempDir();
+    const itemDir = path.join(root, 'skills', 'old-skill');
+    fs.mkdirSync(path.join(itemDir, 'references'), { recursive: true });
+    fs.writeFileSync(path.join(itemDir, 'references', 'guide.md'), 'original');
+    const change = createChange({
+      kind: 'delete',
+      path: 'skills/old-skill',
+      beforeHash: hashArtifactDirectory(itemDir),
+      afterHash: null,
+      content: undefined,
+    });
+
+    expect(planExecution(root, [change]).pending).toEqual([change]);
+    fs.writeFileSync(path.join(itemDir, 'references', 'guide.md'), 'tampered');
+
+    const result = applyExecution(root, [change]);
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts).toEqual([
+      {
+        path: 'skills/old-skill',
+        reason: 'modified',
+        expectedHash: change.beforeHash,
+        actualHash: hashArtifactDirectory(itemDir),
+      },
+    ]);
+    expect(fs.readFileSync(path.join(itemDir, 'references', 'guide.md'), 'utf8')).toBe('tampered');
+  });
+
+  it('preflights the whole batch so a later conflict prevents an earlier delete', () => {
+    const root = tempDir();
+    const cleanDir = path.join(root, 'skills', 'clean');
+    const driftDir = path.join(root, 'skills', 'drift');
+    fs.mkdirSync(cleanDir, { recursive: true });
+    fs.mkdirSync(driftDir, { recursive: true });
+    fs.writeFileSync(path.join(cleanDir, 'SKILL.md'), 'clean');
+    fs.writeFileSync(path.join(driftDir, 'SKILL.md'), 'original');
+    const changes = [
+      createChange({
+        kind: 'delete',
+        path: 'skills/clean',
+        beforeHash: hashArtifactDirectory(cleanDir),
+        afterHash: null,
+        content: undefined,
+      }),
+      createChange({
+        kind: 'delete',
+        path: 'skills/drift',
+        beforeHash: hashArtifactDirectory(driftDir),
+        afterHash: null,
+        content: undefined,
+      }),
+    ];
+
+    expect(planExecution(root, changes).pending).toEqual(changes);
+    fs.writeFileSync(path.join(driftDir, 'SKILL.md'), 'tampered');
+
+    const result = applyExecution(root, changes);
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.results).toEqual([]);
+    expect(fs.readFileSync(path.join(cleanDir, 'SKILL.md'), 'utf8')).toBe('clean');
+    expect(fs.readFileSync(path.join(driftDir, 'SKILL.md'), 'utf8')).toBe('tampered');
+  });
+
+  it('blocks when a planned directory root is replaced by a symlink', () => {
+    const root = tempDir();
+    const itemDir = path.join(root, 'skills', 'old-skill');
+    const backupDir = path.join(root, 'skills', 'backup');
+    fs.mkdirSync(itemDir, { recursive: true });
+    fs.writeFileSync(path.join(itemDir, 'SKILL.md'), 'original');
+    const change = createChange({
+      kind: 'delete',
+      path: 'skills/old-skill',
+      beforeHash: hashArtifactDirectory(itemDir),
+      afterHash: null,
+      content: undefined,
+    });
+
+    expect(planExecution(root, [change]).pending).toEqual([change]);
+    fs.renameSync(itemDir, backupDir);
+    fs.symlinkSync(backupDir, itemDir, 'dir');
+
+    const result = applyExecution(root, [change]);
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.lstatSync(itemDir).isSymbolicLink()).toBe(true);
+    expect(fs.readFileSync(path.join(backupDir, 'SKILL.md'), 'utf8')).toBe('original');
   });
 
   it('routes a requiresApproval change to unauthorized unless its path is authorized', () => {
@@ -434,6 +551,29 @@ describe('applyExecutionBatch', () => {
     expect(fs.existsSync(path.join(firstRoot, 'target-a.md'))).toBe(false);
     expect(fs.readFileSync(path.join(secondRoot, 'broken'), 'utf8')).toBe('not a directory');
   });
+
+  it('restores ancestor roots before nested roots after a nested target fails', () => {
+    const outerRoot = tempDir();
+    const innerRoot = path.join(outerRoot, 'nested');
+    fs.mkdirSync(innerRoot);
+    fs.writeFileSync(path.join(innerRoot, 'original.md'), 'original');
+    fs.writeFileSync(path.join(innerRoot, 'broken'), 'not a directory');
+
+    const result = applyExecutionBatch([
+      {
+        root: outerRoot,
+        changes: [createChange({ path: 'outer.md', content: 'outer', afterHash: hashArtifactContent('outer') })],
+      },
+      {
+        root: innerRoot,
+        changes: [createChange({ path: 'broken/new.md' })],
+      },
+    ]);
+
+    expect(result.every((entry) => entry.status === 'rolled-back')).toBe(true);
+    expect(fs.existsSync(path.join(outerRoot, 'outer.md'))).toBe(false);
+    expect(fs.readFileSync(path.join(innerRoot, 'original.md'), 'utf8')).toBe('original');
+  });
 });
 
 describe('checkExecution', () => {
@@ -457,6 +597,338 @@ describe('checkExecution', () => {
     const change = createChange({ kind: 'update', beforeHash: hashArtifactContent('hello'), afterHash: hashArtifactContent('world'), content: 'world' });
     const result = checkExecution(root, [change]);
     expect(result.status).toBe('blocked-conflict');
+  });
+});
+
+describe('ownership enforcement', () => {
+  const start = '<!-- AI-JUE:START -->';
+  const end = '<!-- AI-JUE:END -->';
+
+  it('allows managed-block updates that preserve user content', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    const after = `User notes.\n\n${start}\nNew\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'update',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('applied');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(after);
+  });
+
+  it('blocks managed-block updates that modify user content with zero writes', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    const after = `Tampered notes.\n\n${start}\nNew\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'update',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0]).toMatchObject({ path: 'CLAUDE.md', reason: 'ownership' });
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('blocks deleting a managed-block file that still contains user content', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'delete',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: null,
+      content: undefined,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('allows deleting a file that contains only the managed block', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `${start}\nOld\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'delete',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: null,
+      content: undefined,
+    })]);
+
+    expect(result.status).toBe('applied');
+    expect(fs.existsSync(filePath)).toBe(false);
+  });
+
+  it('blocks managed-block updates that change whitespace outside the block', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    const after = `User notes.\n\n\n${start}\nNew\n${end}`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'update',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('blocks moving the managed block through user content', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'CLAUDE.md');
+    const before = `User notes.\n\n${start}\nOld\n${end}`;
+    const after = `${start}\nNew\n${end}\n\nUser notes.`;
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'CLAUDE.md',
+      kind: 'update',
+      ownership: 'managed-block',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('allows merged-key updates inside owned keys and preserves unrelated keys', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const before = JSON.stringify({ hooks: { a: 1 }, user: 'keep' });
+    const after = JSON.stringify({ hooks: { a: 2 }, user: 'keep' });
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'update',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('applied');
+    expect(JSON.parse(fs.readFileSync(filePath, 'utf8'))).toEqual({ hooks: { a: 2 }, user: 'keep' });
+  });
+
+  it('blocks merged-key updates that modify an unowned key with zero writes', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const before = JSON.stringify({ hooks: { a: 1 }, user: 'keep' });
+    const after = JSON.stringify({ hooks: { a: 2 }, user: 'changed' });
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'update',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0]).toMatchObject({ path: 'settings.json', reason: 'ownership' });
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('blocks creating merged-key content with an unowned key', () => {
+    const root = tempDir();
+    const after = JSON.stringify({ hooks: {}, extra: true });
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'create',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.existsSync(path.join(root, 'settings.json'))).toBe(false);
+  });
+
+  it('blocks deleting a merged-key document that still has unowned keys', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const before = JSON.stringify({ hooks: {}, user: 'keep' });
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'delete',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      beforeHash: hashArtifactContent(before),
+      afterHash: null,
+      content: undefined,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('rejects a YAML scalar root even when the parser returns a Date object', () => {
+    const root = tempDir();
+    const after = '2020-01-01';
+
+    const result = applyExecution(root, [createChange({
+      path: 'config.yaml',
+      kind: 'create',
+      ownership: 'merged-keys',
+      ownedKeys: ['mcp'],
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.existsSync(path.join(root, 'config.yaml'))).toBe(false);
+  });
+
+  it('rejects parent symlinks for non-full ownership changes', () => {
+    const root = tempDir();
+    const realDirectory = path.join(root, 'real');
+    fs.mkdirSync(realDirectory);
+    fs.symlinkSync(realDirectory, path.join(root, 'alias'), 'dir');
+    const after = JSON.stringify({ hooks: {} });
+
+    const result = applyExecution(root, [createChange({
+      path: 'alias/settings.json',
+      kind: 'create',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(fs.existsSync(path.join(realDirectory, 'settings.json'))).toBe(false);
+  });
+
+  it('fails closed when a merged-key change omits ownedKeys', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const before = JSON.stringify({ hooks: { a: 1 }, user: 'keep' });
+    const after = JSON.stringify({ hooks: { a: 2 }, user: 'keep' });
+    fs.writeFileSync(filePath, before);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'update',
+      ownership: 'merged-keys',
+      beforeHash: hashArtifactContent(before),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0]).toMatchObject({ path: 'settings.json', reason: 'ownership' });
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(before);
+  });
+
+  it('validates missing ownedKeys before the idempotent shortcut', () => {
+    const root = tempDir();
+    const filePath = path.join(root, 'settings.json');
+    const after = JSON.stringify({ hooks: { a: 2 }, user: 'keep' });
+    fs.writeFileSync(filePath, after);
+
+    const result = applyExecution(root, [createChange({
+      path: 'settings.json',
+      kind: 'update',
+      ownership: 'merged-keys',
+      beforeHash: hashArtifactContent(JSON.stringify({ hooks: { a: 1 }, user: 'keep' })),
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0].reason).toBe('ownership');
+  });
+
+  it('validates parent symlinks before the idempotent shortcut', () => {
+    const root = tempDir();
+    const realDirectory = path.join(root, 'real');
+    fs.mkdirSync(realDirectory);
+    fs.symlinkSync(realDirectory, path.join(root, 'alias'), 'dir');
+    const after = JSON.stringify({ hooks: {} });
+    fs.writeFileSync(path.join(realDirectory, 'settings.json'), after);
+
+    const result = applyExecution(root, [createChange({
+      path: 'alias/settings.json',
+      kind: 'create',
+      ownership: 'merged-keys',
+      ownedKeys: ['hooks'],
+      afterHash: hashArtifactContent(after),
+      content: after,
+    })]);
+
+    expect(result.status).toBe('blocked-conflict');
+    expect(result.conflicts[0].reason).toBe('ownership');
+  });
+
+  it('blocks an entire cross-root batch when one ownership boundary fails', () => {
+    const firstRoot = tempDir();
+    const secondRoot = tempDir();
+    const secondPath = path.join(secondRoot, 'settings.json');
+    const before = JSON.stringify({ hooks: {}, user: 'keep' });
+    const after = JSON.stringify({ hooks: {}, user: 'changed' });
+    fs.writeFileSync(secondPath, before);
+
+    const results = applyExecutionBatch([
+      { root: firstRoot, changes: [createChange({ path: 'first.md' })] },
+      {
+        root: secondRoot,
+        changes: [createChange({
+          path: 'settings.json',
+          kind: 'update',
+          ownership: 'merged-keys',
+          ownedKeys: ['hooks'],
+          beforeHash: hashArtifactContent(before),
+          afterHash: hashArtifactContent(after),
+          content: after,
+        })],
+      },
+    ]);
+
+    expect(results[0].status).toBe('pending');
+    expect(results[1].status).toBe('blocked-conflict');
+    expect(fs.existsSync(path.join(firstRoot, 'first.md'))).toBe(false);
+    expect(fs.readFileSync(secondPath, 'utf8')).toBe(before);
   });
 });
 

@@ -1,7 +1,7 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { read } from "../src/read";
 
 const FIXTURES_ROOT = path.join(__dirname, "..", "fixtures");
@@ -47,5 +47,58 @@ describe("cursor read()", () => {
     const canonical = await read({ scope: "project", artifactRoot: root });
     expect(canonical.context?.global).toBeUndefined();
     expect(canonical.rules).toBeUndefined();
+  });
+});
+
+describe("cursor read() — explicit Artifact kind and private outbox", () => {
+  const roots: string[] = [];
+  afterEach(() => {
+    for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  function mixedRoot(): string {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-cursor-read-kind-"));
+    roots.push(root);
+    fs.mkdirSync(path.join(root, ".cursor"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, ".cursor", "mcp.json"),
+      JSON.stringify({ mcpServers: { project: { command: "node", args: ["project.js"] } } }),
+    );
+    fs.mkdirSync(path.join(root, ".cursor-plugin"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".cursor-plugin", "plugin.json"), JSON.stringify({ name: "mixed" }));
+    fs.writeFileSync(
+      path.join(root, "mcp.json"),
+      JSON.stringify({ mcpServers: { plugin: { command: "node", args: ["plugin.js"] } } }),
+    );
+    return root;
+  }
+
+  it("prefers explicit project over a contradictory Plugin marker", async () => {
+    const canonical = await read({ scope: "project", artifactRoot: mixedRoot(), artifactKind: "project" });
+    expect(Object.keys(canonical.mcp?.servers ?? {})).toEqual(["project"]);
+  });
+
+  it("prefers explicit plugin over a contradictory project marker", async () => {
+    const canonical = await read({ scope: "project", artifactRoot: mixedRoot(), artifactKind: "plugin" });
+    expect(Object.keys(canonical.mcp?.servers ?? {})).toEqual(["plugin"]);
+  });
+
+  it("rejects unsupported explicit Artifact kinds", async () => {
+    await expect(read({ scope: "project", artifactRoot: mixedRoot(), artifactKind: "workspace" }))
+      .rejects.toThrow('Unsupported read artifactKind "workspace"');
+  });
+
+  it("writes private Cursor settings to the caller outbox without leaking into Canonical", async () => {
+    const root = mixedRoot();
+    fs.writeFileSync(path.join(root, ".cursorignore"), "dist/\n");
+    fs.writeFileSync(path.join(root, ".cursorindexingignore"), "cache/\n");
+    fs.writeFileSync(path.join(root, ".cursor", "settings.json"), JSON.stringify({ temperature: 0.3 }));
+    const tools = { cursor: { existing: true }, hermes: { cron: ["keep"] } };
+
+    const canonical = await read({ scope: "project", artifactRoot: root, artifactKind: "project", tools });
+
+    expect(canonical).not.toHaveProperty("tools");
+    expect(tools.cursor).toEqual({ existing: true, ignore: ["dist/"], indexingIgnore: ["cache/"], temperature: 0.3 });
+    expect(tools.hermes).toEqual({ cron: ["keep"] });
   });
 });

@@ -55,6 +55,42 @@ describe('flatMarkdownDirectory', () => {
     });
   });
 
+  it('parses BOM/CRLF frontmatter and keeps the Adapter body-trim contract', () => {
+    const root = tempDir();
+    fs.mkdirSync(path.join(root, 'rules'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'rules', 'style.md'),
+      '\uFEFF---\r\ndescription: Neutral rule\r\n---\r\n  Use two spaces.  \r\n',
+    );
+
+    expect(mapping.read(root)).toEqual({
+      style: {
+        description: 'Neutral rule',
+        content: 'Use two spaces.',
+        prompt: 'Use two spaces.',
+      },
+    });
+  });
+
+  it('rejects invalid YAML without echoing frontmatter source values', () => {
+    const root = tempDir();
+    fs.mkdirSync(path.join(root, 'rules'), { recursive: true });
+    const secret = 'fake-secret-value-test-fixture';
+    fs.writeFileSync(
+      path.join(root, 'rules', 'broken.md'),
+      `---\napiToken: [${secret}\n---\nBody`,
+    );
+
+    let message = '';
+    try {
+      mapping.read(root);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('Invalid YAML frontmatter');
+    expect(message).not.toContain(secret);
+  });
+
   it('writes an ArtifactChange per entry with the rename inverted', () => {
     const root = tempDir();
     const changes = mapping.write(
@@ -127,6 +163,62 @@ describe('flatMarkdownDirectory', () => {
       'rules/my-rule.v2.md',
       'rules/team_style.1.md',
     ]);
+  });
+
+  it('deletes renamed or removed entries while preserving unmanaged files', () => {
+    const root = tempDir();
+    const rulesDir = path.join(root, 'rules');
+    fs.mkdirSync(rulesDir, { recursive: true });
+    fs.writeFileSync(path.join(rulesDir, 'old.md'), 'Old rule.');
+    fs.writeFileSync(path.join(rulesDir, 'notes.txt'), 'User notes.');
+
+    const changes = mapping.write(root, { current: { content: 'Current rule.' } }, 'neutral-agent');
+    expect(changes.map((change) => `${change.kind}:${change.path}`).sort()).toEqual([
+      'create:rules/current.md',
+      'delete:rules/old.md',
+    ]);
+    expect(changes.find((change) => change.kind === 'delete')?.beforeHash).toBeTruthy();
+
+    applyChangesOrThrow(root, changes);
+    expect(mapping.read(root)).toEqual({
+      current: { content: 'Current rule.', prompt: 'Current rule.' },
+    });
+    expect(fs.readFileSync(path.join(rulesDir, 'notes.txt'), 'utf8')).toBe('User notes.');
+    expect(mapping.write(root, { current: { content: 'Current rule.' } }, 'neutral-agent')).toEqual([]);
+  });
+
+  it('deletes every recognized entry for an empty Canonical object', () => {
+    const root = tempDir();
+    const rulesDir = path.join(root, 'rules');
+    fs.mkdirSync(rulesDir, { recursive: true });
+    fs.writeFileSync(path.join(rulesDir, 'first.md'), 'First.');
+    fs.writeFileSync(path.join(rulesDir, 'second.md'), 'Second.');
+
+    const changes = mapping.write(root, {}, 'neutral-agent');
+    expect(changes.map((change) => change.path).sort()).toEqual([
+      'rules/first.md',
+      'rules/second.md',
+    ]);
+    applyChangesOrThrow(root, changes);
+    expect(mapping.read(root)).toBeUndefined();
+  });
+
+  it('cleans dotfile-like Markdown entries that are invalid Canonical names', () => {
+    const root = tempDir();
+    const rulesDir = path.join(root, 'rules');
+    fs.mkdirSync(rulesDir, { recursive: true });
+    for (const name of ['.md', '..md', '...md']) {
+      fs.writeFileSync(path.join(rulesDir, name), 'Orphan.');
+    }
+
+    const changes = mapping.write(root, {}, 'neutral-agent');
+    expect(changes.map((change) => change.path).sort()).toEqual([
+      'rules/.md',
+      'rules/..md',
+      'rules/...md',
+    ].sort());
+    applyChangesOrThrow(root, changes);
+    expect(mapping.read(root)).toBeUndefined();
   });
 });
 
@@ -223,9 +315,9 @@ describe('directoryPerItem', () => {
     fs.writeFileSync(path.join(root, 'skills', 'human-made', 'notes.txt'), 'keep');
 
     const v2 = mapping.write(root, { 'new-name': { content: 'Do the thing.' } }, 'neutral-agent');
-    expect(v2.filter((change) => change.kind === 'delete').map((change) => change.path)).toEqual([
-      'skills/old-name',
-    ]);
+    const deletes = v2.filter((change) => change.kind === 'delete');
+    expect(deletes.map((change) => change.path)).toEqual(['skills/old-name']);
+    expect(deletes[0].beforeHash).toBeTruthy();
     applyChangesOrThrow(root, v2);
 
     expect(fs.existsSync(path.join(root, 'skills', 'new-name', 'SKILL.md'))).toBe(true);
@@ -288,7 +380,7 @@ describe('managedMarkdownFile', () => {
 });
 
 describe('mergedJsonFile', () => {
-  it('reads and writes a keyed value, preserving unrelated keys', () => {
+  it('replaces an owned key while preserving unrelated top-level keys', () => {
     const mapping = mergedJsonFile<Record<string, unknown>>({
       filePath: (root) => path.join(root, 'settings.json'),
       key: 'hooks',
@@ -306,9 +398,55 @@ describe('mergedJsonFile', () => {
     expect(changes[0].ownership).toBe('merged-keys');
     const written = JSON.parse(changes[0].content as string);
     expect(written).toEqual({
-      hooks: { PreToolUse: 'existing', PostToolUse: 'new' },
+      hooks: { PostToolUse: 'new' },
       unrelated: true,
     });
+  });
+
+  it('removes an owned key when the Canonical value is empty', () => {
+    const mapping = mergedJsonFile<Record<string, unknown>>({
+      filePath: (root) => path.join(root, 'settings.json'),
+      key: 'mcpServers',
+      toNative: () => undefined,
+    });
+    const root = tempDir();
+    fs.writeFileSync(
+      path.join(root, 'settings.json'),
+      JSON.stringify({ mcpServers: { stale: { command: 'node' } }, unrelated: true }, null, 2),
+    );
+
+    const changes = mapping.write(root, {}, 'neutral-agent');
+    expect(changes).toHaveLength(1);
+    expect(changes[0].ownedKeys).toEqual(['mcpServers']);
+    expect(JSON.parse(changes[0].content as string)).toEqual({ unrelated: true });
+  });
+
+  it('keeps deep-merge semantics for whole-file mappings', () => {
+    const mapping = mergedJsonFile<Record<string, unknown>>({
+      filePath: (root) => path.join(root, 'settings.json'),
+    });
+    const root = tempDir();
+    fs.writeFileSync(
+      path.join(root, 'settings.json'),
+      JSON.stringify({ nested: { keep: 1, replace: 1 }, unrelated: true }, null, 2),
+    );
+
+    const changes = mapping.write(root, { nested: { replace: 2 } }, 'neutral-agent');
+    expect(changes[0].ownedKeys).toEqual(['nested']);
+    expect(JSON.parse(changes[0].content as string)).toEqual({
+      nested: { keep: 1, replace: 2 },
+      unrelated: true,
+    });
+  });
+
+  it('does not emit an empty whole-file merge with no owned keys', () => {
+    const mapping = mergedJsonFile<Record<string, unknown>>({
+      filePath: (root) => path.join(root, 'settings.json'),
+    });
+    const root = tempDir();
+
+    expect(mapping.write(root, {}, 'neutral-agent')).toEqual([]);
+    expect(fs.existsSync(path.join(root, 'settings.json'))).toBe(false);
   });
 
   it('applies toCanonical/toNative transforms', () => {
@@ -337,6 +475,7 @@ describe('mergedJsonFile', () => {
     ['invalid JSON', '{'],
     ['a JSON array', '[]'],
     ['a JSON scalar', '"text"'],
+    ['a JSON null', 'null'],
   ])('refuses to replace an existing target containing %s', (_label, existing) => {
     const mapping = mergedJsonFile({
       filePath: (root) => path.join(root, 'settings.json'),

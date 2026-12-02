@@ -14,15 +14,16 @@ import {
   SupportFileSchema,
   toCanonicalDocument,
   isExtensionCapabilityType,
+  isBuiltinCapabilityType,
+  CANONICAL_DOCUMENT_KEYS,
 } from 'ai-jue-core';
 import type { CanonicalDocument } from 'ai-jue-core';
-import { logger } from './logger';
 
 const CapabilityRefSchema = z.object({
   source: z.string().regex(/^(file|npm|github):.+/),
   type: z.string().refine(
     (value) =>
-      ['rule', 'command', 'skill', 'agent', 'hook', 'mcp'].includes(value) ||
+      isBuiltinCapabilityType(value) ||
       isExtensionCapabilityType(value),
     { message: 'Capability type must be a built-in type or a namespaced Extension type' },
   ),
@@ -70,23 +71,19 @@ const ConfigSchema = z
     // Allow other properties for flexibility, but validate core ones
   })
   .superRefine((config, ctx) => {
-    const allowedTopLevelKeys = new Set([
+    const projectConfigKeys = [
       'preset',
       'presets',
       'extends',
-      'extensions',
       'language',
-      'mcp',
-      'context',
-      'commands',
       'prompts',
-      'rules',
-      'skills',
-      'hooks',
-      'agents',
       'tools',
       'capabilities',
       'targets',
+    ] as const;
+    const allowedTopLevelKeys = new Set<string>([
+      ...projectConfigKeys,
+      ...CANONICAL_DOCUMENT_KEYS,
     ]);
 
     for (const key of Object.keys(config)) {
@@ -155,42 +152,79 @@ const explorer = cosmiconfig('ai', {
   ],
 });
 
+export class ConfigError extends Error {
+  readonly exitCode = 1;
+
+  constructor(message: string, readonly cause?: unknown) {
+    super(message);
+    this.name = 'ConfigError';
+  }
+}
+
+function describeErrorSafely(error: unknown): string {
+  if (!(error instanceof Error)) return 'Unknown error';
+  const name = error instanceof SyntaxError
+    ? 'SyntaxError'
+    : error instanceof TypeError
+      ? 'TypeError'
+      : error instanceof RangeError
+        ? 'RangeError'
+        : 'Error';
+  const position = /position\s+(\d+)/i.exec(error.message)?.[1];
+  const lineColumn = /line\s+(\d+)\s+column\s+(\d+)/i.exec(error.message);
+  const location = lineColumn
+    ? ` line=${lineColumn[1]} column=${lineColumn[2]}`
+    : position
+      ? ` position=${position}`
+      : '';
+  return `${name}${location}`;
+}
+
+function describeValidationError(error: z.ZodError): string {
+  return error.issues
+    .map((issue) => {
+      const path = issue.path.length > 0 ? issue.path.map(String).join('.') : 'root';
+      return `${path}: ${issue.message}`;
+    })
+    .join('; ');
+}
+
 export async function loadConfig(): Promise<MergedConfig> {
+  let result: Awaited<ReturnType<typeof explorer.search>>;
   try {
-    const result = await explorer.search();
-    if (result && result.config) {
-      let config = result.config;
-      if (typeof result.config === 'function') {
-         config = result.config();
-         if (config instanceof Promise) {
-           config = await config;
-         }
-      }
-      
-      // Validate schema
-      try {
-          const validatedConfig = ConfigSchema.parse(config);
-          return validatedConfig;
-      } catch (validationError: any) {
-          if (validationError instanceof z.ZodError) {
-              logger.error('Configuration validation failed:');
-              // Ensure issues exists and is an array
-              if (validationError.issues && Array.isArray(validationError.issues)) {
-                  validationError.issues.forEach((err) => {
-                      const path = err.path && err.path.length > 0 ? err.path.map(String).join('.') : 'root';
-                      logger.error(`- ${path}: ${err.message}`);
-                  });
-              } else {
-                  logger.error(String(validationError));
-              }
-              process.exit(1);
-          }
-          throw validationError;
+    result = await explorer.search();
+  } catch (error) {
+    throw new ConfigError(`Unable to load configuration: ${describeErrorSafely(error)}`, error);
+  }
+
+  if (!result || result.config === undefined) {
+    return {};
+  }
+
+  let config: unknown = result.config;
+  try {
+    if (typeof config === 'function') {
+      config = config();
+      if (config instanceof Promise) {
+        config = await config;
       }
     }
-    return {};
   } catch (error) {
-    logger.error(`Error loading configuration: ${(error as Error).message}`);
-    return {};
+    throw new ConfigError(
+      `Unable to evaluate configuration${result.filepath ? ` (${result.filepath})` : ''}: ${describeErrorSafely(error)}`,
+      error,
+    );
+  }
+
+  try {
+    return ConfigSchema.parse(config);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      throw new ConfigError(
+        `Configuration validation failed${result.filepath ? ` (${result.filepath})` : ''}: ${describeValidationError(error)}`,
+        error,
+      );
+    }
+    throw new ConfigError(`Unable to parse configuration: ${describeErrorSafely(error)}`, error);
   }
 }

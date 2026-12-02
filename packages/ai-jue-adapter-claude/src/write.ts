@@ -43,7 +43,12 @@ function mergeToolsConfig(
   const existing = changes[existingIndex];
   const merged = computeMergedJson(JSON.parse(existing.content as string), toolsConfig);
   const finalRaw = JSON.stringify(merged, null, 2);
-  const updated: ArtifactChange = { ...existing, content: finalRaw, afterHash: hashArtifactContent(finalRaw) };
+  const updated: ArtifactChange = {
+    ...existing,
+    content: finalRaw,
+    afterHash: hashArtifactContent(finalRaw),
+    ownedKeys: [...new Set([...(existing.ownedKeys ?? []), ...Object.keys(toolsConfig)])],
+  };
   return [...changes.slice(0, existingIndex), updated, ...changes.slice(existingIndex + 1)];
 }
 

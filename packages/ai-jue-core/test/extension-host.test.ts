@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { Adapter, CapabilitySupport, assertAdapter, assertExtensionDefinition, defineExtension } from '../src/extension-host';
+import {
+  Adapter,
+  CapabilitySupport,
+  assertAdapter,
+  assertExtensionDefinition,
+  defineExtension,
+  mergeReadToolValues,
+  resolveReadArtifactKind,
+} from '../src/extension-host';
 
 type CanonicalKey = keyof CapabilitySupport;
 
@@ -142,5 +150,55 @@ describe('assertExtensionDefinition / defineExtension', () => {
 
   it('rejects a non-object default export', () => {
     expect(() => assertExtensionDefinition('not-an-object')).toThrow('adapters` array');
+  });
+});
+
+describe('ReadContext contract helpers', () => {
+  it('lets an explicit artifactKind win without running detection', () => {
+    let detected = false;
+    const kind = resolveReadArtifactKind('plugin', ['project', 'plugin'] as const, () => {
+      detected = true;
+      return 'project';
+    }, 'project');
+    expect(kind).toBe('plugin');
+    expect(detected).toBe(false);
+  });
+
+  it('rejects an unsupported explicit artifactKind before detection', () => {
+    let detected = false;
+    expect(() => resolveReadArtifactKind('bundle', ['project', 'plugin'] as const, () => {
+      detected = true;
+      return 'project';
+    }, 'project')).toThrow('Unsupported read artifactKind "bundle"');
+    expect(detected).toBe(false);
+  });
+
+  it('uses detection before the fallback when artifactKind is omitted', () => {
+    expect(resolveReadArtifactKind(undefined, ['project', 'plugin'] as const, () => 'plugin', 'project'))
+      .toBe('plugin');
+    expect(resolveReadArtifactKind(undefined, ['project', 'plugin'] as const, () => undefined, 'project'))
+      .toBe('project');
+  });
+
+  it('merges private read values while preserving sibling and unrelated target keys', () => {
+    const context = {
+      artifactRoot: '/tmp/read-contract',
+      scope: 'project' as const,
+      tools: {
+        cursor: { existing: true },
+        hermes: { cron: ['keep'] },
+      },
+    };
+    mergeReadToolValues(context, 'cursor', { ignore: ['dist/'] });
+    expect(context.tools).toEqual({
+      cursor: { existing: true, ignore: ['dist/'] },
+      hermes: { cron: ['keep'] },
+    });
+  });
+
+  it('does not create an outbox when the caller omitted tools', () => {
+    const context = { artifactRoot: '/tmp/read-contract', scope: 'project' as const };
+    expect(() => mergeReadToolValues(context, 'cursor', { ignore: ['dist/'] })).not.toThrow();
+    expect(context).not.toHaveProperty('tools');
   });
 });

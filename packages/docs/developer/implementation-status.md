@@ -88,7 +88,10 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   hash 是否存在与 `kind` 一致、`confirmed` 必须带脱敏 `evidence`
   （JUE-102，`packages/ai-jue-core/src/artifact-change.ts`）。`ownership`
   （`full`/`managed-block`/`merged-keys`）与 `atomicState` 已写入
-  `packages/docs/reference/extension-api.md`。
+  `packages/docs/reference/extension-api.md`。Core 在执行前强制校验所有权：
+  `managed-block` 原地替换托管区块，`merged-keys` 必须声明 `ownedKeys`，缺失或越权
+  均以 `blocked-conflict` 零写入阻塞；非 `full` 所有权拒绝 symlink 路径段。
+  第三方 `merged-keys` Extension 需补齐 `ownedKeys`，否则运行时退出码 3。
 - `Adapter`/`ExtensionDefinition`/`CapabilitySupport`/`defineExtension` 冻结
   于 `packages/ai-jue-core/src/extension-host.ts`：Adapter 只暴露
   `read`/`write`/`confirm`，`capabilities` 对六类原子 Capability 逐项声明
@@ -418,17 +421,10 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   确认指向真实包名而非虚构 stub。新增回归测试
   `packages/ai-jue/test/capability-source.test.ts`"honors AI_JUE_CACHE_DIR
   when options.cacheDir is not supplied"。
-- 修正两处 `packages/ai-jue/src/commands/apply.ts` 里 OpenClaw/Hermes 短名解析
-  的真实 bug：①`ADAPTER_ALIAS_MAP` 此前没有 `openclaw`/`hermes` 条目，
-  `jue apply --adapter openclaw` 会把短名直接当 npm 包名去装——在全新项目里
-  实测真的从公共 npm registry 装并加载了一个同名但完全无关的第三方包
-  （`openclaw@2026.7.1-2`，一个消息网关工具），触发 ESM/CJS 冲突崩溃；已补
-  齐别名映射。②`ADAPTER_INDICATORS` 给 Hermes 用的 footprint 探测文件最初
-  选了裸 `config.yaml`——这个文件名在 Docusaurus、mkdocs、Ansible、
-  Serverless 等大量无关工具里都很常见，会让 `jue apply`（未显式传
-  `--adapter`）在毫不相关的项目里误判并静默触发
-  `npm install -D ai-jue-adapter-hermes` 与一次错误的 apply；已改为
-  `MEMORY.md`，与其余 Adapter 探测文件（如 `CLAUDE.md`）的特异性对齐。
+- Adapter 发现与选择由 `packages/ai-jue/src/adapter-discovery.ts` 统一解析：
+  包名先发现后导入，metadata 别名、`package#adapterId`、本地路径身份和
+  `metadata.discovery` footprint 使用同一 catalog；未选择包不执行。缺失官方包的
+  footprint 安装快照由内置 metadata 生成，并通过 parity 测试防止漂移。
 - 五个内置 Adapter 合同与安全加固（2026-11-28 基线）：
   - `packages/ai-jue/src/core-apply.ts` 已在 `apply`（`applied`/`no-change`）与
     `--check`（`no-change`）后接入原生 `confirm()` 生命周期，并对终端回显的确认证据
@@ -442,8 +438,11 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
     对称往返），保持六类原子 Capability 封闭。
   - Capability Source 已接入 SRI `integrity`（`sha256`/`sha384`/`sha512`）校验与
     `--frozen` lock 哈希比对；`jue apply` 已接入 `extensions` 信任白名单、内置 Adapter
-    受限自动安装（`--ignore-scripts`）与降级能力告警；根 `package.json` 已加 `pretest`
-    自动构建，`scripts/release-gate-v1.1.js` 已升级为全量测试与发布包隐私扫描门禁。
+    受限自动安装（`--ignore-scripts`）、`unsupported` 能力写入前阻塞与 `degraded`
+    结构化告警；CLI 运行时不再依赖任何具体
+    Adapter，发布合同禁止 `dependencies`/`optionalDependencies` 包含 Adapter 包；
+    根 `package.json` 已加 `pretest` 自动构建，`scripts/release-gate-v1.1.js` 已升级为
+    全量测试与发布包隐私扫描门禁。
 
 ## Cursor 后续工作
 

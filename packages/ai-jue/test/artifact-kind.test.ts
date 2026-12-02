@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import claudeExtension from "ai-jue-adapter-claude";
+import codexExtension from "ai-jue-adapter-codex";
+import cursorExtension from "ai-jue-adapter-cursor";
+import hermesExtension from "ai-jue-adapter-hermes";
+import openclawExtension from "ai-jue-adapter-openclaw";
 import {
   resolveArtifactKind,
   resolvePluginManifest,
@@ -8,6 +13,12 @@ import {
   resolveTargetSelection,
   UnsupportedArtifactKindError,
 } from "../src/artifact-kind";
+
+const claudeMetadata = claudeExtension.adapters[0].metadata!;
+const codexMetadata = codexExtension.adapters[0].metadata!;
+const openclawMetadata = openclawExtension.adapters[0].metadata!;
+const hermesMetadata = hermesExtension.adapters[0].metadata!;
+const cursorMetadata = cursorExtension.adapters[0].metadata!;
 
 describe("resolveArtifactKind", () => {
   it("resolves custom Artifact aliases from Adapter metadata", () => {
@@ -27,92 +38,82 @@ describe("resolveArtifactKind", () => {
       config: { targets: { neutral: { artifact: "plugin" } } },
     })).toBe("bundle");
   });
-  it("defaults to project/workspace with no CLI or targets", () => {
-    expect(resolveArtifactKind({ adapterName: "ai-jue-adapter-claude" })).toBe("project");
-    expect(resolveArtifactKind({ adapterName: "codex" })).toBe("project");
-    expect(resolveArtifactKind({ adapterName: "openclaw" })).toBe("workspace");
-    expect(resolveArtifactKind({ adapterName: "hermes" })).toBe("workspace");
+
+  it("uses Adapter metadata defaults and aliases", () => {
+    expect(resolveArtifactKind({ adapterName: "ai-jue-adapter-claude", metadata: claudeMetadata })).toBe("project");
+    expect(resolveArtifactKind({ adapterName: "codex", metadata: codexMetadata })).toBe("project");
+    expect(resolveArtifactKind({ adapterName: "openclaw", metadata: openclawMetadata })).toBe("workspace");
+    expect(resolveArtifactKind({ adapterName: "hermes", metadata: hermesMetadata })).toBe("workspace");
+    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata })).toBe("project");
   });
 
   it("lets CLI --artifact plugin mean installable pack with low cognitive load", () => {
-    expect(
-      resolveArtifactKind({ adapterName: "claude-code", cliArtifact: "plugin" }),
-    ).toBe("plugin");
-    expect(resolveArtifactKind({ adapterName: "codex", cliArtifact: "plugin" })).toBe("plugin");
-    expect(resolveArtifactKind({ adapterName: "openclaw", cliArtifact: "plugin" })).toBe(
-      "compatible-bundle",
-    );
+    expect(resolveArtifactKind({ adapterName: "claude-code", metadata: claudeMetadata, cliArtifact: "plugin" })).toBe("plugin");
+    expect(resolveArtifactKind({ adapterName: "codex", metadata: codexMetadata, cliArtifact: "plugin" })).toBe("plugin");
+    expect(resolveArtifactKind({ adapterName: "openclaw", metadata: openclawMetadata, cliArtifact: "plugin" })).toBe("compatible-bundle");
   });
 
   it("honors targets.<adapter>.artifact when CLI is omitted", () => {
-    expect(
-      resolveArtifactKind({
-        adapterName: "ai-jue-adapter-claude",
-        config: { targets: { "claude-code": { artifact: "plugin" } } },
-      }),
-    ).toBe("plugin");
-    expect(
-      resolveArtifactKind({
-        adapterName: "openclaw",
-        config: { targets: { openclaw: { artifact: "compatible-bundle" } } },
-      }),
-    ).toBe("compatible-bundle");
+    expect(resolveArtifactKind({
+      adapterName: "ai-jue-adapter-claude",
+      metadata: claudeMetadata,
+      config: { targets: { "claude-code": { artifact: "plugin" } } },
+    })).toBe("plugin");
+    expect(resolveArtifactKind({
+      adapterName: "openclaw",
+      metadata: openclawMetadata,
+      config: { targets: { openclaw: { artifact: "compatible-bundle" } } },
+    })).toBe("compatible-bundle");
   });
 
   it("lets CLI override targets", () => {
-    expect(
-      resolveArtifactKind({
-        adapterName: "codex",
-        cliArtifact: "project",
-        config: { targets: { codex: { artifact: "plugin" } } },
-      }),
-    ).toBe("project");
+    expect(resolveArtifactKind({
+      adapterName: "codex",
+      metadata: codexMetadata,
+      cliArtifact: "project",
+      config: { targets: { codex: { artifact: "plugin" } } },
+    })).toBe("project");
   });
 
   it('keeps "auto" on the stable Adapter default instead of accepting module-level detection', () => {
-    expect(
-      resolveArtifactKind({
-        adapterName: "codex",
-        cliArtifact: "auto",
-        existingArtifactKind: "plugin",
-      } as any),
-    ).toBe("project");
-    expect(
-      resolveArtifactKind({
-        adapterName: "openclaw",
-        config: { targets: { openclaw: { artifact: "auto" } } },
-        existingArtifactKind: "compatible-bundle",
-      } as any),
-    ).toBe("workspace");
+    expect(resolveArtifactKind({
+      adapterName: "codex",
+      metadata: codexMetadata,
+      cliArtifact: "auto",
+      existingArtifactKind: "plugin",
+    } as any)).toBe("project");
+    expect(resolveArtifactKind({
+      adapterName: "openclaw",
+      metadata: openclawMetadata,
+      config: { targets: { openclaw: { artifact: "auto" } } },
+      existingArtifactKind: "compatible-bundle",
+    } as any)).toBe("workspace");
   });
 
   it("maps Hermes plugin to skill-plugin", () => {
-    expect(resolveArtifactKind({ adapterName: "hermes", cliArtifact: "plugin" })).toBe(
-      "skill-plugin",
-    );
-    expect(
-      resolveArtifactKind({ adapterName: "hermes", cliArtifact: "skill-plugin" }),
-    ).toBe("skill-plugin");
-    expect(() =>
-      resolveArtifactKind({ adapterName: "hermes", cliArtifact: "compatible-bundle" }),
-    ).toThrow(UnsupportedArtifactKindError);
+    expect(resolveArtifactKind({ adapterName: "hermes", metadata: hermesMetadata, cliArtifact: "plugin" })).toBe("skill-plugin");
+    expect(resolveArtifactKind({ adapterName: "hermes", metadata: hermesMetadata, cliArtifact: "skill-plugin" })).toBe("skill-plugin");
+    expect(() => resolveArtifactKind({
+      adapterName: "hermes",
+      metadata: hermesMetadata,
+      cliArtifact: "compatible-bundle",
+    })).toThrow(UnsupportedArtifactKindError);
   });
 
   it("maps Cursor plugin/workspace aliases onto project/plugin", () => {
-    expect(resolveArtifactKind({ adapterName: "cursor", cliArtifact: "plugin" })).toBe("plugin");
-    expect(resolveArtifactKind({ adapterName: "cursor", cliArtifact: "bundle" })).toBe("plugin");
-    expect(resolveArtifactKind({ adapterName: "cursor", cliArtifact: "workspace" })).toBe(
-      "project",
-    );
-    expect(resolveArtifactKind({ adapterName: "cursor" })).toBe("project");
+    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata, cliArtifact: "plugin" })).toBe("plugin");
+    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata, cliArtifact: "bundle" })).toBe("plugin");
+    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata, cliArtifact: "workspace" })).toBe("project");
+    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata })).toBe("project");
   });
 
-  it("rejects an unimplemented kind for an unknown adapter", () => {
-    // Unknown adapters default to project; any other kind is unsupported.
+  it("keeps only a generic project fallback for legacy Adapters without metadata", () => {
     expect(resolveArtifactKind({ adapterName: "unknown-adapter" })).toBe("project");
-    expect(() =>
-      resolveArtifactKind({ adapterName: "unknown-adapter", cliArtifact: "plugin" }),
-    ).toThrow(UnsupportedArtifactKindError);
+    expect(() => resolveArtifactKind({
+      adapterName: "unknown-adapter",
+      cliArtifact: "plugin",
+    })).toThrow(UnsupportedArtifactKindError);
+    expect(resolveArtifactKind({ adapterName: "openclaw" })).toBe("project");
   });
 });
 
