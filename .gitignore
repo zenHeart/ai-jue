@@ -16,6 +16,7 @@ cache
 !/.cursor/rules/**
 /.claude/
 /.agents/
+.worktrees/
 .turbo
 **/.turbo/
 **/.turbo/turbo-build.log
