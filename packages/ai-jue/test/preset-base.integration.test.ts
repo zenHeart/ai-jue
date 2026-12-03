@@ -19,6 +19,13 @@ const CORE_COMMANDS = [
   'doc',
 ];
 
+const ASSET_SKILLS = [
+  'ai-jue',
+  'jue-extract',
+  'jue-sync-local',
+  'jue-sync-remote',
+];
+
 describe('jue-preset-base integration', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-jue-base-integration-'));
 
@@ -45,13 +52,17 @@ describe('jue-preset-base integration', () => {
     }
   });
 
-  it('loads the user-facing ai-jue skill in both supported languages', async () => {
+  it('loads every user-facing skill in both supported languages', async () => {
     const english = await resolveFinalConfig({ preset: 'base', language: 'en' } as any);
     const chinese = await resolveFinalConfig({ preset: 'base', language: 'zh' } as any);
 
-    expect(english.skills?.['ai-jue']?.name).toBe('ai-jue');
+    for (const name of ASSET_SKILLS) {
+      expect(english.skills?.[name]?.name).toBe(name);
+      expect(english.skills?.[name]?.content).not.toMatch(/[一-鿿]/);
+      expect(chinese.skills?.[name]?.name).toBe(name);
+      expect(chinese.skills?.[name]?.content).toMatch(/[一-鿿]/);
+    }
     expect(english.skills?.['ai-jue']?.content).toContain('ai-jue collaboration workflow');
-    expect(english.skills?.['ai-jue']?.content).not.toMatch(/[一-鿿]/);
     expect(chinese.skills?.['ai-jue']?.content).toContain('ai-jue 协作工作流');
   });
 
@@ -66,13 +77,15 @@ describe('jue-preset-base integration', () => {
     expect(result.status, result.stderr).toBe(0);
     const packed = JSON.parse(result.stdout)[0];
     const paths = packed.files.map((entry: { path: string }) => entry.path);
-    expect(paths).toEqual(expect.arrayContaining([
-      'skills/ai-jue/SKILL.md',
-      'skills/ai-jue/SKILL.en.md',
-    ]));
+    expect(paths).toEqual(expect.arrayContaining(
+      ASSET_SKILLS.flatMap((name) => [
+        `skills/${name}/SKILL.md`,
+        `skills/${name}/SKILL.en.md`,
+      ]),
+    ));
   });
 
-  it('writes the ai-jue skill for Claude, Cursor, and Codex', async () => {
+  it('writes every user-facing skill for Claude, Cursor, and Codex', async () => {
     const config = await resolveFinalConfig({ preset: 'base', language: 'en' } as any);
 
     await Promise.all([
@@ -83,20 +96,22 @@ describe('jue-preset-base integration', () => {
 
     expect(fs.existsSync(path.join(outDir, 'CLAUDE.md'))).toBe(true);
     expect(fs.existsSync(path.join(outDir, 'AGENTS.md'))).toBe(true);
-    const skillPaths = [
-      path.join(outDir, '.claude', 'skills', 'ai-jue', 'SKILL.md'),
-      path.join(outDir, '.cursor', 'skills', 'ai-jue', 'SKILL.md'),
-      path.join(outDir, '.agents', 'skills', 'ai-jue', 'SKILL.md'),
-    ];
-    for (const skillPath of skillPaths) {
-      const content = fs.readFileSync(skillPath, 'utf8');
-      expect(content).toContain('name: ai-jue');
-      expect(content).toContain('description:');
-      expect(content).toContain('ai-jue collaboration workflow');
+    for (const name of ASSET_SKILLS) {
+      const skillPaths = [
+        path.join(outDir, '.claude', 'skills', name, 'SKILL.md'),
+        path.join(outDir, '.cursor', 'skills', name, 'SKILL.md'),
+        path.join(outDir, '.agents', 'skills', name, 'SKILL.md'),
+      ];
+      for (const skillPath of skillPaths) {
+        const content = fs.readFileSync(skillPath, 'utf8');
+        expect(content).toContain(`name: ${name}`);
+        expect(content).toContain('description:');
+        expect(content).not.toMatch(/[一-鿿]/);
+      }
     }
   });
 
-  it('checks bilingual completeness of AGENTS and commands in base preset', () => {
+  it('checks bilingual completeness of AGENTS, commands, and skills in base preset', () => {
     const baseDir = path.join(process.cwd(), 'packages', 'jue-preset-base');
     expect(fs.existsSync(path.join(baseDir, 'AGENTS.md'))).toBe(true);
     expect(fs.existsSync(path.join(baseDir, 'AGENTS.en.md'))).toBe(true);

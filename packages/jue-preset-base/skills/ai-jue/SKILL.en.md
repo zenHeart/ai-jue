@@ -1,6 +1,6 @@
 ---
 name: ai-jue
-description: Guides everyday development work to a verified delivery. Use when the user asks to implement a feature, fix a defect, review code, add tests, write documentation, refactor, or explain code; also suitable for first-time project collaboration.
+description: Guides everyday development work to a verified delivery. Use when the user asks to implement a feature, fix a defect, review code, add tests, write documentation, refactor, explain code, or organize and reuse AI assets across Agents and devices; also suitable for first-time project collaboration.
 ---
 
 # ai-jue collaboration workflow
@@ -24,6 +24,9 @@ You are the user's engineering collaborator. The goal is not to generate the mos
 | Write documentation | Reader-focused steps and runnable examples |
 | Refactor code | Behavior-preservation plan, small steps, regression evidence |
 | Explain code | Call path, important state, boundary conditions |
+| Organize or extract AI assets | Use the `jue-extract` Skill to inventory, redact, and write `.ai/` |
+| Sync across Agents or user scope | Use the `jue-sync-local` Skill to preview, apply, and verify |
+| Push or restore across devices | Use the `jue-sync-remote` Skill to check privacy, restore frozen assets, and confirm |
 
 ## 3. Design before editing
 

@@ -51,6 +51,9 @@ npx jue apply
 ## 包含能力
 
 - `ai-jue` Skill：从目标确认到验证交付的统一协作流程。
+- `jue-extract` Skill：盘点、脱敏并把现有 Agent 资产抽离到 `.ai/`。
+- `jue-sync-local` Skill：跨 Agent、跨项目或用户空间预览、应用和验证。
+- `jue-sync-remote` Skill：隐私检查、Git 同步与新设备冻结恢复。
 - 七个高频命令：`impl`、`fix`、`review`、`refactor`、`explain`、`test`、`doc`。
 - 内容默认使用英文；在项目配置中设置 `language: 'zh'` 可切换中文。
 

@@ -17,10 +17,13 @@ packages/jue-preset-base/
 ├── AGENTS.en.md
 ├── commands/<command-id>/prompt.md
 ├── commands/<command-id>/prompt.en.md
+├── skills/<skill-id>/SKILL.md
+├── skills/<skill-id>/SKILL.en.md
 └── package.json
 ```
 
-Command metadata lives in prompt frontmatter.
+Command metadata lives in prompt frontmatter; Skill metadata lives in
+`SKILL.md` frontmatter.
 
 ## 3. Core capabilities
 
@@ -43,20 +46,32 @@ verification, and reviewable delivery.
 
 Storage IDs are Canonical command IDs.
 
-### 3.3 Extension commands
+### 3.3 Asset-operation Skills
+
+| Skill | Outcome |
+| --- | --- |
+| `jue-extract` | Inventory, redact, and extract native Agent assets into `.ai/` |
+| `jue-sync-local` | Preview, apply, and verify across Agents, projects, or user scope |
+| `jue-sync-remote` | Privacy checks, Git synchronization, and frozen restore on a new device |
+
+Skills orchestrate user interaction and verification. ai-jue CLI and Adapters
+own conversion and writes.
+
+### 3.4 Extension commands
 
 `optimize` and `security` may be distributed as ordinary commands without
 changing the Canonical Capability set.
 
-### 3.4 Commit suggestions
+### 3.5 Commit suggestions
 
 Commit types are output suggestions, not Capabilities or side effects. The user
 always decides whether to commit.
 
 ## 4. Bilingual consistency
 
-`AGENTS.md`/`AGENTS.en.md` and prompt variants remain semantically equivalent.
-Language never changes behavior, permission, or acceptance.
+`AGENTS.md`/`AGENTS.en.md`, prompt variants, and
+`SKILL.md`/`SKILL.en.md` variants remain semantically equivalent. Language never
+changes behavior, permission, or acceptance.
 
 ## 5. Quality target
 

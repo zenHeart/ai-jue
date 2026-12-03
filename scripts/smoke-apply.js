@@ -40,12 +40,14 @@ function runApplySmoke(preset) {
   const requiredOutputs = ["AGENTS.md", "CLAUDE.md"];
 
   if (preset === "base") {
-    requiredOutputs.push(
-      path.join(".cursor", "commands", "explain.md"),
-      path.join(".claude", "skills", "ai-jue", "SKILL.md"),
-      path.join(".cursor", "skills", "ai-jue", "SKILL.md"),
-      path.join(".agents", "skills", "ai-jue", "SKILL.md"),
-    );
+    requiredOutputs.push(path.join(".cursor", "commands", "explain.md"));
+    for (const skill of ["ai-jue", "jue-extract", "jue-sync-local", "jue-sync-remote"]) {
+      requiredOutputs.push(
+        path.join(".claude", "skills", skill, "SKILL.md"),
+        path.join(".cursor", "skills", skill, "SKILL.md"),
+        path.join(".agents", "skills", skill, "SKILL.md"),
+      );
+    }
   }
   if (preset === "internal") {
     requiredOutputs.push(path.join(".cursor", "commands", "repo-governance.md"));

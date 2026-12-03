@@ -51,6 +51,9 @@ npx jue apply
 ## Included capabilities
 
 - `ai-jue` Skill: one collaboration workflow from intent to verified delivery.
+- `jue-extract` Skill: inventory, redact, and extract existing Agent assets into `.ai/`.
+- `jue-sync-local` Skill: preview, apply, and verify across Agents, projects, or user scope.
+- `jue-sync-remote` Skill: privacy checks, Git synchronization, and frozen restore on a new device.
 - Seven high-frequency commands: `impl`, `fix`, `review`, `refactor`, `explain`, `test`, and `doc`.
 - Content defaults to English. Set `language: 'zh'` in the project configuration to use Chinese.
 

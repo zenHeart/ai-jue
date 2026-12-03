@@ -16,10 +16,12 @@ packages/jue-preset-base/
 ├── AGENTS.en.md
 ├── commands/<command-id>/prompt.md
 ├── commands/<command-id>/prompt.en.md
+├── skills/<skill-id>/SKILL.md
+├── skills/<skill-id>/SKILL.en.md
 └── package.json
 ```
 
-Command 元数据写入 prompt frontmatter。
+Command 元数据写入 prompt frontmatter，Skill 元数据写入 `SKILL.md` frontmatter。
 
 ## 3. 核心能力
 
@@ -41,19 +43,29 @@ Command 元数据写入 prompt frontmatter。
 
 存储 ID 就是 Canonical command ID。
 
-### 3.3 扩展 Command
+### 3.3 资产运营 Skill
+
+| Skill | 结果 |
+| --- | --- |
+| `jue-extract` | 盘点、脱敏并将原生 Agent 资产抽离到 `.ai/` |
+| `jue-sync-local` | 跨 Agent、项目或用户空间预览、应用和验证 |
+| `jue-sync-remote` | 隐私检查、Git 同步与新设备冻结恢复 |
+
+Skill 只编排用户交互与验证；转换和写入由 ai-jue CLI 与 Adapter 完成。
+
+### 3.4 扩展 Command
 
 `optimize` 和 `security` 可以作为普通 command 分发，但不改变 Canonical 类型。
 
-### 3.4 Commit 建议
+### 3.5 Commit 建议
 
 Commit type 只是 command 输出建议，不是 Capability 或执行副作用。是否提交始终由
 用户决定。
 
 ## 4. 双语一致性
 
-`AGENTS.md`/`AGENTS.en.md` 和 prompt 语言变体必须语义等价；语言不能改变行为、
-权限或验收标准。
+`AGENTS.md`/`AGENTS.en.md`、prompt 和 `SKILL.md`/`SKILL.en.md` 语言变体必须语义等价；
+语言不能改变行为、权限或验收标准。
 
 ## 5. 质量目标
 
