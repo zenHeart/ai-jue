@@ -115,6 +115,30 @@ describe('toCanonicalDocument', () => {
     ).toThrow('args[0] contains a literal credential');
   });
 
+  it.each([
+    ['context', { context: { global: "const token = 'sk-live-test-fixture';" } }],
+    ['rules', { rules: { style: { content: "const token = 'sk-live-test-fixture';" } } }],
+    ['commands', { commands: { build: { prompt: "const token = 'sk-live-test-fixture';" } } }],
+    ['skills', { skills: { demo: { content: "const token = 'sk-live-test-fixture';" } } }],
+    ['agents', { agents: { helper: { content: "const token = 'sk-live-test-fixture';" } } }],
+    ['hooks', { hooks: { PreToolUse: "echo 'sk-live-test-fixture'" } }],
+  ])('rejects literal credentials in %s at the Canonical boundary', (_section, config) => {
+    expect(() => toCanonicalDocument(config)).toThrow('Canonical document.');
+  });
+
+  it('rejects literal credentials in Skill support files at the Canonical boundary', () => {
+    expect(() =>
+      toCanonicalDocument({
+        skills: {
+          demo: {
+            content: 'Demo body',
+            references: { 'guide.md': 'sk-live-test-fixture' },
+          },
+        },
+      }),
+    ).toThrow('Canonical document.skills.demo.references.guide.md contains a literal credential');
+  });
+
   it('accepts placeholder credential references in mcp.servers', () => {
     const canonical = toCanonicalDocument({
       mcp: {

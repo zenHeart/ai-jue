@@ -29,7 +29,7 @@ export function context(scope: ApplyScope = "project"): CapabilityMapping<{ glob
       if (!value || value.global === undefined) return [];
       return managedMarkdownFile({
         filePath: () => filePath(root),
-      }).write(root, value.global, target);
+      }).write(root, value.global, target, scope);
     },
   };
 }

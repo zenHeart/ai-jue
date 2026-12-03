@@ -39,6 +39,60 @@ describe('assertNoLiteralCredentials', () => {
     ).toThrow('contains a literal credential');
   });
 
+  it('accepts runtime placeholders in credential-bearing query parameters', () => {
+    expect(() =>
+      assertNoLiteralCredentials(
+        { command: 'https://example.com?api_key=${API_KEY}&token=${user_config.TOKEN}' },
+        'fixture',
+      ),
+    ).not.toThrow();
+  });
+
+  it('rejects obvious literal secrets in nested Capability text', () => {
+    expect(() =>
+      assertNoLiteralCredentials(
+        { skills: { demo: { content: "const token = 'sk-live-test-fixture';" } } },
+        'Canonical document',
+      ),
+    ).toThrow('Canonical document.skills.demo.content contains a literal credential');
+  });
+
+  it('rejects literal secrets in nested Skill support files', () => {
+    expect(() =>
+      assertNoLiteralCredentials(
+        { skills: { demo: { references: { 'guide.md': 'ghp_1234567890abcdef' } } } },
+        'Canonical document',
+      ),
+    ).toThrow('Canonical document.skills.demo.references.guide.md contains a literal credential');
+  });
+
+  it('rejects UTF-8 secrets carried in base64 Skill support files', () => {
+    const content = Buffer.from("const token = 'sk-live-test-fixture';", 'utf8').toString('base64');
+    expect(() =>
+      assertNoLiteralCredentials(
+        { skills: { demo: { files: { 'nested/secret.txt': { content, encoding: 'base64' } } } } },
+        'Canonical document',
+      ),
+    ).toThrow('Canonical document.skills.demo.files.nested/secret.txt.content contains a literal credential');
+  });
+
+  it('accepts runtime placeholders in nested Capability text and support files', () => {
+    expect(() =>
+      assertNoLiteralCredentials(
+        {
+          context: { global: 'Use ${API_TOKEN} and ${user_config.API_KEY}.' },
+          skills: {
+            demo: {
+              content: 'Read ${TOKEN} from the environment.',
+              references: { 'guide.md': 'Set ${user_config.TOKEN}.' },
+            },
+          },
+        },
+        'Canonical document',
+      ),
+    ).not.toThrow();
+  });
+
   describe('headers', () => {
     it('accepts placeholder references in sensitive headers and benign non-credential headers', () => {
       expect(() =>

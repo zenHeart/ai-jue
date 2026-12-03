@@ -1,5 +1,5 @@
 const CREDENTIAL_IN_URL = /:\/\/[^/@\s"]+:[^/@\s"]+@/;
-const CREDENTIAL_IN_QUERY = /[?&](?:access_?token|api_?key|auth|password|secret)=/i;
+const CREDENTIAL_IN_QUERY = /[?&](?:access_?token|api_?key|auth|password|secret)=([^&#\s"]*)/gi;
 // `${VAR}` is a runtime environment variable reference. `${user_config.KEY}`
 // is Claude Code's Plugin userConfig injection syntax (resolved from
 // declared Plugin config at load time, not a literal secret) — confirmed
@@ -207,46 +207,90 @@ function assertSafeArgs(args: unknown[], location: string): void {
   }
 }
 
+function hasCredentialUrl(value: string): boolean {
+  return CREDENTIAL_IN_URL.test(value);
+}
+
+function hasCredentialQuery(value: string): boolean {
+  for (const match of value.matchAll(CREDENTIAL_IN_QUERY)) {
+    let credential = match[1] ?? '';
+    try {
+      credential = decodeURIComponent(credential);
+    } catch {
+      // Keep the raw value when a malformed escape sequence is present.
+    }
+    if (!isSafeCredentialValue(credential)) return true;
+  }
+  return false;
+}
+
+function assertSafeTextValue(value: string, location: string): void {
+  if (
+    hasCredentialUrl(value) ||
+    hasCredentialQuery(value) ||
+    hasObviousLiteralSecret(value)
+  ) {
+    throw new Error(`${location} contains a literal credential`);
+  }
+}
+
 /**
- * Rejects literal credentials in a value bound for Canonical, native write
- * output, or a lock file: no credential embedded in a URL or query string;
- * any `env` map's values must reference a runtime environment variable
- * (`${VAR}`) or target config placeholder (`${user_config.KEY}`); sensitive
- * `headers` and `args` flags must likewise reference placeholders rather than
- * literal secrets; and obvious secret tokens are rejected in any header or
- * argument. Shared by Capability Source resolution, Canonical projection, and
- * every Adapter's `read()` and `write()` so read and write paths enforce the
- * same rule instead of drifting apart.
+ * Rejects literal credentials in Canonical documents, native write output,
+ * and lock files. The walk covers nested Capability bodies and Skill support
+ * files as well as MCP credential-bearing fields, so direct Adapter calls and
+ * external `.ai/` repositories enforce the same boundary as CLI writes.
  */
 export function assertNoLiteralCredentials(value: unknown, location: string): void {
-  const serialized = JSON.stringify(value) ?? '';
-  if (CREDENTIAL_IN_URL.test(serialized) || CREDENTIAL_IN_QUERY.test(serialized)) {
-    throw new Error(`${location} contains a literal credential`);
-  }
-  if (typeof value === 'string' && hasObviousLiteralSecret(value)) {
-    throw new Error(`${location} contains a literal credential`);
-  }
-  const record =
-    value && typeof value === 'object' && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : {};
-  const env =
-    record.env && typeof record.env === 'object' && !Array.isArray(record.env)
-      ? (record.env as Record<string, unknown>)
-      : {};
-  for (const [name, envValue] of Object.entries(env)) {
-    if (typeof envValue !== 'string' || !NON_LITERAL_PLACEHOLDER.test(envValue)) {
-      throw new Error(`${location} env ${name} must reference a runtime environment variable`);
+  const seen = new WeakSet<object>();
+
+  const visit = (current: unknown, currentLocation: string): void => {
+    if (typeof current === 'string') {
+      assertSafeTextValue(current, currentLocation);
+      return;
     }
-  }
-  const headers =
-    record.headers && typeof record.headers === 'object' && !Array.isArray(record.headers)
-      ? (record.headers as Record<string, unknown>)
-      : {};
-  for (const [name, headerValue] of Object.entries(headers)) {
-    assertSafeHeaderValue(name, headerValue, `${location} header ${name}`);
-  }
-  if (Array.isArray(record.args)) {
-    assertSafeArgs(record.args, location);
-  }
+    if (!current || typeof current !== 'object') return;
+    if (seen.has(current)) return;
+    seen.add(current);
+
+    if (Array.isArray(current)) {
+      current.forEach((item, index) => visit(item, `${currentLocation}[${index}]`));
+      return;
+    }
+
+    const record = current as Record<string, unknown>;
+    if (record.encoding === 'base64' && typeof record.content === 'string') {
+      const decoded = Buffer.from(record.content, 'base64');
+      const asText = decoded.toString('utf8');
+      if (Buffer.from(asText, 'utf8').equals(decoded)) {
+        assertSafeTextValue(asText, `${currentLocation}.content`);
+      }
+    }
+
+    const env =
+      record.env && typeof record.env === 'object' && !Array.isArray(record.env)
+        ? (record.env as Record<string, unknown>)
+        : {};
+    for (const [name, envValue] of Object.entries(env)) {
+      if (typeof envValue !== 'string' || !NON_LITERAL_PLACEHOLDER.test(envValue)) {
+        throw new Error(`${currentLocation} env ${name} must reference a runtime environment variable`);
+      }
+    }
+
+    const headers =
+      record.headers && typeof record.headers === 'object' && !Array.isArray(record.headers)
+        ? (record.headers as Record<string, unknown>)
+        : {};
+    for (const [name, headerValue] of Object.entries(headers)) {
+      assertSafeHeaderValue(name, headerValue, `${currentLocation} header ${name}`);
+    }
+    if (Array.isArray(record.args)) {
+      assertSafeArgs(record.args, currentLocation);
+    }
+
+    for (const [name, child] of Object.entries(record)) {
+      visit(child, `${currentLocation}.${name}`);
+    }
+  };
+
+  visit(value, location);
 }

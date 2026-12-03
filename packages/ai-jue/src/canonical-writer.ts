@@ -107,7 +107,14 @@ export function writeCanonicalDocument(
   options: CanonicalWriteOptions = {},
 ): CanonicalWriteResult {
   const validated = CanonicalDocumentSchema.parse(document);
-  assertNoLiteralCredentials(validated, "Canonical document");
+  try {
+    assertNoLiteralCredentials(validated, "Canonical document");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `${message}; replace literal secrets with runtime placeholders such as \${ENV_VAR}`,
+    );
+  }
   if (validated.extensions && Object.keys(validated.extensions).length > 0) {
     throw new Error("Canonical Extension values require an Adapter-specific writer");
   }

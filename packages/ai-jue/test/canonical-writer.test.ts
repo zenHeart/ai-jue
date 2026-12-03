@@ -145,6 +145,15 @@ describe("writeCanonicalDocument", () => {
     expect(fs.existsSync(root)).toBe(false);
   });
 
+  it("rejects literal credentials in Skill bodies and support files before writing", () => {
+    const root = path.join(tempRoot(), ".ai");
+    const document = fullDocument();
+    document.skills!.demo!.references!["guides/start.md"] = "sk-live-test-fixture";
+
+    expect(() => writeCanonicalDocument(document, root)).toThrow(/literal credential/);
+    expect(fs.existsSync(root)).toBe(false);
+  });
+
   it("rejects path traversal in Canonical item ids", () => {
     const parent = tempRoot();
     const root = path.join(parent, ".ai");

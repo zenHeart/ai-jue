@@ -72,6 +72,34 @@ describe("user scope Adapter mappings", () => {
     expect(restored.mcp?.servers?.filesystem?.env?.TOKEN).toBe("${TOKEN}");
   });
 
+  it("accepts empty Codex-unsupported Canonical sections in user scope", async () => {
+    const home = tempHome();
+    const adapter = codexExtension.adapters[0];
+    const changes = await adapter.write({
+      ...canonical(),
+      commands: {},
+      agents: {},
+      hooks: {},
+    }, { artifactRoot: home, scope: "user" });
+
+    expect(changes.find((change) => change.path === ".codex/AGENTS.md")?.scope).toBe("user");
+    expect(changes.every((change) => change.scope === "user")).toBe(true);
+  });
+
+  it("rejects non-empty Codex-unsupported sections before producing user-scope changes", async () => {
+    const home = tempHome();
+    const adapter = codexExtension.adapters[0];
+
+    await expect(adapter.write({
+      ...canonical(),
+      commands: { build: { prompt: "Build the project." } },
+      agents: {},
+      hooks: {},
+    }, { artifactRoot: home, scope: "user" })).rejects.toThrow(/commands/);
+    expect(fs.existsSync(path.join(home, ".codex"))).toBe(false);
+    expect(fs.existsSync(path.join(home, ".agents"))).toBe(false);
+  });
+
   it("writes and reads Cursor user skills and MCP while rejecting project-only rules", async () => {
     const home = tempHome();
     const adapter = cursorExtension.adapters[0];

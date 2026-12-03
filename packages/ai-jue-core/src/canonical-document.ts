@@ -176,9 +176,7 @@ export function toCanonicalDocument(
   const document = CanonicalDocumentSchema.parse(picked);
   // Central defense-in-depth boundary: reject literal credentials before a
   // Canonical document reaches any Adapter's write() or leaves read().
-  for (const [name, server] of Object.entries(document.mcp?.servers ?? {})) {
-    assertNoLiteralCredentials(server, `Canonical MCP server "${name}"`);
-  }
+  assertNoLiteralCredentials(document, 'Canonical document');
   return registry ? registry.validateDocument(document) : document;
 }
 

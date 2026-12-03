@@ -38,9 +38,9 @@ export async function write(
 
   if (writeContext.scope === "user") {
     const unsupported = [
-      canonical.commands ? "commands" : null,
-      canonical.agents ? "agents" : null,
-      canonical.hooks ? "hooks" : null,
+      Object.keys(canonical.commands ?? {}).length > 0 ? "commands" : null,
+      Object.keys(canonical.agents ?? {}).length > 0 ? "agents" : null,
+      Object.keys(canonical.hooks ?? {}).length > 0 ? "hooks" : null,
     ].filter((key): key is string => key !== null);
     if (unsupported.length > 0) {
       throw new Error(
