@@ -73,6 +73,12 @@ export const builder: CommandBuilder = (yargs) => {
       description: t("commands.apply.all_describe"),
       default: false,
     })
+    .option("from", {
+      type: "string",
+      description: t("commands.apply.from_describe", {
+        defaultValue: "Read Canonical assets directly from this source Adapter",
+      }),
+    })
     .option("frozen", {
       type: "boolean",
       description: "Require immutable Capability Source references",
@@ -1036,6 +1042,9 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
     (argv as Arguments<{ adapter?: string[] }>).adapter,
   );
   const mergedRequestedAdapters = [...new Set([...requestedAdapters, ...typoAdapters])];
+  const from = typeof (argv as Arguments<{ from?: string }>).from === "string"
+    ? String((argv as Arguments<{ from?: string }>).from).trim()
+    : "";
   const applyOptions = {
     all: Boolean((argv as Arguments<{ all?: boolean }>).all),
     requestedAdapters: mergedRequestedAdapters,
@@ -1049,10 +1058,12 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
   const runApply = async (): Promise<number> => {
     logger.info(pc.bold(pc.blue(t("commands.apply.running"))));
     const readOnly = applyOptions.dryRun || applyOptions.check;
-    const configReady = await ensureConfigReadyForApply(!readOnly);
-    if (!configReady) {
-      process.exitCode = 1;
-      return 1;
+    if (!from) {
+      const configReady = await ensureConfigReadyForApply(!readOnly);
+      if (!configReady) {
+        process.exitCode = 1;
+        return 1;
+      }
     }
 
     const configEntries = [
@@ -1084,16 +1095,47 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       logger.debug(pc.dim(t("commands.apply.loaded_config")));
 
       const frozen = Boolean((argv as Arguments<{ frozen?: boolean }>).frozen);
-      const registry = loadCapabilityRegistry(
-        Array.isArray(config.extensions) ? config.extensions : [],
+      let finalConfig: MergedConfig;
+      let registry: CapabilityRegistry | undefined;
+      if (from) {
+        if (frozen) {
+          throw new Error(t("commands.apply.from_frozen_error"));
+        }
+        const sourceAdapter = loadAdapterSelection(
+          resolveAdapterAlias(from, process.cwd()),
+          process.cwd(),
+        );
+        const tools: Record<string, Record<string, unknown>> = {};
+        const canonical = await sourceAdapter.read({
+          artifactRoot: process.cwd(),
+          scope: "project",
+          tools,
+        });
+        const builtinExtensions = BUILTIN_ADAPTER_BOOTSTRAP
+          .map((entry) => entry.packageName)
+          .filter((packageName) => canResolveAdapter(packageName));
+        finalConfig = {
+          ...canonical,
+          extensions: config.extensions ?? builtinExtensions,
+          targets: config.targets,
+          tools: { ...tools, ...(config.tools ?? {}) },
+          language: runtimeLang || config.language,
+        } as MergedConfig;
+      } else {
+        finalConfig = await resolveFinalConfig(config, {
+          frozen,
+          persistLock: !readOnly && !frozen,
+          readOnly,
+          registry: loadCapabilityRegistry(
+            Array.isArray(config.extensions) ? config.extensions : [],
+            process.cwd(),
+          ),
+        });
+      }
+      registry = loadCapabilityRegistry(
+        Array.isArray(finalConfig.extensions) ? finalConfig.extensions : [],
         process.cwd(),
       );
-      const finalConfig = await resolveFinalConfig(config, {
-        frozen,
-        persistLock: !readOnly && !frozen,
-        readOnly,
-        registry,
-      });
 
       const exitCode = await runAdapters(
         finalConfig,

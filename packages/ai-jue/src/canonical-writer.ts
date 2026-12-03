@@ -1,0 +1,211 @@
+import fs from "fs";
+import path from "path";
+import * as yaml from "js-yaml";
+import {
+  assertNoLiteralCredentials,
+  CanonicalDocumentSchema,
+  getAssetText,
+  resolvePathWithinRoot,
+  type CanonicalDocument,
+  type SupportFile,
+} from "ai-jue-core";
+
+export interface CanonicalWriteFile {
+  path: string;
+  content: Buffer;
+}
+
+export interface CanonicalWriteOptions {
+  dryRun?: boolean;
+  /** Target-private values returned through Adapter read() outboxes. */
+  tools?: Record<string, Record<string, unknown>>;
+}
+
+export interface CanonicalWriteResult {
+  dryRun: boolean;
+  files: CanonicalWriteFile[];
+  written: string[];
+  unchanged: string[];
+  conflicts: string[];
+}
+
+export class CanonicalWriteConflictError extends Error {
+  readonly exitCode = 1;
+
+  constructor(readonly conflicts: string[]) {
+    super(
+      `Canonical write skipped because existing files differ: ${conflicts.join(", ")}. ` +
+        "Move or reconcile them before retrying; canonical writes never overwrite user files.",
+    );
+    this.name = "CanonicalWriteConflictError";
+  }
+}
+
+const MARKDOWN_BODY_KEYS = new Set(["content", "prompt"]);
+const SKILL_BUNDLE_KEYS = ["references", "scripts", "assets", "files"] as const;
+
+function assertSafeText(content: string, location: string): void {
+  try {
+    assertNoLiteralCredentials(content, location);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `${message}; replace literal secrets with runtime placeholders such as \${ENV_VAR}`,
+    );
+  }
+}
+
+function supportFileBuffer(file: SupportFile, location: string): Buffer {
+  if (typeof file === "string") {
+    assertSafeText(file, location);
+    return Buffer.from(file, "utf8");
+  }
+  if (!file || (file.encoding !== "utf8" && file.encoding !== "base64")) {
+    throw new Error(`Unsupported support file encoding: ${location}`);
+  }
+  if (file.encoding === "utf8") {
+    assertSafeText(file.content, location);
+    return Buffer.from(file.content, "utf8");
+  }
+
+  const decoded = Buffer.from(file.content, "base64");
+  const asText = decoded.toString("utf8");
+  if (Buffer.from(asText, "utf8").equals(decoded)) {
+    assertSafeText(asText, location);
+  }
+  return decoded;
+}
+
+function renderMarkdownAsset(asset: Record<string, unknown>, location: string): string {
+  const body = getAssetText(asset);
+  assertSafeText(body, location);
+  const attributes = Object.fromEntries(
+    Object.entries(asset).filter(([key]) =>
+      !MARKDOWN_BODY_KEYS.has(key) && !SKILL_BUNDLE_KEYS.includes(key as typeof SKILL_BUNDLE_KEYS[number]),
+    ),
+  );
+  if (Object.keys(attributes).length === 0) return body;
+  const frontmatter = yaml.dump(attributes, { lineWidth: -1, noRefs: true }).trim();
+  assertSafeText(frontmatter, `${location} frontmatter`);
+  return `---\n${frontmatter}\n---\n${body}`;
+}
+
+function jsonFile(value: unknown, location: string): Buffer {
+  const content = `${JSON.stringify(value, null, 2)}\n`;
+  assertSafeText(content, location);
+  return Buffer.from(content, "utf8");
+}
+
+/**
+ * Serializes a Canonical document into the portable `.ai/` asset layout.
+ * Existing different files are conflicts; identical files are left untouched.
+ * Dry-run performs the same validation and conflict preflight without writing.
+ */
+export function writeCanonicalDocument(
+  document: CanonicalDocument,
+  root: string,
+  options: CanonicalWriteOptions = {},
+): CanonicalWriteResult {
+  const validated = CanonicalDocumentSchema.parse(document);
+  assertNoLiteralCredentials(validated, "Canonical document");
+  if (validated.extensions && Object.keys(validated.extensions).length > 0) {
+    throw new Error("Canonical Extension values require an Adapter-specific writer");
+  }
+
+  const files = new Map<string, Buffer>();
+  const addFile = (relativePath: string, content: Buffer): void => {
+    resolvePathWithinRoot(root, relativePath, { rejectSymlinks: true });
+    const portablePath = relativePath.split(path.sep).join("/");
+    const existing = files.get(portablePath);
+    if (existing && !existing.equals(content)) {
+      throw new Error(`Canonical write contains conflicting outputs for ${portablePath}`);
+    }
+    files.set(portablePath, content);
+  };
+
+  if (validated.context?.global !== undefined) {
+    assertSafeText(validated.context.global, "Canonical context.global");
+    addFile("AGENTS.md", Buffer.from(validated.context.global, "utf8"));
+  }
+
+  for (const section of ["rules", "commands", "agents"] as const) {
+    for (const [id, asset] of Object.entries(validated[section] ?? {})) {
+      addFile(
+        `${section}/${id}.md`,
+        Buffer.from(renderMarkdownAsset(asset, `Canonical ${section}.${id}`), "utf8"),
+      );
+    }
+  }
+
+  for (const [id, skill] of Object.entries(validated.skills ?? {})) {
+    const skillRoot = `skills/${id}`;
+    addFile(
+      `${skillRoot}/SKILL.md`,
+      Buffer.from(renderMarkdownAsset(skill, `Canonical skills.${id}`), "utf8"),
+    );
+    for (const bundleKey of SKILL_BUNDLE_KEYS) {
+      const bundle = skill[bundleKey];
+      for (const [relativePath, file] of Object.entries(bundle ?? {})) {
+        const prefix = bundleKey === "files" ? skillRoot : `${skillRoot}/${bundleKey}`;
+        addFile(
+          `${prefix}/${relativePath}`,
+          supportFileBuffer(file, `Canonical skills.${id}.${bundleKey}.${relativePath}`),
+        );
+      }
+    }
+  }
+
+  for (const [id, hook] of Object.entries(validated.hooks ?? {})) {
+    addFile(`hooks/${id}/index.json`, jsonFile(hook, `Canonical hooks.${id}`));
+  }
+
+  if (validated.mcp !== undefined) {
+    addFile("mcp.json", jsonFile(validated.mcp, "Canonical mcp"));
+  }
+
+  for (const [target, value] of Object.entries(options.tools ?? {})) {
+    addFile(`tools/${target}/config.json`, jsonFile(value, `Canonical tools.${target}`));
+  }
+
+  const plannedFiles = [...files.entries()]
+    .map(([filePath, content]) => ({ path: filePath, content }))
+    .sort((left, right) => left.path.localeCompare(right.path));
+  const conflicts: string[] = [];
+  const unchanged: string[] = [];
+  for (const file of plannedFiles) {
+    const absolutePath = resolvePathWithinRoot(root, file.path, { rejectSymlinks: true });
+    if (!fs.existsSync(absolutePath)) continue;
+    const stat = fs.lstatSync(absolutePath);
+    if (!stat.isFile() || !fs.readFileSync(absolutePath).equals(file.content)) {
+      conflicts.push(file.path);
+    } else {
+      unchanged.push(file.path);
+    }
+  }
+
+  const dryRun = Boolean(options.dryRun);
+  if (conflicts.length > 0 && !dryRun) {
+    throw new CanonicalWriteConflictError(conflicts);
+  }
+
+  const written: string[] = [];
+  if (!dryRun) {
+    try {
+      for (const file of plannedFiles) {
+        if (unchanged.includes(file.path)) continue;
+        const absolutePath = resolvePathWithinRoot(root, file.path, { rejectSymlinks: true });
+        fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+        fs.writeFileSync(absolutePath, file.content, { flag: "wx" });
+        written.push(file.path);
+      }
+    } catch (error) {
+      for (const relativePath of written.reverse()) {
+        const absolutePath = resolvePathWithinRoot(root, relativePath, { rejectSymlinks: true });
+        fs.rmSync(absolutePath, { force: true });
+      }
+      throw error;
+    }
+  }
+
+  return { dryRun, files: plannedFiles, written, unchanged, conflicts };
+}

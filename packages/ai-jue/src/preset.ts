@@ -265,7 +265,9 @@ async function loadHooks(config: MergedConfig, dirPath: string, userLanguage?: s
           return;
         }
 
-        if (typeof meta.script === 'string' && meta.script.trim()) {
+        if (Array.isArray(meta) || typeof meta === 'string') {
+          hooks[hookName] = meta;
+        } else if (typeof meta.script === 'string' && meta.script.trim()) {
           hooks[hookName] = meta;
         }
       }

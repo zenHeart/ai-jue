@@ -12,6 +12,17 @@ vi.mock("../src/i18n", () => ({
   t: (key: string) => key,
   initI18n: vi.fn(),
 }));
+vi.mock("../src/adapter-discovery", () => ({
+  findAdapterPackageNames: vi.fn(async () => []),
+  loadAdapterCatalog: vi.fn(() => ({ entries: [] })),
+  resolveAdapterAlias: vi.fn((value: string) => value),
+}));
+vi.mock("../src/extension-loader", () => ({
+  loadAdapterSelection: vi.fn(),
+}));
+vi.mock("../src/canonical-writer", () => ({
+  writeCanonicalDocument: vi.fn(),
+}));
 
 describe("init command", () => {
   let questionCallback: (answer: string) => void;
