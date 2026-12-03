@@ -42,7 +42,10 @@ historical implementation to converge, not target architecture.
 | Adapter | project scope | user scope |
 | --- | --- | --- |
 | Claude Code | Implemented | Implemented |
-| Codex / Cursor / OpenClaw / Hermes | Implemented | Undeclared; fails before writing |
+| Codex | Implemented | Implemented (context, skills, MCP) |
+| Cursor | Implemented | Implemented (skills, MCP) |
+| OpenClaw | Implemented | Implemented (default workspace context, skills, hooks) |
+| Hermes | Implemented | Implemented (memories, skills, MCP, cron) |
 
 | Agent | Read to Canonical DSL | Write Artifact | Native confirmation |
 | --- | --- | --- | --- |

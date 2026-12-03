@@ -57,6 +57,7 @@ Bundle 映射要点（官方）：
 | `skills` | Workspace：`skills/<name>/`；Bundle：随 Claude/Codex plugin 布局；两者均保留 `references/`、`scripts/`、`assets/` 支持文件 |
 | `hooks` | Workspace：`HOOK.md`+`handler.js`；Bundle：优先 Codex 基底才能执行 |
 | `commands` / `agents` / `mcp.servers` | Workspace：诚实 `degraded`（无安全的项目级写入面）；Bundle：按上表映射或 detect-only |
+| user scope | `~/.openclaw/workspace/` 下的 `AGENTS.md`、`skills/` 与 `hooks/`；MCP 保持全局只读边界 |
 | Artifact | `workspace` \| `compatible-bundle`（RFC-0002） |
 | Confirm | Workspace：`openclaw --profile … config validate`；Bundle：`plugins install` + `inspect`（Format: bundle） |
 

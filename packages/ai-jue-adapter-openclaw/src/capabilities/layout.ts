@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import type { ApplyScope } from "ai-jue-core";
 
 /**
  * OpenClaw Artifact kinds (RFC-0002):
@@ -8,6 +9,11 @@ import path from "path";
  *   `openclaw plugins install` (Format: bundle). No third dialect.
  */
 export type OpenClawArtifactKind = "workspace" | "compatible-bundle";
+
+/** OpenClaw's default user workspace lives under the authorized home root. */
+export function workspaceRoot(root: string, scope: ApplyScope): string {
+  return scope === "user" ? path.join(root, ".openclaw", "workspace") : root;
+}
 
 export function isWorkspaceLayout(root: string): boolean {
   return (

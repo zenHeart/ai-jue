@@ -1,5 +1,7 @@
 import { cosmiconfig } from 'cosmiconfig';
 import { z } from 'zod';
+import fs from 'fs';
+import path from 'path';
 import {
   AgentSchema,
   CanonicalDocumentSchema,
@@ -65,6 +67,7 @@ const ConfigSchema = z
           enabled: z.boolean().optional(),
           artifact: z.string().optional(),
           scope: z.enum(['project', 'user']).optional(),
+          onUnsupported: z.enum(['error', 'skip']).optional(),
         }),
       )
       .optional(),
@@ -189,10 +192,17 @@ function describeValidationError(error: z.ZodError): string {
     .join('; ');
 }
 
-export async function loadConfig(): Promise<MergedConfig> {
+export async function loadConfig(configPath?: string): Promise<MergedConfig> {
   let result: Awaited<ReturnType<typeof explorer.search>>;
   try {
-    result = await explorer.search();
+    if (configPath) {
+      const resolved = path.resolve(configPath);
+      result = fs.statSync(resolved).isDirectory()
+        ? await explorer.search(resolved)
+        : await explorer.load(resolved);
+    } else {
+      result = await explorer.search();
+    }
   } catch (error) {
     throw new ConfigError(`Unable to load configuration: ${describeErrorSafely(error)}`, error);
   }

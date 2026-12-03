@@ -42,7 +42,10 @@
 | Adapter | project scope | user scope |
 | --- | --- | --- |
 | Claude Code | 已实现 | 已实现 |
-| Codex / Cursor / OpenClaw / Hermes | 已实现 | 未声明，执行前失败 |
+| Codex | 已实现 | 已实现（context、skills、MCP） |
+| Cursor | 已实现 | 已实现（skills、MCP） |
+| OpenClaw | 已实现 | 已实现（默认 workspace 的 context、skills、hooks） |
+| Hermes | 已实现 | 已实现（memories、skills、MCP、cron） |
 
 | Agent | 读取为 Canonical DSL | 写出 Artifact | 目标原生确认 |
 | --- | --- | --- | --- |

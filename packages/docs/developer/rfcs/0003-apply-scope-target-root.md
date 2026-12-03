@@ -209,6 +209,6 @@ Plugin 的安装和启用属于目标原生生命周期，不由 `scope=user` �
 
 ## 未决问题
 
-- Codex、Cursor、OpenClaw 与 Hermes 的用户原生映射分别需要官方证据和独立验收；
-  在此之前保持 project-only。
+- Codex、Cursor、OpenClaw 与 Hermes 的用户原生映射已分别按官方文档与隔离目录测试核验；
+  各 Adapter 只声明已实现的能力子集。
 - 家目录之外的 target-native 配置根只在独立授权模型获批后进入合同。

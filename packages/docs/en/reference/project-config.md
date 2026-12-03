@@ -60,6 +60,7 @@ Unknown fields fail.
 | `enabled` | `boolean` | `true` | `false` skips auto-discovery and `--all`; an explicit `--adapter` remains an explicit user selection |
 | `artifact` | `string \| "auto"` | `"auto"` | Declared by the Adapter |
 | `scope` | `"project" \| "user"` | `"project"` | Select the project or user Artifact root; fail before writing when unsupported by the Adapter |
+| `onUnsupported` | `"error" \| "skip"` | `"error"` | `skip` removes the target's unsupported Capability subset and continues; CLI `--skip-unsupported` overrides it for one run |
 
 `auto` selects the Adapter's stable default Artifact. Select a non-default
 Artifact explicitly through `artifact` or `--artifact`; the selection stays in
@@ -104,6 +105,11 @@ this search order:
 
 `ai.config.{js,cjs,json}` -> `.airc.{js,cjs,json}` ->
 `jue.config.{js,cjs,json}` -> `.juerc.{js,cjs,json}` -> `package.json#ai`.
+
+`jue apply --config <path>` and `jue inspect --config <path>` accept a config file
+or asset-repository directory. Presets, `.ai/`, Capabilities, and the lock resolve
+from that configuration root; Artifacts still write to the current project or the
+user root selected by `--scope user`.
 
 Schema validation failure, unknown fields, duplicate IDs, invalid Targets, or
 incompatible Extension APIs exit `1` and prevent partial apply.

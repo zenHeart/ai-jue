@@ -1,8 +1,8 @@
 import fs from "fs";
 import path from "path";
-import { parse as parseToml } from "@iarna/toml";
-import { assertNoLiteralCredentials, mergedJsonFile } from "ai-jue-core";
-import type { CapabilityMapping } from "ai-jue-core";
+import { parse as parseToml, stringify as stringifyToml } from "@iarna/toml";
+import { assertNoLiteralCredentials, hashArtifactContent, mergedJsonFile } from "ai-jue-core";
+import type { ApplyScope, ArtifactChange, CapabilityMapping } from "ai-jue-core";
 import type { CodexArtifactKind } from "./layout";
 
 export interface CanonicalMcp {
@@ -40,14 +40,52 @@ function toNativeMcp(canonical: CanonicalMcp): { mcpServers: Record<string, any>
   return Object.keys(projectScoped).length > 0 ? { mcpServers: projectScoped } : undefined;
 }
 
+function readTomlMcp(root: string): CanonicalMcp | undefined {
+  const filePath = path.join(root, ".codex", "config.toml");
+  if (!fs.existsSync(filePath)) return undefined;
+  const raw = fs.readFileSync(filePath, "utf8");
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = parseToml(raw) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+  const rawServers = parsed.mcp_servers;
+  if (!rawServers || typeof rawServers !== "object" || Array.isArray(rawServers)) {
+    return undefined;
+  }
+  const servers = rawServers as Record<string, unknown>;
+  if (Object.keys(servers).length === 0) return undefined;
+  assertCodexMcpServers(servers);
+  return { servers };
+}
+
+function toNativeUserMcp(canonical: CanonicalMcp): Record<string, unknown> {
+  const servers: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(canonical.servers ?? {})) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    const server = value as Record<string, unknown>;
+    const scope = server.scope ?? "user";
+    if (scope !== "user") {
+      throw new Error(`Codex user MCP server "${name}" scope "${scope}" does not match apply scope "user".`);
+    }
+    const { scope: _scope, ...rest } = server;
+    assertNoLiteralCredentials(rest, `Codex user MCP server "${name}"`);
+    servers[name] = rest;
+  }
+  return servers;
+}
+
 /**
  * Codex MCP:
- * - project → still degraded (TOML `[mcp_servers.*]` in `.codex/config.toml`;
- *   no TOML writer — honest no-op, JUE-301)
- * - plugin → root `.mcp.json` (same portable shape as Claude plugins / OpenClaw
- *   compatible bundles; RFC-0002)
+ * - project → TOML read remains available; writes stay an honest no-op.
+ * - user → `~/.codex/config.toml` `[mcp_servers.*]`, preserving other tables.
+ * - plugin → root `.mcp.json` (portable Bundle shape).
  */
-export function mcp(artifactKind: CodexArtifactKind = "project"): CapabilityMapping<CanonicalMcp | Record<string, unknown>> {
+export function mcp(
+  artifactKind: CodexArtifactKind = "project",
+  scope: ApplyScope = "project",
+): CapabilityMapping<CanonicalMcp | Record<string, unknown>> {
   if (artifactKind === "plugin") {
     return mergedJsonFile<CanonicalMcp>({
       filePath: (root) => path.join(root, ".mcp.json"),
@@ -57,28 +95,8 @@ export function mcp(artifactKind: CodexArtifactKind = "project"): CapabilityMapp
   }
 
   return {
-    read(root) {
-      const filePath = path.join(root, ".codex", "config.toml");
-      if (!fs.existsSync(filePath)) return undefined;
-      const raw = fs.readFileSync(filePath, "utf8");
-      let parsed: Record<string, unknown>;
-      try {
-        parsed = parseToml(raw) as Record<string, unknown>;
-      } catch {
-        return undefined;
-      }
-      const rawServers = parsed.mcp_servers;
-      if (!rawServers || typeof rawServers !== "object" || Array.isArray(rawServers)) {
-        return undefined;
-      }
-      const servers = rawServers as Record<string, unknown>;
-      if (Object.keys(servers).length === 0) {
-        return undefined;
-      }
-      assertCodexMcpServers(servers);
-      return { servers };
-    },
-    write(_root, value, _target) {
+    read: readTomlMcp,
+    write(root, value, target) {
       if (!value || typeof value !== "object") return [];
       const servers =
         "servers" in value
@@ -87,10 +105,37 @@ export function mcp(artifactKind: CodexArtifactKind = "project"): CapabilityMapp
             : {}
           : (value as Record<string, unknown>);
       if (!servers || Object.keys(servers).length === 0) return [];
-      // Validate each server object (never JSON.stringify) so env/headers/args checks run.
       assertCodexMcpServers(servers);
-      // Project TOML write remains out of scope.
-      return [];
+      if (scope !== "user") return [];
+
+      const filePath = path.join(root, ".codex", "config.toml");
+      const exists = fs.existsSync(filePath);
+      const existingRaw = exists ? fs.readFileSync(filePath, "utf8") : undefined;
+      let parsed: Record<string, unknown> = {};
+      if (existingRaw !== undefined) {
+        try {
+          parsed = parseToml(existingRaw) as Record<string, unknown>;
+        } catch {
+          throw new Error("Existing Codex config.toml is invalid and cannot be merged");
+        }
+      }
+      const merged = { ...parsed, mcp_servers: toNativeUserMcp({ servers }) };
+      const finalRaw = stringifyToml(JSON.parse(JSON.stringify(merged)));
+      if (existingRaw !== undefined && existingRaw.trim() === finalRaw.trim()) return [];
+      const change: ArtifactChange = {
+        target,
+        kind: exists ? "update" : "create",
+        ownership: "full",
+        scope: "user",
+        path: ".codex/config.toml",
+        beforeHash: exists ? hashArtifactContent(existingRaw as string) : null,
+        afterHash: hashArtifactContent(finalRaw),
+        content: finalRaw,
+        risk: "low",
+        requiresApproval: false,
+        atomicState: "planned",
+      };
+      return [change];
     },
   };
 }

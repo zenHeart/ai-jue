@@ -15,6 +15,8 @@ export interface CapabilityLockEntry {
 }
 
 export interface CapabilitySourceOptions {
+  /** Directory that owns the configuration and local dependency tree. */
+  baseDir?: string;
   cacheDir?: string;
   fetch?: typeof fetch;
   /** Timeout in milliseconds for remote archive fetches (default: 30_000). */

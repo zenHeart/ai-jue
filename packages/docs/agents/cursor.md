@@ -23,9 +23,10 @@
 `.cursor/hooks.json`、`.cursor/mcp.json`，以及 `.cursor/settings.json`、
 `.cursorignore`、`.cursorindexingignore`。
 
-用户级 MCP 使用用户家目录下的 `~/.cursor/mcp.json`。当前 Adapter 在
-`scope: "user"` 时只写入这一份 MCP 配置，其他 Capability 必须留在 project
-scope。路径和 project/user 合并优先级依据 Cursor MCP 文档核验于 2026-11-29。
+用户级 Skills 使用 `~/.cursor/skills/`，MCP 使用 `~/.cursor/mcp.json`。Adapter 在
+`scope: "user"` 时写入这两类能力；`context.global`、`rules`、`commands`、`agents`、
+`hooks` 与 target-private settings 在写入前显式失败。路径依据 Cursor Skills 与 MCP
+官方文档核验于 2026-12-03。
 
 ### 1.2 Plugin（可分发 Bundle）
 
@@ -52,9 +53,9 @@ scope。路径和 project/user 合并优先级依据 Cursor MCP 文档核验于 
 | `tools.cursor.marketplace` | `.cursor-plugin/marketplace.json` | `.cursor-plugin/marketplace.json` |
 | Confirm | `unconfirmed` | `unconfirmed`（结构证据） |
 
-`scope: "user"` 的 `mcp.servers` 映射为 `~/.cursor/mcp.json`，保留已有
-`mcpServers` 与其他顶层字段。用户级 MCP 的远程 `url`、`headers` 和环境引用
-沿用同一 Canonical 结构。
+`scope: "user"` 的 `skills` 映射为 `~/.cursor/skills/`，`mcp.servers` 映射为
+`~/.cursor/mcp.json` 并保留已有 `mcpServers` 与其他顶层字段。用户级 MCP 的远程
+`url`、`headers` 和环境引用沿用同一 Canonical 结构。
 
 ## 3. 转换边界
 

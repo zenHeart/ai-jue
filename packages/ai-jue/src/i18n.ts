@@ -24,6 +24,8 @@ const resources = {
           all_describe: "Run all discovered adapters (-a)",
           from_describe: "Read Canonical assets directly from this source Adapter",
           from_frozen_error: "--frozen cannot be combined with --from; frozen applies to resolved Capability Sources.",
+          config_describe: "Path to ai.config.js or an asset repository directory",
+          skip_unsupported_describe: "Skip Capability subsets that a target declares unsupported",
           running: "\n🚀 Running apply command...",
           no_config_detected:
             "No ai/jue config file detected in current project.",
@@ -107,6 +109,8 @@ const resources = {
               "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) will be degraded or partially converted)",
             capability_unsupported:
               "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) are unsupported by this target; apply is blocked)",
+            capability_unsupported_skipped:
+              "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) skipped for this target)",
             capability_unsupported_error:
               "target={{target}} cannot apply unsupported capabilities: {{capabilities}}",
           },
@@ -212,6 +216,7 @@ const resources = {
         inspect: {
           describe: "Read-only inspection of Presets, Capabilities, Adapters, and Artifacts",
           extension_describe: "Path or npm package name of the Extension to inspect",
+          config_describe: "Path to ai.config.js or an asset repository directory",
           diagnostics_describe:
             "Report project Skill link patterns; with --extension also report Adapter capabilities and apply-readiness",
           no_target: "Specify --diagnostics or --extension <path> (--capability/--preset/--target are not implemented yet).",
@@ -288,6 +293,8 @@ const resources = {
           all_describe: "执行全部已发现的适配器（-a）",
           from_describe: "直接从指定来源 Adapter 读取 Canonical 资产",
           from_frozen_error: "--frozen 不能与 --from 同时使用；--frozen 用于已解析的 Capability Source。",
+          config_describe: "ai.config.js 文件或资产仓库目录路径",
+          skip_unsupported_describe: "跳过目标声明不支持的能力子集",
           running: "\n🚀 正在运行 apply 命令...",
           no_config_detected:
             "当前项目未检测到 ai/jue 配置文件。",
@@ -367,6 +374,8 @@ const resources = {
               "target={{target}} capability={{capability}} level={{level}}（{{count}} 项能力将被降级或部分转换）",
             capability_unsupported:
               "target={{target}} capability={{capability}} level={{level}}（该目标不支持此能力，apply 已阻塞）",
+            capability_unsupported_skipped:
+              "target={{target}} capability={{capability}} level={{level}}（已为该目标跳过 {{count}} 项能力）",
             capability_unsupported_error:
               "target={{target}} 无法应用不支持的能力：{{capabilities}}",
           },
@@ -469,6 +478,7 @@ const resources = {
         inspect: {
           describe: "只读查看 Preset、Capability、Adapter 和 Artifact",
           extension_describe: "要查看的 Extension 路径或 npm 包名",
+          config_describe: "ai.config.js 文件或资产仓库目录路径",
           diagnostics_describe:
             "报告项目 Skill 链接模式；与 --extension 同时使用时还报告 Adapter 能力与 apply 就绪状态",
           no_target: "请指定 --diagnostics 或 --extension <path>（--capability/--preset/--target 尚未实现）。",

@@ -36,21 +36,44 @@ export async function write(
     writeContext.artifactKind ?? (isProjectLayout(writeContext.artifactRoot) ? "project" : "project")
   ) as CodexArtifactKind;
 
+  if (writeContext.scope === "user") {
+    const unsupported = [
+      canonical.commands ? "commands" : null,
+      canonical.agents ? "agents" : null,
+      canonical.hooks ? "hooks" : null,
+    ].filter((key): key is string => key !== null);
+    if (unsupported.length > 0) {
+      throw new Error(
+        `Codex user scope supports context, skills, and MCP only; received ${unsupported.join(", ")}.`,
+      );
+    }
+  }
+
   let changes = writeCapabilities(
-    {
-      commands: commands(),
-      agents: agents(),
-      skills: skills(artifactKind),
-      hooks: hooks(),
-      mcp: mcp(artifactKind),
-    },
+    writeContext.scope === "user"
+      ? {
+          skills: skills(artifactKind),
+          mcp: mcp(artifactKind, "user"),
+        }
+      : {
+          commands: commands(),
+          agents: agents(),
+          skills: skills(artifactKind),
+          hooks: hooks(),
+          mcp: mcp(artifactKind, "project"),
+        },
     canonical as unknown as Record<string, unknown>,
     writeContext.artifactRoot,
     TARGET,
+    writeContext.scope,
   );
 
   if (artifactKind === "project" && canonical.context?.global) {
-    changes.push(...context().write(writeContext.artifactRoot, { global: canonical.context.global }, TARGET));
+    changes.push(...context(writeContext.scope).write(
+      writeContext.artifactRoot,
+      { global: canonical.context.global },
+      TARGET,
+    ));
   }
 
   if (artifactKind === "plugin") {

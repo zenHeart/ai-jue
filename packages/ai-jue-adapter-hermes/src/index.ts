@@ -38,6 +38,7 @@ const hermesAdapter: Adapter = {
     // (hand-written YAML-aware mapping reusing computeMergedJson).
     mcp: "supported",
   },
+  supportedScopes: ["project", "user"],
   read,
   write,
   confirm,

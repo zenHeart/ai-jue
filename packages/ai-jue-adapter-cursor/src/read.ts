@@ -23,7 +23,7 @@ export async function read(readContext: ReadContext): Promise<CanonicalDocument>
 
   const canonical = readCapabilities(
     scope === "user"
-      ? { mcp: mcp("project", "user") }
+      ? { skills: skills("project"), mcp: mcp("project", "user") }
       : {
           rules: rules(artifactKind),
           commands: commands(artifactKind),

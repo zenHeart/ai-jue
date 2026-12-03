@@ -24,6 +24,7 @@ const openclawAdapter: Adapter = {
     hooks: "supported",
     mcp: "degraded", // OpenClaw MCP is global-only; we read but don't write the user-level openclaw.json
   },
+  supportedScopes: ["project", "user"],
   read,
   write,
   confirm,

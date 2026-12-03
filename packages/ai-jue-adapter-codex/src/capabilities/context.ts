@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { extractManagedContent, managedMarkdownFile } from "ai-jue-core";
-import type { CapabilityMapping } from "ai-jue-core";
+import type { ApplyScope, CapabilityMapping } from "ai-jue-core";
 
 /**
  * Codex's real context surface is AGENTS.md (verified by JUE-104/105 and
@@ -14,12 +14,13 @@ import type { CapabilityMapping } from "ai-jue-core";
  *
  * Project scope only — Plugins have no AGENTS.md equivalent.
  */
-export function context(): CapabilityMapping<{ global?: string }> {
+export function context(scope: ApplyScope = "project"): CapabilityMapping<{ global?: string }> {
+  const filePath = (root: string) => path.join(root, scope === "user" ? ".codex" : "", "AGENTS.md");
   return {
     read(root) {
-      const filePath = path.join(root, "AGENTS.md");
-      if (!fs.existsSync(filePath)) return undefined;
-      const raw = fs.readFileSync(filePath, "utf8");
+      const targetPath = filePath(root);
+      if (!fs.existsSync(targetPath)) return undefined;
+      const raw = fs.readFileSync(targetPath, "utf8");
       const inner = extractManagedContent(raw).trim();
       if (!inner) return undefined;
       return { global: inner };
@@ -27,7 +28,7 @@ export function context(): CapabilityMapping<{ global?: string }> {
     write(root, value, target) {
       if (!value || value.global === undefined) return [];
       return managedMarkdownFile({
-        filePath: () => path.join(root, "AGENTS.md"),
+        filePath: () => filePath(root),
       }).write(root, value.global, target);
     },
   };

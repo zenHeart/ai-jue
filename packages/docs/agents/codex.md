@@ -30,8 +30,9 @@ commands、tools、MCP config、hooks、assets、apps 和 marketplace metadata�
 | Artifact | project-native config 或 Codex Plugin（`.codex-plugin/plugin.json`） |
 | Confirm | Plugin：真实 `codex plugin marketplace add`+`plugin add`+`plugin list --json`（隔离 `CODEX_HOME`）；project/user：无对应原生校验工具，如实返回 `unconfirmed` |
 
-`scope: "user"` 当前只写入用户根下的 MCP 配置。其他 Canonical 能力在写入前
-显式失败，避免把 project 语义误投影到用户根。
+`scope: "user"` 支持 `~/.codex/AGENTS.md`、`~/.agents/skills/` 与
+`~/.codex/config.toml` 的 MCP 配置。`commands`、`agents` 与 `hooks` 在写入前
+显式失败，避免把未核验的 project 语义投影到用户根。
 
 ## 3. 转换边界
 

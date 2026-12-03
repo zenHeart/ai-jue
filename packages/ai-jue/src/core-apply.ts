@@ -53,8 +53,10 @@ export interface RunCoreAdapterOptions {
   userHome?: string;
   /** Explicit Artifact root for read-only diagnostics. */
   artifactRoot?: string;
-  /** Base directory used to resolve delegated Extensions. */
+  /** Base directory used to resolve delegated Extensions and local packages. */
   baseDir?: string;
+  /** Skip unsupported Capability subsets instead of failing the target. */
+  skipUnsupported?: boolean;
   registry?: CapabilityRegistry;
 }
 
@@ -130,12 +132,15 @@ export function collectCapabilityWarnings(
 function reportCapabilityWarnings(
   adapter: Pick<Adapter, "id" | "capabilities">,
   canonical: CanonicalDocument,
+  skipUnsupported = false,
 ): CapabilityDegradationWarning[] {
   const warnings = collectCapabilityWarnings(adapter, canonical);
   for (const warning of warnings) {
     const key =
       warning.level === "unsupported"
-        ? "commands.apply.core.capability_unsupported"
+        ? skipUnsupported
+          ? "commands.apply.core.capability_unsupported_skipped"
+          : "commands.apply.core.capability_unsupported"
         : "commands.apply.core.capability_degraded";
     logger.warn(
       pc.yellow(
@@ -149,6 +154,23 @@ function reportCapabilityWarnings(
     );
   }
   return warnings;
+}
+
+function withoutUnsupportedCapabilities(
+  canonical: CanonicalDocument,
+  warnings: CapabilityDegradationWarning[],
+): CanonicalDocument {
+  const skipped = new Set(
+    warnings
+      .filter((warning) => warning.level === "unsupported")
+      .map((warning) => warning.capability),
+  );
+  if (skipped.size === 0) return canonical;
+  const projected = { ...canonical };
+  for (const capability of skipped) {
+    delete projected[capability];
+  }
+  return projected;
 }
 
 function describeChange(change: ArtifactChange): string {
@@ -404,9 +426,11 @@ export async function prepareCoreAdapter(
     extensionValues,
     options.registry,
   );
-  const capabilityWarnings = reportCapabilityWarnings(adapter, canonical);
+  const skipUnsupported = Boolean(options.skipUnsupported) ||
+    resolveTargetSelection(config, adapterName, adapter.metadata)?.onUnsupported === "skip";
+  const capabilityWarnings = reportCapabilityWarnings(adapter, canonical, skipUnsupported);
   const unsupported = capabilityWarnings.filter((warning) => warning.level === "unsupported");
-  if (unsupported.length > 0) {
+  if (unsupported.length > 0 && !skipUnsupported) {
     const capabilities = unsupported
       .map((warning) => `${warning.capability} (${warning.count} item(s))`)
       .join(", ");
@@ -417,7 +441,10 @@ export async function prepareCoreAdapter(
     logger.error(pc.red(message));
     throw new UnsupportedCapabilityError(unsupported, message);
   }
-  const changes = await adapter.write(canonical, writeContext);
+  const projectedCanonical = skipUnsupported
+    ? withoutUnsupportedCapabilities(canonical, capabilityWarnings)
+    : canonical;
+  const changes = await adapter.write(projectedCanonical, writeContext);
 
   return {
     adapter,

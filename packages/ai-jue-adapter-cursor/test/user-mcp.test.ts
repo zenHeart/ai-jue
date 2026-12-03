@@ -34,13 +34,13 @@ describe("Cursor user-scope MCP", () => {
     });
   });
 
-  it("rejects non-MCP capabilities in user scope", async () => {
+  it("rejects project-only rules in user scope", async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "jue-cursor-user-scope-"));
     await expect(
       write(
-        { skills: { review: { content: "Review changes." } } },
+        { rules: { style: { content: "Project-only rule." } } },
         { artifactRoot: home, scope: "user", artifactKind: "project" },
       ),
-    ).rejects.toThrow("Cursor user scope currently supports MCP only");
+    ).rejects.toThrow("Cursor user scope supports Skills and MCP only");
   });
 });

@@ -380,7 +380,7 @@ async function loadPresetRecursive(
       // Nested Presets resolve from the parent Preset first. Project-local
       // presets still win for a locally installed or globally invoked CLI.
       // `__dirname` keeps bundled/default presets discoverable as fallback.
-      paths: [parentPresetPath, process.cwd(), __dirname].filter(
+      paths: [parentPresetPath, sourceOptions.baseDir, process.cwd(), __dirname].filter(
         (entry): entry is string => Boolean(entry),
       ),
   });

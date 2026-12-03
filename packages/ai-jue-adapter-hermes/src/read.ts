@@ -2,7 +2,7 @@ import { mergeReadToolValues, readCapabilities, resolveReadArtifactKind, toCanon
 import type { CanonicalDocument, ReadContext as CoreReadContext } from "ai-jue-core";
 import { context } from "./capabilities/context";
 import { cron } from "./capabilities/cron";
-import { detectArtifactKind } from "./capabilities/layout";
+import { detectArtifactKind, hermesRoot } from "./capabilities/layout";
 import { mcp } from "./capabilities/mcp";
 import { skillPluginSkills, skills } from "./capabilities/skills";
 
@@ -29,22 +29,29 @@ export async function read(readContext: ReadContext): Promise<CanonicalDocument>
     () => detectArtifactKind(artifactRoot),
     "workspace",
   );
+  const root = hermesRoot(artifactRoot, readContext.scope);
   const canonical = readCapabilities(
     kind === "workspace"
-      ? {
-          context: context(),
-          hooks: { read: () => undefined, write: () => [] },
-          commands: { read: () => undefined, write: () => [] },
-          agents: { read: () => undefined, write: () => [] },
-          mcp: mcp(),
-          skills: skills(),
-        }
+      ? readContext.scope === "user"
+        ? {
+            context: context("user"),
+            mcp: mcp(),
+            skills: skills(),
+          }
+        : {
+            context: context("project"),
+            hooks: { read: () => undefined, write: () => [] },
+            commands: { read: () => undefined, write: () => [] },
+            agents: { read: () => undefined, write: () => [] },
+            mcp: mcp(),
+            skills: skills(),
+          }
       : { skills: skillPluginSkills() },
-    artifactRoot,
+    root,
   );
 
   if (tools && kind === "workspace") {
-    const cronJobs = cron().read(artifactRoot);
+    const cronJobs = cron().read(root);
     if (cronJobs !== undefined) {
       mergeReadToolValues(readContext, "hermes", { cron: cronJobs });
     }

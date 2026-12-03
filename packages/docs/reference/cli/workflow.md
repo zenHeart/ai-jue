@@ -2,12 +2,18 @@
 
 ## `jue init`
 
-`jue init` 不带任何选项，交互式创建最小 `ai.config.js`（ESM 项目为 `ai.config.cjs`）。它依次询问：是否创建配置文件、使用哪个 preset（默认 `base`）、是否通过 npm/pnpm/yarn 安装该 preset 包、是否创建 `.ai/` 目录结构。
+`jue init` 交互式创建最小 `ai.config.js`，并按项目模块格式生成 `export default`
+或 `module.exports =`。它依次询问：是否创建配置文件、使用哪个 preset（默认
+`base`）、是否安装 preset、是否创建 `.ai/` 目录结构。
 
+`--from <adapter>` 从现有 Agent 资产抽离 Canonical 内容到 `.ai/`；`--dry-run`
+预览写入，`--yes` 接受非交互默认值，`--adapter` 指定要写入配置的目标 Adapter。
 已有配置时跳过创建，只输出警告，不会静默覆盖。
 
 ```bash
 jue init
+jue init --from claude --yes
+jue init --from cursor --adapter codex --dry-run
 ```
 
 ## `jue apply`
@@ -15,14 +21,18 @@ jue init
 把 Canonical DSL 收敛为目标 Agent Artifact：
 
 ```bash
-jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
+jue apply [--from <adapter>] [--config <path>] [--watch] \
+          [--adapter <name>...] [--all] [--frozen] [--skip-unsupported] \
           [--dry-run | --check] [--scope <project|user>] \
           [--artifact <kind> | --artifact-kind <kind>]
 ```
 
 | 选项 | 说明 |
 | --- | --- |
+| `--from <adapter>` | 直接从现有 Agent 资产抽取 Canonical 内容并应用到目标；无需预先创建配置 |
+| `--config <path>` | 从指定配置文件或资产仓库目录加载配置；Artifact 仍写入当前项目或用户根 |
 | `--watch`, `-w` | 监听配置与 `.ai/` 变更，变更后重新执行 apply |
+| `--skip-unsupported` | 剥离当前目标声明为不支持的非空能力并继续；默认失败 |
 | `--adapter <name>...` | 指定目标 Adapter，可多次传入；接受包名、Adapter metadata 别名和 `package#adapterId` 多 Adapter 选择 |
 | `--all`, `-a` | 应用配置中的全部可用目标 |
 | `--frozen` | 要求 Capability Source 引用不可变，并校验 Extension-owned Capability 的 lock identity |
@@ -63,19 +73,23 @@ apply 不要求交互授权确认，预览与 CI 校验使用 `--dry-run` 与 `-
 退出码：无变更或已应用 0，待定或漂移冲突 3，未授权 4，回滚或原生确认失败 1。
 Adapter Core peer range 缺失、非法或不兼容，Adapter 不支持所选 scope，Canonical 包含
 Adapter 声明为 `unsupported` 的非空能力，或 user scope 与 Plugin 类 Artifact 组合时
-退出码 2；这些错误均发生在 Adapter 写入前。
+默认退出码 2；这些错误均发生在 Adapter 写入前。显式 `--skip-unsupported` 或
+`targets.<adapter>.onUnsupported: "skip"` 只跳过静态不支持能力，其余错误仍失败。
 
 ## `jue inspect`
 
 只读解释 Jue 解析到的事实：
 
 ```bash
-jue inspect [--extension <id>] [--adapter <id>] [--diagnostics]
+jue inspect [--extension <id>] [--adapter <id>] [--config <path>] [--diagnostics]
 ```
 
 `--diagnostics` 扫描当前项目的 `.claude/skills`、`.cursor/skills`、`.codex/skills` 与 `.agents/skills`，报告破损、降级、仓库内和仓库外的 Skill 链接模式（RFC-0004）。`--extension <id>` 指定要检查的 Extension 包。两者同时给出时，先打印链接 finding，再打印 Extension 诊断。未指定任一选项时输出一条警告并结束。
 
 `--extension` 与 `--diagnostics` 一起使用时，还报告 Extension 的 npm 解析问题、其声明 adapter 的能力支持级别，以及当前项目 apply 的就绪状态（待定变更、漂移冲突、未授权变更计数）。就绪检查使用与 apply 相同的 scope、Artifact root 和 Artifact kind。链接 finding 打印后退出码仍为 0。该命令不写配置、cache、lock 或 Artifact。
+
+`--config <path>` 让 readiness 检查从外部资产仓库加载配置、Preset、Capability 与 lock，
+同时继续扫描当前项目的 Skill 链接。
 
 一个 Extension 包含多个 Adapter 时，`jue apply` 使用 `package#adapterId` 选择目标，
 `jue inspect --extension <package> --adapter <adapterId> --diagnostics` 使用同一 identity

@@ -1,5 +1,7 @@
 import { Arguments, CommandBuilder } from "yargs";
 import os from "os";
+import fs from "fs";
+import path from "path";
 import pc from "picocolors";
 import { checkExecution, diagnoseLinkPattern } from "ai-jue-core";
 import type {
@@ -200,14 +202,29 @@ export const builder: CommandBuilder = (yargs) =>
     .option("adapter", {
       type: "string",
       describe: "Select an Adapter from a multi-Adapter Extension",
+    })
+    .option("config", {
+      type: "string",
+      describe: t("commands.inspect.config_describe", {
+        defaultValue: "Path to ai.config.js or an asset repository directory",
+      }),
     });
 
 export const handler = async (argv: Arguments) => {
-  const { extension, diagnostics, adapter } = argv as unknown as {
+  const { extension, diagnostics, adapter, config: configLocation } = argv as unknown as {
     extension?: string;
     diagnostics?: boolean;
     adapter?: string;
+    config?: string;
   };
+  const resolvedConfigLocation = typeof configLocation === "string" && configLocation.trim()
+    ? path.resolve(configLocation.trim())
+    : "";
+  const configRoot = resolvedConfigLocation
+    ? fs.existsSync(resolvedConfigLocation) && fs.statSync(resolvedConfigLocation).isDirectory()
+      ? resolvedConfigLocation
+      : path.dirname(resolvedConfigLocation)
+    : process.cwd();
 
   try {
     if (diagnostics) {
@@ -221,14 +238,16 @@ export const handler = async (argv: Arguments) => {
       return;
     }
 
-    const userConfig: MergedConfig = await loadConfig();
+    const userConfig: MergedConfig = await loadConfig(resolvedConfigLocation || undefined);
     if (!process.env.AI_JUE_LANG && userConfig.language) {
       await initI18n(userConfig.language);
     }
-    const registry = loadCapabilityRegistry(userConfig.extensions ?? [], process.cwd());
+    const registry = loadCapabilityRegistry(userConfig.extensions ?? [], configRoot);
     const finalConfig = await resolveFinalConfig(userConfig, {
       persistLock: false,
       readOnly: true,
+      configRoot,
+      baseDir: configRoot,
       registry,
     });
     const applyCheck: ApplyCheckInput = {
@@ -244,7 +263,7 @@ export const handler = async (argv: Arguments) => {
 
     const result = await runExtensionDiagnostics(
       extension,
-      diagnostics ? { applyCheck, adapter } : { adapter },
+      diagnostics ? { applyCheck, adapter, cwd: configRoot } : { adapter, cwd: configRoot },
     );
 
     if (result.issues.length > 0) {

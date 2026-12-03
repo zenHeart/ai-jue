@@ -24,6 +24,7 @@ const codexAdapter: Adapter = {
     hooks: "supported",
     mcp: "degraded",
   },
+  supportedScopes: ["project", "user"],
   read,
   write,
   confirm,

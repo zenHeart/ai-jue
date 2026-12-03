@@ -57,6 +57,7 @@ export default {
 | `enabled` | `boolean` | `true` | `false` 时跳过自动发现与 `--all`；显式 `--adapter` 仍按用户选择执行 |
 | `artifact` | `string \| "auto"` | `"auto"` | 必须由 Adapter 声明 |
 | `scope` | `"project" \| "user"` | `"project"` | 选择项目或用户 Artifact 根；Adapter 不支持时在写入前失败 |
+| `onUnsupported` | `"error" \| "skip"` | `"error"` | `skip` 时剥离该目标不支持的能力子集并继续；CLI `--skip-unsupported` 可临时覆盖 |
 
 `auto` 选择 Adapter 的稳定默认 Artifact。非默认 Artifact 通过 `artifact` 或
 `--artifact` 显式选择；该选择进入 Artifact 转换环境，不进入 Canonical DSL。
@@ -95,6 +96,10 @@ Core 通过 `cosmiconfig("ai")` 从当前工作目录起按以下优先级搜索
 
 `ai.config.{js,cjs,json}` → `.airc.{js,cjs,json}` → `jue.config.{js,cjs,json}` →
 `.juerc.{js,cjs,json}` → `package.json#ai`。
+
+`jue apply --config <path>` 与 `jue inspect --config <path>` 可显式指向配置文件或
+资产仓库目录。Preset、`.ai/`、Capability 与 lock 从该配置根解析，Artifact 仍写入
+当前项目或 `--scope user` 的用户根。
 
 配置校验失败、未知字段、重复 ID、无效 Target、Extension API 不兼容均退出 `1`，
 且不得部分执行 `apply`。

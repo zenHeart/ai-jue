@@ -61,21 +61,20 @@ export async function write(
       canonical.context?.global ? "context.global" : null,
       canonical.rules ? "rules" : null,
       canonical.commands ? "commands" : null,
-      canonical.skills ? "skills" : null,
       canonical.agents ? "agents" : null,
       canonical.hooks ? "hooks" : null,
       toolsConfig ? "tools.cursor" : null,
     ].filter((key): key is string => key !== null);
     if (unsupported.length > 0) {
       throw new Error(
-        `Cursor user scope currently supports MCP only; received ${unsupported.join(", ")}.`,
+        `Cursor user scope supports Skills and MCP only; received ${unsupported.join(", ")}.`,
       );
     }
   }
 
   const changes = writeCapabilities(
     writeContext.scope === "user"
-      ? { mcp: mcp("project", "user") }
+      ? { skills: skills("project"), mcp: mcp("project", "user") }
       : {
           rules: rules(artifactKind),
           commands: commands(artifactKind),

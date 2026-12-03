@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { extractManagedContent, managedMarkdownFile } from "ai-jue-core";
-import type { CapabilityMapping } from "ai-jue-core";
+import type { ApplyScope, CapabilityMapping } from "ai-jue-core";
 
 /**
  * `context.global` maps to Hermes's `MEMORY.md`: a real, user-authored,
@@ -21,13 +21,14 @@ import type { CapabilityMapping } from "ai-jue-core";
  * places the result under `canonical.context`, and the schema requires
  * an object there.
  */
-export function context(): CapabilityMapping<{ global?: string }> {
-  const managed = managedMarkdownFile({ filePath: (root) => path.join(root, "MEMORY.md") });
+export function context(scope: ApplyScope = "project"): CapabilityMapping<{ global?: string }> {
+  const filePath = (root: string) => path.join(root, scope === "user" ? "memories" : "", "MEMORY.md");
+  const managed = managedMarkdownFile({ filePath });
   return {
     read(root) {
-      const filePath = path.join(root, "MEMORY.md");
-      if (!fs.existsSync(filePath)) return undefined;
-      const inner = extractManagedContent(fs.readFileSync(filePath, "utf8")).trim();
+      const targetPath = filePath(root);
+      if (!fs.existsSync(targetPath)) return undefined;
+      const inner = extractManagedContent(fs.readFileSync(targetPath, "utf8")).trim();
       if (!inner) return undefined;
       return { global: inner };
     },

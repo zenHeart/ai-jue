@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import type { ApplyScope } from "ai-jue-core";
 
 /**
  * Hermes Artifact kinds (RFC-0002):
@@ -7,6 +8,11 @@ import path from "path";
  * - `skill-plugin`: thin plugin.yaml + register_skill initializer + flat skills
  */
 export type HermesArtifactKind = "workspace" | "skill-plugin";
+
+/** Hermes stores user-level assets under HERMES_HOME (`~/.hermes`). */
+export function hermesRoot(root: string, scope: ApplyScope): string {
+  return scope === "user" ? path.join(root, ".hermes") : root;
+}
 
 export function isWorkspaceLayout(root: string): boolean {
   return (

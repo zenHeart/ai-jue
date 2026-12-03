@@ -81,6 +81,7 @@ export type TargetSelection = {
   artifact?: string;
   enabled?: boolean;
   scope?: ArtifactScope;
+  onUnsupported?: "error" | "skip";
 };
 
 /**

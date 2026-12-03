@@ -10,6 +10,7 @@ import { context } from "./capabilities/context";
 import { hooks } from "./capabilities/hooks";
 import { mcp } from "./capabilities/mcp";
 import { skills } from "./capabilities/skills";
+import { workspaceRoot } from "./capabilities/layout";
 
 export type WriteContext = CoreWriteContext;
 
@@ -58,25 +59,39 @@ async function writeWorkspace(
   canonical: CanonicalDocument,
   writeContext: WriteContext,
 ): Promise<ArtifactChange[]> {
+  const root = workspaceRoot(writeContext.artifactRoot, writeContext.scope);
   let changes = writeCapabilities(
-    {
-      commands: commands(),
-      agents: agents(),
-      skills: skills(),
-      hooks: hooks(),
-      mcp: mcp(),
-    },
+    writeContext.scope === "user"
+      ? {
+          skills: skills(),
+          hooks: hooks(),
+        }
+      : {
+          commands: commands(),
+          agents: agents(),
+          skills: skills(),
+          hooks: hooks(),
+          mcp: mcp(),
+        },
     canonical as unknown as Record<string, unknown>,
-    writeContext.artifactRoot,
+    root,
     TARGET,
+    writeContext.scope,
   );
 
   if (canonical.context?.global) {
     changes.push(
-      ...context().write(writeContext.artifactRoot, { global: canonical.context.global }, TARGET),
+      ...context().write(root, { global: canonical.context.global }, TARGET),
     );
   }
 
+  if (writeContext.scope === "user") {
+    changes = changes.map((change) => ({
+      ...change,
+      scope: "user",
+      path: `.openclaw/workspace/${change.path}`,
+    }));
+  }
   return changes;
 }
 

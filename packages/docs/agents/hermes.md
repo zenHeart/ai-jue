@@ -36,6 +36,7 @@ Adapter 实现状态见 [implementation-status](../developer/implementation-stat
 | `rules` / `hooks` | 诚实 `unsupported`：无 per-workspace 承载面 |
 | `commands` / `agents` | 诚实 `degraded`：`config.yaml` 里的同名块是全局运行时策略，读写均为 no-op |
 | target-specific settings | `tools.hermes`（其中 `tools.hermes.cron` 整文件直通 `cron/jobs.json`） |
+| user scope | `~/.hermes/memories/MEMORY.md`、`~/.hermes/skills/` 与 `~/.hermes/config.yaml`；cron 仍走 target-private `tools.hermes.cron` |
 | Artifact | `workspace`（skills+mcp）；`skill-plugin`（`plugin.yaml` + 仅 `register_skill` 的 `__init__.py` + flat `skills/`；mcp 仍走 workspace） |
 | Confirm | Workspace：存在 `tirith` 时运行 `tirith config validate`，命令不可用时返回 `unconfirmed`；skill-plugin：结构校验（`plugin.yaml` / `register_skill` initializer / skill 目录） |
 

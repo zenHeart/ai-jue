@@ -9,6 +9,7 @@ import { cron, extractHermesCron } from "./capabilities/cron";
 import { mcp } from "./capabilities/mcp";
 import { writeSkillPlugin } from "./capabilities/skill-plugin";
 import { skills } from "./capabilities/skills";
+import { hermesRoot } from "./capabilities/layout";
 
 export type WriteContext = CoreWriteContext;
 
@@ -44,23 +45,30 @@ export async function write(
     );
   }
 
+  const root = hermesRoot(writeContext.artifactRoot, writeContext.scope);
   const result = writeCapabilities(
-    {
-      hooks: { read: () => undefined, write: () => [] },
-      commands: { read: () => undefined, write: () => [] },
-      agents: { read: () => undefined, write: () => [] },
-      mcp: mcp(),
-      skills: skills(),
-    },
+    writeContext.scope === "user"
+      ? {
+          mcp: mcp(),
+          skills: skills(),
+        }
+      : {
+          hooks: { read: () => undefined, write: () => [] },
+          commands: { read: () => undefined, write: () => [] },
+          agents: { read: () => undefined, write: () => [] },
+          mcp: mcp(),
+          skills: skills(),
+        },
     canonical as unknown as Record<string, unknown>,
-    writeContext.artifactRoot,
+    root,
     TARGET,
+    writeContext.scope,
   );
 
   if (canonical.context?.global) {
     result.push(
-      ...context().write(
-        writeContext.artifactRoot,
+      ...context(writeContext.scope).write(
+        root,
         { global: (canonical.context as { global?: string }).global ?? "" },
         TARGET,
       ),
@@ -72,9 +80,16 @@ export async function write(
   const cronJobs = extractHermesCron(writeContext.toolsConfig);
   if (cronJobs !== undefined) {
     result.push(
-      ...cron().write(writeContext.artifactRoot, cronJobs, TARGET, writeContext.scope),
+      ...cron().write(root, cronJobs, TARGET, writeContext.scope),
     );
   }
 
+  if (writeContext.scope === "user") {
+    return result.map((change) => ({
+      ...change,
+      scope: "user",
+      path: `.hermes/${change.path}`,
+    }));
+  }
   return result;
 }

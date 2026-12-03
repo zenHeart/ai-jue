@@ -24,6 +24,8 @@ export const RESOLVED_EXTENSION_CAPABILITIES = Symbol.for('ai-jue.resolved-exten
 export interface ResolveFinalConfigOptions extends CapabilitySourceOptions {
   /** Persist the resolved Capability lock. Read-only apply modes set this to false. */
   persistLock?: boolean;
+  /** Directory that owns ai.config.js, .ai/, and ai-jue.lock. Defaults to cwd. */
+  configRoot?: string;
 }
 
 function assertFrozenExtensionLock(
@@ -96,8 +98,8 @@ export async function resolveFinalConfig(
   userConfig: MergedConfig,
   sourceOptions: ResolveFinalConfigOptions = {},
 ): Promise<MergedConfig> {
-    const { persistLock = true, ...capabilitySourceOptions } = sourceOptions;
-    const lockPath = path.join(process.cwd(), 'ai-jue.lock');
+    const { persistLock = true, configRoot = process.cwd(), ...capabilitySourceOptions } = sourceOptions;
+    const lockPath = path.join(configRoot, 'ai-jue.lock');
     // Read and validate any existing lock before resolving sources under
     // `--frozen`, so corrupted or missing locks fail fast and never mutate.
     const frozenLock = capabilitySourceOptions.frozen
@@ -149,8 +151,8 @@ export async function resolveFinalConfig(
       }
     }
 
-    const localAiDir = path.join(process.cwd(), '.ai');
-    const localJueDir = path.join(process.cwd(), '.jue');
+    const localAiDir = path.join(configRoot, '.ai');
+    const localJueDir = path.join(configRoot, '.jue');
 
     if (fs.existsSync(localAiDir)) {
       const localAssets = await loadAssetsFromDir(localAiDir, contentLanguage);
@@ -160,7 +162,7 @@ export async function resolveFinalConfig(
       finalConfig = mergeConfigWithLayeredContext(finalConfig, localAssets);
     }
     
-    const rootAgentsFile = path.join(process.cwd(), 'AGENTS.md');
+    const rootAgentsFile = path.join(configRoot, 'AGENTS.md');
     if (fs.existsSync(rootAgentsFile)) {
         const rawContent = await fs.promises.readFile(rootAgentsFile, 'utf8');
         const userContent = stripManagedBlock(rawContent);
@@ -175,13 +177,13 @@ export async function resolveFinalConfig(
     }
 
     if (userConfig.extends) {
-      const extendedAssets = await loadExtendedAssets(userConfig.extends, process.cwd());
+      const extendedAssets = await loadExtendedAssets(userConfig.extends, configRoot);
       finalConfig = mergeConfigWithLayeredContext(finalConfig, extendedAssets);
     }
 
     const rootCapabilities = await loadCapabilityRefs(
       userConfig.capabilities,
-      process.cwd(),
+      configRoot,
       contentLanguage,
       capabilitySourceOptions,
     );

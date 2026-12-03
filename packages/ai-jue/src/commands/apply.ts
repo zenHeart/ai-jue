@@ -79,6 +79,19 @@ export const builder: CommandBuilder = (yargs) => {
         defaultValue: "Read Canonical assets directly from this source Adapter",
       }),
     })
+    .option("config", {
+      type: "string",
+      description: t("commands.apply.config_describe", {
+        defaultValue: "Path to ai.config.js or an asset repository directory",
+      }),
+    })
+    .option("skip-unsupported", {
+      type: "boolean",
+      default: false,
+      description: t("commands.apply.skip_unsupported_describe", {
+        defaultValue: "Skip Capability subsets that a target declares unsupported",
+      }),
+    })
     .option("frozen", {
       type: "boolean",
       description: "Require immutable Capability Source references",
@@ -536,7 +549,7 @@ async function runSingleAdapter(
     t("commands.apply.running_adapter", { name: adapterName }),
   ).start();
   try {
-    const adapter = loadAdapterSelection(adapterName, process.cwd());
+    const adapter = loadAdapterSelection(adapterName, coreOptions.baseDir ?? process.cwd());
     adapterSpinner.stop();
     return await runCoreAdapter(adapter, config, outputDir, coreOptions);
   } catch (error: any) {
@@ -568,7 +581,7 @@ async function runTransactionalAdapterList(
       if (!isExtensionTrusted(adapterName, config)) {
         throw new Error(`Adapter "${adapterName}" is not trusted by this project.`);
       }
-      const adapter = loadAdapterSelection(adapterName, process.cwd());
+      const adapter = loadAdapterSelection(adapterName, coreOptions.baseDir ?? process.cwd());
       prepared.push(await prepareCoreAdapter(adapter, config, outputDir, coreOptions));
       spinner.stop();
     } catch (error: any) {
@@ -693,12 +706,14 @@ async function runAdapters(
     artifactKind: options.artifactKind,
     scope: options.scope,
     userHome: options.userHome,
+    baseDir: options.baseDir,
+    skipUnsupported: options.skipUnsupported,
     registry,
   };
   const allowInstall = !options.dryRun && !options.check;
   const warnedUntrusted = new Set<string>();
   const spinner = ora(t("commands.apply.finding_adapters")).start();
-  const cwd = process.cwd();
+  const cwd = options.baseDir ?? process.cwd();
   const discoveredPackages = await findAdapterPackageNames(cwd);
   const declaredExtensions = Array.isArray(config.extensions)
     ? config.extensions
@@ -1045,6 +1060,15 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
   const from = typeof (argv as Arguments<{ from?: string }>).from === "string"
     ? String((argv as Arguments<{ from?: string }>).from).trim()
     : "";
+  const configLocation = typeof (argv as Arguments<{ config?: string }>).config === "string"
+    ? String((argv as Arguments<{ config?: string }>).config).trim()
+    : "";
+  const resolvedConfigLocation = configLocation ? path.resolve(configLocation) : "";
+  const configRoot = resolvedConfigLocation
+    ? fs.existsSync(resolvedConfigLocation) && fs.statSync(resolvedConfigLocation).isDirectory()
+      ? resolvedConfigLocation
+      : path.dirname(resolvedConfigLocation)
+    : process.cwd();
   const applyOptions = {
     all: Boolean((argv as Arguments<{ all?: boolean }>).all),
     requestedAdapters: mergedRequestedAdapters,
@@ -1053,12 +1077,14 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
     artifactKind: parseCliArtifact(argv),
     scope: (argv as Arguments<{ scope?: ApplyScope }>).scope,
     userHome: runtime.userHome,
+    baseDir: configRoot,
+    skipUnsupported: Boolean((argv as Arguments<{ "skip-unsupported"?: boolean }>)["skip-unsupported"]),
   };
 
   const runApply = async (): Promise<number> => {
     logger.info(pc.bold(pc.blue(t("commands.apply.running"))));
     const readOnly = applyOptions.dryRun || applyOptions.check;
-    if (!from) {
+    if (!from && !configLocation) {
       const configReady = await ensureConfigReadyForApply(!readOnly);
       if (!configReady) {
         process.exitCode = 1;
@@ -1086,7 +1112,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
     }
 
     try {
-      const config = await loadConfig(); // user config from ai.config.js
+      const config = await loadConfig(configLocation || undefined);
       if (runtimeLang) {
         config.language = runtimeLang;
       } else if (!process.env.AI_JUE_LANG && config.language) {
@@ -1126,15 +1152,17 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           frozen,
           persistLock: !readOnly && !frozen,
           readOnly,
+          configRoot,
+          baseDir: configRoot,
           registry: loadCapabilityRegistry(
             Array.isArray(config.extensions) ? config.extensions : [],
-            process.cwd(),
+            configRoot,
           ),
         });
       }
       registry = loadCapabilityRegistry(
         Array.isArray(finalConfig.extensions) ? finalConfig.extensions : [],
-        process.cwd(),
+        configRoot,
       );
 
       const exitCode = await runAdapters(

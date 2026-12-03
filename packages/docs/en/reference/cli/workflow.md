@@ -2,25 +2,37 @@
 
 ## `jue init`
 
-`jue init` takes no options. It prompts interactively: whether to create a config file, which preset to use (default `base`), whether to install the preset package via npm/pnpm/yarn, and whether to create the `.ai/` directory structure. It then writes a minimal `ai.config.js` (`ai.config.cjs` in ESM projects).
+`jue init` creates a minimal `ai.config.js` interactively and writes either
+`export default` or `module.exports =` according to the project module format. It
+asks whether to create the config, which preset to use (default `base`), whether
+to install that preset, and whether to create `.ai/`.
 
-If a config already exists, `init` skips creation and prints a warning; it never silently overwrites.
+`--from <adapter>` extracts existing Agent assets into `.ai/`; `--dry-run` previews
+writes, `--yes` accepts noninteractive defaults, and `--adapter` selects the target
+Adapters written into the config. If a config already exists, `init` prints a
+warning and never silently overwrites it.
 
 ```bash
 jue init
+jue init --from claude --yes
+jue init --from cursor --adapter codex --dry-run
 ```
 
 ## `jue apply`
 
 ```bash
-jue apply [--watch] [--adapter <name>...] [--all] [--frozen] \
+jue apply [--from <adapter>] [--config <path>] [--watch] \
+          [--adapter <name>...] [--all] [--frozen] [--skip-unsupported] \
           [--dry-run | --check] [--scope <project|user>] \
           [--artifact <kind> | --artifact-kind <kind>]
 ```
 
 | Option | Description |
 | --- | --- |
+| `--from <adapter>` | Extract existing Agent assets into Canonical content and apply them without a pre-existing config |
+| `--config <path>` | Load config from a file or asset-repository directory; Artifacts still write to the current project or user root |
 | `--watch`, `-w` | Re-run apply whenever the config or `.ai/` files change |
+| `--skip-unsupported` | Remove non-empty Capabilities declared unsupported by the current target and continue; the default is failure |
 | `--adapter <name>...` | Target specific Adapters; repeatable. Accepts package names, Adapter metadata aliases, and `package#adapterId` for multi-Adapter Extensions |
 | `--all`, `-a` | Apply to every available target in the config |
 | `--frozen` | Require immutable Capability Source references and validate Extension-owned Capability lock identities |
@@ -67,19 +79,25 @@ is still accepted and prints a warning.
 
 Exit codes: no change or applied 0, pending or blocked by drift 3, unauthorized
 4, rolled back or native confirmation failed 1. A missing, invalid, or
-Host-incompatible Adapter Core peer range, an unsupported scope, a non-empty
-Canonical capability declared `unsupported` by the Adapter, or a user-scope
-Plugin-class Artifact combination exits 2 before Adapter writes.
+A missing, invalid, or Host-incompatible Adapter Core peer range, an unsupported
+scope, a non-empty Canonical capability declared `unsupported` by the Adapter, or
+a user-scope Plugin-class Artifact combination exits 2 before Adapter writes.
+Explicit `--skip-unsupported` or `targets.<adapter>.onUnsupported: "skip"` skips
+only static unsupported Capabilities; all other errors still fail.
 
 ## `jue inspect`
 
 ```bash
-jue inspect [--extension <id>] [--adapter <id>] [--diagnostics]
+jue inspect [--extension <id>] [--adapter <id>] [--config <path>] [--diagnostics]
 ```
 
 `--diagnostics` scans `.claude/skills`, `.cursor/skills`, `.codex/skills`, and `.agents/skills` in the current project and reports broken, degraded, in-repo, and out-of-repo Skill link patterns (RFC-0004). `--extension <id>` selects the Extension package to inspect. When both flags are set, link findings print first, then Extension diagnostics. With neither option, inspect prints a warning and ends.
 
 Together, `--extension` and `--diagnostics` also report the Extension's npm resolution issues, the capability-support levels of its declared Adapters, and the current project's apply readiness (pending changes, drift conflicts, unauthorized changes). Readiness uses the same scope, Artifact root, and Artifact kind as apply. The command exits 0 after printing link findings. It never writes configuration, cache entries, locks, or Artifacts.
+
+`--config <path>` makes readiness checks load config, Presets, Capabilities, and
+the lock from an external asset repository while Skill-link scanning still uses
+the current project.
 
 When an Extension package contains multiple Adapters, `jue apply` selects one
 with `package#adapterId`. `jue inspect --extension <package> --adapter <adapterId>

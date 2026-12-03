@@ -6,7 +6,7 @@ import { context } from "./capabilities/context";
 import { hooks } from "./capabilities/hooks";
 import { mcp } from "./capabilities/mcp";
 import { skills } from "./capabilities/skills";
-import { detectArtifactKind } from "./capabilities/layout";
+import { detectArtifactKind, workspaceRoot } from "./capabilities/layout";
 
 export type ReadContext = CoreReadContext;
 
@@ -21,16 +21,23 @@ export async function read(readContext: ReadContext): Promise<CanonicalDocument>
   if (artifactKind !== "workspace") {
     throw new Error("OpenClaw read supports workspace Artifacts only");
   }
+  const root = workspaceRoot(artifactRoot, readContext.scope);
   const canonical = readCapabilities(
-    {
-      context: context(),
-      commands: commands(),
-      agents: agents(),
-      skills: skills(),
-      hooks: hooks(),
-      mcp: mcp(),
-    },
-    artifactRoot,
+    readContext.scope === "user"
+      ? {
+          context: context(),
+          skills: skills(),
+          hooks: hooks(),
+        }
+      : {
+          context: context(),
+          commands: commands(),
+          agents: agents(),
+          skills: skills(),
+          hooks: hooks(),
+          mcp: mcp(),
+        },
+    root,
   );
   return toCanonicalDocument(canonical as unknown as Record<string, unknown>);
 }
