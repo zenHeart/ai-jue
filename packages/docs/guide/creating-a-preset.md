@@ -85,14 +85,19 @@ jue-preset-team/
 
 ## 4. 验证和打包
 
-`jue validate` 校验的是**消费项目**的 `ai.config.js`（`presets` 数组、预设
-安装与 `extends` 路径），不是 Preset 自身；本地开发时先按
-[本地开发 Preset](./local-preset-development.md) 把 Preset 用本地路径依赖
-接入一个消费项目，再运行：
+先按[本地开发 Preset](./local-preset-development.md) 把 Preset 用本地路径依赖
+接入一个消费项目，再用核心命令验证：
 
 ```bash
-npx jue validate
+npx jue apply --adapter claude --dry-run
+npx jue apply --adapter claude --check
+npx jue apply --adapter claude
+npx jue inspect --diagnostics
 ```
+
+`apply --dry-run` 展示 Artifact 差异，`--check` 检查漂移和授权，正式 `apply`
+写入目标文件。验证必须覆盖 manifest、Canonical 目录、嵌套依赖、循环、路径穿越、
+凭据和敏感信息。
 
 发布前用 `npm pack` 预览包内容：
 

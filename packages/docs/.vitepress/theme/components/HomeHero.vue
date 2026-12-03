@@ -13,21 +13,21 @@ const props = withDefaults(defineProps<Props>(), {
 const copy = computed(() =>
   props.locale === "en"
     ? {
-        lead: "Copy a Prompt.",
-        accent: "Start",
-        tail: " delivering.",
+        lead: "Define once.",
+        accent: "Adapt",
+        tail: " everywhere.",
         intro:
-          "No installation. Open your project in a coding Agent that can read files and paste one Prompt.",
-        cta: "Get the Prompt",
-        href: "/en/guide/start-with-a-prompt",
+          "Turn existing Agent assets into one reusable source, then adapt it to Codex, Cursor, or another Agent.",
+        cta: "Start adapting",
+        href: "/en/guide/getting-started",
       }
     : {
-        lead: "复制 Prompt。",
-        accent: "立刻",
-        tail: "开始交付。",
-        intro: "不需要安装。打开项目目录，使用能读取项目文件的编程 Agent，放入一段 Prompt。",
-        cta: "获取 Prompt",
-        href: "/guide/start-with-a-prompt",
+        lead: "定义一次。",
+        accent: "适配",
+        tail: "所有 Agent。",
+        intro: "把现有 Agent 资产沉淀为一份可复用来源，再适配到 Codex、Cursor 或其他 Agent。",
+        cta: "开始适配",
+        href: "/guide/getting-started",
       },
 );
 </script>

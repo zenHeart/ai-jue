@@ -40,12 +40,14 @@ export default {
 ```
 
 ```bash
-npx jue validate
 npx jue apply --adapter claude --dry-run
+npx jue apply --adapter claude --check
+npx jue apply --adapter claude
+npx jue inspect --diagnostics
 ```
 
-`validate` 确认 Preset 能被解析；`apply --dry-run` 展示会写入的 Artifact
-差异，不落盘。确认无误后去掉 `--dry-run` 正式写入。
+`apply --dry-run` 展示会写入的 Artifact 差异，不落盘；`--check` 检查漂移和授权。
+确认无误后去掉 `--dry-run` 正式写入，再用 `inspect --diagnostics` 读取诊断证据。
 
 ## 3. Monorepo 内的多个本地 Preset
 
@@ -71,10 +73,8 @@ specifier 决定：
 远程来源。这是 npm 依赖解析的单一事实源语义，Jue 不做二次合并决策——不存在
 "本地和远程同时生效、按规则择一"的情况。
 
-## 5. 目前的限制
+## 5. 验证边界
 
-在 Preset 自己的目录里、没有一个引用它的消费项目时，还不能直接自检。
-`jue validate` 今天验证的是消费项目的 `ai.config.js`，不是 Preset 本身；
-搭一个上述最小消费项目是当前唯一路径。跳过这一步的
-`jue preset validate <path-or-package>` 在 [Preset 作者命令](../reference/cli/preset.md)
-里是规划中的目标形态，尚未实现。
+Preset 自身没有独立的自检命令。当前路径是创建一个最小消费项目，安装本地
+Preset，再用 `jue apply --dry-run`、`--check` 和 `jue inspect --diagnostics`
+验证。包内容发布前用 `npm pack --dry-run --json` 检查。

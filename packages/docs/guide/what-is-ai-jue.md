@@ -1,34 +1,36 @@
 # 什么是 Jue？
 
-> 只想先完成一个开发任务？[复制一段 Prompt 到你正在用的 Agent](./start-with-a-prompt.md)，不需要先了解下面的技术模型。
+Jue 把散落在不同 Agent 中的规则、命令、技能和配置沉淀为一份可复用资产，再适配到
+Claude Code、Codex、Cursor、OpenClaw 或 Hermes。你维护一份来源，Jue 负责校验、
+转换和生成目标原生文件。
 
-Jue 是 AI 能力标准化与 Agent 接入适配层。
+## 三个真实场景
 
-它把散落在不同工具中的 `skills`、`agents`、`commands`、`rules`、`hooks`
-和 MCP 配置，组织成一套稳定的通用能力模型；再通过 Adapter 转换为 Claude、
-Cursor、Codex 等目标 Agent 的原生格式。
-
-## Capability → Preset → Adapter 三层模型
-
-- **Capability（能力）**：Agent 可使用的最小资产。
-- **Preset（能力集）**：一组可版本化、组合和分发的能力。它在目标 Agent
-  中可能表现为插件、扩展或原生配置。
-- **Adapter（适配器）**：把统一能力转换为目标 Agent 原生格式的边界层。
+1. **适配到新 Agent**：从现有 `.claude/` 抽离资产，生成 Codex 配置。
+2. **提升到用户空间**：把同一份资产写入多个 Agent 的用户目录，跨项目复用。
+3. **跨设备恢复**：把来源和 lock 提交到 Git，在新设备用 `--frozen` 重建。
 
 ```text
-Preset / .ai / ai.config.js
-             ↓
-     Jue 通用能力模型
-             ↓
-          Adapter
-             ↓
-     各 Agent 原生产物
+现有 Agent 资产 / .ai / Preset
+              ↓
+           Jue
+              ↓
+   目标 Agent 的原生产物
 ```
 
-团队或个人只维护一份目标无关的能力集，
-不同 Agent 的差异由 Adapter 吸收；确实无法通用的配置则保留在
-`tools.<tool>` 逃生舱中。
+## 从哪里开始
 
-完整 MVP 定义与验收边界见
-[Jue MVP：AI 能力标准与 Agent 适配](../specs/jue-mvp.md)；
-更多术语的一句话定义与相关文档入口见[术语表](../reference/glossary.md)。
+- 直接完成任务：[复制一段 Prompt](./start-with-a-prompt.md)，无需安装。
+- 已有项目资产：[快速上手](./getting-started.md)，抽离并适配到新 Agent。
+- 跨项目复用：[提升到用户空间](./user-scope-and-reuse.md)。
+- 换设备：[跨设备同步](./cross-device-sync.md)。
+- 安装内置工作流：[官方预设](./presets.md)。
+
+## 最小概念
+
+- **Capability**：一个可复用能力，例如 Skill、Rule 或 MCP server。
+- **Preset**：一组可版本化、组合和分发的能力。
+- **Adapter**：把统一能力转换为一个 Agent 原生格式的边界。
+- **Artifact**：目标 Agent 实际消费的配置、Plugin、Bundle 或目录。
+
+完整合同见[术语表](../reference/glossary.md)与[Jue MVP](../specs/jue-mvp.md)。

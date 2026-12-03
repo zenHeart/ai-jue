@@ -1,93 +1,74 @@
 # Cross-Agent Migration
 
-> [!WARNING]
-> This page defines the target contract. See
-> [Implementation Status](../developer/implementation-status.md).
+This page is for projects with existing Agent configuration. It extracts portable
+content into a Canonical source, then generates target-native Artifacts. Every
+migration is previewed before writes.
 
-Jue converts Agent-native config into the Canonical DSL and emits target-native
-Artifacts. Every migration is previewed before writes.
+## 1. Extract from the current Agent
 
-## 1. User workflow
-
-The intended workflow is:
+Using Claude Code as the example:
 
 ```bash
-jue apply --adapter codex --dry-run
-jue apply --adapter codex
-jue apply --adapter codex --check
+npx jue init --from claude --dry-run --yes
+npx jue init --from claude --yes
+npx jue inspect --diagnostics
 ```
 
-Migration reuses Jue's single conversion pipeline rather than defining another
-command namespace. See [Agent support profiles](../agents/) for per-Agent
-support status.
+The preview lists sources, `.ai/` targets, conflicts, and exclusions. Keep
+credentials, sessions, caches, absolute paths, and Agent-private state out of
+reusable assets. Exclude content that cannot be safely cleaned and explain why.
 
-Detection identifies manifests, configuration directories, and target CLIs.
-Ambiguous detection produces a preview only.
+## 2. Adapt to a new Agent
 
-The complete user sequence, including lock files and moving a project to a
-second device, is in [Daily Workflows](./daily-workflows.md).
+Install the target Adapter, add it to the config, and preview:
 
-The preview includes source and target, read/write paths, selected Adapter,
-Capability mapping, Artifact, per-capability diagnostic state, actions, rollback, and
-verification.
-
-## 2. Migration scenarios
-
-### 2.1 Agent DSL → Canonical
-
-```text
-Agent-native config → Adapter → Canonical DSL
+```bash
+npm install -D ai-jue-adapter-codex
+npx jue apply --adapter codex --dry-run
+npx jue apply --adapter codex
+npx jue apply --adapter codex --check
 ```
 
-Portable assets enter `.ai/` or a Preset. The Adapter preserves unmanaged
-target-private data on the original target without exporting it.
+You can also read directly from the source Adapter without creating config first:
 
-### 2.2 Canonical → Agent DSL
-
-```text
-Preset + project config → Canonical DSL → Adapter → Artifact
+```bash
+npx jue apply --from claude --adapter codex --dry-run
+npx jue apply --from claude --adapter codex
 ```
 
-One Canonical document can target multiple Agents. The Adapter and user overrides select a
-native configuration, Plugin, Bundle, or Extension Artifact.
+`--from` cannot be combined with `--frozen`.
 
-### 2.3 Agent A → Agent B
+## 3. Handle capability differences
 
-```text
-Agent A DSL → Canonical → Agent B DSL
+See [Agent support profiles](../agents/) for each Adapter's scope. The preview
+must show whether each capability is portable, transformed, degraded,
+unsupported, or blocked.
+
+A static `unsupported` capability fails the whole run by default. After reviewing
+the impact, skip explicitly:
+
+```bash
+npx jue apply --all --skip-unsupported
 ```
 
-Only the portable Canonical subset crosses targets. Runtime code, permissions,
-and target-private settings are preserved, degraded, or blocked explicitly.
+Skipped capability names and counts appear as structured warnings; all other
+errors still fail. Set `targets.<adapter>.onUnsupported: "skip"` to choose the
+same policy for one target by default.
 
-## 3. Preset and Plugin
+## 4. Migration boundaries
 
-Users select Presets rather than maintaining one Plugin per target:
-
-```text
-review Preset
-├── Claude Code Adapter → Claude Plugin
-├── Codex Adapter       → Codex Plugin
-├── OpenClaw Adapter    → compatible bundle / native plugin
-└── Hermes Adapter      → Hermes skill/config/plugin
-```
-
-See [Agent support profiles](../agents/) for each Agent's delivery shape.
-
-## 4. Idempotency and coexistence
-
-- The first apply establishes the managed boundary.
-- Later applies update only managed content.
-- Reapplying the same input produces no diff.
-- Conflicts fail or request a choice before writing.
-- Unmanaged target fields remain on their original target only.
+- Public content belongs in `.ai/`, a Preset, or project config.
+- Target-private content stays under `tools.<target>`; it is not a general
+  Capability.
+- Runtime code, permissions, and target-specific settings are preserved,
+  degraded, or blocked rather than executed directly in another Agent.
+- Show name collisions before writing; never overwrite silently.
 
 ## 5. Completion criteria
 
-A migration completes only when Canonical validation passes, actual writes match
-the preview, all losses are explained, the target accepts the Artifact, a native
-read path confirms availability, and no credential or user state is exposed.
-
-OpenClaw projects use `tools.openclaw.bundleAdapter` for an explicit bundle
-provider. Existing `bundleFormat` values are normalized during migration so
-the resulting configuration can be reviewed and saved in the current form.
+1. Canonical validation passes.
+2. Actual writes match the preview.
+3. No degradation or loss is unexplained.
+4. The target Agent can parse the generated Artifact.
+5. A native read or confirmation path can see the expected capability.
+6. No credential, personal information, or user-level state is exposed.

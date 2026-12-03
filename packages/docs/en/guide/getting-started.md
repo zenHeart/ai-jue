@@ -1,72 +1,97 @@
-# CLI Quick Start
+# Quick Start: Adapt Existing Assets to a New Agent
 
-This page is for users who need project-level installation, multi-Agent synchronization, and CI integration. If you only want to finish a task first, [start with a Prompt](./start-with-a-prompt.md). The commands and configuration below belong to the advanced path.
+This page starts from a real project: extract existing Claude Code assets into a
+Canonical source, then generate Codex-native configuration. You only need to
+review the preview; no internal model knowledge is required.
 
-For asset management, cross-device synchronization, migration, and diagnostics, continue to [Daily Workflows](./daily-workflows.md).
+> Just want to finish a development task? [Copy a Prompt](./start-with-a-prompt.md),
+> no installation required.
 
-## 1. Installation
+## 1. Install
 
-Install Jue, the base Preset, and the Adapter for your target. This example uses Claude Code:
-
-```bash
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude
-```
-
-## 2. Initialization
-
-Run the initialization command in the project root:
+From the project root, install Jue, the base Preset, and the source and target
+Adapters:
 
 ```bash
-npx jue init
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
 ```
 
-The command asks whether to create configuration, which Preset to use, and whether to create a `.ai/` directory. Existing configuration is preserved. Initialization always creates `ai.config.js`: ESM projects use `export default`, while other projects typically use `module.exports`.
+## 2. Extract existing assets
 
-## 3. Select the target
-
-Declare the Preset, Extension, and target Artifact:
-
-```js
-module.exports = {
-  presets: ["base"],
-  extensions: ["ai-jue-adapter-claude"],
-  targets: {
-    claude: { artifact: "project" },
-  },
-};
-```
-
-The Preset and `.ai/` provide target-independent Capabilities. `targets.<target>.artifact` uses an Artifact ID declared by Adapter metadata. Target-specific options belong under `tools.<target>`.
-
-## 4. Preview, check, and apply
+Preview first. `--dry-run` writes no config, `.ai/`, or target files:
 
 ```bash
-# Show the proposed target files without writing
-npx jue apply --adapter claude --dry-run
+npx jue init --from claude --dry-run --yes
+```
 
-# Check drift and target status before committing or in CI
-npx jue apply --adapter claude --check
+The preview lists sources, files that will be written to `.ai/`, conflicts, and
+exclusions. After confirmation, write them:
 
-# Write the Artifact after reviewing the diff
-npx jue apply --adapter claude
+```bash
+npx jue init --from claude --yes
+```
 
-# Inspect links, Extensions, and target readiness
+This creates a minimal `ai.config.js` and `.ai/`. ESM projects use
+`export default`; other projects use `module.exports`. Existing config is never
+overwritten.
+
+## 3. Adapt to the target Agent
+
+Preview the files Codex will create or modify:
+
+```bash
+npx jue apply --adapter codex --dry-run
+```
+
+After reviewing the diff, apply and verify it:
+
+```bash
+npx jue apply --adapter codex
+npx jue apply --adapter codex --check
 npx jue inspect --diagnostics
 ```
 
-`--dry-run` is the human review point and always performs zero writes. `--check` is a repeatable quality gate and returns a non-zero status for drift, conflicts, authorization, or confirmation problems. A real `apply` writes atomically and invokes the Adapter's native confirmation path.
+`--dry-run` and `--check` are read-only. A real `apply` writes Artifacts
+atomically and invokes the Adapter's native confirmation path. Finally, ask
+Codex to read one generated Skill or rule and confirm it can discover it.
 
-## 5. Add more Agents
+## 4. Apply to multiple Agents
 
-Install the other Adapters, add them to `extensions` and `targets`, then preview all targets:
+Install the other Adapters and add them to `extensions` and `targets` in the
+config:
 
 ```bash
-npm install -D ai-jue-adapter-codex ai-jue-adapter-openclaw
+npm install -D ai-jue-adapter-cursor ai-jue-adapter-openclaw
 npx jue apply --all --dry-run
+npx jue apply --all
 ```
 
-The same Canonical DSL is converted for each target Artifact. See the [Agent support profiles](../agents/) for each target's mapping boundaries and implemented capabilities.
+A capability statically declared unsupported by one target fails the whole run
+by default. After reviewing the impact, skip it explicitly:
 
-## Create a Preset
+```bash
+npx jue apply --all --skip-unsupported
+```
 
-`jue create-preset` is deprecated and scheduled for removal in the next major release. New projects should use the core `jue init`, `jue apply`, and `jue inspect` workflow. For Preset authoring, follow [Creating a Preset](./creating-a-preset.md).
+Skipped capability names and counts appear as structured warnings; all other
+errors still fail.
+
+## 5. Apply from a personal asset repository
+
+Assets can live outside the current project. `--config` accepts a config file or
+asset-repository directory:
+
+```bash
+npx jue apply --config /path/to/asset-repo --adapter codex --dry-run
+npx jue apply --config /path/to/asset-repo --adapter codex
+```
+
+Presets, `.ai/`, Capabilities, and the lock resolve from the asset repository.
+Artifacts still write to the current project.
+
+## Next
+
+- [Promote to user scope and reuse across projects](./user-scope-and-reuse.md)
+- [Sync across devices and restore on a new machine](./cross-device-sync.md)
+- [Official Presets and built-in asset-operation Skills](./presets.md)
+- [Zero-install Prompt experience](./start-with-a-prompt.md)

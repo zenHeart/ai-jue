@@ -1,35 +1,29 @@
 # 官方预设
 
-官方预设把可复用的协作流程打包，供项目或团队使用。第一次使用不需要安装任何包：先[复制一段 Prompt](./start-with-a-prompt.md)，直接在当前 Agent 中完成一个任务。
+官方预设把可复用的协作流程和资产运营能力打包，供项目或团队使用。第一次使用
+不需要安装任何包：先[复制一段 Prompt](./start-with-a-prompt.md)，直接在当前 Agent
+中完成一个任务。
 
 ## jue-preset-base
 
-`jue-preset-base` 面向日常软件开发，包含一套 `ai-jue` Skill 和七个高频命令：实现、修复、解释、重构、审查、测试和文档。
+`jue-preset-base` 面向日常软件开发与 AI 资产管理，包含四个 Skill 和七个高频命令。
 
-### 先体验
+### 四个 Skill
 
-- [实现一个新功能](./start-with-a-prompt.md#_1-实现一个新功能)
-- [修复一个缺陷](./start-with-a-prompt.md#_2-修复一个缺陷)
-- [合并前审查代码](./start-with-a-prompt.md#_3-合并前审查代码)
-- [理解一个陌生项目](./start-with-a-prompt.md#_4-理解一个陌生项目)
-
-这些 Prompt 可以单独复制使用，不需要先配置项目。
-
-### 项目级安装
-
-需要每次打开项目都自动带上工作流，或把同一套能力同步到多个 Agent 时，再安装基础预设：
-
-```bash
-npm install -D jue-preset-base
-```
-
-完整配置见[命令行快速上手](./getting-started.md)。
-
-### 包含内容
-
-| 能力 | 用途 |
+| Skill | 用途 |
 | --- | --- |
-| `ai-jue` Skill | 从目标确认到验证交付的统一协作流程 |
+| `ai-jue` | 从目标确认到验证交付的统一协作流程 |
+| `jue-extract` | 盘点、脱敏并把现有 Agent 资产抽离到 `.ai/` |
+| `jue-sync-local` | 跨 Agent、项目或用户空间预览、应用和验证 |
+| `jue-sync-remote` | 隐私检查、Git 同步与新设备冻结恢复 |
+
+Skill 是用户入口，CLI 与 Adapter 是底层执行能力。用户描述目标，Skill 负责盘点、
+预览、确认和验证，不另写一套转换逻辑。
+
+### 七个命令
+
+| Command | 用途 |
+| --- | --- |
 | `impl` | 实现新功能 |
 | `fix` | 修复缺陷 |
 | `review` | 审查代码 |
@@ -38,22 +32,30 @@ npm install -D jue-preset-base
 | `test` | 补充测试 |
 | `doc` | 编写文档 |
 
+### 项目级安装
+
+```bash
+npm install -D jue-preset-base
+```
+
+完整配置见[快速上手](./getting-started.md)。安装后用自然语言提出“整理这个项目的
+AI 资产”“同步到 Codex”或“在新机器恢复”，对应 Skill 会调用核心命令完成流程。
+
 ## jue-preset-internal（仓库内预设）
 
-`jue-preset-internal` 用于 `ai-jue` 仓库自身的治理、自举和发布约束，不面向通用用户安装。
+`jue-preset-internal` 用于 `ai-jue` 仓库自身的治理、自举和发布约束，不面向通用用户
+安装。
 
 - `base` 提供通用工程能力。
 - `internal` 提供仓库治理与发布约束。
 
 ## 组合使用
 
-进阶用户可以在 `ai.config.js` 中组合多个预设：
-
-```javascript
+```js
 // ai.config.js
 export default {
-  presets: ['base', 'team']
-}
+  presets: ["base", "team"],
+};
 ```
 
 `ai-jue` 按数组顺序加载，后加载的配置与前面的配置合并。

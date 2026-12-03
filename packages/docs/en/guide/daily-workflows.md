@@ -1,203 +1,131 @@
 # Daily Workflows
 
-This page follows the work users repeat after the first `jue init`. The same
-Canonical DSL drives every target. A **Capability** is one reusable ability,
-a **Preset** composes Capabilities, an **Adapter** translates them for an
-Agent, and an **Artifact** is the target output. An **Extension** packages
-executable Adapters and registry entries. The Canonical DSL is the shared
-semantic layer between these six concepts.
+This page follows real user tasks. Users maintain one capability source; Jue
+resolves, validates, and adapts it while Adapters absorb target-Agent differences.
 
-## Start a project once
+## Start from an existing project
 
-Install Jue, the Preset packages you use, and the Extensions for the target
-Agents. The package manager remains the source of dependency versions.
+Extract existing assets, then adapt them to the target Agent:
 
 ```bash
-npm install -D ai-jue jue-preset-base \
-  ai-jue-adapter-claude ai-jue-adapter-codex ai-jue-adapter-openclaw
-npx jue init
-```
-
-Keep the generated `ai.config.js` at the project root. A small multi-Agent
-configuration looks like this:
-
-```js
-export default {
-  presets: ["base", "team"],
-  extensions: [
-    "ai-jue-adapter-claude",
-    "ai-jue-adapter-codex",
-    "ai-jue-adapter-openclaw",
-  ],
-  targets: {
-    "claude-code": { artifact: "project" },
-    codex: { artifact: "project" },
-    openclaw: { artifact: "workspace" },
-  },
-};
-```
-
-`extensions` is the explicit trust boundary for executable packages. `targets`
-selects the Agent and Artifact strategy. Presets and the local `.ai/` directory
-hold portable Capability content. Put values that only a target understands
-under `tools.<target>`. For example, Hermes scheduled jobs belong under
-`tools.hermes.cron`, and OpenClaw bundle providers belong under
-`tools.openclaw.bundleAdapter`.
-
-## Maintain Capability assets
-
-Use one owner for each asset so a later apply remains predictable.
-
-| Need | Where to place it | Typical example |
-| --- | --- | --- |
-| A reusable team collection | Preset package | `jue-preset-team/skills/review/` |
-| A project-only asset | `.ai/` | `.ai/rules/release.md` |
-| One external source | `capabilities` in `ai.config.js` | An npm or GitHub Capability reference |
-| A target-only setting | `tools.<target>` | `tools.hermes.cron` |
-| An Extension-owned type | A namespaced Canonical Capability | `extensions.vendor.audit` |
-
-Add a new Skill, Rule, Command, Agent, Hook, or MCP server to its owning
-Preset or `.ai/` directory, then preview the affected targets.
-
-```bash
-npx jue apply --adapter claude-code --adapter codex --dry-run
-```
-
-When a Preset changes, commit the Preset version and the consuming project's
-package lock together. When an external Capability is resolved, Jue records
-its source identity in `ai-jue.lock`. Commit that lock with the project so
-other devices resolve the same source. Use `--frozen` in CI when the lock must
-remain unchanged.
-
-## Apply one Capability set to several Agents
-
-The Canonical DSL is resolved once for an invocation. Each selected Adapter
-then maps that result to its Agent-native Artifact.
-
-```bash
-# Preview all configured targets
-npx jue apply --all --dry-run
-
-# Apply selected targets explicitly
-npx jue apply \
-  --adapter claude-code \
-  --adapter codex \
-  --adapter openclaw
-```
-
-An Extension may register more than one Adapter. Select a specific Adapter
-with `package#adapterId` when the package contains multiple identities.
-
-```bash
-npx jue apply --adapter vendor-extension#review-agent --dry-run
-npx jue inspect \
-  --extension vendor-extension \
-  --adapter vendor-extension#review-agent \
-  --diagnostics
-```
-
-Choose a non-default Artifact with `--artifact` or
-`targets.<adapter>.artifact`. The Adapter declares valid Artifact kinds,
-aliases, supported Capabilities, and confirmation paths. Jue uses that
-metadata instead of a target table in the project configuration.
-
-## Preview, check, and diagnose
-
-Use the three modes for three different decisions.
-
-```bash
-# Review the proposed Artifact changes. No files are written.
+npx jue init --from claude --dry-run --yes
+npx jue init --from claude --yes
 npx jue apply --adapter codex --dry-run
-
-# Run the same resolution and drift checks in CI. No files are written.
+npx jue apply --adapter codex
 npx jue apply --adapter codex --check
-
-# Inspect link patterns and Extension readiness. This is read-only.
-npx jue inspect --diagnostics
-npx jue inspect --extension ai-jue-adapter-codex --diagnostics
 ```
 
-`--dry-run` is the review point before a write. `--check` is the repeatable CI
-gate for configuration, drift, authorization, and target confirmation.
-`inspect --diagnostics` explains broken or degraded project links. Adding
-`--extension` also reports package resolution, Adapter Capability support, and
-apply readiness. Review `portable`, `transformed`, `degraded`, `unsupported`,
-and `blocked` results before applying.
+`--dry-run` and `--check` are read-only. A real `apply` writes Artifacts
+atomically and invokes the Adapter's native confirmation path.
 
-## Move the same setup to another device
+## Manage capability assets
 
-Track the project inputs that define the Capability set and its executable
-dependencies:
+| Need | Location | Example |
+| --- | --- | --- |
+| Reusable team collection | Preset package | `jue-preset-team/skills/review/` |
+| Project-owned asset | `.ai/` | `.ai/rules/release.md` |
+| One external source | `capabilities` in `ai.config.js` | npm or GitHub Capability reference |
+| Target-private setting | `tools.<target>` | `tools.hermes.cron` |
 
-1. Commit `ai.config.js`, the `.ai/` assets, Preset source or version
-   references, `package.json`, the package-manager lock file, and
-   `ai-jue.lock` when it exists.
-2. Keep credentials, Agent sessions, runtime databases, caches, and user-home
-   state in the target Agent's private environment. Use environment references
-   for MCP credentials.
-3. On the new device, clone the project and install dependencies with the same
-   package manager.
+After adding a Skill, Rule, Command, Agent, Hook, or MCP server, preview the
+affected targets:
 
 ```bash
-npm ci
-npx jue inspect --diagnostics
-npx jue apply --all --frozen --dry-run
-npx jue apply --all --frozen
+npx jue apply --adapter claude --adapter codex --dry-run
 ```
 
-The first real apply may populate a missing Capability cache and refresh the
-lock. After the lock is committed, `--frozen` makes source and Extension
-identity drift visible before any Artifact write. A local `file:` Preset must
-also be available at the same repository path or be changed to a published
-version before the new device can resolve it.
+When a Preset changes, commit its version and the consuming project's lock
+together. The first external Capability resolution records `ai-jue.lock`; commit
+that lock so other devices restore the same source.
 
-## Migrate an existing Agent setup
+## Apply one capability set to multiple Agents
 
-Migration uses the same conversion path as a normal apply.
+```bash
+npx jue apply --all --dry-run
+npx jue apply --all
+npx jue apply --all --check
+```
+
+A statically unsupported capability fails the whole run by default. After
+reviewing the impact, skip explicitly:
+
+```bash
+npx jue apply --all --skip-unsupported
+```
+
+Skipped capability names and counts appear as structured warnings; all other
+errors still fail.
+
+## Promote to user scope
+
+```bash
+npx jue apply --all --scope user --dry-run
+npx jue apply --all --scope user
+npx jue apply --all --scope user --check
+```
+
+Config still resolves from the current project or the asset repository selected
+by `--config`; Artifacts write to each Agent's native user paths. See
+[User Scope and Cross-Project Reuse](./user-scope-and-reuse.md) for the support
+matrix and boundaries.
+
+## Use an external asset repository
+
+```bash
+npx jue apply --config /path/to/asset-repo --adapter codex --dry-run
+npx jue apply --config /path/to/asset-repo --adapter codex
+npx jue inspect --config /path/to/asset-repo --extension ai-jue-adapter-codex --diagnostics
+```
+
+`--config` accepts a config file or directory. Presets, `.ai/`, Capabilities, and
+the lock resolve from the configuration root; Artifacts still write to the
+current project or user root.
+
+## Restore on another device
+
+Track `ai.config.js`, `.ai/`, Preset sources, `package.json`, the package lock,
+and `ai-jue.lock` when present. Do not synchronize credentials, sessions, caches,
+or `node_modules/`.
+
+```bash
+npm install
+npx jue apply --all --check --frozen
+npx jue apply --all --dry-run
+npx jue apply --all
+```
+
+If `--frozen` fails, stop; never update the lock automatically. See
+[Cross-Device Sync](./cross-device-sync.md) for the complete flow.
+
+## Diagnose and repair
+
+```bash
+npx jue inspect --diagnostics
+npx jue inspect --extension ai-jue-adapter-claude --diagnostics
+```
+
+| Symptom | Action |
+| --- | --- |
+| No target selected | Pass `--adapter`, or declare `extensions` and `targets` |
+| Adapter missing | Install the matching `ai-jue-adapter-*` package and retry the read-only command |
+| check reports drift or conflict | Inspect paths and ownership, then decide whether to keep manual edits or re-apply |
+| Static capability unsupported | Read the target support profile; use `--skip-unsupported` only after confirmation |
+| `--frozen` fails | Check `ai-jue.lock` and dependency versions; do not update silently |
+| Result is `unconfirmed` | Check the target-native confirmation path before accepting the result |
+
+## Complete loop
 
 ```text
-Agent-native files → Adapter → Canonical DSL → Adapter → target Artifact
+Edit Preset / .ai / ai.config
+          ↓
+jue apply --dry-run       Review the diff
+          ↓
+jue apply --check         Check drift and authorization
+          ↓
+jue apply                 Write atomically
+          ↓
+jue inspect --diagnostics Read diagnostic evidence
 ```
 
-Start by adding the target Extension and a minimal `ai.config.js`. Run a dry
-run for the existing target, inspect its support profile, and review every
-mapping before writing. Portable assets move into `.ai/` or a Preset. Values
-that only the original Agent understands stay in that target's `tools.<target>`
-configuration and remain attached to the original target.
-
-For an existing OpenClaw project, the normalizer reads the legacy
-`tools.<target>.bundleFormat` selector and creates an explicit provider for
-the Adapter. Update the project to the current form after the preview:
-
-```js
-export default {
-  tools: {
-    openclaw: {
-      bundleAdapter: "ai-jue-adapter-codex",
-    },
-  },
-};
-```
-
-Hermes scheduled jobs follow the target-private shape shown in the
-[Hermes profile](../agents/hermes.md). They stay in `tools.hermes.cron` while
-Skills and MCP continue through the Canonical DSL.
-
-## Troubleshoot a blocked workflow
-
-| Symptom | Check first | Next action |
-| --- | --- | --- |
-| No target is selected | `targets`, `extensions`, and the Adapter package name | Add the trusted Extension or pass an explicit `--adapter` |
-| An Extension cannot load | `jue inspect --extension <package> --diagnostics` | Install the package, check its `exports`, and verify its Core peer range |
-| A namespaced Capability is unknown | Extension registration and the Capability namespace | Install the owning Extension and add it to `extensions` |
-| `--frozen` reports a lock mismatch | `ai-jue.lock` and the package lock | Resolve once with the intended versions, review the diff, then commit the lock |
-| A result is `degraded` or `unsupported` | The target's support profile | Keep the source Capability portable or configure its target-private mapping |
-| `--check` reports drift | The managed Artifact paths and recent manual edits | Review the dry-run diff and apply from the canonical project state |
-| Confirmation is `unconfirmed` | The target's native CLI or parser | Install the target validator or perform the documented native read-back |
-| An OpenClaw bundle provider is invalid | `tools.openclaw.bundleAdapter` and its package export | Use a trusted Extension that declares the requested Artifact strategy |
-| Hermes cron validation fails | `tools.hermes.cron` job IDs and object values | Use path-safe IDs and complete job objects, then preview again |
-
-For target-specific mappings, use the [Agent support profiles](../agents/).
-For the complete field contract, use the [Project Configuration
-Reference](../reference/project-config.md). For Extension authoring, see
-[Extending Jue](extensions.md).
+Done means the preview was reviewed, `check` exits 0, and the target Agent can
+actually discover the generated capability.

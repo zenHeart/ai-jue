@@ -8,16 +8,11 @@ If you maintain an internal company project template (e.g., based on Vite or Nex
 
 ### Steps
 
-1. **Install Dependencies**:
-    Add `ai-jue` and required presets to the `package.json` of your template project:
+1. **Install dependencies**:
+    Install Jue, the Preset, and the target Adapters in the template project:
 
-    ```json
-    {
-      "devDependencies": {
-        "ai-jue": "^1.0.0",
-        "jue-preset-react": "^1.0.0"
-      }
-    }
+    ```bash
+    npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
     ```
 
 2. **Add Configuration File**:
@@ -25,9 +20,16 @@ If you maintain an internal company project template (e.g., based on Vite or Nex
 
     ```javascript
     export default {
-      presets: ['react'],
-      // Other company standard configurations...
-    }
+      presets: ["base"],
+      extensions: [
+        "ai-jue-adapter-claude",
+        "ai-jue-adapter-codex",
+      ],
+      targets: {
+        claude: { artifact: "project" },
+        codex: { artifact: "project" },
+      },
+    };
     ```
 
 3. **Configure `postinstall` Script (Optional)**:
@@ -53,13 +55,13 @@ If you don't maintain a full template but want to provide a one-line command to 
 #!/bin/bash
 # setup-ai.sh
 
-# 1. Install Dependencies
-npm install -D ai-jue jue-preset-base
+# 1. Install dependencies and target Adapters
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
 
-# 2. Initialize Configuration
-npx jue init
+# 2. Initialize configuration
+npx jue init --adapter claude --adapter codex --yes
 
-# 3. Apply Configuration
+# 3. Apply configuration
 npx jue apply --all
 
 echo "AI environment configuration complete!"

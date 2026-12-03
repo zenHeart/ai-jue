@@ -8,16 +8,11 @@
 
 ### 步骤
 
-1.  **安装依赖**:
-    在你的模板项目的 `package.json` 中添加 `ai-jue` 和所需的预设：
+1. **安装依赖**：
+    在模板项目中安装 Jue、Preset 和目标 Adapter：
 
-    ```json
-    {
-      "devDependencies": {
-        "ai-jue": "^1.0.0",
-        "jue-preset-react": "^1.0.0"
-      }
-    }
+    ```bash
+    npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
     ```
 
 2.  **添加配置文件**:
@@ -25,9 +20,16 @@
 
     ```javascript
     export default {
-      presets: ['react'],
-      // 其他公司标准配置...
-    }
+      presets: ["base"],
+      extensions: [
+        "ai-jue-adapter-claude",
+        "ai-jue-adapter-codex",
+      ],
+      targets: {
+        claude: { artifact: "project" },
+        codex: { artifact: "project" },
+      },
+    };
     ```
 
 3.  **配置 `postinstall` 脚本 (可选)**:
@@ -53,11 +55,11 @@
 #!/bin/bash
 # setup-ai.sh
 
-# 1. 安装依赖
-npm install -D ai-jue jue-preset-base
+# 1. 安装依赖与目标 Adapter
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
 
 # 2. 初始化配置
-npx jue init
+npx jue init --adapter claude --adapter codex --yes
 
 # 3. 应用配置
 npx jue apply --all

@@ -4,6 +4,17 @@ Use an Extension as the common entry point for a new Agent, Artifact form, or
 reusable Capability mapping. Users install an ordinary npm package and
 reference it in project config.
 
+```bash
+npm install -D ai-jue-adapter-openclaw
+```
+
+```js
+export default {
+  extensions: ["ai-jue-adapter-openclaw"],
+  targets: { openclaw: { artifact: "workspace" } },
+};
+```
+
 1. Create an npm package and use `exports` for the entrypoint.
 2. Declare consumer compatibility in `peerDependencies` and repeat the same
    bounded version in `devDependencies` for local builds. Keep `ai-jue-core`
@@ -24,6 +35,10 @@ reference it in project config.
 Agent Plugins and Bundles are Artifact changes returned by the Adapter.
 Core authorizes and executes those changes; Extensions do not duplicate write,
 transaction, or permission logic.
+
+Installation and trust are separate steps: install the npm package, then declare
+it in `extensions`. `targets` selects the target and Artifact; it does not replace
+the trust declaration.
 
 One Extension may contain multiple Adapters. Aggregate Plugins and Bundles use
 Adapter-declared Artifact strategies to compose Capabilities and do not depend

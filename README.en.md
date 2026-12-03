@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**Reshaping AI Collaboration Paradigm: Transforming fragmented development experience into standardized project assets**
+**Define once. Reuse your AI assets across Agents and devices.**
 
 [![NPM version](https://img.shields.io/npm/v/ai-jue.svg?style=flat)](https://www.npmjs.com/package/ai-jue)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -10,19 +10,34 @@
 
 **English** | [简体中文](README.md)
 
-Standardize project AI capabilities (Prompts, Skills, MCP Servers), automatically adapting to Claude Code / Cursor / Codex.
+Turn existing Agent rules, Skills, and MCP configuration into one reusable asset
+source, adapt it to Claude Code, Codex, Cursor, OpenClaw, or Hermes, and reuse it
+across projects and devices.
 
 [**📖 Why the name ai-jue (AI 诀)?**](#why-the-name-ai-jue-ai-诀)
 
-**Copy a Prompt into your current Agent. No installation required:**
+**Start from existing project assets:**
 
-```text
-You are my engineering collaborator. Read the current project, restate my goal, then give me a minimal plan, affected scope, and verification approach. After I confirm the direction, implement in small steps, preserve existing behavior, and report only checks that actually ran.
-
-My task is: [describe the task]
+```bash
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
+npx jue init --from claude --yes
+npx jue apply --adapter codex --dry-run
+npx jue apply --adapter codex
+npx jue apply --adapter codex --check
 ```
 
-Need project-level setup, multi-Agent synchronization, or CI integration? Continue to [advanced setup](#advanced-cli-and-multi-agent-setup).
+Other real scenarios:
+
+```bash
+# Promote to user scope and reuse across projects
+npx jue apply --all --scope user
+
+# Restore from a personal asset repository with frozen sources
+npx jue apply --config /path/to/asset-repo --all --check --frozen
+```
+
+Just want to finish a development task? [Copy a Prompt](packages/docs/en/guide/start-with-a-prompt.md),
+no installation required.
 
 </div>
 
@@ -36,8 +51,10 @@ Need project-level setup, multi-Agent synchronization, or CI integration? Contin
   - [Why the name ai-jue (AI 诀)?](#why-the-name-ai-jue-ai-诀)
   - [Why ai-jue?](#why-ai-jue)
   - [Quick Start](#quick-start)
-    - [Copy a Prompt](#copy-a-prompt)
-    - [Advanced CLI and multi-Agent setup](#advanced-cli-and-multi-agent-setup)
+    - [Adapt existing assets](#adapt-existing-assets)
+    - [Promote to user scope](#promote-to-user-scope)
+    - [Restore across devices](#restore-across-devices)
+    - [Zero-install Prompt experience](#zero-install-prompt-experience)
   - [Common Scenarios](#common-scenarios)
   - [Core Features](#core-features)
     - [Minimal Knowledge Principle](#minimal-knowledge-principle)
@@ -87,9 +104,51 @@ Need project-level setup, multi-Agent synchronization, or CI integration? Contin
 
 ## Quick Start
 
-### Copy a Prompt
+### Adapt existing assets
 
-Open the project directory in a coding Agent that can read project files, copy the text below, and replace the bracketed task:
+```bash
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
+npx jue init --from claude --dry-run --yes
+npx jue init --from claude --yes
+npx jue apply --adapter codex --dry-run
+npx jue apply --adapter codex
+npx jue apply --adapter codex --check
+```
+
+`jue init --from` creates a minimal `ai.config.js` and `.ai/`. `--dry-run` and
+`--check` are read-only; a real `apply` writes Artifacts atomically and invokes
+the native confirmation path.
+
+### Promote to user scope
+
+```bash
+npx jue apply --all --scope user --dry-run
+npx jue apply --all --scope user
+npx jue apply --all --scope user --check
+```
+
+Config still resolves from the current project or the asset repository selected
+by `--config`; Artifacts write to each Agent's native user paths. Claude Code,
+Codex, Cursor, OpenClaw, and Hermes declare user scope. Each target supports only
+its implemented subset; see the [user-scope guide](packages/docs/en/guide/user-scope-and-reuse.md).
+
+### Restore across devices
+
+```bash
+npm install
+npx jue apply --config /path/to/asset-repo --all --check --frozen
+npx jue apply --config /path/to/asset-repo --all --dry-run
+npx jue apply --config /path/to/asset-repo --all
+```
+
+Track `ai.config.js`, `.ai/`, Preset sources, `package.json`, the package lock,
+and `ai-jue.lock` when present. Do not synchronize credentials, sessions, caches,
+or `node_modules/`.
+
+### Zero-install Prompt experience
+
+Open the project directory in a coding Agent that can read project files, copy
+the text below, and replace the bracketed task:
 
 ```text
 You are my engineering collaborator. Read the current project, restate my goal, then give me a minimal plan, affected scope, and verification approach. After I confirm the direction, implement in small steps, preserve existing behavior, and report only checks that actually ran.
@@ -97,51 +156,10 @@ You are my engineering collaborator. Read the current project, restate my goal, 
 My task is: [describe the task]
 ```
 
-See [Start with a Prompt](packages/docs/en/guide/start-with-a-prompt.md) for more scenarios and expected results.
+See [Start with a Prompt](packages/docs/en/guide/start-with-a-prompt.md) for more
+scenarios.
 
-### Advanced CLI and multi-Agent setup
-
-#### 1. Installation
-
-```bash
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
-```
-
-### 2. Create Configuration
-
-```javascript
-// ai.config.js
-export default {
-  presets: ['base']
-}
-```
-
-### 3. Generate Config Files
-
-```bash
-npx jue apply --all
-```
-
-On first run in a new project, if no `ai.config.js` is detected, `jue apply` starts initialization and then continues.
-This guided flow does not create an empty `.ai` scaffold by default; `.ai` is created later only for progressive local asset enhancement.
-
-Done! `ai-jue` generates tool files automatically:
-
-```
-✓ CLAUDE.md / .claude/*              — Claude Code (project)
-✓ AGENTS.md / .cursor/*              — Cursor (project, default)
-✓ AGENTS.md / .codex/*               — Codex CLI (project)
-```
-
-Install Claude Code user-scope capabilities from the current project configuration:
-
-```bash
-npx jue apply --adapter claude --scope user
-```
-
-Configuration is still resolved from the current project while Artifacts are written to Claude Code's native user paths (such as `~/.claude/skills/`). `--scope` takes precedence over `targets.<adapter>.scope`, and the default remains `project`. Currently only the Claude Adapter declares `user` scope; other built-in Adapters return an explicit error before writing.
-
-To generate a **distributable Plugin** (Claude / Codex / Cursor):
+### Generate a distributable Plugin
 
 ```bash
 npx jue apply --adapter cursor --artifact plugin
@@ -149,8 +167,10 @@ npx jue apply --adapter claude-code --artifact plugin
 npx jue apply --adapter codex --artifact plugin
 ```
 
-Cursor Plugin output includes `.cursor-plugin/plugin.json` plus root-level `rules/`, `skills/`, etc. See
-[`packages/ai-jue-adapter-cursor/fixtures/README.md`](packages/ai-jue-adapter-cursor/fixtures/README.md) for local loading steps.
+Cursor Plugin output includes `.cursor-plugin/plugin.json` plus root-level
+`rules/`, `skills/`, etc. See
+[`packages/ai-jue-adapter-cursor/fixtures/README.md`](packages/ai-jue-adapter-cursor/fixtures/README.md)
+for local loading steps.
 
 ## Common Scenarios
 
@@ -261,7 +281,7 @@ npx jue apply --all --watch
 
 | Preset | Description | Install |
 | --- | --- | --- |
-| **jue-preset-base** | General best practices (code review, Git workflow, error handling) | `npm i -D jue-preset-base` |
+| **jue-preset-base** | Four Skills (collaboration, extraction, local sync, cross-device sync) and seven coding commands | `npm i -D jue-preset-base` |
 
 ---
 
@@ -286,18 +306,17 @@ New projects use the core commands `jue init`, `jue apply`, and `jue inspect` (p
 [Implementation Status](packages/docs/en/developer/implementation-status.md).
 
 ```bash
-npx jue init              # Interactive configuration initialization
-npx jue inspect --diagnostics # Read-only diagnostics for project-layer Skill links (general filters are Planned)
-npx jue inspect --extension <pkg> --diagnostics # Inspect an Extension and project apply readiness
-npx jue apply --adapter codex --dry-run # Preview changes (Implemented for Claude/Codex/Cursor/OpenClaw/Hermes via the Core executor)
-npx jue apply --adapter codex # Apply a specific target adapter
-npx jue apply -a          # Apply all discovered adapters (same as --all)
-npx jue apply             # Auto-detect adapters from existing tool footprints
-npx jue apply --adapter cursor --artifact plugin  # Generate a distributable Cursor Plugin
-npx jue apply --adapter claude --scope user # Install Claude user-scope capabilities
-npx jue apply --lang zh   # Runtime language override (same as AI_JUE_LANG=zh)
-npx jue apply --all --watch  # Watch and re-apply with explicit adapters
-npx jue apply --adapter codex --check # CI drift check and native confirmation (Implemented for Claude/Codex/Cursor/OpenClaw/Hermes)
+npx jue init --from claude --yes # Extract existing Agent assets and create minimal config
+npx jue inspect --diagnostics # Read-only project Skill-link diagnostics
+npx jue inspect --extension <pkg> --diagnostics # Inspect an Extension and apply readiness
+npx jue apply --adapter codex --dry-run # Preview target changes without writing
+npx jue apply --adapter codex # Apply a specific Adapter
+npx jue apply --all --skip-unsupported # Explicitly skip static unsupported capabilities
+npx jue apply --config /path/to/asset-repo --all # Apply from an external asset repository
+npx jue apply --all --scope user # Write to each Agent's native user paths
+npx jue apply --all --check --frozen # Frozen CI check
+npx jue apply --all --watch # Watch and re-apply
+npx jue apply --adapter cursor --artifact plugin # Generate a distributable Cursor Plugin
 npx jue capability update # Update external Capability references
 npx jue extension validate <path-or-pkg> [--load] # Validate Extension package metadata and loading
 ```
@@ -308,11 +327,9 @@ npx jue extension validate <path-or-pkg> [--load] # Validate Extension package m
 
 ## Creating Your Own Preset
 
-A Preset is a standard npm package containing `package.json` and capability directories (see [creating-a-preset.md](packages/docs/en/guide/creating-a-preset.md)). You can also temporarily use the legacy scaffold command `create-preset` (**deprecated**, scheduled for removal in the next major release):
-
-```bash
-npx jue create-preset my-team
-```
+A Preset is a standard npm package containing `package.json` and capability
+directories (see [creating-a-preset.md](packages/docs/en/guide/creating-a-preset.md)).
+Create the minimal package structure manually:
 
 Generated preset structure:
 

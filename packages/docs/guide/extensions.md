@@ -10,7 +10,7 @@ npm install -D ai-jue-adapter-openclaw
 ```js
 export default {
   extensions: ["ai-jue-adapter-openclaw"],
-  targets: { openclaw: { enabled: true } }
+  targets: { openclaw: { artifact: "workspace" } }
 };
 ```
 
@@ -44,6 +44,9 @@ export default defineExtension({
 
 目标 Agent 的 Plugin/Bundle 由 `write` 返回为 Artifact 差异。
 Artifact 差异由 Core 统一授权和执行，Extension 不复制写入、事务或权限逻辑。
+
+安装与信任是两步：先安装 npm 包，再在 `extensions` 中声明。`targets` 只选择
+目标与 Artifact，不能代替信任声明。
 
 一个 Extension 可以承载多个 Adapter。聚合 Plugin 或 Bundle 通过 Adapter 声明的
 Artifact strategy 组合能力，不通过加载其他具体 Agent 的 Adapter 形成依赖。

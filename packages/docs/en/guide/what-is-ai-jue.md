@@ -1,39 +1,43 @@
 # What is Jue?
 
-> Just want to finish a development task? [Copy a Prompt into your current Agent](./start-with-a-prompt.md). You do not need to learn the technical model below first.
+Jue turns rules, commands, skills, and configuration scattered across Agents into
+one reusable asset source, then adapts it to Claude Code, Codex, Cursor, OpenClaw,
+or Hermes. You maintain one source; Jue validates, converts, and generates
+target-native files.
 
-Jue is an AI capability standardization and Agent adaptation layer.
+## Three real scenarios
 
-It organizes `skills`, `agents`, `commands`, `rules`, `hooks`, and MCP
-configuration scattered across different tools into one stable, general
-capability model, then converts it via Adapters into the native format of
-target Agents such as Claude, Cursor, and Codex.
-
-## The Capability → Preset → Adapter model
-
-- **Capability**: the smallest asset an Agent can use.
-- **Preset**: a versionable, composable, distributable collection of
-  capabilities. A target Agent may present it as a plugin, extension, or
-  native configuration.
-- **Adapter**: the boundary layer that converts the unified capability model
-  into a target Agent's native format.
+1. **Adapt to a new Agent:** extract assets from an existing `.claude/` directory
+   and generate Codex configuration.
+2. **Promote to user scope:** write the same assets into multiple Agents' user
+   directories for reuse across projects.
+3. **Restore on another device:** commit sources and lock data to Git, then rebuild
+   with `--frozen` on a new machine.
 
 ```text
-Preset / .ai / ai.config.js
-             ↓
-     Jue general capability model
-             ↓
-          Adapter
-             ↓
-   Native output per Agent
+Existing Agent assets / .ai / Preset
+              ↓
+             Jue
+              ↓
+   Target-Agent native Artifacts
 ```
 
-This abstraction decouples capability definitions from any single Agent.
-A team or individual maintains one capability set; Adapters absorb
-per-Agent differences, and configuration that truly cannot be shared stays
-in the `tools.<tool>` escape hatch.
+## Where to start
 
-See [Jue MVP: AI Capability Standard and Agent Adaptation](../specs/jue-mvp.md)
-for the full MVP definition and acceptance boundary, and the
-[Glossary](../reference/glossary.md) for one-line definitions of every term with links to
-their authoritative specs.
+- Finish a task directly: [copy a Prompt](./start-with-a-prompt.md), no install.
+- Adapt existing project assets: [Quick Start](./getting-started.md).
+- Reuse across projects: [User Scope and Cross-Project Reuse](./user-scope-and-reuse.md).
+- Move to another device: [Cross-Device Sync](./cross-device-sync.md).
+- Install built-in workflows: [Official Presets](./presets.md).
+
+## Minimal concepts
+
+- **Capability:** one reusable ability, such as a Skill, Rule, or MCP server.
+- **Preset:** a versionable, composable, distributable capability collection.
+- **Adapter:** the boundary that converts unified capabilities to one Agent's
+  native format.
+- **Artifact:** the configuration, Plugin, Bundle, or directory a target Agent
+  consumes.
+
+See the [Glossary](../reference/glossary.md) and [Jue MVP](../specs/jue-mvp.md) for
+the complete contracts.

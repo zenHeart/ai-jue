@@ -61,15 +61,21 @@ links.
 
 ## 4. Validate and package
 
-`jue validate` checks the **consuming project's** `ai.config.js` (`presets`
-array, preset installation, `extends` paths) — not the Preset itself. During
-local development, wire the Preset into a consuming project with a local
-path dependency first (see
-[Developing a Preset Locally](./local-preset-development.md)), then run:
+Wire the Preset into a consuming project with a local path dependency first (see
+[Developing a Preset Locally](./local-preset-development.md)), then verify it with
+the core commands:
 
 ```bash
-npx jue validate
+npx jue apply --adapter claude --dry-run
+npx jue apply --adapter claude --check
+npx jue apply --adapter claude
+npx jue inspect --diagnostics
 ```
+
+`apply --dry-run` shows the Artifact diff, `--check` checks drift and
+authorization, and a real `apply` writes target files. Validation must cover the
+manifest, Canonical directories, nested dependencies, cycles, path traversal,
+credentials, and sensitive data.
 
 Before publishing, use `npm pack` to preview the package contents:
 

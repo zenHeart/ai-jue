@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**重塑 AI 协作范式：让碎片化的开发经验，沉淀为标准化的项目资产**
+**一次沉淀，跨 Agent、跨设备一键复用你的 AI 资产**
 
 [![NPM version](https://img.shields.io/npm/v/ai-jue.svg?style=flat)](https://www.npmjs.com/package/ai-jue)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -10,19 +10,33 @@
 
 [English](README.en.md) | **简体中文**
 
-标准化项目的 AI 能力（Prompt、Skills、MCP Server），自动适配 Claude Code / Cursor / Codex 等编辑器。
+把现有 Agent 的规则、技能和 MCP 配置沉淀为一份资产，适配到 Claude Code、Codex、
+Cursor、OpenClaw 或 Hermes，并跨项目、跨设备复用。
 
 [**📖 为什么叫 ai-jue (AI 诀)？**](#为什么叫-ai-jue-ai-诀)
 
-**先复制一段 Prompt 到你正在用的 Agent，不需要安装任何东西：**
+**从现有项目资产开始：**
 
-```text
-你是我的工程协作助手。先阅读当前项目，复述我的目标，然后给出最小计划、影响范围和验证方式。确认方向后小步实现，保持现有行为兼容，最后只报告实际执行过的检查。
-
-我的任务是：[描述任务]
+```bash
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
+npx jue init --from claude --yes
+npx jue apply --adapter codex --dry-run
+npx jue apply --adapter codex
+npx jue apply --adapter codex --check
 ```
 
-需要项目级安装、多 Agent 同步或 CI 集成？继续看[进阶设置](#进阶命令行与多-agent-配置)。
+其他真实场景：
+
+```bash
+# 提升到用户空间，跨项目复用
+npx jue apply --all --scope user
+
+# 从个人资产库恢复，并锁定来源
+npx jue apply --config /path/to/asset-repo --all --check --frozen
+```
+
+只想先完成一个开发任务？[复制一段 Prompt](packages/docs/guide/start-with-a-prompt.md)，
+无需安装。
 
 </div>
 
@@ -36,8 +50,10 @@
   - [为什么叫 ai-jue (AI 诀)？](#为什么叫-ai-jue-ai-诀)
   - [为什么需要 ai-jue？](#为什么需要-ai-jue)
   - [快速开始](#快速开始)
-    - [复制 Prompt](#复制-prompt)
-    - [进阶：命令行与多 Agent 配置](#进阶命令行与多-agent-配置)
+    - [适配现有资产](#适配现有资产)
+    - [提升到用户空间](#提升到用户空间)
+    - [跨设备恢复](#跨设备恢复)
+    - [零安装 Prompt 体验](#零安装-prompt-体验)
   - [典型场景](#典型场景)
   - [核心功能](#核心功能)
     - [🧭 最小知识原则（能力目录约定）](#-最小知识原则能力目录约定)
@@ -89,7 +105,45 @@
 
 ## 快速开始
 
-### 复制 Prompt
+### 适配现有资产
+
+```bash
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
+npx jue init --from claude --dry-run --yes
+npx jue init --from claude --yes
+npx jue apply --adapter codex --dry-run
+npx jue apply --adapter codex
+npx jue apply --adapter codex --check
+```
+
+`jue init --from` 创建最小 `ai.config.js` 和 `.ai/`。`--dry-run` 与 `--check`
+都是只读操作；正式 `apply` 原子写入目标 Artifact，并调用原生确认路径。
+
+### 提升到用户空间
+
+```bash
+npx jue apply --all --scope user --dry-run
+npx jue apply --all --scope user
+npx jue apply --all --scope user --check
+```
+
+配置仍从当前项目或 `--config` 指定的资产仓库解析，Artifact 写入目标 Agent 的
+用户原生路径。Claude Code、Codex、Cursor、OpenClaw 和 Hermes 均已声明 user
+scope；各目标只支持已实现的能力子集，见[用户空间指南](packages/docs/guide/user-scope-and-reuse.md)。
+
+### 跨设备恢复
+
+```bash
+npm install
+npx jue apply --config /path/to/asset-repo --all --check --frozen
+npx jue apply --config /path/to/asset-repo --all --dry-run
+npx jue apply --config /path/to/asset-repo --all
+```
+
+同步 `ai.config.js`、`.ai/`、Preset 来源、`package.json`、包 lock 和存在时的
+`ai-jue.lock`。不要同步凭据、会话、缓存或 `node_modules/`。
+
+### 零安装 Prompt 体验
 
 打开项目目录，使用能读取项目文件的编程 Agent，复制下面内容，把方括号换成你的任务：
 
@@ -99,54 +153,9 @@
 我的任务是：[描述任务]
 ```
 
-更多场景与预期结果见[提示词上手](packages/docs/guide/start-with-a-prompt.md)。
+更多场景见[提示词上手](packages/docs/guide/start-with-a-prompt.md)。
 
-### 进阶：命令行与多 Agent 配置
-
-#### 1. 安装
-
-```bash
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-cursor ai-jue-adapter-codex
-```
-
-### 2. 创建配置
-
-```javascript
-// ai.config.js
-export default {
-  presets: ['base']
-}
-```
-
-### 3. 生成配置文件
-
-```bash
-npx jue apply --all
-```
-
-首次在新项目执行 `jue apply` 时，如果未检测到 `ai.config.js`，会先进入初始化引导，完成最小配置后再继续 apply。
-该引导默认不会创建 `.ai` 空目录；`.ai` 仅在后续需要本地资产渐进增强时再创建。
-
-完成！ai-jue 会根据项目的 AI 配置策略，自动为各编辑器生成对应的配置文件：
-
-```
-✓ CLAUDE.md / .claude/*              — Claude Code（project）
-✓ AGENTS.md / .cursor/*              — Cursor（project，默认）
-✓ AGENTS.md / .codex/*               — Codex CLI（project）
-```
-
-从当前项目配置安装 Claude Code 用户级能力：
-
-```bash
-npx jue apply --adapter claude --scope user
-```
-
-配置仍从当前项目解析，产物写入 Claude Code 的用户原生路径（如
-`~/.claude/skills/`）；`--scope` 优先于 `targets.<adapter>.scope`，默认仍为
-`project`。目前只有 Claude Adapter 声明 user scope，其他内置 Adapter 在写入前
-返回明确错误。
-
-生成 **可分发 Plugin**（Claude / Codex / Cursor）：
+### 生成可分发 Plugin
 
 ```bash
 npx jue apply --adapter cursor --artifact plugin
@@ -292,7 +301,7 @@ npx jue apply --all --watch
 
 | 预设 | 描述 | 安装 |
 |------|------|------|
-| **jue-preset-base** | 通用最佳实践（代码审查、Git 规范、错误处理） | `npm i -D jue-preset-base` |
+| **jue-preset-base** | 四个 Skill（协作、抽离、本地同步、跨设备同步）与七个编码命令 | `npm i -D jue-preset-base` |
 
 ---
 
@@ -318,18 +327,17 @@ ai.config.js          →  加载预设 & 合并配置  →  适配器插件生�
 假定运行时已经可用。
 
 ```bash
-npx jue init              # 交互式初始化配置
-npx jue inspect --diagnostics # 只读诊断项目层 Skill 链接（一般筛选参数仍在规划中）
-npx jue inspect --extension <pkg> --diagnostics # 深度诊断指定 Extension 与 apply 就绪状态
-npx jue apply --adapter codex --dry-run # 预览变化（Claude/Codex/Cursor/OpenClaw/Hermes 已实现，经 Core 执行器）
-npx jue apply --adapter codex # 为指定适配器生成产物
-npx jue apply -a          # 生成全部已发现适配器（等同 --all）
-npx jue apply             # 未显式传参时，按 .cursor/.codex/.claude 等痕迹自动识别
-npx jue apply --adapter cursor --artifact plugin  # 生成 Cursor 可分发 Plugin
-npx jue apply --adapter claude --scope user # 安装 Claude 用户级能力
-npx jue apply --lang zh   # 运行时覆盖语言（等同 AI_JUE_LANG=zh）
-npx jue apply --all --watch  # 监听变化自动重新生成（显式适配器）
-npx jue apply --adapter codex --check # CI 校验、漂移和确认（Claude/Codex/Cursor/OpenClaw/Hermes 已实现）
+npx jue init --from claude --yes # 抽离现有 Agent 资产并创建最小配置
+npx jue inspect --diagnostics # 只读诊断项目层 Skill 链接
+npx jue inspect --extension <pkg> --diagnostics # 诊断 Extension 与 apply 就绪状态
+npx jue apply --adapter codex --dry-run # 预览目标变化，不写入
+npx jue apply --adapter codex # 为指定 Adapter 生成产物
+npx jue apply --all --skip-unsupported # 显式跳过静态不支持能力
+npx jue apply --config /path/to/asset-repo --all # 从外部资产仓库应用
+npx jue apply --all --scope user # 写入目标 Agent 的用户原生路径
+npx jue apply --all --check --frozen # CI 冻结检查
+npx jue apply --all --watch # 监听变化自动重新生成
+npx jue apply --adapter cursor --artifact plugin # 生成 Cursor 可分发 Plugin
 npx jue capability update # 更新外部 Capability reference
 npx jue extension validate <path-or-pkg> [--load] # 校验 Extension 包元数据与加载
 ```
@@ -340,11 +348,8 @@ npx jue extension validate <path-or-pkg> [--load] # 校验 Extension 包元数�
 
 ## 创建自己的预设
 
-Preset 是一个标准的 npm 包（包含 `package.json` 与能力目录，完整规范见 [creating-a-preset.md](packages/docs/guide/creating-a-preset.md)）。当前也可暂时使用历史脚手架命令 `create-preset`（**deprecated**，将在下一主版本移除）：
-
-```bash
-npx jue create-preset my-team
-```
+Preset 是一个标准的 npm 包（包含 `package.json` 与能力目录，完整规范见
+[creating-a-preset.md](packages/docs/guide/creating-a-preset.md)）。手动创建最小包结构：
 
 生成的预设结构：
 

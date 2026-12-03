@@ -79,9 +79,9 @@ is still accepted and prints a warning.
 
 Exit codes: no change or applied 0, pending or blocked by drift 3, unauthorized
 4, rolled back or native confirmation failed 1. A missing, invalid, or
-A missing, invalid, or Host-incompatible Adapter Core peer range, an unsupported
-scope, a non-empty Canonical capability declared `unsupported` by the Adapter, or
-a user-scope Plugin-class Artifact combination exits 2 before Adapter writes.
+Host-incompatible Adapter Core peer range, an unsupported scope, a non-empty
+Canonical capability declared `unsupported` by the Adapter, or a user-scope
+Plugin-class Artifact combination exits 2 before Adapter writes.
 Explicit `--skip-unsupported` or `targets.<adapter>.onUnsupported: "skip"` skips
 only static unsupported Capabilities; all other errors still fail.
 

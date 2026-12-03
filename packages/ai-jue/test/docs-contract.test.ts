@@ -186,9 +186,53 @@ describe("documentation contract", () => {
       "what-is-ai-jue.md",
       "start-with-a-prompt.md",
       "getting-started.md",
+      "user-scope-and-reuse.md",
+      "cross-device-sync.md",
       "presets.md",
+      "migration.md",
+      "configuration-guide.md",
+      "daily-workflows.md",
+      "creating-a-preset.md",
+      "local-preset-development.md",
+      "extensions.md",
+      "integration.md",
     ]) {
       expectLocalePair("guide", file);
+    }
+  });
+
+  it("keeps scenario guides free of deprecated command recommendations", () => {
+    for (const locale of ["guide", "en/guide"]) {
+      const directory = path.join(process.cwd(), "packages", "docs", locale);
+      for (const file of fs.readdirSync(directory)) {
+        if (!file.endsWith(".md")) continue;
+        const content = readRepoFile("packages", "docs", locale, file);
+        expect(content, `${locale}/${file}`).not.toMatch(/jue format|jue validate/);
+      }
+    }
+  });
+
+  it("registers the scenario guide pages in both sidebars", () => {
+    const sidebar = readRepoFile("packages", "docs", ".vitepress", "config.mts");
+    for (const link of [
+      "/guide/getting-started",
+      "/guide/user-scope-and-reuse",
+      "/guide/cross-device-sync",
+      "/guide/presets",
+      "/guide/migration",
+      "/guide/configuration-guide",
+    ]) {
+      expect(sidebarLinksForVariable(sidebar, "zhGuideSidebar")).toContain(link);
+    }
+    for (const link of [
+      "/en/guide/getting-started",
+      "/en/guide/user-scope-and-reuse",
+      "/en/guide/cross-device-sync",
+      "/en/guide/presets",
+      "/en/guide/migration",
+      "/en/guide/configuration-guide",
+    ]) {
+      expect(sidebarLinksForVariable(sidebar, "enGuideSidebar")).toContain(link);
     }
   });
 

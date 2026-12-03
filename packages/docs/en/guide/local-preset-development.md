@@ -42,13 +42,15 @@ export default {
 ```
 
 ```bash
-npx jue validate
 npx jue apply --adapter claude --dry-run
+npx jue apply --adapter claude --check
+npx jue apply --adapter claude
+npx jue inspect --diagnostics
 ```
 
-`validate` confirms the Preset resolves; `apply --dry-run` shows the Artifact
-diff that would be written, without writing it. Drop `--dry-run` once you
-confirm the result.
+`apply --dry-run` shows the Artifact diff without writing; `--check` checks drift
+and authorization. Drop `--dry-run` after confirming the result, then use
+`inspect --diagnostics` for diagnostic evidence.
 
 ## 3. Multiple local Presets in a monorepo
 
@@ -75,12 +77,9 @@ reference to switch to a remote source. This is npm's own dependency
 resolution — a single source of truth. Jue performs no secondary merge
 between a local and a remote source for the same Preset name.
 
-## 5. Current limitation
+## 5. Verification boundary
 
-There is no way to self-check a Preset from inside its own directory yet,
-without a consuming project that references it. Today's `jue validate`
-checks the consuming project's `ai.config.js`, not the Preset itself;
-setting up the minimal consumer above is the only path today. A
-`jue preset validate <path-or-package>` command that skips this step is
-listed as a planned, not-yet-implemented target shape in
-[Preset Author Commands](../reference/cli/preset.md).
+A Preset has no standalone self-check command. The current path is to create a
+minimal consumer, install the local Preset, and verify it with
+`jue apply --dry-run`, `--check`, and `jue inspect --diagnostics`. Before
+publishing, inspect the package with `npm pack --dry-run --json`.

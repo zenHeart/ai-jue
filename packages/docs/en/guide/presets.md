@@ -1,35 +1,31 @@
 # Official Presets
 
-Official Presets package reusable collaboration workflows for projects and teams. You do not need to install a package for your first task: [copy a Prompt](./start-with-a-prompt.md) into your current Agent and start.
+Official Presets package reusable collaboration workflows and asset-operation
+capabilities for projects and teams. No installation is required for the first
+task: [copy a Prompt](./start-with-a-prompt.md) into the current Agent and start.
 
 ## jue-preset-base
 
-`jue-preset-base` supports everyday software development with one `ai-jue` Skill and seven high-frequency commands: implement, fix, explain, refactor, review, test, and document.
+`jue-preset-base` supports everyday software development and AI asset management
+with four Skills and seven high-frequency commands.
 
-### Try it first
+### Four Skills
 
-- [Implement a feature](./start-with-a-prompt.md#_1-implement-a-feature)
-- [Fix a defect](./start-with-a-prompt.md#_2-fix-a-defect)
-- [Review code before merge](./start-with-a-prompt.md#_3-review-code-before-merge)
-- [Understand an unfamiliar project](./start-with-a-prompt.md#_4-understand-an-unfamiliar-project)
-
-Each Prompt works on its own. No project setup is required.
-
-### Project-level setup
-
-Install the base Preset when every project session should start with the same workflow, or when the same capabilities must reach several Agents:
-
-```bash
-npm install -D jue-preset-base
-```
-
-See the [CLI Quick Start](./getting-started.md) for the complete setup.
-
-### Included capabilities
-
-| Capability | Purpose |
+| Skill | Purpose |
 | --- | --- |
-| `ai-jue` Skill | One collaboration workflow from intent to verified delivery |
+| `ai-jue` | One collaboration workflow from intent to verified delivery |
+| `jue-extract` | Inventory, redact, and extract existing Agent assets into `.ai/` |
+| `jue-sync-local` | Preview, apply, and verify across Agents, projects, or user scope |
+| `jue-sync-remote` | Privacy checks, Git synchronization, and frozen restore on a new device |
+
+Skills are the user entry point; CLI and Adapters are the execution layer. Users
+describe the outcome while the Skill inventories, previews, confirms, and
+verifies. It does not build a second conversion pipeline.
+
+### Seven commands
+
+| Command | Purpose |
+| --- | --- |
 | `impl` | Implement a feature |
 | `fix` | Fix a defect |
 | `review` | Review code |
@@ -38,22 +34,32 @@ See the [CLI Quick Start](./getting-started.md) for the complete setup.
 | `test` | Add tests |
 | `doc` | Write documentation |
 
+### Project-level setup
+
+```bash
+npm install -D jue-preset-base
+```
+
+See [Quick Start](./getting-started.md) for the complete setup. After installation,
+ask in natural language to “organize this project's AI assets”, “sync to Codex”,
+or “restore on a new machine”. The matching Skill calls the core commands.
+
 ## jue-preset-internal (repository-only)
 
-`jue-preset-internal` governs the `ai-jue` repository itself, including bootstrap and release constraints. It is not a general-purpose public Preset.
+`jue-preset-internal` governs the `ai-jue` repository itself, including bootstrap
+and release constraints. It is not a general-purpose public Preset.
 
 - `base` provides reusable engineering capabilities.
 - `internal` provides repository governance and release constraints.
 
 ## Combine Presets
 
-Advanced users can combine Presets in `ai.config.js`:
-
-```javascript
+```js
 // ai.config.js
 export default {
-  presets: ['base', 'team']
-}
+  presets: ["base", "team"],
+};
 ```
 
-`ai-jue` loads the array in order and merges later configuration with earlier entries.
+`ai-jue` loads the array in order and merges later configuration with earlier
+entries.
