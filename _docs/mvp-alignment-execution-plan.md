@@ -199,6 +199,6 @@
 
 - [x] **Phase 1**：反向抽离接入 `adapter.read()` + 升级 `jue init` + 单元测试与集成测试 — 实现提交 `1dd42d0`；`npm run build` 8/8，`npm test -- --no-file-parallelism` 95 files / 868 tests 通过，`git diff --check` 通过
 - [x] **Phase 2**：补齐 Codex/Cursor/OpenClaw/Hermes `--scope user` + `--skip-unsupported` + `--config` + 测试 — 实现提交 `86f4a5a`；`npm run build` 8/8，`npm test -- --no-file-parallelism` 97 files / 876 tests 通过，docs-contract 15 tests 与 `docs:build` 通过，`git diff --check` 通过
-- [ ] **Phase 3**：`jue-preset-base` 新增 `jue-extract`、`jue-sync-local`、`jue-sync-remote` 双语 Skill + 规范同步
+- [x] **Phase 3**：`jue-preset-base` 新增 `jue-extract`、`jue-sync-local`、`jue-sync-remote` 双语 Skill + 规范同步 — 实现提交 `1e84ade`；`check-base-i18n`、Preset 集成 5 tests、`smoke-apply`、release privacy scan 8 packages 与 `git diff --check` 通过
 - [ ] **Phase 4**：按用户场景重构中英文 Guide / README / 首页 + 清理全部废弃命令与事实冲突 + `docs:build` 通过
 - [ ] **Phase 5**：4 条 MVP 真实闭环端到端脚本验收 + `npm run release-gate:v1.1` 全量门禁通过
