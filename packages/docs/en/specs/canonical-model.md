@@ -250,7 +250,7 @@ Plugins omit `context.global` and project-only `tools.claude` settings.
 
 ### 5.2 Cursor
 
-Declared capabilities (`packages/ai-jue-adapter-cursor/src/index.ts`): `rules`, `commands`, `skills`, `agents`, `hooks`, and `mcp` are all `supported`; `supportedScopes` defaults to `["project"]`.
+Declared capabilities (`packages/ai-jue-adapter-cursor/src/index.ts`): `rules`, `commands`, `skills`, `agents`, `hooks`, and `mcp` are all `supported`; `supportedScopes: ["project", "user"]`.
 
 #### 5.2.1 Project
 
@@ -277,7 +277,7 @@ Plugins omit `context.global` and project-only `tools.cursor` settings.
 
 ### 5.3 Codex
 
-Declared capabilities (`packages/ai-jue-adapter-codex/src/index.ts`): `skills`, `agents`, and `hooks` are `supported`; `rules`, `commands`, and `mcp` are `degraded`; `supportedScopes` defaults to `["project"]`.
+Declared capabilities (`packages/ai-jue-adapter-codex/src/index.ts`): `skills`, `agents`, and `hooks` are `supported`; `rules`, `commands`, and `mcp` are `degraded`; `supportedScopes: ["project", "user"]`. User scope writes only the supported context, skills, and MCP subset.
 
 #### 5.3.1 Project
 
@@ -298,7 +298,7 @@ Declared capabilities (`packages/ai-jue-adapter-codex/src/index.ts`): `skills`, 
 
 ### 5.4 OpenClaw
 
-Declared capabilities (`packages/ai-jue-adapter-openclaw/src/index.ts`): `skills` and `hooks` are `supported`; `rules`, `commands`, `agents`, and `mcp` are `degraded`; `supportedScopes` defaults to `["project"]`.
+Declared capabilities (`packages/ai-jue-adapter-openclaw/src/index.ts`): `skills` and `hooks` are `supported`; `rules`, `commands`, `agents`, and `mcp` are `degraded`; `supportedScopes: ["project", "user"]`. User scope maps to the default workspace.
 
 #### 5.4.1 Workspace
 
@@ -314,7 +314,7 @@ Declared capabilities (`packages/ai-jue-adapter-openclaw/src/index.ts`): `skills
 
 ### 5.5 Hermes
 
-Declared capabilities (`packages/ai-jue-adapter-hermes/src/index.ts`): `skills` and `mcp` are `supported`; `commands` and `agents` are `degraded`; `rules` and `hooks` are `unsupported`; `supportedScopes` defaults to `["project"]`.
+Declared capabilities (`packages/ai-jue-adapter-hermes/src/index.ts`): `skills` and `mcp` are `supported`; `commands` and `agents` are `degraded`; `rules` and `hooks` are `unsupported`; `supportedScopes: ["project", "user"]`. User scope maps to the context, skills, MCP, and cron subset under `~/.hermes/`.
 
 #### 5.5.1 Workspace
 

@@ -247,7 +247,7 @@ Plugin 不含 `context.global` 与 project-only `tools.claude` 设置面。
 
 ### 5.2 Cursor
 
-声明能力（`packages/ai-jue-adapter-cursor/src/index.ts`）：`rules`、`commands`、`skills`、`agents`、`hooks`、`mcp` 均为 `supported`；`supportedScopes` 缺省为 `["project"]`。
+声明能力（`packages/ai-jue-adapter-cursor/src/index.ts`）：`rules`、`commands`、`skills`、`agents`、`hooks`、`mcp` 均为 `supported`；`supportedScopes: ["project", "user"]`。
 
 #### 5.2.1 Project
 
@@ -274,7 +274,7 @@ Plugin 不含 `context.global` 与 `tools.cursor` project 设置面。
 
 ### 5.3 Codex
 
-声明能力（`packages/ai-jue-adapter-codex/src/index.ts`）：`skills`、`agents`、`hooks` 为 `supported`；`rules`、`commands`、`mcp` 为 `degraded`；`supportedScopes` 缺省为 `["project"]`。
+声明能力（`packages/ai-jue-adapter-codex/src/index.ts`）：`skills`、`agents`、`hooks` 为 `supported`；`rules`、`commands`、`mcp` 为 `degraded`；`supportedScopes: ["project", "user"]`。用户 scope 只写入目标支持的 context、skills 与 MCP 子集。
 
 #### 5.3.1 Project
 
@@ -295,7 +295,7 @@ Plugin 不含 `context.global` 与 `tools.cursor` project 设置面。
 
 ### 5.4 OpenClaw
 
-声明能力（`packages/ai-jue-adapter-openclaw/src/index.ts`）：`skills`、`hooks` 为 `supported`；`rules`、`commands`、`agents`、`mcp` 为 `degraded`；`supportedScopes` 缺省为 `["project"]`。
+声明能力（`packages/ai-jue-adapter-openclaw/src/index.ts`）：`skills`、`hooks` 为 `supported`；`rules`、`commands`、`agents`、`mcp` 为 `degraded`；`supportedScopes: ["project", "user"]`。用户 scope 映射到默认 workspace。
 
 #### 5.4.1 Workspace
 
@@ -311,7 +311,7 @@ Plugin 不含 `context.global` 与 `tools.cursor` project 设置面。
 
 ### 5.5 Hermes
 
-声明能力（`packages/ai-jue-adapter-hermes/src/index.ts`）：`skills`、`mcp` 为 `supported`；`commands`、`agents` 为 `degraded`；`rules`、`hooks` 为 `unsupported`；`supportedScopes` 缺省为 `["project"]`。
+声明能力（`packages/ai-jue-adapter-hermes/src/index.ts`）：`skills`、`mcp` 为 `supported`；`commands`、`agents` 为 `degraded`；`rules`、`hooks` 为 `unsupported`；`supportedScopes: ["project", "user"]`。用户 scope 映射到 `~/.hermes/` 的 context、skills、MCP 与 cron 子集。
 
 #### 5.5.1 Workspace
 
