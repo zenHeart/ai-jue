@@ -1,6 +1,6 @@
 {
   "name": "ai-jue",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "The AI coding capability management framework.",
   "bin": {
     "jue": "dist/cli.js",
@@ -16,7 +16,7 @@
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-    "ai-jue-core": "^2.2.0",
+    "ai-jue-core": "^2.3.0",
     "chokidar": "^4.0.3",
     "cosmiconfig": "^9.0.0",
     "enquirer": "^2.4.1",
