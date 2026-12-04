@@ -55,9 +55,9 @@ npx jue apply --all --skip-unsupported
 ## 提升到用户空间
 
 ```bash
-npx jue apply --all --scope user --dry-run
-npx jue apply --all --scope user
-npx jue apply --all --scope user --check
+npx jue apply --adapter claude --scope user --dry-run
+npx jue apply --adapter claude --scope user
+npx jue apply --adapter claude --scope user --check
 ```
 
 配置仍从当前项目或 `--config` 指定的资产仓库解析，Artifact 写入目标 Agent 的

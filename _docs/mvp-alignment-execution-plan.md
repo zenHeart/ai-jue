@@ -1,7 +1,7 @@
 # ai-jue MVP 目标对齐持续执行方案
 
-> 文档位置：`_docs/mvp-alignment-execution-plan.md`  
-> 适用对象：后续接手执行的 AI Agent / 维护者  
+> 文档位置：`_docs/mvp-alignment-execution-plan.md`
+> 适用对象：后续接手执行的 AI Agent / 维护者
 > 目标：系统修复当前代码层与文档层偏离产品初衷的断层，交付完全匹配「跨 Agent、用户空间、跨设备资产一键复用」诉求的 MVP 版本。
 
 ---
@@ -27,6 +27,9 @@
 ---
 
 ## 2. 问题清单基线（代码 + 文档）
+
+本节记录 Phase 0 建立时的基线问题。后续 Phase 的完成状态以当前代码、测试和
+实现状态页为准，基线条目不代表当前仍未修复。
 
 ### 代码层 6 大问题
 1. **C1（反向抽离断层）**：5 个 Adapter 均已实现 `read()`，但 CLI 仅在 `extension.ts --fixtures` 调用过；用户侧仅剩已废弃的 `jue format`（硬编码旧规则、丢弃 Skill 嵌套资源、把 `.mcp.json` 错放到 `tools/`）。

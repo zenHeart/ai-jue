@@ -1,3 +1,9 @@
+## [0.6.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-openclaw@v0.5.0...ai-jue-adapter-openclaw@v0.6.0) (2026-12-04)
+
+### Features
+
+- Add user-scope workspace output, compatible-bundle coverage, and explicit capability boundaries.
+
 ## [0.5.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-openclaw@v0.4.2...ai-jue-adapter-openclaw@v0.5.0) (2026-12-02)
 
 ### Features

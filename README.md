@@ -28,8 +28,9 @@ npx jue apply --adapter codex --check
 其他真实场景：
 
 ```bash
-# 提升到用户空间，跨项目复用
-npx jue apply --all --scope user
+# 提升 Claude Code 到用户空间，跨项目复用
+npx jue apply --adapter claude --scope user --dry-run
+npx jue apply --adapter claude --scope user
 
 # 从个人资产库恢复，并锁定来源
 npx jue apply --config /path/to/asset-repo --all --check --frozen
@@ -122,14 +123,15 @@ npx jue apply --adapter codex --check
 ### 提升到用户空间
 
 ```bash
-npx jue apply --all --scope user --dry-run
-npx jue apply --all --scope user
-npx jue apply --all --scope user --check
+npx jue apply --adapter claude --scope user --dry-run
+npx jue apply --adapter claude --scope user
+npx jue apply --adapter claude --scope user --check
 ```
 
 配置仍从当前项目或 `--config` 指定的资产仓库解析，Artifact 写入目标 Agent 的
-用户原生路径。Claude Code、Codex、Cursor、OpenClaw 和 Hermes 均已声明 user
-scope；各目标只支持已实现的能力子集，见[用户空间指南](packages/docs/guide/user-scope-and-reuse.md)。
+用户原生路径。五个内置 Adapter 均声明了 user scope，但每个目标只写入自己的能力
+子集。首次使用请按[五个 Agent 快速路径](packages/docs/guide/agent-quickstarts.md)
+逐个目标预览和验证，不要把 `--all --scope user` 当作通用成功路径。
 
 ### 跨设备恢复
 
@@ -301,7 +303,7 @@ npx jue apply --all --watch
 
 | 预设 | 描述 | 安装 |
 |------|------|------|
-| **jue-preset-base** | 四个 Skill（协作、抽离、本地同步、跨设备同步）与七个编码命令 | `npm i -D jue-preset-base` |
+| **jue-preset-base** | 四个 Skill（协作、抽离、本地同步、跨设备同步）与九个编码命令 | `npm i -D jue-preset-base` |
 
 ---
 
@@ -334,7 +336,7 @@ npx jue apply --adapter codex --dry-run # 预览目标变化，不写入
 npx jue apply --adapter codex # 为指定 Adapter 生成产物
 npx jue apply --all --skip-unsupported # 显式跳过静态不支持能力
 npx jue apply --config /path/to/asset-repo --all # 从外部资产仓库应用
-npx jue apply --all --scope user # 写入目标 Agent 的用户原生路径
+npx jue apply --adapter claude --scope user # 写入 Claude Code 的用户原生路径
 npx jue apply --all --check --frozen # CI 冻结检查
 npx jue apply --all --watch # 监听变化自动重新生成
 npx jue apply --adapter cursor --artifact plugin # 生成 Cursor 可分发 Plugin

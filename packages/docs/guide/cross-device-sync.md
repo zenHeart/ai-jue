@@ -64,7 +64,7 @@ npx jue apply --all
 用户级：
 
 ```bash
-npx jue apply --all --scope user
+npx jue apply --adapter claude --scope user
 ```
 
 等待目标原生确认。`unconfirmed` 表示缺少原生确认路径；`failed` 必须作为失败报告。
@@ -79,7 +79,7 @@ npx jue inspect --diagnostics
 用户空间：
 
 ```bash
-npx jue apply --all --scope user --check
+npx jue apply --adapter claude --scope user --check
 ```
 
 最后让目标 Agent 实际读取一个生成后的 Skill 或规则，确认能被发现。

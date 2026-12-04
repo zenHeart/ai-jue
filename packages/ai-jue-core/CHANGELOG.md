@@ -1,3 +1,9 @@
+## [2.3.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.2.0...ai-jue-core@v2.3.0) (2026-12-04)
+
+### Features
+
+- Add the Canonical asset writer and user-scope execution support used by the MVP flows.
+
 ## [2.2.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.1.2...ai-jue-core@v2.2.0) (2026-12-02)
 
 ### Features

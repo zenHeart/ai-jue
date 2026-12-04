@@ -1,3 +1,9 @@
+## [2.3.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-cursor@v2.2.0...ai-jue-adapter-cursor@v2.3.0) (2026-12-04)
+
+### Features
+
+- Add user-scope Skills and MCP coverage and preserve Cursor project and Plugin layouts.
+
 ## [2.2.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-cursor@v2.1.2...ai-jue-adapter-cursor@v2.2.0) (2026-12-02)
 
 ### Features

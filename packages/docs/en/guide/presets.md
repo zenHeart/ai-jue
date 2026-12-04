@@ -7,7 +7,7 @@ task: [copy a Prompt](./start-with-a-prompt.md) into the current Agent and start
 ## jue-preset-base
 
 `jue-preset-base` supports everyday software development and AI asset management
-with four Skills and seven high-frequency commands.
+with four Skills and nine high-frequency commands.
 
 ### Four Skills
 
@@ -22,7 +22,7 @@ Skills are the user entry point; CLI and Adapters are the execution layer. Users
 describe the outcome while the Skill inventories, previews, confirms, and
 verifies. It does not build a second conversion pipeline.
 
-### Seven commands
+### Nine commands
 
 | Command | Purpose |
 | --- | --- |
@@ -33,6 +33,8 @@ verifies. It does not build a second conversion pipeline.
 | `explain` | Explain code and call paths |
 | `test` | Add tests |
 | `doc` | Write documentation |
+| `optimize` | Optimize an implementation |
+| `security` | Check security risks |
 
 ### Project-level setup
 

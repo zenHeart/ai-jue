@@ -40,10 +40,12 @@ npx jue apply --config <path> --adapter <target> --scope project --dry-run
 多目标或用户空间同步：
 
 ```bash
-npx jue apply --config <path> --all --scope user --dry-run
+npx jue apply --config <path> --adapter claude --scope user --dry-run
 ```
 
-向用户展示每个目标的创建、更新、保留、降级和跳过项。`--all --scope user` 会明确选择全部目标；不要用项目 footprint 推断用户目录授权。
+向用户展示目标的创建、更新、保留、降级和跳过项。首次使用先选择一个 Adapter；
+不要用项目 footprint 推断用户目录授权。确认一个目标的路径和能力子集后，再逐个
+扩大目标范围。
 
 如果预览报告静态不支持能力，先解释能力名称和数量。用户同意跳过时才添加 `--skip-unsupported`，否则保持失败。
 
@@ -53,7 +55,7 @@ npx jue apply --config <path> --all --scope user --dry-run
 npx jue apply --config <path> --adapter <target> --scope <project|user>
 ```
 
-多目标：
+多目标（每个目标都完成 dry-run 后再执行）：
 
 ```bash
 npx jue apply --config <path> --all --scope <project|user>

@@ -36,7 +36,7 @@ npx jue apply --adapter codex --check</code></pre>
   </div>
   <ol>
     <li><span>01</span><div><strong>Extract and adapt</strong><code>jue init --from claude --yes</code><a href="/en/guide/getting-started">Existing project → new Agent</a></div></li>
-    <li><span>02</span><div><strong>Promote to user scope</strong><code>jue apply --all --scope user</code><a href="/en/guide/user-scope-and-reuse">Reuse across projects and Agents</a></div></li>
+    <li><span>02</span><div><strong>Promote to user scope</strong><code>jue apply --adapter claude --scope user</code><a href="/en/guide/agent-quickstarts">Preview and reuse one Agent at a time</a></div></li>
     <li><span>03</span><div><strong>Frozen cross-device restore</strong><code>jue apply --all --check --frozen</code><a href="/en/guide/cross-device-sync">Restore the same source on a new machine</a></div></li>
   </ol>
 </section>

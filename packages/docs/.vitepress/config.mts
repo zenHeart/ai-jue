@@ -7,6 +7,7 @@ const zhGuideSidebar = [
     items: [
       { text: "什么是 ai-jue?", link: "/guide/what-is-ai-jue" },
       { text: "快速上手：适配现有资产", link: "/guide/getting-started" },
+      { text: "五个 Agent 快速路径", link: "/guide/agent-quickstarts" },
       { text: "提升到用户空间", link: "/guide/user-scope-and-reuse" },
       { text: "跨设备同步与恢复", link: "/guide/cross-device-sync" },
       { text: "官方预设与 Skill", link: "/guide/presets" },
@@ -152,6 +153,7 @@ const enGuideSidebar = [
     items: [
       { text: "What is ai-jue?", link: "/en/guide/what-is-ai-jue" },
       { text: "Quick Start: Adapt Existing Assets", link: "/en/guide/getting-started" },
+      { text: "Five Agent Quick Paths", link: "/en/guide/agent-quickstarts" },
       { text: "User Scope and Reuse", link: "/en/guide/user-scope-and-reuse" },
       { text: "Cross-Device Sync and Restore", link: "/en/guide/cross-device-sync" },
       { text: "Official Presets and Skills", link: "/en/guide/presets" },

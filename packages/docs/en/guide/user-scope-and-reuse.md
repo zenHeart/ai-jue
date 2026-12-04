@@ -9,7 +9,7 @@ verification.
 The source can be the current project or an external asset repository:
 
 ```bash
-npx jue apply --config /path/to/asset-repo --all --scope user --dry-run
+npx jue apply --config /path/to/asset-repo --adapter claude --scope user --dry-run
 ```
 
 `--config` accepts a config file or directory. Presets, `.ai/`, Capabilities,
@@ -24,7 +24,8 @@ npx jue apply --adapter claude --adapter codex --scope user --dry-run
 
 `--scope user` overrides `targets.<adapter>.scope`; the default remains
 `project`. User scope requires an explicit `--adapter`, `--all`, or `targets`
-selection. Project footprints are not user-home authorization.
+selection. Project footprints are not user-home authorization. Start with one
+Adapter, confirm its paths and capability subset, then expand the selection.
 
 ## 2. Support matrix
 
@@ -42,32 +43,49 @@ compatible-bundle, and skill-plugin cannot be combined with user scope.
 
 ## 3. Preview and apply
 
-Show what each target will create, update, preserve, and skip:
+Show what the target will create, update, preserve, and skip:
 
 ```bash
-npx jue apply --all --scope user --dry-run
+npx jue apply --adapter claude --scope user --dry-run
 ```
 
 After confirmation, apply:
 
 ```bash
-npx jue apply --all --scope user
+npx jue apply --adapter claude --scope user
 ```
 
 If a target statically declares a capability unsupported, the default is
 failure. Add `--skip-unsupported` only when needed, and explain the skipped
-capability names and counts.
+capability names and counts. This option filters only Canonical capabilities
+marked `unsupported`. It does not bypass scope, Artifact-kind, extension-trust,
+or native-confirmation errors.
+
+Codex, Cursor, OpenClaw, and Hermes write only their declared user-scope subsets.
+Preview each target before accepting a degraded or skipped capability:
+
+```bash
+npx jue apply --adapter codex --scope user --skip-unsupported --dry-run
+npx jue apply --adapter cursor --scope user --skip-unsupported --dry-run
+npx jue apply --adapter openclaw --scope user --skip-unsupported --dry-run
+npx jue apply --adapter hermes --scope user --skip-unsupported --dry-run
+```
 
 ## 4. Verify
 
 ```bash
-npx jue apply --all --scope user --check
+npx jue apply --adapter claude --scope user --check
 npx jue inspect --diagnostics
 ```
 
 If `--check` is nonzero, stop and explain pending changes, drift, unauthorized
 actions, or unsupported capabilities. Finally, ask each target Agent to read one
 generated Skill or rule and confirm it can discover it.
+
+OpenClaw user scope writes to `~/.openclaw/workspace/`. Hermes user scope writes
+to `~/.hermes/`. Project scope writes the workspace Artifact under the current
+project root. `init --from` currently reads source Artifacts from the project
+root and does not scan `~/.claude/`, `~/.openclaw/`, or `~/.hermes/` directly.
 
 ## Difference from cross-device restore
 

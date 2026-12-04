@@ -35,7 +35,7 @@ npx jue apply --adapter codex --check</code></pre>
   </div>
   <ol>
     <li><span>01</span><div><strong>抽离并适配</strong><code>jue init --from claude --yes</code><a href="/guide/getting-started">现有项目 → 新 Agent</a></div></li>
-    <li><span>02</span><div><strong>提升到用户空间</strong><code>jue apply --all --scope user</code><a href="/guide/user-scope-and-reuse">跨项目、多 Agent 复用</a></div></li>
+    <li><span>02</span><div><strong>提升到用户空间</strong><code>jue apply --adapter claude --scope user</code><a href="/guide/agent-quickstarts">逐个 Agent 预览和复用</a></div></li>
     <li><span>03</span><div><strong>跨设备冻结恢复</strong><code>jue apply --all --check --frozen</code><a href="/guide/cross-device-sync">新设备恢复同一来源</a></div></li>
   </ol>
 </section>

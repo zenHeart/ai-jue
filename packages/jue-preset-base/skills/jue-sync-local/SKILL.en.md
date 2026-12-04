@@ -40,10 +40,13 @@ npx jue apply --config <path> --adapter <target> --scope project --dry-run
 Multi-target or user-scope sync:
 
 ```bash
-npx jue apply --config <path> --all --scope user --dry-run
+npx jue apply --config <path> --adapter claude --scope user --dry-run
 ```
 
-Show what each target will create, update, preserve, degrade, and skip. `--all --scope user` explicitly selects every target; do not infer user-home authorization from a project footprint.
+Show what the target will create, update, preserve, degrade, and skip. Start with
+one Adapter and do not infer user-home authorization from a project footprint.
+After confirming one target's paths and capability subset, expand the selection
+one target at a time.
 
 If the preview reports statically unsupported capabilities, explain their names and counts. Add `--skip-unsupported` only after the user agrees; otherwise keep the failure.
 

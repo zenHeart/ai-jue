@@ -59,9 +59,9 @@ errors still fail.
 ## Promote to user scope
 
 ```bash
-npx jue apply --all --scope user --dry-run
-npx jue apply --all --scope user
-npx jue apply --all --scope user --check
+npx jue apply --adapter claude --scope user --dry-run
+npx jue apply --adapter claude --scope user
+npx jue apply --adapter claude --scope user --check
 ```
 
 Config still resolves from the current project or the asset repository selected

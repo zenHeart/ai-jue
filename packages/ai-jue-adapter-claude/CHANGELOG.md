@@ -1,3 +1,9 @@
+## [2.3.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-claude@v2.2.0...ai-jue-adapter-claude@v2.3.0) (2026-12-04)
+
+### Chores
+
+- Align the Core peer range for the coordinated MVP release.
+
 ## [2.2.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-claude@v2.1.2...ai-jue-adapter-claude@v2.2.0) (2026-12-02)
 
 ### Features

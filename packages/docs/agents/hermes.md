@@ -1,6 +1,6 @@
 # Hermes
 
-> Jue 状态：Read、Write、Confirm 均为 Implemented（`packages/ai-jue-adapter-hermes/`）；
+> Jue 状态：Read、Write、Artifact、Confirm 均为 Implemented（`packages/ai-jue-adapter-hermes/`）；
 > **workspace** Artifact 已实现。官方 Hermes「plugin」是 `plugin.yaml` + Python
 > `register(ctx)` 的运行时扩展，可附带 `ctx.register_skill` 打包 skills。
 > Canonical 能力包默认走 workspace；可选薄封装 `skill-plugin`

@@ -1,3 +1,10 @@
+## [2.4.0](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.3.0...ai-jue@v2.4.0) (2026-12-04)
+
+### Features
+
+- Add Canonical asset extraction, user-scope reuse, multi-target MVP flows, and five-Agent quick paths.
+- Document capability subsets, native confirmation states, and the current Antigravity / Agy boundary.
+
 ## [2.3.0](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.2.2...ai-jue@v2.3.0) (2026-12-02)
 
 ### Features

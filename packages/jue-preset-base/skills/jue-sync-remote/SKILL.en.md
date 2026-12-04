@@ -78,8 +78,8 @@ npx jue apply --all --dry-run
 For user-scope restore:
 
 ```bash
-npx jue apply --all --scope user --check --frozen
-npx jue apply --all --scope user --dry-run
+npx jue apply --adapter claude --scope user --check --frozen
+npx jue apply --adapter claude --scope user --dry-run
 ```
 
 If `--frozen` fails, stop and report the lock or Capability mismatch. Do not update the lock automatically.
@@ -95,7 +95,7 @@ npx jue apply --all
 User scope:
 
 ```bash
-npx jue apply --all --scope user
+npx jue apply --adapter claude --scope user
 ```
 
 Wait for target-native confirmation. `unconfirmed` means no native confirmation path exists; report `failed` as a failure.
@@ -110,7 +110,7 @@ npx jue inspect --diagnostics
 User scope:
 
 ```bash
-npx jue apply --all --scope user --check
+npx jue apply --adapter claude --scope user --check
 ```
 
 Finally, ask the target Agent to read one generated Skill or rule and confirm it can discover it.

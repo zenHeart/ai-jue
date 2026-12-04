@@ -71,7 +71,7 @@ npx jue apply --all
 User scope:
 
 ```bash
-npx jue apply --all --scope user
+npx jue apply --adapter claude --scope user
 ```
 
 Wait for target-native confirmation. `unconfirmed` means no native confirmation
@@ -87,7 +87,7 @@ npx jue inspect --diagnostics
 User scope:
 
 ```bash
-npx jue apply --all --scope user --check
+npx jue apply --adapter claude --scope user --check
 ```
 
 Finally, ask the target Agent to read one generated Skill or rule and confirm it

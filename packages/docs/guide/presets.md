@@ -6,7 +6,7 @@
 
 ## jue-preset-base
 
-`jue-preset-base` 面向日常软件开发与 AI 资产管理，包含四个 Skill 和七个高频命令。
+`jue-preset-base` 面向日常软件开发与 AI 资产管理，包含四个 Skill 和九个高频命令。
 
 ### 四个 Skill
 
@@ -20,7 +20,7 @@
 Skill 是用户入口，CLI 与 Adapter 是底层执行能力。用户描述目标，Skill 负责盘点、
 预览、确认和验证，不另写一套转换逻辑。
 
-### 七个命令
+### 九个命令
 
 | Command | 用途 |
 | --- | --- |
@@ -31,6 +31,8 @@ Skill 是用户入口，CLI 与 Adapter 是底层执行能力。用户描述目�
 | `explain` | 解释代码与调用路径 |
 | `test` | 补充测试 |
 | `doc` | 编写文档 |
+| `optimize` | 优化实现 |
+| `security` | 检查安全风险 |
 
 ### 项目级安装
 

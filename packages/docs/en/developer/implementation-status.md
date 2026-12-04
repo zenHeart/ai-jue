@@ -13,8 +13,8 @@
 > delivery-plan.md. RFC-0002: `jue apply --artifact` / `targets.*.artifact`
 > are wired; OpenClaw `compatible-bundle` and Hermes thin `skill-plugin` have
 > landed (see Agent profiles). RFC-0003 wires `jue apply --scope project|user`
-> and `targets.*.scope`; Claude Code supports user scope and every other
-> built-in Adapter explicitly remains project-only. Core resolves one
+> and `targets.*.scope`; all five built-in Adapters declare project and user
+> scope and write the target-native capability subset. Core resolves one
 > `scope + artifactRoot + artifactKind` target context for read/write/confirm
 > and runs post-apply / `--check` (`no-change`) native `confirm()` in
 > `packages/ai-jue/src/core-apply.ts`; dry-run/check do not initialize config,
@@ -28,7 +28,7 @@
 | Target command | Status | Current fact | Next step |
 | --- | --- | --- | --- |
 | `jue init` | Partial | Interactive initialization exists | Align minimal config and no-overwrite behavior |
-| `jue apply` | Partial | Core `--dry-run`/`--check`/apply follow the exit-code table; project/user scope, an absolute preflight target, per-Adapter root authorization, batch failure aggregation, and post-apply native confirmation are implemented; dry-run/check write neither the config root nor the Artifact root; Claude user-native paths are implemented and other built-ins are project-only | Finish `jue inspect` filters |
+| `jue apply` | Partial | Core `--dry-run`/`--check`/apply follow the exit-code table; project/user scope, an absolute preflight target, per-Adapter root authorization, batch failure aggregation, and post-apply native confirmation are implemented; dry-run/check write neither the config root nor the Artifact root; the five built-in Adapters write their target-native user-scope subsets | Finish `jue inspect` filters |
 | `jue inspect` | Partial | `--diagnostics` reports project-layer Skill link findings (RFC-0004); `--extension <path> --diagnostics` is a read-only report of the loaded Adapter's `id`/`capabilities`, plus a real apply-readiness check when a project config exists in cwd (JUE-203) | Implement `--capability`/`--preset`/`--target`/`--artifact` filters |
 | `jue capability update` | Implemented | Updates one/all sources | Preserve lock and safety contracts |
 | `jue preset create/validate/pack` | Partial | Historical commands are scattered | Converge under author namespace |

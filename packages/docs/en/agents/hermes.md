@@ -1,6 +1,6 @@
 # Hermes
 
-> Jue status: Read, Write, and Confirm are Implemented
+> Jue status: Read, Write, Artifact, and Confirm are Implemented
 > (`packages/ai-jue-adapter-hermes/`). **workspace** ships as the default for
 > Canonical packs; the optional thin `skill-plugin`
 > ([RFC-0002](../developer/rfcs/0002-plugin-artifact-apply.md) Phase B) also

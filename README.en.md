@@ -29,8 +29,9 @@ npx jue apply --adapter codex --check
 Other real scenarios:
 
 ```bash
-# Promote to user scope and reuse across projects
-npx jue apply --all --scope user
+# Promote Claude Code to user scope and reuse across projects
+npx jue apply --adapter claude --scope user --dry-run
+npx jue apply --adapter claude --scope user
 
 # Restore from a personal asset repository with frozen sources
 npx jue apply --config /path/to/asset-repo --all --check --frozen
@@ -122,15 +123,17 @@ the native confirmation path.
 ### Promote to user scope
 
 ```bash
-npx jue apply --all --scope user --dry-run
-npx jue apply --all --scope user
-npx jue apply --all --scope user --check
+npx jue apply --adapter claude --scope user --dry-run
+npx jue apply --adapter claude --scope user
+npx jue apply --adapter claude --scope user --check
 ```
 
 Config still resolves from the current project or the asset repository selected
-by `--config`; Artifacts write to each Agent's native user paths. Claude Code,
-Codex, Cursor, OpenClaw, and Hermes declare user scope. Each target supports only
-its implemented subset; see the [user-scope guide](packages/docs/en/guide/user-scope-and-reuse.md).
+by `--config`; Artifacts write to each Agent's native user paths. All five built-in
+Adapters declare user scope, but each target writes only its own capability subset.
+For first use, follow [Five Agent Quick Paths](packages/docs/en/guide/agent-quickstarts.md)
+and preview one target at a time. Do not treat `--all --scope user` as a universal
+success path.
 
 ### Restore across devices
 
@@ -281,7 +284,7 @@ npx jue apply --all --watch
 
 | Preset | Description | Install |
 | --- | --- | --- |
-| **jue-preset-base** | Four Skills (collaboration, extraction, local sync, cross-device sync) and seven coding commands | `npm i -D jue-preset-base` |
+| **jue-preset-base** | Four Skills (collaboration, extraction, local sync, cross-device sync) and nine coding commands | `npm i -D jue-preset-base` |
 
 ---
 
@@ -313,7 +316,7 @@ npx jue apply --adapter codex --dry-run # Preview target changes without writing
 npx jue apply --adapter codex # Apply a specific Adapter
 npx jue apply --all --skip-unsupported # Explicitly skip static unsupported capabilities
 npx jue apply --config /path/to/asset-repo --all # Apply from an external asset repository
-npx jue apply --all --scope user # Write to each Agent's native user paths
+npx jue apply --adapter claude --scope user # Write to Claude Code's native user path
 npx jue apply --all --check --frozen # Frozen CI check
 npx jue apply --all --watch # Watch and re-apply
 npx jue apply --adapter cursor --artifact plugin # Generate a distributable Cursor Plugin

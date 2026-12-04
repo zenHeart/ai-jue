@@ -8,7 +8,7 @@
 来源可以是当前项目，也可以是外部资产仓库：
 
 ```bash
-npx jue apply --config /path/to/asset-repo --all --scope user --dry-run
+npx jue apply --config /path/to/asset-repo --adapter claude --scope user --dry-run
 ```
 
 `--config` 接受配置文件或目录。Preset、`.ai/`、Capability 与 lock 从该根解析；
@@ -22,7 +22,7 @@ npx jue apply --adapter claude --adapter codex --scope user --dry-run
 
 `--scope user` 优先于 `targets.<adapter>.scope`，默认仍为 `project`。用户空间必须
 通过 `--adapter`、`--all` 或 `targets` 明确选择目标，不使用项目 footprint 作为
-用户目录授权。
+用户目录授权。首次应用建议只选择一个 Adapter，确认路径和能力子集后再扩大范围。
 
 ## 2. 查看支持矩阵
 
@@ -40,30 +40,46 @@ user scope 组合。
 
 ## 3. 预览并应用
 
-先展示每个目标的创建、更新、保留和跳过项：
+先展示目标的创建、更新、保留和跳过项：
 
 ```bash
-npx jue apply --all --scope user --dry-run
+npx jue apply --adapter claude --scope user --dry-run
 ```
 
 确认后正式应用：
 
 ```bash
-npx jue apply --all --scope user
+npx jue apply --adapter claude --scope user
 ```
 
-如果某个目标静态声明不支持某项能力，默认失败。确需跳过时添加
-`--skip-unsupported`，并向用户说明被跳过的能力名称和数量。
+如果目标静态声明不支持某项能力，默认失败。确需跳过时添加
+`--skip-unsupported`，并向用户说明被跳过的能力名称和数量。这个选项只过滤
+明确标记为 `unsupported` 的 Canonical 能力，不会绕过 scope、Artifact 类型、
+扩展信任或原生确认错误。
+
+Codex、Cursor、OpenClaw 和 Hermes 的用户空间只写入各自声明的能力子集。先运行
+对应目标的 dry-run，再决定是否接受降级或跳过：
+
+```bash
+npx jue apply --adapter codex --scope user --skip-unsupported --dry-run
+npx jue apply --adapter cursor --scope user --skip-unsupported --dry-run
+npx jue apply --adapter openclaw --scope user --skip-unsupported --dry-run
+npx jue apply --adapter hermes --scope user --skip-unsupported --dry-run
+```
 
 ## 4. 验证
 
 ```bash
-npx jue apply --all --scope user --check
+npx jue apply --adapter claude --scope user --check
 npx jue inspect --diagnostics
 ```
 
 `--check` 非零时停止，先解释待定变更、漂移、未授权或不支持项。最后让每个目标
 Agent 实际读取一个生成后的 Skill 或规则，确认能被发现。
+
+OpenClaw 用户空间写入 `~/.openclaw/workspace/`，Hermes 用户空间写入 `~/.hermes/`。
+项目 scope 写入当前项目根目录的 workspace Artifact。`init --from` 当前读取项目
+根目录的来源 Artifact，不会直接扫描 `~/.claude/`、`~/.openclaw/` 或 `~/.hermes/`。
 
 ## 与跨设备恢复的区别
 
