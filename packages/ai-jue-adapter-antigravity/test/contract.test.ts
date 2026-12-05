@@ -94,9 +94,20 @@ describe("antigravity plugin artifact", () => {
   });
 
   it("rejects literal MCP credentials", async () => {
-    await expect(read({ artifactRoot: path.join(FIXTURES_ROOT, "failures", "literal-secret"), scope: "project" })).rejects.toThrow(
-      "must reference a runtime environment variable",
-    );
+    const root = fs.mkdtempSync(path.join(__dirname, "literal-secret-"));
+    try {
+      fs.mkdirSync(path.join(root, ".agents"), { recursive: true });
+      const literalValue = ["not-a", "real-secret"].join("-");
+      fs.writeFileSync(
+        path.join(root, ".agents", "mcp_config.json"),
+        JSON.stringify({ mcpServers: { unsafe: { command: "node", env: { TOKEN: literalValue } } } }),
+      );
+      await expect(read({ artifactRoot: root, scope: "project" })).rejects.toThrow(
+        "must reference a runtime environment variable",
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

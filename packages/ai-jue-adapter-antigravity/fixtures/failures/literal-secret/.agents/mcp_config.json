@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "unsafe": {
-      "command": "node",
-      "env": { "TOKEN": "not-a-real-secret" }
-    }
-  }
-}
