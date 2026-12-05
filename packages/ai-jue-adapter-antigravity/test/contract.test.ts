@@ -1,0 +1,115 @@
+import fs from "fs";
+import path from "path";
+import { describe, expect, it } from "vitest";
+import { applyChangesOrThrow } from "ai-jue-core";
+import { defineAdapterContractSuite } from "ai-jue-core/testkit";
+import type { CanonicalDocument } from "ai-jue-core";
+import { read } from "../src/read";
+import { write } from "../src/write";
+
+const FIXTURES_ROOT = path.join(__dirname, "..", "fixtures");
+
+const SYNTHETIC_CANONICAL: CanonicalDocument = {
+  context: { global: "Antigravity project context." },
+  rules: {
+    style: {
+      trigger: "always_on",
+      alwaysApply: true,
+      description: "Keep generated examples readable.",
+      content: "Use readable names in examples.",
+      prompt: "Use readable names in examples.",
+    },
+  },
+  skills: {
+    review: {
+      name: "review",
+      description: "Review a change.",
+      content: "Review the change.",
+      prompt: "Review the change.",
+    },
+  },
+  agents: {
+    reviewer: {
+      description: "Reviews generated changes.",
+      content: "Review generated changes.",
+      prompt: "Review generated changes.",
+    },
+  },
+  hooks: {
+    SessionStart: {
+      type: "command",
+      script: "node verify-session.mjs",
+    },
+  },
+  mcp: {
+    servers: {
+      docs: {
+        command: "node",
+        args: ["server.mjs"],
+        env: { TOKEN: "${AGY_TEST_TOKEN}" },
+      },
+    },
+  },
+};
+
+defineAdapterContractSuite({
+  testApi: { describe, expect, it },
+  adapter: { target: "antigravity", read, write },
+  syntheticCanonical: SYNTHETIC_CANONICAL,
+  unmanagedFieldCases: [
+    {
+      name: "AGENTS.md user prose",
+      relativePath: "AGENTS.md",
+      seedContent: "User-authored guidance.\n",
+      assertPreserved: (finalContent) => expect(finalContent).toContain("User-authored guidance."),
+    },
+  ],
+  nativeFixtures: [
+    {
+      name: "project",
+      root: path.join(FIXTURES_ROOT, "project"),
+    },
+  ],
+});
+
+describe("antigravity plugin artifact", () => {
+  it("writes and reads a plugin with its manifest", async () => {
+    const root = path.join(FIXTURES_ROOT, "plugin");
+    const canonical = await read({ artifactRoot: root, scope: "project", artifactKind: "plugin" });
+    const output = path.join(__dirname, ".tmp-plugin");
+    fs.rmSync(output, { recursive: true, force: true });
+    fs.mkdirSync(output, { recursive: true });
+    applyChangesOrThrow(
+      output,
+      await write(canonical, {
+        artifactRoot: output,
+        scope: "project",
+        artifactKind: "plugin",
+        pluginManifest: { name: "jue-antigravity-test", version: "0.1.0" },
+      }),
+    );
+    const roundTripped = await read({ artifactRoot: output, scope: "project", artifactKind: "plugin" });
+    expect(roundTripped).toEqual(canonical);
+    fs.rmSync(output, { recursive: true, force: true });
+  });
+
+  it("rejects literal MCP credentials", async () => {
+    await expect(read({ artifactRoot: path.join(FIXTURES_ROOT, "failures", "literal-secret"), scope: "project" })).rejects.toThrow(
+      "must reference a runtime environment variable",
+    );
+  });
+});
+
+describe("antigravity user scope", () => {
+  it("writes user components below .gemini and context beside config", async () => {
+    const root = fs.mkdtempSync(path.join(__dirname, "user-root-"));
+    try {
+      applyChangesOrThrow(root, await write(SYNTHETIC_CANONICAL, { artifactRoot: root, scope: "user" }));
+      expect(fs.existsSync(path.join(root, ".gemini", "AGENTS.md"))).toBe(true);
+      expect(fs.existsSync(path.join(root, ".gemini", "config", "skills", "review", "SKILL.md"))).toBe(true);
+      expect(await read({ artifactRoot: root, scope: "user" })).toEqual(SYNTHETIC_CANONICAL);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

@@ -1,0 +1,9 @@
+{
+  "jue-pretooluse": {
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [
+        { "type": "command", "command": "node verify-tool.mjs" }
+      ] }
+    ]
+  }
+}

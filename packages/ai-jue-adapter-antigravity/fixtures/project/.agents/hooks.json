@@ -1,0 +1,8 @@
+{
+  "jue-sessionstart": {
+    "SessionStart": [
+      { "type": "command", "command": "node verify-session.mjs" }
+    ]
+  },
+  "user-owned": { "enabled": true }
+}

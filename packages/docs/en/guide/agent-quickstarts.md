@@ -1,6 +1,6 @@
 # Agent Quick Paths
 
-This page puts the smallest usable path for the five built-in Adapters in one
+This page puts the smallest usable path for the six built-in Adapters in one
 place. The shared flow is to install Adapters, extract source assets, preview
 target changes, apply them, run checks, and ask the target Agent to read one
 generated Skill or rule.
@@ -14,28 +14,23 @@ generated Skill or rule.
 | Cursor | project / Plugin | Skills, MCP | No official headless validator; returns `unconfirmed` with structural evidence for Plugin |
 | OpenClaw | workspace / compatible-bundle | context, Skills, hooks in the user workspace | Isolated `openclaw config validate` path is available |
 | Hermes | workspace / skill-plugin | context, Skills, MCP, cron under `.hermes` | Uses `tirith config validate` when available, otherwise returns `unconfirmed` |
-
-Antigravity / Agy has no repository Adapter, target Artifact, or native confirmation
-implementation yet. Its status is `Unverified` and follows
-[Issue #30](https://github.com/zenHeart/ai-jue/issues/30). A local `agy` CLI
-session is useful for user-perspective review, but it does not replace Adapter
-acceptance evidence.
+| Antigravity / Agy | project / Plugin | `.agents/`, `AGENTS.md`, Skills, Rules, Agents, Hooks, MCP | Plugin uses `agy plugin validate --strict --json`; project returns `unconfirmed` |
 
 ## 1. Install and initialize
 
-Install the Adapters you need. This command covers all five built-in targets:
+Install the Adapters you need. This command covers all six built-in targets:
 
 ```bash
 npm install -D ai-jue jue-preset-base \
   ai-jue-adapter-claude ai-jue-adapter-codex ai-jue-adapter-cursor \
-  ai-jue-adapter-openclaw ai-jue-adapter-hermes
+  ai-jue-adapter-openclaw ai-jue-adapter-hermes ai-jue-adapter-antigravity
 ```
 
 When starting from Claude Code assets, preview the generated configuration:
 
 ```bash
 npx jue init --from claude \
-  --adapter codex --adapter cursor --adapter openclaw --adapter hermes \
+  --adapter codex --adapter cursor --adapter openclaw --adapter hermes --adapter antigravity \
   --dry-run --yes
 ```
 
@@ -43,7 +38,7 @@ After reviewing it, write the configuration and Canonical source:
 
 ```bash
 npx jue init --from claude \
-  --adapter codex --adapter cursor --adapter openclaw --adapter hermes \
+  --adapter codex --adapter cursor --adapter openclaw --adapter hermes --adapter antigravity \
   --yes
 ```
 
@@ -62,6 +57,7 @@ npx jue apply --adapter codex --dry-run
 npx jue apply --adapter cursor --dry-run
 npx jue apply --adapter openclaw --dry-run
 npx jue apply --adapter hermes --dry-run
+npx jue apply --adapter antigravity --dry-run
 ```
 
 After reviewing paths, conflicts, and degradation warnings, apply the targets you
@@ -72,6 +68,7 @@ npx jue apply --adapter codex
 npx jue apply --adapter cursor
 npx jue apply --adapter openclaw
 npx jue apply --adapter hermes
+npx jue apply --adapter antigravity
 ```
 
 `--skip-unsupported` only filters Canonical capabilities explicitly marked
@@ -101,10 +98,11 @@ npx jue apply --adapter codex --scope user --skip-unsupported --dry-run
 npx jue apply --adapter cursor --scope user --skip-unsupported --dry-run
 npx jue apply --adapter openclaw --scope user --skip-unsupported --dry-run
 npx jue apply --adapter hermes --scope user --skip-unsupported --dry-run
+npx jue apply --adapter antigravity --scope user --skip-unsupported --dry-run
 ```
 
 OpenClaw user scope writes to `~/.openclaw/workspace/`. Hermes user scope writes
-to `~/.hermes/`. Project scope writes the workspace Artifact under the current
+to `~/.hermes/`. Antigravity user scope writes to `~/.gemini/config/`. Project scope writes the workspace Artifact under the current
 project root. Review the dry-run before accepting paths and degraded capabilities.
 
 ## 4. Verify

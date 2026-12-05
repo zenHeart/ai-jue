@@ -1,6 +1,6 @@
 # Agent 快速路径
 
-本页把五个内置 Adapter 的最小可操作路径放在一起。统一流程是安装 Adapter、抽离
+本页把六个内置 Adapter 的最小可操作路径放在一起。统一流程是安装 Adapter、抽离
 来源资产、预览目标变更、正式应用、运行检查，再让目标 Agent 实际读取一个生成的
 Skill 或规则。
 
@@ -13,26 +13,23 @@ Skill 或规则。
 | Cursor | project / Plugin | Skills、MCP | 无官方 headless 校验，结果为 `unconfirmed`，Plugin 另有结构证据 |
 | OpenClaw | workspace / compatible-bundle | user workspace 的 context、Skills、hooks | 有隔离 profile 的 `openclaw config validate` 路径 |
 | Hermes | workspace / skill-plugin | `.hermes` 中的 context、Skills、MCP、cron | 有 `tirith config validate` 时确认，否则为 `unconfirmed` |
-
-Antigravity / Agy 当前没有仓库内 Adapter、目标 Artifact 或原生确认实现，状态为
-`Unverified`，跟随 [Issue #30](https://github.com/zenHeart/ai-jue/issues/30)。
-本地 `agy` CLI 会话只能用于用户视角审查，不能替代 Adapter 验收证据。
+| Antigravity / Agy | project / Plugin | `.agents/`、`AGENTS.md`、Skills、Rules、Agents、Hooks、MCP | Plugin 使用 `agy plugin validate --strict --json`；project 返回 `unconfirmed` |
 
 ## 1. 安装并初始化
 
-在项目根目录安装需要的 Adapter。下面的命令覆盖五个当前内置目标：
+在项目根目录安装需要的 Adapter。下面的命令覆盖六个当前内置目标：
 
 ```bash
 npm install -D ai-jue jue-preset-base \
   ai-jue-adapter-claude ai-jue-adapter-codex ai-jue-adapter-cursor \
-  ai-jue-adapter-openclaw ai-jue-adapter-hermes
+  ai-jue-adapter-openclaw ai-jue-adapter-hermes ai-jue-adapter-antigravity
 ```
 
 从已有 Claude Code 项目资产开始时，先生成配置预览：
 
 ```bash
 npx jue init --from claude \
-  --adapter codex --adapter cursor --adapter openclaw --adapter hermes \
+  --adapter codex --adapter cursor --adapter openclaw --adapter hermes --adapter antigravity \
   --dry-run --yes
 ```
 
@@ -40,7 +37,7 @@ npx jue init --from claude \
 
 ```bash
 npx jue init --from claude \
-  --adapter codex --adapter cursor --adapter openclaw --adapter hermes \
+  --adapter codex --adapter cursor --adapter openclaw --adapter hermes --adapter antigravity \
   --yes
 ```
 
@@ -58,6 +55,7 @@ npx jue apply --adapter codex --dry-run
 npx jue apply --adapter cursor --dry-run
 npx jue apply --adapter openclaw --dry-run
 npx jue apply --adapter hermes --dry-run
+npx jue apply --adapter antigravity --dry-run
 ```
 
 确认路径、冲突和降级提示后，再应用需要的目标：
@@ -67,6 +65,7 @@ npx jue apply --adapter codex
 npx jue apply --adapter cursor
 npx jue apply --adapter openclaw
 npx jue apply --adapter hermes
+npx jue apply --adapter antigravity
 ```
 
 `--skip-unsupported` 只处理 Adapter 能力表中明确标记为 `unsupported` 的
@@ -95,9 +94,10 @@ npx jue apply --adapter codex --scope user --skip-unsupported --dry-run
 npx jue apply --adapter cursor --scope user --skip-unsupported --dry-run
 npx jue apply --adapter openclaw --scope user --skip-unsupported --dry-run
 npx jue apply --adapter hermes --scope user --skip-unsupported --dry-run
+npx jue apply --adapter antigravity --scope user --skip-unsupported --dry-run
 ```
 
-OpenClaw 用户空间写入 `~/.openclaw/workspace/`，Hermes 用户空间写入 `~/.hermes/`。
+OpenClaw 用户空间写入 `~/.openclaw/workspace/`，Hermes 用户空间写入 `~/.hermes/`。Antigravity 用户空间写入 `~/.gemini/config/`。
 项目 scope 写入当前项目根目录对应的 workspace Artifact。先查看 dry-run，再决定
 是否接受这些路径和能力降级。
 

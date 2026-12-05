@@ -11,7 +11,7 @@
 [English](README.en.md) | **简体中文**
 
 把现有 Agent 的规则、技能和 MCP 配置沉淀为一份资产，适配到 Claude Code、Codex、
-Cursor、OpenClaw 或 Hermes，并跨项目、跨设备复用。
+Cursor、OpenClaw、Hermes 或 Antigravity / Agy，并跨项目、跨设备复用。
 
 [**📖 为什么叫 ai-jue (AI 诀)？**](#为什么叫-ai-jue-ai-诀)
 
@@ -129,8 +129,8 @@ npx jue apply --adapter claude --scope user --check
 ```
 
 配置仍从当前项目或 `--config` 指定的资产仓库解析，Artifact 写入目标 Agent 的
-用户原生路径。五个内置 Adapter 均声明了 user scope，但每个目标只写入自己的能力
-子集。首次使用请按[五个 Agent 快速路径](packages/docs/guide/agent-quickstarts.md)
+用户原生路径。六个内置 Adapter 均声明了 user scope，但每个目标只写入自己的能力
+子集。首次使用请按[六个 Agent 快速路径](packages/docs/guide/agent-quickstarts.md)
 逐个目标预览和验证，不要把 `--all --scope user` 当作通用成功路径。
 
 ### 跨设备恢复

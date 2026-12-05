@@ -65,6 +65,7 @@ const zhArchitectureSidebar = [
       { text: "Cursor", link: "/agents/cursor" },
       { text: "OpenClaw", link: "/agents/openclaw" },
       { text: "Hermes", link: "/agents/hermes" },
+      { text: "Antigravity / Agy", link: "/agents/antigravity" },
     ],
   },
 ];
@@ -217,6 +218,7 @@ const enArchitectureSidebar = [
       { text: "Cursor", link: "/en/agents/cursor" },
       { text: "OpenClaw", link: "/en/agents/openclaw" },
       { text: "Hermes", link: "/en/agents/hermes" },
+      { text: "Antigravity / Agy", link: "/en/agents/antigravity" },
     ],
   },
 ];

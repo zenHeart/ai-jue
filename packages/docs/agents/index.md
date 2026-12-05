@@ -30,12 +30,8 @@
 | [Cursor](cursor.md) | Implemented | Implemented | Implemented | Implemented |
 | [OpenClaw](openclaw.md) | Implemented | Implemented | Implemented | Implemented |
 | [Hermes](hermes.md) | Implemented | Implemented | Implemented | Implemented |
-| Antigravity / Agy | Unverified | Unverified | Unverified | Unverified |
+| [Antigravity / Agy](antigravity.md) | Implemented | Implemented | Implemented | Implemented |
 
 OpenClaw / Hermes 的 Artifact 覆盖 workspace 与可安装聚合形态
 （`compatible-bundle` / thin `skill-plugin`）。各 Agent 的官方能力表面
 与 Canonical 映射边界见对应画像表。
-
-Antigravity / Agy 当前没有仓库内 Adapter 或原生读写确认证据，能力核验跟随
-[Issue #30](https://github.com/zenHeart/ai-jue/issues/30)。本仓库中的 `agy` CLI
-会话不能替代 Adapter 的 Read、Write、Artifact、Confirm 证据。

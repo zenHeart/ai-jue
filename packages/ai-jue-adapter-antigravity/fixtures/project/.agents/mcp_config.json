@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "docs": {
+      "command": "node",
+      "args": ["server.mjs"],
+      "env": { "TOKEN": "${AGY_TEST_TOKEN}" }
+    }
+  },
+  "user-owned": true
+}

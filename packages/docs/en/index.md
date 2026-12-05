@@ -53,7 +53,7 @@ npx jue apply --adapter codex --check</code></pre>
     <div class="flow-arrow" aria-hidden="true">→</div>
     <article class="flow-core"><span class="flow-index">STANDARD</span><h3>Jue Canonical Model</h3><p>load · merge · validate · normalize</p></article>
     <div class="flow-arrow" aria-hidden="true">→</div>
-    <article><span class="flow-index">NATIVE</span><h3>Agent Adapters</h3><p>Claude · Codex · Cursor · OpenClaw · Hermes</p></article>
+    <article><span class="flow-index">NATIVE</span><h3>Agent Adapters</h3><p>Claude · Codex · Cursor · OpenClaw · Hermes · Antigravity</p></article>
   </div>
 </section>
 
@@ -89,6 +89,7 @@ npx jue apply --adapter codex --check</code></pre>
     <article><span class="adapter-mark">Cu</span><h3>Cursor</h3><p>AGENTS.md, Rules, Skills, Subagents, Commands, Hooks, and MCP</p></article>
     <article><span class="adapter-mark">O</span><h3>OpenClaw</h3><p>AGENTS.md, Skills, Hooks, and MCP (workspace / compatible-bundle)</p></article>
     <article><span class="adapter-mark">H</span><h3>Hermes</h3><p>MEMORY.md, Skills, and MCP (workspace / skill-plugin)</p></article>
+    <article><span class="adapter-mark">A</span><h3>Antigravity / Agy</h3><p>.agents, Rules, Skills, Hooks, and MCP (project / Plugin)</p></article>
   </div>
 </section>
 

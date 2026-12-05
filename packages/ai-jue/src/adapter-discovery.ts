@@ -15,6 +15,7 @@ export const BUILTIN_AUTO_INSTALL_ADAPTERS: ReadonlySet<string> = new Set([
   "ai-jue-adapter-cursor",
   "ai-jue-adapter-hermes",
   "ai-jue-adapter-openclaw",
+  "ai-jue-adapter-antigravity",
 ]);
 
 export interface AdapterCatalogEntry {

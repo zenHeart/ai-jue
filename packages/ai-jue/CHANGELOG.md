@@ -1,3 +1,9 @@
+## [2.5.0](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.4.0...ai-jue@v2.5.0) (2026-12-05)
+
+### Features
+
+- Add the built-in Antigravity / Agy Adapter with project, user, and plugin output plus isolated plugin validation.
+
 ## [2.4.0](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.3.0...ai-jue@v2.4.0) (2026-12-04)
 
 ### Features

@@ -327,6 +327,26 @@ Plugin 不含 `context.global` 与 `tools.cursor` project 设置面。
 - manifest 与入口 -> `plugin.yaml` + 托管 `__init__.py`（仅注册 skills）
 - `skills` -> 扁平 `skills/<name>/SKILL.md`
 
+### 5.6 Antigravity / Agy
+
+声明能力（`packages/ai-jue-adapter-antigravity/src/index.ts`）：`rules`、`skills`、`agents`、`hooks`、`mcp` 为 `supported`；`commands` 为 `degraded`；`supportedScopes: ["project", "user"]`。
+
+#### 5.6.1 Project / User
+
+- `context.global` -> `AGENTS.md`（project 根目录或 `~/.gemini/config/`）
+- `rules` -> `.agents/rules/*.md`（user scope 为 `rules/*.md`）
+- `commands` -> `skills/<name>/SKILL.md` 投影
+- `skills` -> `.agents/skills/<name>/SKILL.md`（user scope 为 `skills/<name>/SKILL.md`）
+- `agents` -> `.agents/agents/<name>.md`
+- `hooks` -> `.agents/hooks.json`
+- `mcp.servers` -> `.agents/mcp_config.json` 的 `mcpServers`
+
+#### 5.6.2 Plugin
+
+- manifest -> `plugin.json`
+- `rules`、`skills`、`agents`、`hooks`、`mcp` -> Plugin 根目录对应组件
+- Plugin 不含 `context.global`；manifest 通过 `tools.antigravity.pluginManifest` 提供
+
 ## 6. 校验策略
 
 - 无效的共享结构必须在 core 校验中失败。

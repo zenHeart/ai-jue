@@ -330,6 +330,26 @@ Declared capabilities (`packages/ai-jue-adapter-hermes/src/index.ts`): `skills` 
 - manifest and entry -> `plugin.yaml` + managed `__init__.py` (registers skills only)
 - `skills` -> flat `skills/<name>/SKILL.md`
 
+### 5.6 Antigravity / Agy
+
+Declared capabilities (`packages/ai-jue-adapter-antigravity/src/index.ts`): `rules`, `skills`, `agents`, `hooks`, and `mcp` are `supported`; `commands` is `degraded`; `supportedScopes: ["project", "user"]`.
+
+#### 5.6.1 Project / User
+
+- `context.global` -> `AGENTS.md` (project root or `~/.gemini/config/`)
+- `rules` -> `.agents/rules/*.md` (user scope uses `rules/*.md`)
+- `commands` -> `skills/<name>/SKILL.md` projection
+- `skills` -> `.agents/skills/<name>/SKILL.md` (user scope uses `skills/<name>/SKILL.md`)
+- `agents` -> `.agents/agents/<name>.md`
+- `hooks` -> `.agents/hooks.json`
+- `mcp.servers` -> `mcpServers` in `.agents/mcp_config.json`
+
+#### 5.6.2 Plugin
+
+- manifest -> `plugin.json`
+- `rules`, `skills`, `agents`, `hooks`, and `mcp` -> the corresponding plugin-root components
+- Plugins omit `context.global`; provide the manifest through `tools.antigravity.pluginManifest`
+
 ## 6. Validation Policy
 
 - invalid shared structure should fail in core validation

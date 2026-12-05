@@ -11,7 +11,7 @@
 **English** | [简体中文](README.md)
 
 Turn existing Agent rules, Skills, and MCP configuration into one reusable asset
-source, adapt it to Claude Code, Codex, Cursor, OpenClaw, or Hermes, and reuse it
+source, adapt it to Claude Code, Codex, Cursor, OpenClaw, Hermes, or Antigravity / Agy, and reuse it
 across projects and devices.
 
 [**📖 Why the name ai-jue (AI 诀)?**](#why-the-name-ai-jue-ai-诀)
@@ -129,9 +129,9 @@ npx jue apply --adapter claude --scope user --check
 ```
 
 Config still resolves from the current project or the asset repository selected
-by `--config`; Artifacts write to each Agent's native user paths. All five built-in
+by `--config`; Artifacts write to each Agent's native user paths. All six built-in
 Adapters declare user scope, but each target writes only its own capability subset.
-For first use, follow [Five Agent Quick Paths](packages/docs/en/guide/agent-quickstarts.md)
+For first use, follow [Six Agent Quick Paths](packages/docs/en/guide/agent-quickstarts.md)
 and preview one target at a time. Do not treat `--all --scope user` as a universal
 success path.
 

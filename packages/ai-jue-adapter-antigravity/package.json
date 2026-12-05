@@ -1,0 +1,45 @@
+{
+  "name": "ai-jue-adapter-antigravity",
+  "version": "0.1.0",
+  "description": "AI-Jue adapter for Google Antigravity (agy).",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "keywords": ["ai-jue", "adapter", "antigravity", "agy"],
+  "author": "AI-Jue Team",
+  "license": "MIT",
+  "dependencies": {
+    "js-yaml": "^4.3.1"
+  },
+  "peerDependencies": {
+    "ai-jue-core": "^2.3.0"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.0.0",
+    "ai-jue-core": "^2.3.0",
+    "typescript": "^5.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zenHeart/ai-jue.git",
+    "directory": "packages/ai-jue-adapter-antigravity"
+  },
+  "bugs": {
+    "url": "https://github.com/zenHeart/ai-jue/issues"
+  },
+  "homepage": "https://github.com/zenHeart/ai-jue/tree/main/packages/ai-jue-adapter-antigravity#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": ["dist", "fixtures"]
+}

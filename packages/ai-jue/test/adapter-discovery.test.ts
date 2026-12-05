@@ -7,6 +7,7 @@ import codexExtension from "ai-jue-adapter-codex";
 import cursorExtension from "ai-jue-adapter-cursor";
 import hermesExtension from "ai-jue-adapter-hermes";
 import openclawExtension from "ai-jue-adapter-openclaw";
+import antigravityExtension from "ai-jue-adapter-antigravity";
 import { loadAdapterCatalog, resolveAdapterAlias } from "../src/adapter-discovery";
 import { BUILTIN_ADAPTER_BOOTSTRAP } from "../src/builtin-adapter-bootstrap";
 import { handler } from "../src/commands/apply";
@@ -147,6 +148,7 @@ describe("Adapter metadata discovery", () => {
       ["ai-jue-adapter-cursor", cursorExtension],
       ["ai-jue-adapter-hermes", hermesExtension],
       ["ai-jue-adapter-openclaw", openclawExtension],
+      ["ai-jue-adapter-antigravity", antigravityExtension],
     ] as const;
     const expected = extensions.flatMap(([packageName, extension]) =>
       extension.adapters.map((adapter) => ({

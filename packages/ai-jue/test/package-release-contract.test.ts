@@ -24,6 +24,7 @@ const PUBLISHED_DIRS = [
   "ai-jue-adapter-cursor",
   "ai-jue-adapter-hermes",
   "ai-jue-adapter-openclaw",
+  "ai-jue-adapter-antigravity",
 ] as const;
 
 function manifest(directory: string): PackageManifest {

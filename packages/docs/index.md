@@ -64,7 +64,7 @@ npx jue apply --adapter codex --check</code></pre>
     <article>
       <span class="flow-index">原生</span>
       <h3>Agent Adapters</h3>
-      <p>Claude · Codex · Cursor · OpenClaw · Hermes</p>
+      <p>Claude · Codex · Cursor · OpenClaw · Hermes · Antigravity</p>
     </article>
   </div>
 </section>
@@ -101,6 +101,7 @@ npx jue apply --adapter codex --check</code></pre>
     <article><span class="adapter-mark brand"><img src="/brands/cursor.svg" alt="Cursor" /></span><h3>Cursor</h3><p>AGENTS.md、Rules、Skills、Subagents、Commands、Hooks 与 MCP</p></article>
     <article><span class="adapter-mark">O</span><h3>OpenClaw</h3><p>AGENTS.md、Skills、Hooks 与 MCP（workspace / compatible-bundle）</p></article>
     <article><span class="adapter-mark">H</span><h3>Hermes</h3><p>MEMORY.md、Skills 与 MCP（workspace / skill-plugin）</p></article>
+    <article><span class="adapter-mark">A</span><h3>Antigravity / Agy</h3><p>.agents、Rules、Skills、Hooks 与 MCP（project / Plugin）</p></article>
   </div>
 </section>
 

@@ -42,5 +42,14 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
     "discovery": [
       "openclaw.json"
     ]
+  },
+  {
+    "packageName": "ai-jue-adapter-antigravity",
+    "discovery": [
+      ".agents",
+      "AGENTS.md",
+      "plugin.json",
+      ".antigravity-plugin"
+    ]
   }
 ];
