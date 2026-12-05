@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-antigravity@v0.2.0...ai-jue-adapter-antigravity@v0.3.0) (2026-12-05)
+
+### Bug fixes
+
+- Generate the literal-credential rejection fixture at test time so published packages pass the privacy scan.
+
 ## [0.2.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-antigravity@v0.1.0...ai-jue-adapter-antigravity@v0.2.0) (2026-12-05)
 
 ### Features
