@@ -1,6 +1,6 @@
 {
   "name": "ai-jue-adapter-antigravity",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "AI-Jue adapter for Google Antigravity (agy).",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -14,7 +14,12 @@
   "scripts": {
     "build": "tsc"
   },
-  "keywords": ["ai-jue", "adapter", "antigravity", "agy"],
+  "keywords": [
+    "ai-jue",
+    "adapter",
+    "antigravity",
+    "agy"
+  ],
   "author": "AI-Jue Team",
   "license": "MIT",
   "dependencies": {
@@ -41,5 +46,8 @@
   "publishConfig": {
     "access": "public"
   },
-  "files": ["dist", "fixtures"]
+  "files": [
+    "dist",
+    "fixtures"
+  ]
 }
