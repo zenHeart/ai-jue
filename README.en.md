@@ -401,6 +401,12 @@ Publish workflow is triggered when:
 
 Then GitHub Actions performs npm publish via OIDC trusted publishing.
 
+For a new package, a maintainer first runs `npm stage publish --access public` with an
+interactive npm login, approves npm's placeholder version, and adds a GitHub Actions
+Trusted Publisher in the package settings. Use repository `zenHeart/ai-jue`, workflow
+`release.yml`, and allow `npm publish`. Later versions are published by the workflow with
+short-lived OIDC credentials.
+
 ---
 
 ## Roadmap
