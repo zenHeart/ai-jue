@@ -115,7 +115,10 @@ jobs:
         run: npm run privacy-scan:release
 
       - name: Upgrade npm for trusted publishing
-        run: npm install -g npm@11.6.2
+        run: npm install -g npm@11.21.3
+
+      - name: Verify npm trusted-publishing client
+        run: npm --version
 
       - name: Publish
         run: node .github/scripts/publish-batch.js
