@@ -1,3 +1,9 @@
+## [1.3.0] (2026-12-12)
+
+### Features
+
+- Add bilingual skills for extracting existing Agent assets (`jue-extract`), applying them across local projects and Agents (`jue-sync-local`), and restoring them on another device (`jue-sync-remote`).
+
 ## [1.2.0](https://github.com/zenHeart/ai-jue/compare/jue-preset-base@v1.1.0...jue-preset-base@v1.2.0) (2026-12-02)
 
 ### Features
