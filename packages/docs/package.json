@@ -21,6 +21,7 @@
   },
   "homepage": "https://github.com/zenHeart/ai-jue/tree/main/packages/docs#readme",
   "devDependencies": {
+    "debug": "^4.4.3",
     "dompurify": "3.5.1",
     "mermaid": "11.17.2",
     "vitepress": "^1.2.3",

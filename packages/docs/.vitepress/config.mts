@@ -393,6 +393,10 @@ export default withMermaid(
         copyright: "Released under the MIT License.",
       },
     },
+    vite: {
+      // Mermaid imports both CommonJS entry points when rendering diagrams in the dev server.
+      optimizeDeps: { include: ["fastdom", "fastdom/extensions/fastdom-promised.js"] },
+    },
     mermaid: {
       // 参考 https://mermaid.js.org/config/getting-started.html#mermaidapi-configuration-defaults
       // scale: 1, // 控制图表缩放，可以调整以适应页面
