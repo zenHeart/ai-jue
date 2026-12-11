@@ -303,7 +303,7 @@ npx jue apply --all --watch
 
 | 预设 | 描述 | 安装 |
 |------|------|------|
-| **jue-preset-base** | npm 版 1.2.0 提供 ai-jue 协作技能与九个编码命令 | `npm i -D jue-preset-base` |
+| **jue-preset-base** | 四个技能用于开发协作、资产抽离、本地复用和跨设备恢复，另含九个编码命令 | `npm i -D jue-preset-base` |
 
 ---
 

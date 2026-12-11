@@ -21,11 +21,18 @@ npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```
 
-Start a fresh Claude Code session in the project and ask it to use the `ai-jue` skill to review a change. Verify it finds `.claude/skills/ai-jue/SKILL.md` and follows its instructions. If the check reports drift, preview again. If the files exist but the session cannot find the skill, check which project the session opened. For other targets, see [paths by Agent](./agent-quickstarts.md).
+Start a fresh Claude Code session in this project and type `/jue-`. The command picker should offer `jue-extract`, `jue-sync-local`, and `jue-sync-remote`. Type `/ai-jue` to find the collaboration skill. If a skill is missing, run `npm ls jue-preset-base` to check the installed version and confirm that Claude Code opened the directory where you ran `apply`. For other targets, see [paths by Agent](./agent-quickstarts.md).
 
 ## What the npm package installs
 
-The published `jue-preset-base@1.2.0` includes the `ai-jue` collaboration skill and nine coding commands. For example, open the project in Claude Code and use `/review` on a diff, or ask the `ai-jue` skill to plan and verify a change.
+`jue-preset-base@1.3.0` includes four bilingual skills and nine coding commands. Pick the skill that matches what you want to do.
+
+| My task | Skill | Try asking |
+| --- | --- | --- |
+| Develop or review a change | `ai-jue` | “Review this diff and show how to verify the most important finding.” |
+| Collect reusable rules and skills from a project | `jue-extract` | “Inventory this project's Claude assets and preview what would go into `.ai/`.” |
+| Reuse assets with another Agent or in another local project | `jue-sync-local` | “Preview which files would change if I applied these skills to Codex.” |
+| Restore assets on another device | `jue-sync-remote` | “Check that the assets in my repository are safe to share and list the steps to restore their locked versions on a new machine.” |
 
 ### Nine commands
 

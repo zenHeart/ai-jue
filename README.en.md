@@ -284,7 +284,7 @@ npx jue apply --all --watch
 
 | Preset | Description | Install |
 | --- | --- | --- |
-| **jue-preset-base** | The published 1.2.0 package includes the ai-jue collaboration skill and nine coding commands | `npm i -D jue-preset-base` |
+| **jue-preset-base** | Four skills for development, asset extraction, local reuse, and cross-device restore, plus nine coding commands | `npm i -D jue-preset-base` |
 
 ---
 

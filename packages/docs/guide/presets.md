@@ -21,11 +21,18 @@ npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```
 
-在项目中启动新的 Claude Code 会话，请它调用 `ai-jue` 技能审查一处改动。检查能否找到项目的 `.claude/skills/ai-jue/SKILL.md` 并按其中的步骤执行。若检查显示有差异，先重新预览；若文件已生成但会话找不到技能，先核对会话打开的项目目录。其他目标见[按 Agent 查路径](./agent-quickstarts.md)。
+在当前项目启动新的 Claude Code 会话，输入 `/jue-`，候选项应包含 `jue-extract`、`jue-sync-local`、`jue-sync-remote`。再输入 `/ai-jue` 查找协作技能。若缺少某项，先用 `npm ls jue-preset-base` 核对安装版本，再核对 Claude Code 打开的目录是否就是执行 `apply` 的项目。其他目标见[按 Agent 查路径](./agent-quickstarts.md)。
 
 ## npm 安装后能用什么？
 
-已发布的 `jue-preset-base@1.2.0` 包含 `ai-jue` 协作技能和九个编码命令。例如，在 Claude Code 中用 `/review` 审查当前差异，或请 `ai-jue` 技能规划并验证一次改动。
+`jue-preset-base@1.3.0` 包含四个双语技能和九个编码命令。按眼前要做的事选一个技能即可。
+
+| 我想做什么 | 选哪个技能 | 可以这样问 |
+| --- | --- | --- |
+| 开发或审查一处改动 | `ai-jue` | “审查当前差异，告诉我怎么验证最重要的问题。” |
+| 从项目中整理可复用的规则和技能 | `jue-extract` | “盘点这个项目的 Claude 资产，预览哪些内容会写入 `.ai/`。” |
+| 把已有资产用到另一个 Agent 或本机项目 | `jue-sync-local` | “预览这些技能同步到 Codex 后会改哪些文件。” |
+| 换设备后恢复同一套资产 | `jue-sync-remote` | “检查资产仓库里哪些内容适合共享，列出在新电脑恢复锁定版本的步骤。” |
 
 ### 九个命令
 
