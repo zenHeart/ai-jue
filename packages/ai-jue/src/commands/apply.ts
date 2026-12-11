@@ -1,3 +1,4 @@
+import { buildDevDependencyInstallArgs, detectPackageManager, packageManagerExecutable, packageManagerSpawnOptions } from "../package-manager";
 import { Arguments, CommandBuilder } from "yargs";
 import path from "path";
 import fs from "fs";
@@ -402,22 +403,6 @@ export interface AdapterInstallRuntime {
   canResolve?: (adapterName: string) => boolean;
 }
 
-function detectPackageManager(): "npm" | "pnpm" | "yarn" {
-  if (fs.existsSync(path.join(process.cwd(), "pnpm-lock.yaml"))) return "pnpm";
-  if (fs.existsSync(path.join(process.cwd(), "yarn.lock"))) return "yarn";
-  return "npm";
-}
-
-function buildInstallArgs(
-  pm: "npm" | "pnpm" | "yarn",
-  adapterName: string,
-): string[] {
-  if (pm === "npm") {
-    return ["install", "-D", "--ignore-scripts", adapterName];
-  }
-  return ["add", "-D", "--ignore-scripts", adapterName];
-}
-
 function installAdapterPackage(
   adapterName: string,
   runtime: AdapterInstallRuntime = {},
@@ -432,7 +417,7 @@ function installAdapterPackage(
     return false;
   }
   const pm = detectPackageManager();
-  const args = buildInstallArgs(pm, packageName);
+  const args = buildDevDependencyInstallArgs(pm, packageName, { ignoreScripts: true });
   const runSpawn = runtime.spawnSync ?? spawnSync;
   logger.info(
     t("commands.apply.installing_adapter", {
@@ -440,11 +425,7 @@ function installAdapterPackage(
       command: `${pm} ${args.join(" ")}`,
     }),
   );
-  const result = runSpawn(pm, args, {
-    cwd: process.cwd(),
-    stdio: "inherit",
-    env: process.env,
-  });
+  const result = runSpawn(packageManagerExecutable(pm), args, packageManagerSpawnOptions());
   return result.status === 0;
 }
 
@@ -469,7 +450,7 @@ export async function ensureAdaptersInstalled(
     }
     if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(packageName)) {
       const pm = detectPackageManager();
-      const args = buildInstallArgs(pm, packageName);
+      const args = buildDevDependencyInstallArgs(pm, packageName, { ignoreScripts: true });
       logger.warn(
         pc.yellow(
           t("commands.apply.auto_install_blocked", {

@@ -8,6 +8,8 @@ import type {
   LoadedCapabilities,
 } from './capability-source';
 import { mergeCapabilityExtensions } from './capability-source/contracts';
+import { resolvePackageManifest } from './package-resolver';
+import { normalizePresetPackageName } from './preset-name';
 import {
   DEFAULT_CONTENT_LANGUAGE,
   buildLocaleCandidates,
@@ -342,11 +344,6 @@ export async function loadPresetWithLock(
   return loadPresetRecursive(presetName, userLanguage, [], sourceOptions);
 }
 
-function normalizePresetPackageName(presetName: string): string {
-  if (presetName.startsWith('jue-preset-')) return presetName;
-  return `jue-preset-${presetName}`;
-}
-
 function extractNestedPresets(packageJson: any): string[] {
   const candidate =
     packageJson?.ai?.presets ?? packageJson?.jue?.presets;
@@ -376,16 +373,13 @@ async function loadPresetRecursive(
 
   const nextStack = [...resolvingStack, packageName];
 
-  const packageJsonPath = require.resolve(`${packageName}/package.json`, {
-      // Nested Presets resolve from the parent Preset first. Project-local
-      // presets still win for a locally installed or globally invoked CLI.
-      // `__dirname` keeps bundled/default presets discoverable as fallback.
-      paths: [parentPresetPath, sourceOptions.baseDir, process.cwd(), __dirname].filter(
-        (entry): entry is string => Boolean(entry),
-      ),
-  });
-  const presetPath = path.dirname(packageJsonPath);
-  const packageJson = JSON.parse(await fs.promises.readFile(packageJsonPath, 'utf8'));
+  // Resolve nested assets from their owner before the configured asset repository and CLI.
+  const { packageDir: presetPath, manifest: packageJson } = resolvePackageManifest(
+    packageName,
+    [parentPresetPath, sourceOptions.baseDir, process.cwd(), __dirname].filter(
+      (entry): entry is string => Boolean(entry),
+    ),
+  );
   const nestedPresets = extractNestedPresets(packageJson);
   const capabilityRefs = extractCapabilityRefs(packageJson);
 

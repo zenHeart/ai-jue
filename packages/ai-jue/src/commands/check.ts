@@ -1,3 +1,5 @@
+import { normalizePresetPackageName } from "../preset-name";
+import { resolvePackageManifest } from "../package-resolver";
 import { Arguments, CommandBuilder } from "yargs";
 import { loadConfig } from "../config";
 import fs from "fs";
@@ -92,15 +94,12 @@ export async function checkPresetVersions(
           error: "Invalid preset name",
         };
       }
-      const packageName = presetName.startsWith("jue-preset-")
-        ? presetName
-        : `jue-preset-${presetName}`;
+      const packageName = normalizePresetPackageName(presetName);
       let installedVersion = "unknown";
       try {
-        const packageJsonPath = require.resolve(`${packageName}/package.json`, {
-          paths: [cwd],
-        });
-        const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
+        const resolved = resolvePackageManifest(packageName, [cwd]);
+        const packageJsonPath = resolved.packageJsonPath;
+        const packageJson = resolved.manifest;
         installedVersion =
           typeof packageJson.version === "string"
             ? packageJson.version

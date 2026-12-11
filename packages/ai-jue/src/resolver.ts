@@ -9,6 +9,7 @@ import fs from 'fs';
 import { normalizeConfig } from './normalize';
 import { mergeConfigWithLayeredContext } from './merge';
 import { stripManagedBlock } from 'ai-jue-core';
+import { canResolvePackageManifest } from './package-resolver';
 import {
   loadCapabilityRefs,
   mergeCapabilityExtensions,
@@ -126,11 +127,8 @@ export async function resolveFinalConfig(
     } else if (userConfig.preset) {
       presets = [userConfig.preset];
     } else {
-      try {
-        require.resolve('jue-preset-base/package.json');
+      if (canResolvePackageManifest('jue-preset-base', [__dirname])) {
         presets = ['base'];
-      } catch {
-        // jue-preset-base not installed, proceed without preset
       }
     }
 

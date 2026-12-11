@@ -129,24 +129,22 @@ export function diagnoseLinkPattern(projectRoot: string): LinkPatternFinding[] {
     throw new Error('diagnoseLinkPattern project root does not exist');
   }
 
-  const root = path.resolve(projectRoot);
+  const root = fs.realpathSync(projectRoot);
   const findings: LinkPatternFinding[] = [];
 
   for (const skillRoot of PROJECT_SKILL_ROOTS) {
     const absRoot = path.join(root, skillRoot);
-    let rootStat: fs.Stats;
+    let realSkillRoot: string;
     try {
-      rootStat = fs.lstatSync(absRoot);
+      realSkillRoot = fs.realpathSync(absRoot);
+      if (realSkillRoot === root || !isInsideProject(root, realSkillRoot) || !fs.statSync(realSkillRoot).isDirectory()) continue;
     } catch {
-      continue;
-    }
-    if (!rootStat.isDirectory()) {
       continue;
     }
 
     let names: string[];
     try {
-      names = fs.readdirSync(absRoot);
+      names = fs.readdirSync(realSkillRoot);
     } catch {
       continue;
     }
@@ -155,8 +153,8 @@ export function diagnoseLinkPattern(projectRoot: string): LinkPatternFinding[] {
       if (name === '.' || name === '..') {
         continue;
       }
-      const absEntry = path.join(absRoot, name);
-      const relativePath = toPosixRelative(root, absEntry);
+      const absEntry = path.join(realSkillRoot, name);
+      const relativePath = toPosixRelative(root, path.join(absRoot, name));
       let entry: fs.Stats;
       try {
         entry = fs.lstatSync(absEntry);
@@ -171,7 +169,7 @@ export function diagnoseLinkPattern(projectRoot: string): LinkPatternFinding[] {
         } catch {
           continue;
         }
-        findings.push(classifySymlink(root, relativePath, rawTarget, absRoot));
+        findings.push(classifySymlink(root, relativePath, rawTarget, realSkillRoot));
         continue;
       }
 

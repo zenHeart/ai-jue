@@ -274,23 +274,19 @@ export function resolveApplyPluginManifest(
   config: Record<string, unknown> | null | undefined,
   adapterShort: string,
   artifactKind: string,
-  toolsConfig?: Record<string, unknown>,
+  providerConfigKey?: string,
 ): PluginManifestIdentity | undefined {
   if (!["plugin", "compatible-bundle", "skill-plugin"].includes(artifactKind)) {
     return undefined;
   }
   const key = normalizeAdapterKey(adapterShort);
-  const provider =
-    typeof toolsConfig?.bundleAdapter === "string"
-      ? toolsConfig.bundleAdapter.trim().toLowerCase()
-      : "";
   if (key === "antigravity") {
     return withoutVariables(resolvePluginManifest(config, key) ?? resolvePluginManifest({}, "codex"));
   }
   if (key === "cursor") {
     return resolvePluginManifest(config, "cursor");
   }
-  if (key === "openclaw" && provider.endsWith("cursor")) {
+  if (key === "openclaw" && providerConfigKey === "cursor") {
     return resolvePluginManifest(config, "cursor") ?? resolvePluginManifest(config, "openclaw");
   }
   return withoutVariables(resolveBundlePluginManifest(config, adapterShort));

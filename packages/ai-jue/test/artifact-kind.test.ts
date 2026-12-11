@@ -273,9 +273,7 @@ describe("resolveApplyPluginManifest", () => {
 
   it("uses Cursor identity and variables for an explicit Cursor OpenClaw bundle", () => {
     expect(
-      resolveApplyPluginManifest(mixed, "openclaw", "compatible-bundle", {
-        bundleAdapter: "ai-jue-adapter-cursor",
-      }),
+      resolveApplyPluginManifest(mixed, "openclaw", "compatible-bundle", "cursor"),
     ).toEqual({
       name: "cursor-pack",
       version: "2.0.0",
@@ -288,9 +286,7 @@ describe("resolveApplyPluginManifest", () => {
   it("does not leak Cursor variables into Claude or auto OpenClaw bundles", () => {
     expect(resolveApplyPluginManifest(mixed, "claude", "plugin")?.variables).toBeUndefined();
     expect(
-      resolveApplyPluginManifest(mixed, "openclaw", "compatible-bundle", {
-        bundleAdapter: "ai-jue-adapter-claude",
-      })?.variables,
+      resolveApplyPluginManifest(mixed, "openclaw", "compatible-bundle", "claude")?.variables,
     ).toBeUndefined();
     expect(resolveApplyPluginManifest(mixed, "openclaw", "compatible-bundle")?.name).toBe("cc-pack");
   });

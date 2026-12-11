@@ -7,6 +7,10 @@ import {
   type Adapter,
   type ExtensionDefinition,
 } from 'ai-jue-core';
+import {
+  readPackageManifest,
+  resolvePackageEntry,
+} from './package-resolver';
 
 export interface ExtensionPackageIssue {
   code:
@@ -53,47 +57,33 @@ function resolveEntryRelativePath(packageJson: Record<string, unknown>): string 
   return typeof packageJson.main === 'string' ? packageJson.main : undefined;
 }
 
-function findOwningPackageJson(entryPath: string): string {
-  let current = path.dirname(entryPath);
-  while (true) {
-    const candidate = path.join(current, 'package.json');
-    if (fs.existsSync(candidate)) return candidate;
-    const parent = path.dirname(current);
-    if (parent === current) {
-      throw new Error(`Cannot find package.json owning Extension entry: ${entryPath}`);
-    }
-    current = parent;
-  }
-}
-
 function resolveExtensionLocation(
   pathOrPackage: string,
   baseDir: string,
-): { packageJsonPath: string; resolvedEntryPath?: string } {
+): { packageJsonPath: string; manifest: Record<string, any>; resolvedEntryPath?: string } {
   const localPath = path.resolve(baseDir, pathOrPackage);
   const localPackageJson = path.join(localPath, 'package.json');
   if (fs.existsSync(localPackageJson)) {
-    return { packageJsonPath: localPackageJson };
+    return { packageJsonPath: localPackageJson, manifest: readPackageManifest(localPackageJson) };
   }
 
   // Resolve only the package's public entry. Package `exports` intentionally
   // may hide package.json, so metadata discovery must not require a private
   // `./package.json` subpath export.
-  const resolvedEntryPath = require.resolve(pathOrPackage, { paths: [baseDir, __dirname] });
+  const resolved = resolvePackageEntry(pathOrPackage, [baseDir, __dirname]);
   return {
-    packageJsonPath: findOwningPackageJson(resolvedEntryPath),
-    resolvedEntryPath,
+    packageJsonPath: resolved.packageJsonPath,
+    manifest: resolved.manifest,
+    resolvedEntryPath: resolved.entryPath,
   };
 }
 
 function hostCoreVersion(): string {
-  const entry = require.resolve('ai-jue-core', { paths: [__dirname] });
-  const packageJsonPath = findOwningPackageJson(entry);
-  const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-  if (typeof packageJson.version !== 'string' || !semver.valid(packageJson.version)) {
+  const resolved = resolvePackageEntry('ai-jue-core', [__dirname]);
+  if (typeof resolved.manifest.version !== 'string' || !semver.valid(resolved.manifest.version)) {
     throw new Error('Host ai-jue-core package has an invalid version');
   }
-  return packageJson.version;
+  return resolved.manifest.version;
 }
 
 /**
@@ -107,8 +97,7 @@ export function resolveExtensionPackage(
   pathOrPackage: string,
   baseDir: string = process.cwd(),
 ): ResolvedExtensionPackage {
-  const { packageJsonPath, resolvedEntryPath } = resolveExtensionLocation(pathOrPackage, baseDir);
-  const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  const { packageJsonPath, resolvedEntryPath, manifest: packageJson } = resolveExtensionLocation(pathOrPackage, baseDir);
   const packageDir = path.dirname(packageJsonPath);
   const issues: ExtensionPackageIssue[] = [];
   const name = typeof packageJson.name === 'string' ? packageJson.name : path.basename(packageDir);

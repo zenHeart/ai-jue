@@ -1,3 +1,5 @@
+import { normalizePresetPackageName as resolvePresetPackageName } from "../preset-name";
+import { canResolvePackageManifest } from "../package-resolver";
 import { Arguments, CommandBuilder } from "yargs";
 import { loadConfig } from "../config";
 import path from "path";
@@ -43,12 +45,7 @@ function reportWindowsHookWarnings(hooks: Record<string, unknown> | undefined): 
   }
 }
 
-/** Avoid double-prefixing preset names that already start with `jue-preset-`. */
-export function resolvePresetPackageName(presetName: string): string {
-  return presetName.startsWith("jue-preset-")
-    ? presetName
-    : `jue-preset-${presetName}`;
-}
+export { resolvePresetPackageName };
 
 export const handler = async (argv: Arguments) => {
   const config = await loadConfig();
@@ -68,13 +65,10 @@ export const handler = async (argv: Arguments) => {
   // 2. Validate Presets Existence
   const presets = config.presets || (config.preset ? [config.preset] : []);
   for (const presetName of presets) {
-    try {
-      const packageName = resolvePresetPackageName(presetName);
-      require.resolve(`${packageName}/package.json`, {
-        paths: [process.cwd()],
-      });
+    const packageName = resolvePresetPackageName(presetName);
+    if (canResolvePackageManifest(packageName, [process.cwd()])) {
       logger.success(pc.green(`[OK] Preset "${presetName}" found.`));
-    } catch (e) {
+    } else {
       logger.error(pc.red(`[ERROR] Preset "${presetName}" not installed.`));
       hasErrors = true;
     }

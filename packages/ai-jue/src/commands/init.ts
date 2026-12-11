@@ -1,3 +1,6 @@
+import { buildDevDependencyInstallArgs, detectPackageManager, packageManagerExecutable, packageManagerSpawnOptions } from "../package-manager";
+import { normalizePresetPackageName } from "../preset-name";
+import { canResolvePackageManifest } from "../package-resolver";
 import { Arguments, CommandBuilder } from "yargs";
 import path from "path";
 import fs from "fs";
@@ -73,12 +76,6 @@ export interface InitFlowOptions {
   cwd?: string;
 }
 
-function resolvePresetPackageName(presetName: string): string {
-  return presetName.startsWith("jue-preset-")
-    ? presetName
-    : `jue-preset-${presetName}`;
-}
-
 function isEsmProject(cwd: string = process.cwd()): boolean {
   const pkgPath = path.join(cwd, "package.json");
   if (!fs.existsSync(pkgPath)) return false;
@@ -91,19 +88,7 @@ function isEsmProject(cwd: string = process.cwd()): boolean {
 }
 
 function isPresetInstalled(presetName: string, cwd: string = process.cwd()): boolean {
-  const pkgName = resolvePresetPackageName(presetName);
-  try {
-    require.resolve(`${pkgName}/package.json`, { paths: [cwd] });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function detectPackageManager(cwd: string = process.cwd()): "npm" | "pnpm" | "yarn" {
-  if (fs.existsSync(path.join(cwd, "pnpm-lock.yaml"))) return "pnpm";
-  if (fs.existsSync(path.join(cwd, "yarn.lock"))) return "yarn";
-  return "npm";
+  return canResolvePackageManifest(normalizePresetPackageName(presetName), [cwd]);
 }
 
 function canResolveBuiltinAdapter(packageName: string, cwd: string): boolean {
@@ -116,15 +101,9 @@ function canResolveBuiltinAdapter(packageName: string, cwd: string): boolean {
 }
 
 function installPresetPackage(presetName: string, cwd: string = process.cwd()): boolean {
-  const pkgName = resolvePresetPackageName(presetName);
+  const pkgName = normalizePresetPackageName(presetName);
   const pm = detectPackageManager(cwd);
-  const argsByPm: Record<string, string[]> = {
-    npm: ["install", "-D", pkgName],
-    pnpm: ["add", "-D", pkgName],
-    yarn: ["add", "-D", pkgName],
-  };
-
-  const args = argsByPm[pm];
+  const args = buildDevDependencyInstallArgs(pm, pkgName);
   logger.info(
     t("commands.init.installing_preset", {
       packageName: pkgName,
@@ -132,11 +111,7 @@ function installPresetPackage(presetName: string, cwd: string = process.cwd()): 
     }),
   );
 
-  const result = spawnSync(pm, args, {
-    cwd,
-    stdio: "inherit",
-    env: process.env,
-  });
+  const result = spawnSync(packageManagerExecutable(pm), args, packageManagerSpawnOptions(cwd));
   return result.status === 0;
 }
 
@@ -314,34 +289,34 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
     if (!isPresetInstalled(selectedPreset, cwd)) {
       if (yes) {
         logger.warn(t("commands.init.skip_install_auto", {
-          packageName: resolvePresetPackageName(selectedPreset),
+          packageName: normalizePresetPackageName(selectedPreset),
         }));
       } else {
         const answer = await askQuestion(
           t("commands.init.ask_install_preset", {
-            packageName: resolvePresetPackageName(selectedPreset),
+            packageName: normalizePresetPackageName(selectedPreset),
           }),
         );
         if (answer.trim().toLowerCase() !== "n") {
           const ok = installPresetPackage(selectedPreset, cwd);
           if (ok) {
             logger.success(t("commands.init.installed_preset", {
-              packageName: resolvePresetPackageName(selectedPreset),
+              packageName: normalizePresetPackageName(selectedPreset),
             }));
           } else {
             logger.warn(t("commands.init.install_preset_failed", {
-              packageName: resolvePresetPackageName(selectedPreset),
+              packageName: normalizePresetPackageName(selectedPreset),
             }));
           }
         } else {
           logger.warn(t("commands.init.skip_install_preset", {
-            packageName: resolvePresetPackageName(selectedPreset),
+            packageName: normalizePresetPackageName(selectedPreset),
           }));
         }
       }
     } else {
       logger.info(t("commands.init.preset_already_installed", {
-        packageName: resolvePresetPackageName(selectedPreset),
+        packageName: normalizePresetPackageName(selectedPreset),
       }));
     }
   }

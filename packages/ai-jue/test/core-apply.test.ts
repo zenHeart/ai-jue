@@ -77,6 +77,65 @@ describe("runCoreAdapter apply scope", () => {
     };
   }
 
+  it("rechecks a path-matched provider after loading its Adapter", async () => {
+    const projectRoot = tempRoot("jue-path-provider-");
+    const packageDir = path.join(projectRoot, "vendor", "cursor");
+    fs.mkdirSync(packageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(packageDir, "package.json"),
+      JSON.stringify({
+        name: "vendor-cursor",
+        version: "1.0.0",
+        main: "index.js",
+        peerDependencies: { "ai-jue-core": "^2.0.0" },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(packageDir, "index.js"),
+      `module.exports.default = {
+        adapters: [{
+          id: "unrelated",
+          metadata: {
+            configKey: "unrelated",
+            defaultArtifact: "plugin",
+            artifacts: [{ id: "plugin" }],
+          },
+          capabilities: {
+            rules: "supported", commands: "supported", skills: "supported",
+            agents: "supported", hooks: "supported", mcp: "supported",
+          },
+          read: async () => ({}),
+          write: async (_canonical, context) => {
+            return [{ content: JSON.stringify(context.pluginManifest) }];
+          },
+          confirm: async () => ({ target: "unrelated", status: "unconfirmed" }),
+        }],
+      };\n`,
+    );
+    const config = {
+      tools: {
+        openclaw: { bundleAdapter: "./vendor/cursor" },
+        cursor: {
+          pluginManifest: {
+            name: "cursor-pack",
+            variables: { secret: { type: "string" } },
+          },
+        },
+      },
+    } as unknown as MergedConfig;
+
+    const resolved = resolveAdapterWriteContext(
+      fakeAdapter({ id: "openclaw", metadata: { configKey: "openclaw", defaultArtifact: "compatible-bundle", artifacts: [{ id: "compatible-bundle" }] } }),
+      config,
+      projectRoot,
+      { artifactKind: "compatible-bundle", baseDir: projectRoot },
+    );
+    const changes = await resolved.writeContext.artifactWriter!({}, resolved.writeContext);
+    const identity = JSON.parse(String(changes[0].content));
+    expect(identity.name).toBe("jue-plugin");
+    expect(identity.variables).toBeUndefined();
+  });
+
   it("loads delegated Artifact writers lazily after Canonical validation", async () => {
     const projectRoot = tempRoot("jue-lazy-writer-");
     const adapter = fakeAdapter();

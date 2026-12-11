@@ -17,6 +17,7 @@ import {
 } from 'ai-jue-core';
 import { MergedConfig } from '../config';
 import { mergeConfigWithLayeredContext } from '../merge';
+import { readPackageManifest, resolvePackageJsonPath } from '../package-resolver';
 import {
   loadAgentFromDir,
   loadCommandFromDir,
@@ -555,10 +556,7 @@ function readDeclaringPackage(baseDir: string): Record<string, unknown> | null {
   const packageJsonPath = path.join(baseDir, 'package.json');
   if (!fs.existsSync(packageJsonPath)) return null;
   try {
-    const parsed = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
+    return readPackageManifest(packageJsonPath);
   } catch {
     return null;
   }
@@ -587,13 +585,13 @@ function tryResolveInstalledNpm(ref: CapabilityRef, baseDir: string): string | n
   if (!declaring || !hasDirectDependency(declaring, parsed.name)) return null;
   let packageJsonPath: string;
   try {
-    packageJsonPath = require.resolve(`${parsed.name}/package.json`, { paths: [baseDir] });
+    packageJsonPath = resolvePackageJsonPath(parsed.name, [baseDir]);
   } catch {
     return null;
   }
   let installed: { name?: unknown; version?: unknown };
   try {
-    installed = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as {
+    installed = readPackageManifest(packageJsonPath) as {
       name?: unknown;
       version?: unknown;
     };

@@ -28,6 +28,23 @@ afterEach(() => {
 });
 
 describe('diagnoseLinkPattern', () => {
+  it('scans a linked Skill root only when it stays inside the project', () => {
+    const root = tempDir();
+    const outside = tempDir();
+    fs.mkdirSync(path.join(outside, 'skills'));
+    fs.writeFileSync(path.join(outside, 'skills', 'foreign'), './missing');
+    if (!trySymlink(outside, path.join(root, '.claude'))) return;
+    expect(diagnoseLinkPattern(root)).toEqual([]);
+
+    fs.mkdirSync(path.join(root, '.agents'));
+    fs.mkdirSync(path.join(root, 'shared'));
+    fs.writeFileSync(path.join(root, 'shared', 'local'), './missing');
+    if (!trySymlink('../shared', path.join(root, '.agents', 'skills'))) return;
+    expect(diagnoseLinkPattern(root)).toEqual([
+      expect.objectContaining({ path: '.agents/skills/local' }),
+    ]);
+  });
+
   it('reports a degraded checkout file that stores a relative target path', () => {
     const root = tempDir();
     fs.mkdirSync(path.join(root, '.claude', 'skills'), { recursive: true });

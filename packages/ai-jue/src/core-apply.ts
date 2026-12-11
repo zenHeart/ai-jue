@@ -183,7 +183,9 @@ function describeConflict(conflict: DriftConflict): string {
 
 function resolveArtifactWriter(
   toolsConfig: Record<string, unknown> | undefined,
-  currentAdapterId: string,
+  adapter: Adapter,
+  config: MergedConfig,
+  artifactKind: string,
   baseDir: string,
 ): WriteContext["artifactWriter"] {
   const selection = toolsConfig?.bundleAdapter;
@@ -193,13 +195,16 @@ function resolveArtifactWriter(
   }
   return async (canonical, context) => {
     const delegate = loadAdapterSelection(selection.trim(), baseDir);
-    if (delegate.id === currentAdapterId) {
-      throw new Error(`Artifact writer cannot delegate back to Adapter "${currentAdapterId}"`);
+    if (delegate.id === adapter.id) {
+      throw new Error(`Artifact writer cannot delegate back to Adapter "${adapter.id}"`);
     }
     const { toolsConfig: _toolsConfig, artifactWriter: _artifactWriter, ...delegateContext } = context;
     return delegate.write(canonical, {
       ...delegateContext,
-      pluginManifest: context.pluginManifest,
+      // Cursor variables belong only to a delegate that identifies itself as Cursor.
+      pluginManifest: adapterConfigKey(adapter.id, adapter.metadata) === "openclaw"
+        ? resolveApplyPluginManifest(config, "openclaw", artifactKind, adapterConfigKey(delegate.id, delegate.metadata))
+        : context.pluginManifest,
       artifactKind: "plugin",
     });
   };
@@ -376,11 +381,12 @@ export function resolveAdapterWriteContext(
     config as Record<string, unknown>,
     short,
     artifactKind,
-    toolsConfig,
   );
   const artifactWriter = resolveArtifactWriter(
     toolsConfig,
-    adapter.id,
+    adapter,
+    config,
+    artifactKind,
     options.baseDir ?? process.cwd(),
   );
   const writeContext: WriteContext = {
