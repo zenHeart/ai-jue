@@ -5,6 +5,8 @@
 
 > 只想先完成一个开发任务？[复制一段 Prompt](./start-with-a-prompt.md)，无需安装。
 
+**先选一条你认得出来的来源资产。** 例如 `.claude/rules/` 里的一条规则，或 `.claude/skills/` 里的一个技能。若 Claude Code 项目只有根目录的 `CLAUDE.md`，npm 版 Claude Adapter 2.3.0 依靠 `.claude/` 目录识别项目布局。创建这个空目录，再运行预览。看到至少一个待抽离文件后再继续。新项目还没有资产时，可以[直接安装官方工作流](./presets.md#install-base)。
+
 ## 1. 安装
 
 在项目根目录安装 Jue、基础 Preset 和来源与目标 Adapter：

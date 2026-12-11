@@ -29,6 +29,8 @@ npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-antig
 npx jue init --from claude --adapter antigravity --dry-run --yes
 ```
 
+预览显示 0 个文件时，先核对项目根目录和 [Claude 来源布局](./getting-started.md)。选一条稍后能在 Agy 中认出的规则，再继续。
+
 确认预览后再落盘：
 
 ```bash

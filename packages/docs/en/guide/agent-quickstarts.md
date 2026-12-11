@@ -30,6 +30,8 @@ When starting from Claude Code assets, preview the generated configuration:
 npx jue init --from claude --adapter antigravity --dry-run --yes
 ```
 
+If the extraction preview reports zero files, check the project root and [Claude source layout](./getting-started.md). Choose a rule you can recognize later in Agy.
+
 After reviewing it, write the configuration and Canonical source:
 
 ```bash

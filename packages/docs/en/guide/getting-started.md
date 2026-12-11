@@ -7,6 +7,8 @@ review the preview; no internal model knowledge is required.
 > Just want to finish a development task? [Copy a Prompt](./start-with-a-prompt.md),
 > no installation required.
 
+**Check your source first.** Pick a rule in `.claude/rules/` or a skill in `.claude/skills/` that you can recognize in Codex. If your Claude Code project only has a root `CLAUDE.md`, the published Claude adapter (2.3.0) identifies project layout by its `.claude/` directory. Create that empty directory, then preview again. Continue when the preview reports at least one file. A new project without assets can [start with the official workflows](./presets.md#install-base).
+
 ## 1. Install
 
 From the project root, install Jue, the base Preset, and the source and target
