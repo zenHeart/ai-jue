@@ -29,13 +29,16 @@ npx jue apply --adapter antigravity
 npx jue apply --adapter antigravity --scope user --dry-run
 ```
 
-Validate a plugin Artifact without using the real Antigravity home:
+Generate a plugin in a separate output directory using the configuration below. From that directory, validate and install it in Agy:
 
 ```bash
-agy plugin validate --strict --json <plugin-directory>
+npx jue apply --adapter antigravity --config /path/to/asset-repo --artifact plugin
+agy plugin validate --strict --json .
+agy plugin install .
+agy plugin list --json
 ```
 
-The Adapter runs this validator for plugin confirmation. Project `.agents/`
+Check that the list contains the plugin name, its skills, and `enabled: true`. The Adapter runs the validator with an isolated home for plugin confirmation. Project `.agents/`
 customizations have structural round-trip coverage and return `unconfirmed`
 until a human opens the target workspace and reads a generated Skill or rule.
 

@@ -421,7 +421,7 @@ npm run release-gate:v1.1
 满足条件后，GitHub Actions 自动执行 npm 发布（OIDC Trusted Publishing）。
 
 新包首次发布时，维护者先用 npm 登录会话执行一次 `npm stage publish --access public`，
-审核并发布 npm 生成的占位版本，再在该包的 npm 设置中添加 GitHub Actions Trusted
+npm 自动公开占位版本。维护者在 Staged Packages 中核对实际版本并通过双重认证批准发布，再在该包的 npm 设置中添加 GitHub Actions Trusted
 Publisher，仓库填写 `zenHeart/ai-jue`，工作流填写 `release.yml`，并允许
 `npm publish`。后续版本由上述工作流使用短时 OIDC 凭据发布。
 

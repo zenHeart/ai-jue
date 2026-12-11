@@ -284,6 +284,9 @@ export function resolveApplyPluginManifest(
     typeof toolsConfig?.bundleAdapter === "string"
       ? toolsConfig.bundleAdapter.trim().toLowerCase()
       : "";
+  if (key === "antigravity") {
+    return withoutVariables(resolvePluginManifest(config, key) ?? resolvePluginManifest({}, "codex"));
+  }
   if (key === "cursor") {
     return resolvePluginManifest(config, "cursor");
   }

@@ -246,6 +246,17 @@ describe("resolveBundlePluginManifest", () => {
 });
 
 describe("resolveApplyPluginManifest", () => {
+  it("uses the Agy plugin identity even when another adapter has a manifest", () => {
+    const config = { tools: {
+      claude: { pluginManifest: { name: "claude-only" } },
+      antigravity: { pluginManifest: { name: "agy-check", version: "0.3.0" } },
+    } };
+    expect(resolveApplyPluginManifest(config, "antigravity", "plugin")).toMatchObject({
+      name: "agy-check", version: "0.3.0",
+    });
+    expect(resolveApplyPluginManifest({}, "antigravity", "plugin")?.name).toBe("jue-plugin");
+  });
+
   const mixed = {
     tools: {
       claude: { pluginManifest: { name: "cc-pack", version: "1.0.0" } },
