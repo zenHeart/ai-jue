@@ -4,23 +4,28 @@ Official Presets package reusable collaboration workflows and asset-operation
 capabilities for projects and teams. No installation is required for the first
 task: [copy a Prompt](./start-with-a-prompt.md) into the current Agent and start.
 
-## jue-preset-base
+## Install the workflows in a new project {#install-base}
 
-`jue-preset-base` supports everyday software development and AI asset management
-with four Skills and nine high-frequency commands.
+This example uses Claude Code. Run it in a project with a `package.json` and start with one target.
 
-### Four Skills
+```bash
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude
+npx jue init --adapter claude --yes
+npx jue apply --adapter claude --dry-run
+```
 
-| Skill | Purpose |
-| --- | --- |
-| `ai-jue` | One collaboration workflow from intent to verified delivery |
-| `jue-extract` | Inventory, redact, and extract existing Agent assets into `.ai/` |
-| `jue-sync-local` | Preview, apply, and verify across Agents, projects, or user scope |
-| `jue-sync-remote` | Privacy checks, Git synchronization, and frozen restore on a new device |
+Review the project files in the preview. Once the paths and contents look right, apply them and check for drift.
 
-Skills are the user entry point; CLI and Adapters are the execution layer. Users
-describe the outcome while the Skill inventories, previews, confirms, and
-verifies. It does not build a second conversion pipeline.
+```bash
+npx jue apply --adapter claude
+npx jue apply --adapter claude --check
+```
+
+Start a fresh Claude Code session in the project and ask it to use the `ai-jue` skill to review a change. Verify it finds `.claude/skills/ai-jue/SKILL.md` and follows its instructions. If the check reports drift, preview again. If the files exist but the session cannot find the skill, check which project the session opened. For other targets, see [paths by Agent](./agent-quickstarts.md).
+
+## What the npm package installs
+
+The published `jue-preset-base@1.2.0` includes the `ai-jue` collaboration skill and nine coding commands. For example, open the project in Claude Code and use `/review` on a diff, or ask the `ai-jue` skill to plan and verify a change.
 
 ### Nine commands
 
@@ -36,15 +41,6 @@ verifies. It does not build a second conversion pipeline.
 | `optimize` | Optimize an implementation |
 | `security` | Check security risks |
 
-### Project-level setup
-
-```bash
-npm install -D jue-preset-base
-```
-
-See [Quick Start](./getting-started.md) for the complete setup. After installation,
-ask in natural language to “organize this project's AI assets”, “sync to Codex”,
-or “restore on a new machine”. The matching Skill calls the core commands.
 
 ## jue-preset-internal (repository-only)
 

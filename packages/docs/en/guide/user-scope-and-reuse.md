@@ -19,7 +19,7 @@ root.
 For one target, name the Adapter explicitly:
 
 ```bash
-npx jue apply --adapter claude --adapter codex --scope user --dry-run
+npx jue apply --adapter claude --scope user --dry-run
 ```
 
 `--scope user` overrides `targets.<adapter>.scope`; the default remains
@@ -36,6 +36,7 @@ Adapter, confirm its paths and capability subset, then expand the selection.
 | Cursor | Skills, MCP |
 | OpenClaw | context, Skills, and hooks in the default user workspace |
 | Hermes | memories, Skills, MCP, cron |
+| Antigravity / Agy | `~/.gemini/config/` · Skills, Rules, Agents, Hooks, MCP |
 
 Each Adapter declares only its implemented subset. See the
 [Agent support profiles](../agents/) for paths and limits. Plugin,

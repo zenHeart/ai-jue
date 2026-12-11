@@ -13,32 +13,26 @@ Skill 或规则。
 | Cursor | project / Plugin | Skills、MCP | 无官方 headless 校验，结果为 `unconfirmed`，Plugin 另有结构证据 |
 | OpenClaw | workspace / compatible-bundle | user workspace 的 context、Skills、hooks | 有隔离 profile 的 `openclaw config validate` 路径 |
 | Hermes | workspace / skill-plugin | `.hermes` 中的 context、Skills、MCP、cron | 有 `tirith config validate` 时确认，否则为 `unconfirmed` |
-| Antigravity / Agy | project / Plugin | `.agents/`、`AGENTS.md`、Skills、Rules、Agents、Hooks、MCP | Plugin 使用 `agy plugin validate --strict --json`；project 返回 `unconfirmed` |
+| Antigravity / Agy | project / Plugin | `~/.gemini/AGENTS.md`、`~/.gemini/config/` 中的技能、规则和配置 | Plugin 使用 `agy plugin validate --strict --json`；project 返回 `unconfirmed` |
 
 ## 1. 安装并初始化
 
-在项目根目录安装需要的 Adapter。下面的命令覆盖六个当前内置目标：
+在项目根目录只安装来源和目标。本例把 Claude Code 资产迁到 Agy。目标是 Codex、Cursor、OpenClaw 或 Hermes 时，把包名和目标参数中的 `antigravity` 换成 `codex`、`cursor`、`openclaw` 或 `hermes`。
 
 ```bash
-npm install -D ai-jue jue-preset-base \
-  ai-jue-adapter-claude ai-jue-adapter-codex ai-jue-adapter-cursor \
-  ai-jue-adapter-openclaw ai-jue-adapter-hermes ai-jue-adapter-antigravity
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-antigravity
 ```
 
 从已有 Claude Code 项目资产开始时，先生成配置预览：
 
 ```bash
-npx jue init --from claude \
-  --adapter codex --adapter cursor --adapter openclaw --adapter hermes --adapter antigravity \
-  --dry-run --yes
+npx jue init --from claude --adapter antigravity --dry-run --yes
 ```
 
 确认预览后再落盘：
 
 ```bash
-npx jue init --from claude \
-  --adapter codex --adapter cursor --adapter openclaw --adapter hermes --adapter antigravity \
-  --yes
+npx jue init --from claude --adapter antigravity --yes
 ```
 
 `init --from` 当前读取项目根目录的来源 Artifact，并把 Canonical 来源写入项目的
@@ -50,22 +44,14 @@ npx jue init --from claude \
 对每个目标先执行只读预览：
 
 ```bash
-npx jue apply --adapter claude --dry-run
-npx jue apply --adapter codex --dry-run
-npx jue apply --adapter cursor --dry-run
-npx jue apply --adapter openclaw --dry-run
-npx jue apply --adapter hermes --dry-run
 npx jue apply --adapter antigravity --dry-run
 ```
 
 确认路径、冲突和降级提示后，再应用需要的目标：
 
 ```bash
-npx jue apply --adapter codex
-npx jue apply --adapter cursor
-npx jue apply --adapter openclaw
-npx jue apply --adapter hermes
 npx jue apply --adapter antigravity
+npx jue apply --adapter antigravity --check
 ```
 
 `--skip-unsupported` 只处理 Adapter 能力表中明确标记为 `unsupported` 的
@@ -103,10 +89,10 @@ OpenClaw 用户空间写入 `~/.openclaw/workspace/`，Hermes 用户空间写入
 
 ## 4. 验证
 
-每次正式应用后运行：
+完成 Agy 示例后，检查文件差异和项目诊断：
 
 ```bash
-npx jue apply --adapter <target> --check
+npx jue apply --adapter antigravity --check
 npx jue inspect --diagnostics
 ```
 

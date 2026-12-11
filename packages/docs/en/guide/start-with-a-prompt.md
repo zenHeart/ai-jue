@@ -1,70 +1,43 @@
-# Start with a Prompt
+# Finish a task with one prompt
 
-You do not need to install anything first. Open the project directory in a coding Agent that can read project files, copy the Prompt below, and add your task.
+Open your project in a coding Agent that can read its files. **Pick just one prompt** and replace the bracketed text before sending it. If you already have rules you want to take to another Agent, go straight to [migrating existing assets](./getting-started.md).
 
-## Get started in 30 seconds
-
-```text
-You are my engineering collaborator. Read the current project to understand its structure and conventions, then restate my goal in one sentence.
-
-My task is: [describe what you want to accomplish]
-
-Follow this sequence:
-1. Confirm the goal, constraints, and completion criteria. Ask only questions that change the implementation direction.
-2. Give me a minimal plan, the affected scope, and the verification approach.
-3. Implement in small steps while preserving existing behavior, data, and public interfaces.
-4. Run relevant tests, type checks, or builds. Report only checks that actually ran.
-5. Finish with the outcome, changed files, verification evidence, risks, and next step.
-```
-
-Replace the bracketed text with your task. The Agent will inspect the project and propose a plan first. Confirm the direction, then let it implement and verify.
-
-## Four common scenarios
-
-### 1. Implement a feature
+### Fix a reproducible bug
 
 ```text
-I want to add [feature] to the current project. Read the relevant code, restate the expected behavior, and give me a minimal plan. Before editing, identify the affected files, any data migration, and how you will verify the result.
+When I [action], I get [actual result]. I expected [expected result]. Reproduce this first. Find the cause, make the smallest fix that preserves the existing interface, and use the same example to verify the before-and-after behavior.
 ```
 
-You get a goal restatement, file impact, implementation steps, and verification commands before code changes begin.
+For example, saving a project name with spaces keeps only its first word. Retry the original input and check that names without spaces still work. If the Agent cannot reproduce it, ask which step or test data is missing.
 
-### 2. Fix a defect
+### Review a change before merging
 
 ```text
-The current project has this problem: [symptom].
-Reproduction steps: [steps].
-Reproduce it, find the root cause, make the smallest safe fix, and add a regression test. Finish with the actual test result.
+Review the diff for [file or change] in this project. Rank findings by impact. For each one, give the file location, the condition that triggers the problem, and a way to verify it. This is a read-only review.
 ```
 
-You get reproduction evidence, a root-cause explanation, and a bounded fix instead of a surface-level patch.
+Open the location for the highest-impact finding and check its trigger condition. If there are no findings, check which files the Agent reviewed and which checks it ran.
 
-### 3. Review code before merge
+### Add a small feature
 
 ```text
-Review the current changes for correctness, boundary conditions, error handling, security, performance, and test coverage. List findings by severity. Give a file, line, evidence, and recommendation for each finding. Do not guess without evidence.
+A user needs to [action] and then see [observable result]. Find the existing entry point, make the smallest change that follows this project's conventions, and run a test for that result. Check with me before changing a public interface or migrating data.
 ```
 
-You get a severity-ranked review with the locations that need attention first.
+For a “favorites only” search filter, try one saved result and one unsaved result with the filter both on and off.
 
-### 4. Understand an unfamiliar project
+### Understand unfamiliar code
 
 ```text
-Help me understand the current project. Explain the problem it solves, then trace the main flow from user request through data processing to files on disk. Identify key entry points, module boundaries, and likely failure points. Finish with a safe practice task.
+Trace how [one specific action] works in this project. Follow the actual calls from the entry point to the result, name the files and functions, and give me an existing test or a way to run this path. Explain it without editing files.
 ```
 
-You get a traceable main flow, a key-file list, and a low-risk exercise instead of a directory dump.
+Open the entry point and the final implementation, then follow the test or run the action. Stop when you can locate the file where your next change would begin.
 
-## Make the result more reliable
+## When is it worth keeping?
 
-Add these three details to your task:
+For a one-off task, you are done. If you find yourself repeating the same instructions, choose the path that fits what you already have:
 
-- **Goal**: the behavior change you want to see.
-- **Constraints**: what must not change and what must be preserved.
-- **Done means**: the test, command, or visible result that proves completion.
-
-If you are unsure about the technical approach, say: "Give me two options, compare their scope and risk, and wait for my confirmation before implementing."
-
-## Next: install the workflow for a project
-
-The Prompt works immediately. To make every project session start with the same workflow and share it with your team, continue to [project-level setup (advanced)](./getting-started.md).
+- Starting fresh? [Install the official workflows](./presets.md#install-base) to reuse repair and review tasks.
+- Already have a rule or skill? [Preview how it transfers to another Agent](./getting-started.md).
+- Want your existing project skill available in new projects too? [Apply it to user scope](./user-scope-and-reuse.md).

@@ -4,21 +4,28 @@
 不需要安装任何包：先[复制一段 Prompt](./start-with-a-prompt.md)，直接在当前 Agent
 中完成一个任务。
 
-## jue-preset-base
+## 把官方工作流装进新项目 {#install-base}
 
-`jue-preset-base` 面向日常软件开发与 AI 资产管理，包含四个 Skill 和九个高频命令。
+下面以 Claude Code 为例。在有 `package.json` 的项目根目录运行，选择一个目标即可。
 
-### 四个 Skill
+```bash
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude
+npx jue init --adapter claude --yes
+npx jue apply --adapter claude --dry-run
+```
 
-| Skill | 用途 |
-| --- | --- |
-| `ai-jue` | 从目标确认到验证交付的统一协作流程 |
-| `jue-extract` | 盘点、脱敏并把现有 Agent 资产抽离到 `.ai/` |
-| `jue-sync-local` | 跨 Agent、项目或用户空间预览、应用和验证 |
-| `jue-sync-remote` | 隐私检查、Git 同步与新设备冻结恢复 |
+预览列出将写入的项目文件。确认目录和内容后应用，再检查是否还有差异。
 
-Skill 是用户入口，CLI 与 Adapter 是底层执行能力。用户描述目标，Skill 负责盘点、
-预览、确认和验证，不另写一套转换逻辑。
+```bash
+npx jue apply --adapter claude
+npx jue apply --adapter claude --check
+```
+
+在项目中启动新的 Claude Code 会话，请它调用 `ai-jue` 技能审查一处改动。检查能否找到项目的 `.claude/skills/ai-jue/SKILL.md` 并按其中的步骤执行。若检查显示有差异，先重新预览；若文件已生成但会话找不到技能，先核对会话打开的项目目录。其他目标见[按 Agent 查路径](./agent-quickstarts.md)。
+
+## npm 安装后能用什么？
+
+已发布的 `jue-preset-base@1.2.0` 包含 `ai-jue` 协作技能和九个编码命令。例如，在 Claude Code 中用 `/review` 审查当前差异，或请 `ai-jue` 技能规划并验证一次改动。
 
 ### 九个命令
 
@@ -34,14 +41,6 @@ Skill 是用户入口，CLI 与 Adapter 是底层执行能力。用户描述目�
 | `optimize` | 优化实现 |
 | `security` | 检查安全风险 |
 
-### 项目级安装
-
-```bash
-npm install -D jue-preset-base
-```
-
-完整配置见[快速上手](./getting-started.md)。安装后用自然语言提出“整理这个项目的
-AI 资产”“同步到 Codex”或“在新机器恢复”，对应 Skill 会调用核心命令完成流程。
 
 ## jue-preset-internal（仓库内预设）
 

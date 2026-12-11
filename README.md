@@ -303,7 +303,7 @@ npx jue apply --all --watch
 
 | 预设 | 描述 | 安装 |
 |------|------|------|
-| **jue-preset-base** | 四个 Skill（协作、抽离、本地同步、跨设备同步）与九个编码命令 | `npm i -D jue-preset-base` |
+| **jue-preset-base** | npm 版 1.2.0 提供 ai-jue 协作技能与九个编码命令 | `npm i -D jue-preset-base` |
 
 ---
 

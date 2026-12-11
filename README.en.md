@@ -284,7 +284,7 @@ npx jue apply --all --watch
 
 | Preset | Description | Install |
 | --- | --- | --- |
-| **jue-preset-base** | Four Skills (collaboration, extraction, local sync, cross-device sync) and nine coding commands | `npm i -D jue-preset-base` |
+| **jue-preset-base** | The published 1.2.0 package includes the ai-jue collaboration skill and nine coding commands | `npm i -D jue-preset-base` |
 
 ---
 

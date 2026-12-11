@@ -2,8 +2,7 @@
 
 > 快照日期：2026-12-02。Architecture 与 Reference 是目标合同；本页是当前事实。
 >
-> 当前测试基线（2026-12-02，本地全量实测）：`npm test` 701 通过、3 跳过、0 失败（共 704 条）
-> （覆盖 5 个内置 Adapter 合同测试套件、跨 Adapter 交叉转换回归与文档契约测试）。
+> 查看 [main 的 CI 测试结果](https://github.com/zenHeart/ai-jue/actions/workflows/ci.yml?query=branch%3Amain)，或在仓库根目录运行 `npm test`。
 >
 > 当前实现主线：R1（Claude）与 R2（Scale Gate）已完成；R3 并行迁移
 > （Codex、OpenClaw、Hermes）、Cursor 双布局（JUE-304）与 R4 的 JUE-401 可移植子集矩阵均已完成，详见

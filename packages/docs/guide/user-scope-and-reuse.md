@@ -17,7 +17,7 @@ Artifact 写入所选 Agent 的用户根。
 只同步一个目标时显式写出 Adapter：
 
 ```bash
-npx jue apply --adapter claude --adapter codex --scope user --dry-run
+npx jue apply --adapter claude --scope user --dry-run
 ```
 
 `--scope user` 优先于 `targets.<adapter>.scope`，默认仍为 `project`。用户空间必须
@@ -33,6 +33,7 @@ npx jue apply --adapter claude --adapter codex --scope user --dry-run
 | Cursor | Skills、MCP |
 | OpenClaw | 默认用户 workspace 的 context、Skills、hooks |
 | Hermes | memories、Skills、MCP、cron |
+| Antigravity / Agy | `~/.gemini/config/` · Skills, Rules, Agents, Hooks, MCP |
 
 每个 Adapter 只声明已实现的能力子集。目标路径和限制见
 [Agent 支持画像](../agents/)。Plugin、compatible-bundle 与 skill-plugin 不能和

@@ -3,18 +3,24 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 
 const zhGuideSidebar = [
   {
-    text: "开始使用",
+    text: "选择起点",
     items: [
-      { text: "什么是 ai-jue?", link: "/guide/what-is-ai-jue" },
-      { text: "快速上手：适配现有资产", link: "/guide/getting-started" },
-      { text: "五个 Agent 快速路径", link: "/guide/agent-quickstarts" },
-      { text: "提升到用户空间", link: "/guide/user-scope-and-reuse" },
-      { text: "跨设备同步与恢复", link: "/guide/cross-device-sync" },
-      { text: "官方预设与 Skill", link: "/guide/presets" },
+      { text: "我想完成什么？", link: "/guide/" },
+      { text: "用一段提示词完成任务", link: "/guide/start-with-a-prompt" },
+      { text: "给新项目装一套工作流", link: "/guide/presets" },
+      { text: "把现有资产迁到另一个 Agent", link: "/guide/getting-started" },
+      { text: "按 Agent 查路径和验证方法", link: "/guide/agent-quickstarts" },
+    ],
+  },
+  {
+    text: "复用与维护",
+    items: [
+      { text: "在多个项目中使用同一技能", link: "/guide/user-scope-and-reuse" },
+      { text: "在新设备恢复", link: "/guide/cross-device-sync" },
       { text: "跨 Agent 迁移", link: "/guide/migration" },
+      { text: "日常更新与检查", link: "/guide/daily-workflows" },
       { text: "配置指南", link: "/guide/configuration-guide" },
-      { text: "日常使用手册", link: "/guide/daily-workflows" },
-      { text: "提示词上手（零安装）", link: "/guide/start-with-a-prompt" },
+      { text: "了解 ai-jue", link: "/guide/what-is-ai-jue" },
     ],
   },
   {
@@ -150,21 +156,24 @@ const zhDeveloperSidebar = [
 
 const enGuideSidebar = [
   {
-    text: "Get Started",
+    text: "Choose a starting point",
     items: [
-      { text: "What is ai-jue?", link: "/en/guide/what-is-ai-jue" },
-      { text: "Quick Start: Adapt Existing Assets", link: "/en/guide/getting-started" },
-      { text: "Five Agent Quick Paths", link: "/en/guide/agent-quickstarts" },
-      { text: "User Scope and Reuse", link: "/en/guide/user-scope-and-reuse" },
-      { text: "Cross-Device Sync and Restore", link: "/en/guide/cross-device-sync" },
-      { text: "Official Presets and Skills", link: "/en/guide/presets" },
-      { text: "Cross-Agent Migration", link: "/en/guide/migration" },
-      {
-        text: "Configuration Guide",
-        link: "/en/guide/configuration-guide",
-      },
-      { text: "Daily Workflows", link: "/en/guide/daily-workflows" },
-      { text: "Start with a Prompt (no install)", link: "/en/guide/start-with-a-prompt" },
+      { text: "What do you want to do?", link: "/en/guide/" },
+      { text: "Finish a task with one prompt", link: "/en/guide/start-with-a-prompt" },
+      { text: "Set up workflows in a new project", link: "/en/guide/presets" },
+      { text: "Take existing assets to another Agent", link: "/en/guide/getting-started" },
+      { text: "Find paths and checks for your Agent", link: "/en/guide/agent-quickstarts" },
+    ],
+  },
+  {
+    text: "Reuse and maintain",
+    items: [
+      { text: "Use a skill across projects", link: "/en/guide/user-scope-and-reuse" },
+      { text: "Restore on a new device", link: "/en/guide/cross-device-sync" },
+      { text: "Cross-Agent migration", link: "/en/guide/migration" },
+      { text: "Daily updates and checks", link: "/en/guide/daily-workflows" },
+      { text: "Configuration guide", link: "/en/guide/configuration-guide" },
+      { text: "About ai-jue", link: "/en/guide/what-is-ai-jue" },
     ],
   },
   {
@@ -338,7 +347,7 @@ export default withMermaid(
         themeConfig: {
           nav: [
             { text: "首页", link: "/" },
-            { text: "指南", link: "/guide/getting-started" },
+            { text: "指南", link: "/guide/" },
             { text: "架构", link: "/architecture/" },
             { text: "参考", link: "/reference/" },
             { text: "开发者", link: "/developer/" },
@@ -361,7 +370,7 @@ export default withMermaid(
         themeConfig: {
           nav: [
             { text: "Home", link: "/en/" },
-            { text: "Guide", link: "/en/guide/getting-started" },
+            { text: "Guide", link: "/en/guide/" },
             { text: "Architecture", link: "/en/architecture/" },
             { text: "Reference", link: "/en/reference/" },
             { text: "Developer", link: "/en/developer/" },

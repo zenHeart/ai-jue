@@ -14,32 +14,26 @@ generated Skill or rule.
 | Cursor | project / Plugin | Skills, MCP | No official headless validator; returns `unconfirmed` with structural evidence for Plugin |
 | OpenClaw | workspace / compatible-bundle | context, Skills, hooks in the user workspace | Isolated `openclaw config validate` path is available |
 | Hermes | workspace / skill-plugin | context, Skills, MCP, cron under `.hermes` | Uses `tirith config validate` when available, otherwise returns `unconfirmed` |
-| Antigravity / Agy | project / Plugin | `.agents/`, `AGENTS.md`, Skills, Rules, Agents, Hooks, MCP | Plugin uses `agy plugin validate --strict --json`; project returns `unconfirmed` |
+| Antigravity / Agy | project / Plugin | `~/.gemini/AGENTS.md` and skills, rules, and settings under `~/.gemini/config/` | Plugin uses `agy plugin validate --strict --json`; project returns `unconfirmed` |
 
 ## 1. Install and initialize
 
-Install the Adapters you need. This command covers all six built-in targets:
+Install only the source and target you need. This example takes Claude Code assets to Agy. To use Codex, Cursor, OpenClaw, or Hermes, replace `antigravity` in the package name and target option with `codex`, `cursor`, `openclaw`, or `hermes`.
 
 ```bash
-npm install -D ai-jue jue-preset-base \
-  ai-jue-adapter-claude ai-jue-adapter-codex ai-jue-adapter-cursor \
-  ai-jue-adapter-openclaw ai-jue-adapter-hermes ai-jue-adapter-antigravity
+npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-antigravity
 ```
 
 When starting from Claude Code assets, preview the generated configuration:
 
 ```bash
-npx jue init --from claude \
-  --adapter codex --adapter cursor --adapter openclaw --adapter hermes --adapter antigravity \
-  --dry-run --yes
+npx jue init --from claude --adapter antigravity --dry-run --yes
 ```
 
 After reviewing it, write the configuration and Canonical source:
 
 ```bash
-npx jue init --from claude \
-  --adapter codex --adapter cursor --adapter openclaw --adapter hermes --adapter antigravity \
-  --yes
+npx jue init --from claude --adapter antigravity --yes
 ```
 
 `init --from` currently reads source Artifacts from the project root and writes
@@ -52,11 +46,6 @@ the `extensions` and `targets` declarations instead.
 Preview each target before writing:
 
 ```bash
-npx jue apply --adapter claude --dry-run
-npx jue apply --adapter codex --dry-run
-npx jue apply --adapter cursor --dry-run
-npx jue apply --adapter openclaw --dry-run
-npx jue apply --adapter hermes --dry-run
 npx jue apply --adapter antigravity --dry-run
 ```
 
@@ -64,11 +53,8 @@ After reviewing paths, conflicts, and degradation warnings, apply the targets yo
 need:
 
 ```bash
-npx jue apply --adapter codex
-npx jue apply --adapter cursor
-npx jue apply --adapter openclaw
-npx jue apply --adapter hermes
 npx jue apply --adapter antigravity
+npx jue apply --adapter antigravity --check
 ```
 
 `--skip-unsupported` only filters Canonical capabilities explicitly marked
@@ -107,10 +93,10 @@ project root. Review the dry-run before accepting paths and degraded capabilitie
 
 ## 4. Verify
 
-Run these checks after each real apply:
+After applying the Agy example, check for drift and inspect the project:
 
 ```bash
-npx jue apply --adapter <target> --check
+npx jue apply --adapter antigravity --check
 npx jue inspect --diagnostics
 ```
 

@@ -183,6 +183,7 @@ function sidebarBindsVariable(
 describe("documentation contract", () => {
   it("keeps novice and CLI guides paired across locales", () => {
     for (const file of [
+      "index.md",
       "what-is-ai-jue.md",
       "start-with-a-prompt.md",
       "getting-started.md",
@@ -245,7 +246,10 @@ describe("documentation contract", () => {
     }
     for (const raw of [chinese, english]) {
       expect((raw.match(/^### /gm) ?? []).length).toBe(4);
-      expect((raw.match(/^```/gm) ?? []).length).toBe(10);
+      expect((raw.match(/^```text$/gm) ?? []).length).toBe(4);
+      for (const route of ["getting-started.md", "presets.md#install-base", "user-scope-and-reuse.md"]) {
+        expect(raw).toContain(`(./${route})`);
+      }
     }
 
     const sidebar = readRepoFile("packages", "docs", ".vitepress", "config.mts");

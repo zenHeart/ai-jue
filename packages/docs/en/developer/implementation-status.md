@@ -3,9 +3,7 @@
 > Snapshot: 2026-11-28. Architecture and Reference are target contracts; this
 > page records current facts.
 >
-> Current test baseline (2026-11-28, Linux full-suite run): `npm test` passes
-> 667, skips 3, fails 0 (670 total; covering all five built-in Adapter contract suites,
-> cross-Adapter conversion regression, and documentation contract tests).
+> See the [CI test results for main](https://github.com/zenHeart/ai-jue/actions/workflows/ci.yml?query=branch%3Amain), or run `npm test` from the repository root.
 >
 > Current implementation path: R1 (Claude) and R2 (Scale Gate) are done; the
 > R3 parallel migration (Codex, OpenClaw, Hermes), Cursor dual-layout support
