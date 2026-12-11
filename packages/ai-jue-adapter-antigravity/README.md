@@ -1,25 +1,25 @@
 # ai-jue-adapter-antigravity
 
-Google Antigravity (`agy`) Adapter for the Canonical DSL.
+把 Jue 预设转换为 Google Antigravity（Agy）的项目配置、用户配置或插件。
 
-## Install
+## 安装
 
 ```bash
-npm install -D ai-jue-adapter-antigravity
+npm install -D ai-jue ai-jue-adapter-antigravity
+npx jue apply --adapter antigravity --dry-run
 ```
 
-## Native surface
+项目组件写入 `.agents/`，用户组件写入 `~/.gemini/config/`。命令转换为 Agy 技能。
+使用 CLI 2.5.1 或更高版本时，`tools.antigravity.pluginManifest` 指定生成插件的名称和版本。
 
-| Artifact | Root | Capabilities |
-| --- | --- | --- |
-| project | `.agents/` plus `AGENTS.md` | Rules, Skills, Agents, Hooks, MCP, context |
-| user | `~/.gemini/config/` plus `AGENTS.md` | Rules, Skills, Agents, Hooks, MCP, context |
-| plugin | plugin root plus `plugin.json` | Rules, Skills, Agents, Hooks, MCP |
+## 在 Agy 中验证插件
 
-Canonical commands are emitted as named Skills and are reported as degraded.
-Plugin confirmation runs `agy plugin validate --strict --json` in an isolated
-home. Project confirmation is `unconfirmed` until a human opens the workspace
-and reads a generated asset.
+在生成的插件目录执行以下命令。检查列表中的插件名、版本、技能和启用状态。
 
-The maintained mapping and official source links live in
-[`jue-preset-internal`](../jue-preset-internal/skills/adapter-creator/references/antigravity-native-mapping.md).
+```bash
+agy plugin validate --strict --json .
+agy plugin install .
+agy plugin list --json
+```
+
+[中文使用指南](https://github.com/zenHeart/ai-jue/blob/main/packages/docs/agents/antigravity.md) · [English guide](https://github.com/zenHeart/ai-jue/blob/main/packages/docs/en/agents/antigravity.md)

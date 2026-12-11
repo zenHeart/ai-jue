@@ -21,5 +21,16 @@ Plugin confirmation runs `agy plugin validate --strict --json` in an isolated
 home. Project confirmation is `unconfirmed` until a human opens the workspace
 and reads a generated asset.
 
-The maintained mapping and official source links live in
-[`jue-preset-internal`](../jue-preset-internal/skills/adapter-creator/references/antigravity-native-mapping.md).
+## Verify the installed plugin
+
+With CLI 2.5.1 or later, set the generated plugin name and version in
+`tools.antigravity.pluginManifest`. From the generated plugin directory, run:
+
+```bash
+agy plugin validate --strict --json .
+agy plugin install .
+agy plugin list --json
+```
+
+Check the name, version, enabled state and skills in the listing.
+[English guide](https://github.com/zenHeart/ai-jue/blob/main/packages/docs/en/agents/antigravity.md)

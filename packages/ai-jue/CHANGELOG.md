@@ -1,3 +1,7 @@
+## [2.5.1](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.5.0...ai-jue@v2.5.1) (2026-12-12)
+
+- Use the Antigravity plugin manifest name and version when generating native plugins.
+
 ## [2.5.0](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.4.0...ai-jue@v2.5.0) (2026-12-05)
 
 ### Features

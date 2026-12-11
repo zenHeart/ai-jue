@@ -1,6 +1,6 @@
 {
   "name": "ai-jue-adapter-antigravity",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "AI-Jue adapter for Google Antigravity (agy).",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

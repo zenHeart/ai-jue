@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.1](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-antigravity@v0.3.0...ai-jue-adapter-antigravity@v0.3.1) (2026-12-12)
+
+- Document native installation and verification of plugin identity in Chinese and English.
+
 ## [0.3.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-antigravity@v0.2.0...ai-jue-adapter-antigravity@v0.3.0) (2026-12-05)
 
 ### Bug fixes
