@@ -1,8 +1,39 @@
 # Agent 快速路径
 
-本页把六个内置 Adapter 的最小可操作路径放在一起。统一流程是安装 Adapter、抽离
-来源资产、预览目标变更、正式应用、运行检查，再让目标 Agent 实际读取一个生成的
-Skill 或规则。
+已有 Agent 配置、想迁移到另一个 Agent？从[安装并初始化](#_1-安装并初始化)开始。空白项目想直接使用官方 Skill？按下面的步骤选择一个目标即可。
+
+## 在空白项目加载四个 Skill {#four-skills}
+
+在空目录用 Bash 或 zsh 运行。把第一行的 `codex` 换成表中目标，只安装自己使用的 Adapter。已有 `package.json` 时跳过 `npm init -y`。
+
+```bash
+target=codex
+npm init -y
+npm install -D ai-jue jue-preset-base@1.3.0 "ai-jue-adapter-$target"
+npx jue init --adapter "$target" --yes
+npx jue apply --adapter "$target" --dry-run
+npx jue apply --adapter "$target"
+npx jue apply --adapter "$target" --check
+```
+
+预览中应能找到四份 `SKILL.md`。应用后，按下表在 Agent 自己的清单中查找 **`ai-jue`、`jue-extract`、`jue-sync-local`、`jue-sync-remote`**。其中 `--check` 检查生成文件是否与预期一致，原生清单验证 Agent 是否发现了技能。
+
+| Agent（目标） | 如何查看 | 空白项目实测（2026-12-12） |
+| --- | --- | --- |
+| Codex（`codex`） | 在项目根目录运行 `codex`，输入 `$` 搜索技能。 | Codex CLI 0.175.0 的 `skills/list` 返回四项，均已启用，来源均为本项目的 `.agents/skills/`。 |
+| Agy（`antigravity`） | 在项目根目录运行 `agy`，用 `/skills` 查看技能。 | Agy 1.5.27 的新 ACP 会话列出了四项。此 Adapter 也把预设的九个编码命令写入 `.agents/skills/`，因此项目里共有 13 项。 |
+| Cursor（`cursor`） | 先用 `cursor-agent login` 登录，再在项目根目录运行 `cursor-agent`，用 `/skills` 查找四个名称。 | `.cursor/skills/` 四份文件通过 Jue 检查。本机 Cursor CLI 2026.10.01-e373342 停在登录页，原生加载待核验。 |
+| OpenClaw（`openclaw`） | 若项目已是当前 workspace，运行 `openclaw skills list --json`。首次测试可用下方独立 profile。 | OpenClaw 2026.5.5 列出了 `skills/` 下的四项，均为 `openclaw-workspace` 来源，且 `eligible` 为 `true`。 |
+| Hermes（`hermes`） | 在专用测试项目根目录运行 `HERMES_HOME="$PWD" hermes skills list --enabled-only`。Hermes 可能在这里写入运行状态。 | 官方 v1.0.2 标签构建的 Hermes 列出了 `skills/general/` 下的四项，原生 `skill_view` 逐项读回的正文也与生成文件一致。 |
+
+**给 OpenClaw 指定测试项目。** 在刚执行 `apply` 的目录运行，选择一个未使用的 profile 名。这会把该 profile 的 workspace 指向当前项目。
+
+```bash
+openclaw --profile jue-skills-test config set agents.defaults.workspace "$PWD"
+openclaw --profile jue-skills-test skills list --json
+```
+
+如果清单缺项，先运行 `npm ls jue-preset-base` 核对版本，然后检查 Agent 打开的项目、OpenClaw 的 `workspaceDir` 或 Hermes 的 `HERMES_HOME`。技能可见后，可从[按任务选择 Skill](./presets.md)挑选第一项工作。以上验证覆盖技能发现与读取；同步操作还需提供具体的来源和目标。
 
 ## 覆盖范围
 

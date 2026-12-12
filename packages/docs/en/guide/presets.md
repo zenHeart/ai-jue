@@ -21,7 +21,7 @@ npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```
 
-Start a fresh Claude Code session in this project and type `/jue-`. The command picker should offer `jue-extract`, `jue-sync-local`, and `jue-sync-remote`. Type `/ai-jue` to find the collaboration skill. If a skill is missing, run `npm ls jue-preset-base` to check the installed version and confirm that Claude Code opened the directory where you ran `apply`. For other targets, see [paths by Agent](./agent-quickstarts.md).
+Start a fresh Claude Code session in this project and type `/jue-`. The command picker should offer `jue-extract`, `jue-sync-local`, and `jue-sync-remote`. Type `/ai-jue` to find the collaboration skill. If a skill is missing, run `npm ls jue-preset-base` to check the installed version and confirm that Claude Code opened the directory where you ran `apply`. For other targets, see [how each Agent loads the four skills and what was verified](./agent-quickstarts.md#four-skills).
 
 ## What the npm package installs
 

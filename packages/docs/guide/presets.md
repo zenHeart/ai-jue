@@ -21,7 +21,7 @@ npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```
 
-在当前项目启动新的 Claude Code 会话，输入 `/jue-`，候选项应包含 `jue-extract`、`jue-sync-local`、`jue-sync-remote`。再输入 `/ai-jue` 查找协作技能。若缺少某项，先用 `npm ls jue-preset-base` 核对安装版本，再核对 Claude Code 打开的目录是否就是执行 `apply` 的项目。其他目标见[按 Agent 查路径](./agent-quickstarts.md)。
+在当前项目启动新的 Claude Code 会话，输入 `/jue-`，候选项应包含 `jue-extract`、`jue-sync-local`、`jue-sync-remote`。再输入 `/ai-jue` 查找协作技能。若缺少某项，先用 `npm ls jue-preset-base` 核对安装版本，再核对 Claude Code 打开的目录是否就是执行 `apply` 的项目。其他目标见[各 Agent 加载四个 Skill 的步骤与实测结果](./agent-quickstarts.md#four-skills)。
 
 ## npm 安装后能用什么？
 
