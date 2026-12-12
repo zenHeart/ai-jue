@@ -26,7 +26,9 @@ Look for four `SKILL.md` files in the preview. After applying, follow the row fo
 | OpenClaw (`openclaw`) | If the project is already your workspace, run `openclaw skills list --json`. For a fresh test profile, use the commands below. | OpenClaw 2026.5.5 listed all four under `skills/`, each with source `openclaw-workspace` and `eligible: true`. |
 | Hermes (`hermes`) | Run `HERMES_HOME="$PWD" hermes skills list --enabled-only` at the root of a dedicated test project. Hermes may write runtime state there. | Hermes built from the official v1.0.2 tag listed all four under `skills/general/`. Its native `skill_view` returned the matching skill body for each file. |
 
-**Migrating from Cursor CLI.** Jue uses Grok Build 2.x for terminal sessions. Keep `target=cursor` in the install example so the published Adapter writes the layout Grok reads. Check that `grok --version` reports `[unified]`, and use `--trust` only in a project you trust. The native inventory verified project skills. The interactive session stopped at sign-in, so its menu remains unverified. [Official migration guide](https://docs.grok.com/build/whats-new) (checked 2026-12-12).
+**Migrating from Cursor CLI.** Jue uses Grok Build 2.x for terminal sessions. Keep `target=cursor` in the install example so the published Adapter writes the layout Grok reads. Check that `grok --version` reports `[unified]`, and use `--trust` only in a project you trust. [Official migration guide](https://docs.grok.com/build/whats-new) (checked 2026-12-12).
+
+**Signed in to Grok but still can’t see the skill menu?** At the project root, run `grok whoami --format json` and check `isAuthenticated`, then start `grok --trust`. In the 2.0.15 test, the field was `true`. The interactive session then showed **Unify your accounts** and required this legacy-plan account to switch to a unified X subscription. The account holder decides whether to migrate. The native inventory listed all four skills. Menu visibility and individual invocation remain unverified.
 
 **Point OpenClaw at the test project.** From the directory where you ran `apply`, choose an unused profile name and set its workspace to the project.
 

@@ -26,7 +26,9 @@ npx jue apply --adapter "$target" --check
 | OpenClaw（`openclaw`） | 若项目已是当前 workspace，运行 `openclaw skills list --json`。首次测试可用下方独立 profile。 | OpenClaw 2026.5.5 列出了 `skills/` 下的四项，均为 `openclaw-workspace` 来源，且 `eligible` 为 `true`。 |
 | Hermes（`hermes`） | 在专用测试项目根目录运行 `HERMES_HOME="$PWD" hermes skills list --enabled-only`。Hermes 可能在这里写入运行状态。 | 官方 v1.0.2 标签构建的 Hermes 列出了 `skills/general/` 下的四项，原生 `skill_view` 逐项读回的正文也与生成文件一致。 |
 
-**从 Cursor CLI 迁移。** Jue 的终端使用入口已改为 Grok Build 2.x。上方安装命令仍选 `target=cursor`，已发布的 Adapter 会生成 Grok 读取的目录。先用 `grok --version` 确认显示 `[unified]`，仅在可信项目中使用 `--trust`。原生清单可直接核验项目技能；本机交互界面停在登录页，尚未核验菜单。[官方迁移指南](https://docs.grok.com/build/whats-new)（核验于 2026-12-12）。
+**从 Cursor CLI 迁移。** Jue 的终端使用入口已改为 Grok Build 2.x。上方安装命令仍选 `target=cursor`，已发布的 Adapter 会生成 Grok 读取的目录。先用 `grok --version` 确认显示 `[unified]`，仅在可信项目中使用 `--trust`。[官方迁移指南](https://docs.grok.com/build/whats-new)（核验于 2026-12-12）。
+
+**Grok 已登录，为什么还看不到技能菜单？** 在项目根目录运行 `grok whoami --format json` 检查 `isAuthenticated`，然后启动 `grok --trust`。本次 2.0.15 实测中，该字段已为 `true`，交互界面随后显示 **Unify your accounts**，要求当前旧版订阅账号切换到统一 X 订阅方案。遇到此页面时，由账号持有人决定是否迁移。四项已通过上表的原生清单验证，登录后的菜单显示和逐项调用仍待核验。
 
 **给 OpenClaw 指定测试项目。** 在刚执行 `apply` 的目录运行，选择一个未使用的 profile 名。这会把该 profile 的 workspace 指向当前项目。
 
