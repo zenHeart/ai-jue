@@ -7,7 +7,7 @@
 | 今天要修一个问题、审一段代码或读懂一个项目 | 在已打开项目的 Agent 中[复制一段提示词](./start-with-a-prompt.md)，零安装 | 能复跑修复测试，或能打开审查、讲解中引用的代码位置 |
 | 新项目没有现成规则，想直接用已有的修复和审查流程 | [把官方工作流装进当前项目](./presets.md#install-base)，先选一个 Agent | 新会话能找到并使用项目里的技能 |
 | Claude Code 里已有规则、技能或 MCP 配置，想带到 Codex | [预览并迁移现有资产](./getting-started.md)，先选一个来源和一个目标 | 检查通过，目标 Agent 能读取你选的那条规则或技能 |
-| 我用的是 Cursor、Agy、OpenClaw 或 Hermes | [按 Agent 查路径和验证方式](./agent-quickstarts.md) | 找到目标实际读取的位置，用该 Agent 做一次加载检查 |
+| 我用的是 Grok Build、Agy、OpenClaw 或 Hermes | [按 Agent 查路径和验证方式](./agent-quickstarts.md) | 找到目标实际读取的位置，用该 Agent 做一次加载检查 |
 | 每开一个项目都要复制同一份配置 | [提升到用户空间](./user-scope-and-reuse.md)，先预览一个目标的用户目录 | 在另一个项目的新会话中也能调用同一技能 |
 | 换电脑，想恢复相同版本的资产 | [从资产仓库恢复](./cross-device-sync.md)，带上配置和锁文件 | 新设备的冻结检查通过，并能加载目标资产 |
 

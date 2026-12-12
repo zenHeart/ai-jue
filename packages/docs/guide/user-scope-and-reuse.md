@@ -30,7 +30,7 @@ npx jue apply --adapter claude --scope user --dry-run
 | --- | --- |
 | Claude Code | context、Skills、MCP 等已声明能力 |
 | Codex | context、Skills、MCP |
-| Cursor | Skills、MCP |
+| Cursor 兼容布局（`cursor`） | Skills、MCP |
 | OpenClaw | 默认用户 workspace 的 context、Skills、hooks |
 | Hermes | memories、Skills、MCP、cron |
 | Antigravity / Agy | `~/.gemini/config/` · Skills, Rules, Agents, Hooks, MCP |
@@ -58,7 +58,7 @@ npx jue apply --adapter claude --scope user
 明确标记为 `unsupported` 的 Canonical 能力，不会绕过 scope、Artifact 类型、
 扩展信任或原生确认错误。
 
-Codex、Cursor、OpenClaw 和 Hermes 的用户空间只写入各自声明的能力子集。先运行
+Codex、Cursor 兼容布局、OpenClaw 和 Hermes 的用户空间只写入各自声明的能力子集。先运行
 对应目标的 dry-run，再决定是否接受降级或跳过：
 
 ```bash

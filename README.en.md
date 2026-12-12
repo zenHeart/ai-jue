@@ -11,7 +11,7 @@
 **English** | [简体中文](README.md)
 
 Turn existing Agent rules, Skills, and MCP configuration into one reusable asset
-source, adapt it to Claude Code, Codex, Cursor, OpenClaw, Hermes, or Antigravity / Agy, and reuse it
+source, adapt it to Claude Code, Codex, Grok Build, OpenClaw, Hermes, or Antigravity / Agy, and reuse it
 across projects and devices.
 
 [**📖 Why the name ai-jue (AI 诀)?**](#why-the-name-ai-jue-ai-诀)
@@ -169,6 +169,8 @@ npx jue apply --adapter cursor --artifact plugin
 npx jue apply --adapter claude-code --artifact plugin
 npx jue apply --adapter codex --artifact plugin
 ```
+
+Grok Build 2.x reads project skills from the `cursor` Adapter. See the [Grok Build project skill check](https://jue.zenheart.site/en/guide/agent-quickstarts.html#four-skills).
 
 Cursor Plugin output includes `.cursor-plugin/plugin.json` plus root-level
 `rules/`, `skills/`, etc. See

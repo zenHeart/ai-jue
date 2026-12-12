@@ -1,7 +1,7 @@
 # 什么是 Jue？
 
 Jue 把散落在不同 Agent 中的规则、命令、技能和配置沉淀为一份可复用资产，再适配到
-Claude Code、Codex、Cursor、OpenClaw 或 Hermes。你维护一份来源，Jue 负责校验、
+Claude Code、Codex、Grok Build、OpenClaw 或 Hermes。你维护一份来源，Jue 负责校验、
 转换和生成目标原生文件。
 
 ## 三个真实场景

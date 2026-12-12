@@ -15,7 +15,7 @@ titleTemplate: false
     <h2>Adapt your existing AI assets to any Agent.</h2>
     <p class="section-lead">
       Extract rules, Skills, and MCP configuration from Claude Code, then generate
-      native files for Codex, Cursor, or another Agent. Promote the same assets to
+      native files for Codex, Grok Build, or another Agent. Promote the same assets to
       user scope and restore them on a new device with frozen checks.
     </p>
     <a class="cta-button" href="/en/guide/getting-started">Start adapting</a>
@@ -53,7 +53,7 @@ npx jue apply --adapter codex --check</code></pre>
     <div class="flow-arrow" aria-hidden="true">→</div>
     <article class="flow-core"><span class="flow-index">STANDARD</span><h3>Jue Canonical Model</h3><p>load · merge · validate · normalize</p></article>
     <div class="flow-arrow" aria-hidden="true">→</div>
-    <article><span class="flow-index">NATIVE</span><h3>Agent Adapters</h3><p>Claude · Codex · Cursor · OpenClaw · Hermes · Antigravity</p></article>
+    <article><span class="flow-index">NATIVE</span><h3>Agent Adapters</h3><p>Claude · Codex · Grok Build · OpenClaw · Hermes · Antigravity</p></article>
   </div>
 </section>
 
@@ -86,7 +86,7 @@ npx jue apply --adapter codex --check</code></pre>
   <div class="adapter-grid">
     <article><span class="adapter-mark">C</span><h3>Claude</h3><p>Skills, Agents, Rules, Hooks, and MCP</p></article>
     <article><span class="adapter-mark">X</span><h3>Codex</h3><p>AGENTS.md, Skills, Agents, Hooks, and MCP</p></article>
-    <article><span class="adapter-mark">Cu</span><h3>Cursor</h3><p>AGENTS.md, Rules, Skills, Subagents, Commands, Hooks, and MCP</p></article>
+    <article><span class="adapter-mark">G</span><h3>Grok Build</h3><p>Project skills through the Cursor-compatible layout</p></article>
     <article><span class="adapter-mark">O</span><h3>OpenClaw</h3><p>AGENTS.md, Skills, Hooks, and MCP (workspace / compatible-bundle)</p></article>
     <article><span class="adapter-mark">H</span><h3>Hermes</h3><p>MEMORY.md, Skills, and MCP (workspace / skill-plugin)</p></article>
     <article><span class="adapter-mark">A</span><h3>Antigravity / Agy</h3><p>.agents, Rules, Skills, Hooks, and MCP (project / Plugin)</p></article>

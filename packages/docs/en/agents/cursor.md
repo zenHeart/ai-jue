@@ -1,4 +1,6 @@
-# Cursor
+# Grok Build and the Cursor layout
+
+For terminal use, Jue targets Grok Build 2.x through the published `ai-jue-adapter-cursor`. See [how to verify project skills](../guide/agent-quickstarts.md#four-skills). The tables below describe the Adapter’s Cursor-format output.
 
 > Jue status: Read, Write, Artifact (project and Plugin), and Confirm are all
 > Implemented (`packages/ai-jue-adapter-cursor/`). Cursor has no headless Plugin

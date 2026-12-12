@@ -1,7 +1,7 @@
 # What is Jue?
 
 Jue turns rules, commands, skills, and configuration scattered across Agents into
-one reusable asset source, then adapts it to Claude Code, Codex, Cursor, OpenClaw,
+one reusable asset source, then adapts it to Claude Code, Codex, Grok Build, OpenClaw,
 or Hermes. You maintain one source; Jue validates, converts, and generates
 target-native files.
 

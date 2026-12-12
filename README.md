@@ -11,7 +11,7 @@
 [English](README.en.md) | **简体中文**
 
 把现有 Agent 的规则、技能和 MCP 配置沉淀为一份资产，适配到 Claude Code、Codex、
-Cursor、OpenClaw、Hermes 或 Antigravity / Agy，并跨项目、跨设备复用。
+Grok Build、OpenClaw、Hermes 或 Antigravity / Agy，并跨项目、跨设备复用。
 
 [**📖 为什么叫 ai-jue (AI 诀)？**](#为什么叫-ai-jue-ai-诀)
 
@@ -164,6 +164,8 @@ npx jue apply --adapter cursor --artifact plugin
 npx jue apply --adapter claude-code --artifact plugin
 npx jue apply --adapter codex --artifact plugin
 ```
+
+Grok Build 2.x 使用 `cursor` Adapter 的项目技能目录，见[项目技能验证步骤](https://jue.zenheart.site/guide/agent-quickstarts.html#four-skills)。
 
 Cursor Plugin 输出 `.cursor-plugin/plugin.json` 与根级 `rules/`、`skills/` 等；本地加载见
 [`packages/ai-jue-adapter-cursor/fixtures/README.md`](packages/ai-jue-adapter-cursor/fixtures/README.md)。

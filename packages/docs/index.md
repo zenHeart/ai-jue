@@ -14,7 +14,7 @@ titleTemplate: false
     <p class="eyebrow">一次沉淀，处处复用</p>
     <h2>现有 AI 资产，一键适配到任何 Agent。</h2>
     <p class="section-lead">
-      从 Claude Code 抽离规则、技能和 MCP 配置，生成 Codex、Cursor 或其他 Agent
+      从 Claude Code 抽离规则、技能和 MCP 配置，生成 Codex、Grok Build 或其他 Agent
       的原生文件。同一份资产还能提升到用户空间，并在新设备上冻结恢复。
     </p>
     <a class="cta-button" href="/guide/getting-started">开始适配</a>
@@ -64,7 +64,7 @@ npx jue apply --adapter codex --check</code></pre>
     <article>
       <span class="flow-index">原生</span>
       <h3>Agent Adapters</h3>
-      <p>Claude · Codex · Cursor · OpenClaw · Hermes · Antigravity</p>
+      <p>Claude · Codex · Grok Build · OpenClaw · Hermes · Antigravity</p>
     </article>
   </div>
 </section>
@@ -98,7 +98,7 @@ npx jue apply --adapter codex --check</code></pre>
   <div class="adapter-grid">
     <article><span class="adapter-mark brand"><img src="/brands/claude.svg" alt="Claude" /></span><h3>Claude</h3><p>Skills、Agents、Rules、Hooks 与 MCP</p></article>
     <article><span class="adapter-mark brand"><img src="/brands/openai.svg" alt="Codex" /></span><h3>Codex</h3><p>AGENTS.md、Skills、Agents、Hooks 与 MCP</p></article>
-    <article><span class="adapter-mark brand"><img src="/brands/cursor.svg" alt="Cursor" /></span><h3>Cursor</h3><p>AGENTS.md、Rules、Skills、Subagents、Commands、Hooks 与 MCP</p></article>
+    <article><span class="adapter-mark">G</span><h3>Grok Build</h3><p>通过 cursor 兼容布局加载项目技能</p></article>
     <article><span class="adapter-mark">O</span><h3>OpenClaw</h3><p>AGENTS.md、Skills、Hooks 与 MCP（workspace / compatible-bundle）</p></article>
     <article><span class="adapter-mark">H</span><h3>Hermes</h3><p>MEMORY.md、Skills 与 MCP（workspace / skill-plugin）</p></article>
     <article><span class="adapter-mark">A</span><h3>Antigravity / Agy</h3><p>.agents、Rules、Skills、Hooks 与 MCP（project / Plugin）</p></article>

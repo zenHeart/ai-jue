@@ -22,9 +22,11 @@ Look for four `SKILL.md` files in the preview. After applying, follow the row fo
 | --- | --- | --- |
 | Codex (`codex`) | Run `codex` at the project root and type `$` to search for skills. | Codex CLI 0.175.0 returned all four from `skills/list`, enabled and scoped to this project’s `.agents/skills/`. |
 | Agy (`antigravity`) | Run `agy` at the project root and open `/skills`. | A fresh Agy 1.5.27 ACP session listed all four. This Adapter also writes the preset’s nine coding commands to `.agents/skills/`, bringing the project total to 13. |
-| Cursor (`cursor`) | Sign in with `cursor-agent login`, start `cursor-agent` at the project root, and look up the four names in `/skills`. | All four files under `.cursor/skills/` passed the Jue check. Cursor CLI 2026.10.01-e373342 stopped at sign-in, so native discovery remains unverified. |
+| Grok Build 2.x (`cursor`) | At the project root, run `grok --trust inspect --json` and find the four names in `skills`. | Grok Build 2.0.15 listed all four from this project’s `.cursor/skills/`, with `userInvocable: true` and compatibility status `enabled`. |
 | OpenClaw (`openclaw`) | If the project is already your workspace, run `openclaw skills list --json`. For a fresh test profile, use the commands below. | OpenClaw 2026.5.5 listed all four under `skills/`, each with source `openclaw-workspace` and `eligible: true`. |
 | Hermes (`hermes`) | Run `HERMES_HOME="$PWD" hermes skills list --enabled-only` at the root of a dedicated test project. Hermes may write runtime state there. | Hermes built from the official v1.0.2 tag listed all four under `skills/general/`. Its native `skill_view` returned the matching skill body for each file. |
+
+**Migrating from Cursor CLI.** Jue uses Grok Build 2.x for terminal sessions. Keep `target=cursor` in the install example so the published Adapter writes the layout Grok reads. Check that `grok --version` reports `[unified]`, and use `--trust` only in a project you trust. The native inventory verified project skills. The interactive session stopped at sign-in, so its menu remains unverified. [Official migration guide](https://docs.grok.com/build/whats-new) (checked 2026-12-12).
 
 **Point OpenClaw at the test project.** From the directory where you ran `apply`, choose an unused profile name and set its workspace to the project.
 
@@ -41,14 +43,14 @@ If a skill is missing, run `npm ls jue-preset-base` to check the version. Then c
 | --- | --- | --- | --- |
 | Claude Code | project / Plugin | Declared context, Skills, MCP, and related capabilities | Plugin can run `claude plugin validate --strict`; project returns `unconfirmed` |
 | Codex | project / Plugin | context, Skills, MCP; rules, commands, and MCP can degrade | Plugin has inventory confirmation; project and user return `unconfirmed` |
-| Cursor | project / Plugin | Skills, MCP | No official headless validator; returns `unconfirmed` with structural evidence for Plugin |
+| Cursor layout (`cursor`) | project / Plugin | Skills, MCP | No official headless validator; returns `unconfirmed` with structural evidence for Plugin |
 | OpenClaw | workspace / compatible-bundle | context, Skills, hooks in the user workspace | Isolated `openclaw config validate` path is available |
 | Hermes | workspace / skill-plugin | context, Skills, MCP, cron under `.hermes` | Uses `tirith config validate` when available, otherwise returns `unconfirmed` |
 | Antigravity / Agy | project / Plugin | `~/.gemini/AGENTS.md` and skills, rules, and settings under `~/.gemini/config/` | Plugin uses `agy plugin validate --strict --json`; project returns `unconfirmed` |
 
 ## 1. Install and initialize
 
-Install only the source and target you need. This example takes Claude Code assets to Agy. To use Codex, Cursor, OpenClaw, or Hermes, replace `antigravity` in the package name and target option with `codex`, `cursor`, `openclaw`, or `hermes`.
+Install only the source and target you need. This example takes Claude Code assets to Agy. To use Codex, Grok Build, OpenClaw, or Hermes, replace `antigravity` in the package name and target option with `codex`, `cursor`, `openclaw`, or `hermes`.
 
 ```bash
 npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-antigravity

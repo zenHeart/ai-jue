@@ -33,7 +33,7 @@ Adapter, confirm its paths and capability subset, then expand the selection.
 | --- | --- |
 | Claude Code | Declared capabilities including context, Skills, and MCP |
 | Codex | context, Skills, MCP |
-| Cursor | Skills, MCP |
+| Cursor layout (`cursor`) | Skills, MCP |
 | OpenClaw | context, Skills, and hooks in the default user workspace |
 | Hermes | memories, Skills, MCP, cron |
 | Antigravity / Agy | `~/.gemini/config/` · Skills, Rules, Agents, Hooks, MCP |
@@ -62,7 +62,7 @@ capability names and counts. This option filters only Canonical capabilities
 marked `unsupported`. It does not bypass scope, Artifact-kind, extension-trust,
 or native-confirmation errors.
 
-Codex, Cursor, OpenClaw, and Hermes write only their declared user-scope subsets.
+The Codex, Cursor-layout, OpenClaw, and Hermes Adapters write only their declared user-scope subsets.
 Preview each target before accepting a degraded or skipped capability:
 
 ```bash

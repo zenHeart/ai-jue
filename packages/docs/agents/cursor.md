@@ -1,4 +1,6 @@
-# Cursor
+# Grok Build 与 Cursor 兼容布局
+
+终端用户使用 Grok Build 2.x，通过已发布的 `ai-jue-adapter-cursor` 生成兼容目录。参见[项目技能实测与验证步骤](../guide/agent-quickstarts.md#four-skills)。下表描述 Adapter 生成的 Cursor 格式产物。
 
 > Jue 状态：Read、Write、Artifact（project 与 Plugin 两种）、Confirm 均为
 > Implemented（`packages/ai-jue-adapter-cursor/`）。Plugin 无官方 headless

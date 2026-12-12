@@ -22,9 +22,11 @@ npx jue apply --adapter "$target" --check
 | --- | --- | --- |
 | Codex（`codex`） | 在项目根目录运行 `codex`，输入 `$` 搜索技能。 | Codex CLI 0.175.0 的 `skills/list` 返回四项，均已启用，来源均为本项目的 `.agents/skills/`。 |
 | Agy（`antigravity`） | 在项目根目录运行 `agy`，用 `/skills` 查看技能。 | Agy 1.5.27 的新 ACP 会话列出了四项。此 Adapter 也把预设的九个编码命令写入 `.agents/skills/`，因此项目里共有 13 项。 |
-| Cursor（`cursor`） | 先用 `cursor-agent login` 登录，再在项目根目录运行 `cursor-agent`，用 `/skills` 查找四个名称。 | `.cursor/skills/` 四份文件通过 Jue 检查。本机 Cursor CLI 2026.10.01-e373342 停在登录页，原生加载待核验。 |
+| Grok Build 2.x（`cursor`） | 在项目根目录运行 `grok --trust inspect --json`，在 `skills` 中查找四个名称。 | Grok Build 2.0.15 从本项目的 `.cursor/skills/` 列出了四项，均可调用（`userInvocable: true`），兼容状态均为 `enabled`。 |
 | OpenClaw（`openclaw`） | 若项目已是当前 workspace，运行 `openclaw skills list --json`。首次测试可用下方独立 profile。 | OpenClaw 2026.5.5 列出了 `skills/` 下的四项，均为 `openclaw-workspace` 来源，且 `eligible` 为 `true`。 |
 | Hermes（`hermes`） | 在专用测试项目根目录运行 `HERMES_HOME="$PWD" hermes skills list --enabled-only`。Hermes 可能在这里写入运行状态。 | 官方 v1.0.2 标签构建的 Hermes 列出了 `skills/general/` 下的四项，原生 `skill_view` 逐项读回的正文也与生成文件一致。 |
+
+**从 Cursor CLI 迁移。** Jue 的终端使用入口已改为 Grok Build 2.x。上方安装命令仍选 `target=cursor`，已发布的 Adapter 会生成 Grok 读取的目录。先用 `grok --version` 确认显示 `[unified]`，仅在可信项目中使用 `--trust`。原生清单可直接核验项目技能；本机交互界面停在登录页，尚未核验菜单。[官方迁移指南](https://docs.grok.com/build/whats-new)（核验于 2026-12-12）。
 
 **给 OpenClaw 指定测试项目。** 在刚执行 `apply` 的目录运行，选择一个未使用的 profile 名。这会把该 profile 的 workspace 指向当前项目。
 
@@ -41,14 +43,14 @@ openclaw --profile jue-skills-test skills list --json
 | --- | --- | --- | --- |
 | Claude Code | project / Plugin | 已声明的 context、Skills、MCP 等能力 | Plugin 可运行 `claude plugin validate --strict`；project 结果为 `unconfirmed` |
 | Codex | project / Plugin | context、Skills、MCP；rules、commands、MCP 可能降级 | Plugin 有安装清单确认；project 与 user 结果为 `unconfirmed` |
-| Cursor | project / Plugin | Skills、MCP | 无官方 headless 校验，结果为 `unconfirmed`，Plugin 另有结构证据 |
+| Cursor 兼容布局（`cursor`） | project / Plugin | Skills、MCP | 无官方 headless 校验，结果为 `unconfirmed`，Plugin 另有结构证据 |
 | OpenClaw | workspace / compatible-bundle | user workspace 的 context、Skills、hooks | 有隔离 profile 的 `openclaw config validate` 路径 |
 | Hermes | workspace / skill-plugin | `.hermes` 中的 context、Skills、MCP、cron | 有 `tirith config validate` 时确认，否则为 `unconfirmed` |
 | Antigravity / Agy | project / Plugin | `~/.gemini/AGENTS.md`、`~/.gemini/config/` 中的技能、规则和配置 | Plugin 使用 `agy plugin validate --strict --json`；project 返回 `unconfirmed` |
 
 ## 1. 安装并初始化
 
-在项目根目录只安装来源和目标。本例把 Claude Code 资产迁到 Agy。目标是 Codex、Cursor、OpenClaw 或 Hermes 时，把包名和目标参数中的 `antigravity` 换成 `codex`、`cursor`、`openclaw` 或 `hermes`。
+在项目根目录只安装来源和目标。本例把 Claude Code 资产迁到 Agy。目标是 Codex、Grok Build、OpenClaw 或 Hermes 时，把包名和目标参数中的 `antigravity` 换成 `codex`、`cursor`、`openclaw` 或 `hermes`。
 
 ```bash
 npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-antigravity
