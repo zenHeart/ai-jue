@@ -149,3 +149,9 @@ npm run release-gate:v1.1
 3. 再构建 CLI：`npm run build -w ai-jue`
 4. 运行相关测试：`npx vitest run packages/ai-jue/test/`
 5. 运行 `npm run smoke-apply` 端到端验证
+
+### 个人技能同步回归
+
+使用 Node.js 22.12+。完成 `npm run build` 后，运行 `node scripts/smoke-personal-sync.js`。脚本用本地 Git 仓和两个临时用户目录验证发布、接收、重复执行、冲突保护和恢复。加 `--timeout` 模拟 Git 卡住，约一分钟后核对诊断、旧版保留和重试。已安装 Claude Code 与 Codex 时，加 `--native` 验证新会话技能发现。实际模型调用还需单独验证附件返回值。
+
+在 Windows 上检查定时任务时，先用隔离账号和测试仓完成首次接收。模拟 Git 拉取无响应，确认 60 秒后开始终止 Git 进程树，Windows 额外预留 60 秒执行清理。检查辅助进程已退出、`jue inspect --sync --diagnostics` 显示超时且旧版本仍可用。恢复仓库访问，检查下一次接收成功，再运行 `jue apply --sync --disconnect`，确认任务已移除。

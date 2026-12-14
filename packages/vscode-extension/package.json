@@ -12,6 +12,8 @@
   ],
   "license": "MIT",
   "main": "./dist/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "extensionKind": ["ui"],
   "contributes": {
     "commands": [
       {
@@ -25,6 +27,14 @@
       {
         "command": "ai-jue.check",
         "title": "ai-jue: Check Updates"
+      },
+      {
+        "command": "ai-jue.update",
+        "title": "ai-jue: Update Personal Skills"
+      },
+      {
+        "command": "ai-jue.manageSync",
+        "title": "ai-jue: Manage Personal Skill Sync"
       }
     ],
     "snippets": [
@@ -58,5 +68,10 @@
     "@types/node": "^16.x",
     "typescript": "^5.0.0"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "ai-jue": "2.6.0",
+    "ai-jue-adapter-claude": "2.3.0",
+    "ai-jue-adapter-codex": "0.6.0"
+  }
 }

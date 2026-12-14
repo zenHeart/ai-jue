@@ -85,8 +85,7 @@ generated Skill or rule and confirm it can discover it.
 
 OpenClaw user scope writes to `~/.openclaw/workspace/`. Hermes user scope writes
 to `~/.hermes/`. Project scope writes the workspace Artifact under the current
-project root. `init --from` currently reads source Artifacts from the project
-root and does not scan `~/.claude/`, `~/.openclaw/`, or `~/.hermes/` directly.
+project root. Use `jue init --from claude --scope user --dry-run` to list personal skills and `--skill <name>` to collect one. Codex supports the same flow.
 
 ## Difference from cross-device restore
 

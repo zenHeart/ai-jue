@@ -137,11 +137,16 @@ success path.
 
 ### Restore across devices
 
+For Claude Code and Codex user skills, [connect your private repository](packages/docs/en/guide/cross-device-sync.md) once and review the first commit. Run `jue apply --sync` from any project to update. Enable background receive with `jue apply --sync --automatic on`.
+
+To restore all configured assets from an existing checkout, run these commands in the asset repository.
+
 ```bash
-npm install
-npx jue apply --config /path/to/asset-repo --all --check --frozen
-npx jue apply --config /path/to/asset-repo --all --dry-run
-npx jue apply --config /path/to/asset-repo --all
+cd /path/to/asset-repo
+npm ci
+npx jue apply --config /path/to/asset-repo --adapter claude --scope user --dry-run --frozen
+npx jue apply --config /path/to/asset-repo --adapter claude --scope user --frozen
+npx jue apply --config /path/to/asset-repo --adapter claude --scope user --check --frozen
 ```
 
 Track `ai.config.js`, `.ai/`, Preset sources, `package.json`, the package lock,

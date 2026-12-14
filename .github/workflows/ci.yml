@@ -42,3 +42,20 @@ jobs:
 
     - name: Security Audit
       run: npm audit --audit-level=high --omit=dev
+
+  personal-sync:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - run: npm run compile -w ai-jue-vscode
+      - run: npx vitest run packages/ai-jue/test/personal-sync
+      - run: node scripts/smoke-personal-sync.js --timeout

@@ -83,15 +83,17 @@ current project or user root.
 
 ## Restore on another device
 
+For bound devices, run `jue apply --sync`. To restore a full asset checkout, use the following steps.
+
 Track `ai.config.js`, `.ai/`, Preset sources, `package.json`, the package lock,
 and `ai-jue.lock` when present. Do not synchronize credentials, sessions, caches,
 or `node_modules/`.
 
 ```bash
-npm install
-npx jue apply --all --check --frozen
-npx jue apply --all --dry-run
-npx jue apply --all
+npm ci
+npx jue apply --adapter claude --scope user --dry-run --frozen
+npx jue apply --adapter claude --scope user --frozen
+npx jue apply --adapter claude --scope user --check --frozen
 ```
 
 If `--frozen` fails, stop; never update the lock automatically. See
