@@ -1,3 +1,4 @@
-# Release 2026-12-12
+# Release 2026-12-15
 
-- jue-preset-base@v1.3.0
+- ai-jue@v2.6.0
+- jue-preset-base@v1.3.1

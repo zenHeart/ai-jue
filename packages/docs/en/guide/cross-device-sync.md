@@ -4,6 +4,46 @@ Synchronize reusable sources and lock data across devices, not Agent runtime
 state. Version the asset repository, validate it with `--frozen` on the new
 machine, and regenerate target files.
 
+## Personal skill sync
+
+Use Node.js 22.12+ and Git. Install the CLI with `npm install -g ai-jue`. For collection and creation install the Adapters alongside it, for example `npm install -g ai-jue ai-jue-adapter-claude`. To start a new repository, run `gh auth login` and `gh auth setup-git`. Use the creation command below in place of `init --sync-repo`.
+
+Run these commands with an installed ai-jue CLI. Substitute your private asset repository. Bind once, then update from any project. The first preview identifies the commit to review and trust. Background updates receive published changes. Local edits are published explicitly.
+
+```sh
+jue init --sync-repo https://github.com/OWNER/ASSETS.git --adapter claude
+jue apply --sync --dry-run
+jue apply --sync --trust-revision COMMIT --dry-run
+jue apply --sync --trust-revision COMMIT
+jue apply --sync
+jue inspect --sync --diagnostics
+```
+
+With the ai-jue extension installed from this repository, in the VS Code command palette, choose **ai-jue: Manage Personal Skill Sync** to connect a repository and select Agents. Click **AI-Jue** in the status bar to receive updates. Private repository creation and publishing use an authenticated GitHub CLI. Receiving uses your Git credentials. An existing npm asset repository should track its package lock and declare its Adapters and Presets. For CLI creation, install the selected Adapters alongside the CLI first.
+
+| Task | Command |
+| --- | --- |
+| List skills on the old device | `jue init --from claude --scope user --dry-run` |
+| Collect one skill into the current asset repository | `jue init --from claude --scope user --skill review` |
+| Create and publish a private repository from an old skill | `jue init --create-private OWNER/ASSETS --adapter claude --from claude --skill review` |
+| Publish an edit | Preview with `jue apply --sync --publish claude/review --dry-run`, then omit `--dry-run` |
+| Compare conflicting files | `jue apply --sync --compare claude/review` · If prompted on first receive or after executable changes, review the commit and append `--trust-revision COMMIT`. |
+| Accept the repository version | `jue apply --sync --accept-remote claude/review --trust-revision COMMIT` |
+| Keep local or merge manually | Edit the local file and publish with `--publish claude/review --trust-revision COMMIT` |
+| Enable automatic receive | `jue apply --sync --automatic on`; use `off` to disable |
+| Restore a historical skill | `jue inspect --sync --history`, then `jue apply --sync --restore claude/review --revision COMMIT` |
+| Undo the last local write | Disable automatic receive, then run `jue apply --sync --undo` |
+| Disconnect | `jue apply --sync --disconnect` keeps the installed skills |
+
+Personal sync supports Claude Code and Codex user skills, including attachments. Repeat `--adapter` and `--skill` when binding to select the device scope. Changes to configuration, scripts or dependencies require review of the new commit. Background receive checks every 15 minutes in the user login environment. Offline devices retain their installed version. Diagnostics report the applied Git commit in `version` and local edits in `pending`. Verify native loading in a fresh Agent session.
+
+The first preview stops at the trust prompt. Replace `COMMIT` with the full hash after checking the repository, including its configuration and dependencies. The trusted preview executes the repository configuration and lists planned writes. Publish only reviewed skill folders and attachments. After publishing, run `jue apply --sync` on each device, including the sender.
+
+- **Project to user** — In a configured project, preview `jue apply --adapter claude --scope user --dry-run`. Review all writes and deletions before removing `--dry-run`. Publish the selected user skill to share it with another device.
+- **User to project** — In the destination project, run `jue init --from claude --scope user --skill review --dry-run`, review conflicts and repeat without `--dry-run`. Preview `jue apply --adapter claude --scope project --dry-run` and apply. The user copy stays installed.
+- **Duplicates and conflicts** — Identical files stay unchanged. Compare edits to the same skill and merge manually before publishing. Accepting the incoming version replaces the entire selected skill.
+- **Background receive** — Plain skill Markdown and Markdown references can arrive unattended. Review other changes by commit. Jue starts terminating a stalled Git transfer after 60 seconds. Cleanup time depends on system load. A failed fetch preserves installed files. Check `status` and `lastApplied` with `jue inspect --sync --diagnostics`, verify non-interactive Git access, then retry or wait for the next interval. After moving the CLI, turn automatic updates off and on to refresh its path.
+
 ## 1. Create a personal asset repository
 
 Track at least:
@@ -26,7 +66,7 @@ From the asset repository:
 git status --short
 git diff --check
 npm run --if-present privacy-scan:release
-npx jue apply --all --check --frozen
+npx jue apply --adapter claude --scope user --dry-run --frozen
 ```
 
 If the repository has no privacy script, perform a read-only check for
@@ -47,14 +87,13 @@ If no clone exists, confirm the target path and clone the specified repository.
 Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
 Run the frozen check and preview first:
 
 ```bash
-npx jue apply --all --check --frozen
-npx jue apply --all --dry-run
+npx jue apply --all --dry-run --frozen
 ```
 
 If `--frozen` fails, stop and report the lock or Capability mismatch. Never update
@@ -65,13 +104,13 @@ the lock automatically.
 Project scope:
 
 ```bash
-npx jue apply --all
+npx jue apply --all --frozen
 ```
 
 User scope:
 
 ```bash
-npx jue apply --adapter claude --scope user
+npx jue apply --adapter claude --scope user --frozen
 ```
 
 Wait for target-native confirmation. `unconfirmed` means no native confirmation
@@ -80,14 +119,14 @@ path exists; report `failed` as a failure.
 ## 5. Verify
 
 ```bash
-npx jue apply --all --check
+npx jue apply --all --check --frozen
 npx jue inspect --diagnostics
 ```
 
 User scope:
 
 ```bash
-npx jue apply --adapter claude --scope user --check
+npx jue apply --adapter claude --scope user --check --frozen
 ```
 
 Finally, ask the target Agent to read one generated Skill or rule and confirm it

@@ -79,8 +79,7 @@ npx jue inspect --diagnostics
 Agent 实际读取一个生成后的 Skill 或规则，确认能被发现。
 
 OpenClaw 用户空间写入 `~/.openclaw/workspace/`，Hermes 用户空间写入 `~/.hermes/`。
-项目 scope 写入当前项目根目录的 workspace Artifact。`init --from` 当前读取项目
-根目录的来源 Artifact，不会直接扫描 `~/.claude/`、`~/.openclaw/` 或 `~/.hermes/`。
+项目 scope 写入当前项目根目录的 workspace Artifact。`jue init --from claude --scope user --dry-run` 列出用户技能，`--skill <name>` 选择收录项。Codex 使用同一流程。
 
 ## 与跨设备恢复的区别
 

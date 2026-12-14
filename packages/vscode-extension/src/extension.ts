@@ -1,87 +1,495 @@
 import * as vscode from "vscode";
-import * as cp from "child_process";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import * as path from "path";
+import * as os from "os";
 
+const execute = promisify(execFile);
+const cli = path.join(
+  path.dirname(require.resolve("ai-jue/package.json")),
+  "dist",
+  "cli.js",
+);
+const actions = [
+  "Update now",
+  "Collect or publish a skill",
+  "Compare and resolve",
+  "Restore a published skill",
+  "Undo last receive",
+  "Automatic updates",
+  "Show status",
+  "Disconnect device",
+] as const;
+
+async function run(args: string[], cwd = os.homedir()): Promise<string> {
+  try {
+    const result = await execute("node", [cli, ...args], {
+      cwd,
+      maxBuffer: 4 * 1024 * 1024,
+      windowsHide: true,
+      env: { ...process.env, NO_COLOR: "1" },
+    });
+    return result.stdout.trim();
+  } catch (error) {
+    const e = error as Error & { stdout?: string; stderr?: string };
+    const message = e.stderr
+      ?.split("\n")
+      .find((line) => /^(?:Error:|\[ERROR\])/.test(line));
+    throw new Error(
+      message ||
+        "ai-jue failed. Check the CLI installation and repository credentials.",
+    );
+  }
+}
+function json<T>(output: string): T {
+  // npm prints installation progress before the CLI result on first receive.
+  const last = output.trim().split("\n").pop();
+  return JSON.parse(last || "{}") as T;
+}
+interface Device {
+  status: string;
+  targets?: string[];
+  automatic?: boolean;
+  managed?: string[];
+  source?: string;
+  branch?: string;
+  version?: string;
+  lastApplied?: string;
+  selected?: string[];
+}
+const state = async () => json<Device>(await run(["inspect", "--sync"]));
+async function confirm(message: string, action: string): Promise<boolean> {
+  return (
+    (await vscode.window.showWarningMessage(
+      message,
+      { modal: true },
+      action,
+    )) === action
+  );
+}
+async function reviewRevision(error: unknown): Promise<string | undefined> {
+  const revision = /--trust-revision ([a-f0-9]{40,64})/.exec(
+    (error as Error).message,
+  )?.[1];
+  if (!revision) throw error;
+  const device = await state();
+  const review = "Open commit";
+  const choice = await vscode.window.showWarningMessage(
+    "Review this asset repository before loading its configuration. " +
+      device.source +
+      " @ " +
+      revision,
+    { modal: true },
+    review,
+    "Trust this commit",
+  );
+  if (choice === review && device.source) {
+    const github =
+      /^(?:https:\/\/github\.com\/|git@github\.com:)([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(
+        device.source,
+      );
+    if (github)
+      await vscode.env.openExternal(
+        vscode.Uri.parse(
+          "https://github.com/" + github[1] + "/commit/" + revision,
+        ),
+      );
+    else
+      vscode.window.showInformationMessage(
+        "Inspect this commit in the local asset repository.",
+      );
+    return;
+  }
+  if (choice !== "Trust this commit") return;
+  return revision;
+}
+async function update(): Promise<void> {
+  let output: string;
+  try {
+    try {
+      output = await run(["apply", "--sync"]);
+    } catch (error) {
+      const revision = await reviewRevision(error);
+      if (!revision) return;
+      const args = ["apply", "--sync", "--trust-revision", revision];
+      const preview = json<{ files: { path: string }[] }>(
+        await run([...args, "--dry-run"]),
+      );
+      if (
+        !(await confirm(
+          "Apply " +
+            preview.files.length +
+            " file changes?\n" +
+            preview.files
+              .slice(0, 12)
+              .map((f) => f.path)
+              .join("\n"),
+          "Apply",
+        ))
+      )
+        return;
+      output = await run(args);
+    }
+  } catch (error) {
+    if (!(error as Error).message.includes("Conflict:")) throw error;
+    const choice = await vscode.window.showWarningMessage(
+      (error as Error).message,
+      "Manage sync",
+    );
+    if (choice) await manage(await state());
+    return;
+  }
+  const result = json<{ files: unknown[]; pending: string[] }>(output);
+  vscode.window.showInformationMessage(
+    "Updated " +
+      result.files.length +
+      " files." +
+      (result.pending.length
+        ? " Local edits: " + result.pending.join(", ")
+        : "") +
+      " Native discovery unconfirmed.",
+  );
+}
+async function setup(): Promise<void> {
+  const mode = await vscode.window.showQuickPick(
+    [
+      "Select my private GitHub repository",
+      "Enter repository URL or local path",
+      "Create a private GitHub repository",
+      "Sign in to GitHub",
+    ],
+    { placeHolder: "Connect personal AI skills" },
+  );
+  if (!mode) return;
+  if (mode === "Sign in to GitHub") {
+    const terminal = vscode.window.createTerminal({
+      name: "GitHub sign-in",
+      cwd: os.homedir(),
+      shellPath: "gh",
+      shellArgs: [
+        "auth",
+        "login",
+        "--hostname",
+        "github.com",
+        "--git-protocol",
+        "https",
+        "--web",
+      ],
+    });
+    terminal.show();
+    return;
+  }
+  let repo: string | undefined;
+  if (mode.startsWith("Select")) {
+    const { stdout } = await execute(
+      "gh",
+      [
+        "repo",
+        "list",
+        "--visibility",
+        "private",
+        "--limit",
+        "100",
+        "--json",
+        "url",
+      ],
+      { cwd: os.homedir() },
+    );
+    repo = await vscode.window.showQuickPick(
+      (JSON.parse(stdout) as { url: string }[]).map((r) => r.url),
+    );
+  } else
+    repo = await vscode.window.showInputBox({
+      prompt: mode.startsWith("Create")
+        ? "GitHub OWNER/NAME"
+        : "Asset repository URL or local Git path",
+    });
+  if (!repo) return;
+  const targets = await vscode.window.showQuickPick(["claude", "codex"], {
+    canPickMany: true,
+    placeHolder: "Select Agents on this device",
+  });
+  if (!targets?.length) return;
+  const creating = mode.startsWith("Create");
+  const selection: string[] = [];
+  if (creating) {
+    const source = await vscode.window.showQuickPick(
+      ["Start with an empty repository", ...targets],
+      { placeHolder: "Collect existing skills from one Agent" },
+    );
+    if (!source) return;
+    if (targets.includes(source)) {
+      const candidates = json<string[]>(
+        await run(["init", "--scope", "user", "--from", source, "--dry-run"]),
+      );
+      const selected = await vscode.window.showQuickPick(candidates, {
+        canPickMany: true,
+        placeHolder: "Select the skills to publish to your private repository",
+      });
+      if (!selected?.length) return;
+      selection.push(
+        "--from",
+        source,
+        ...selected.flatMap((name) => ["--skill", name]),
+      );
+    }
+  } else {
+    const scope = await vscode.window.showQuickPick(
+      ["All personal skills", "Choose skill names"],
+      { placeHolder: "Choose which skills to receive" },
+    );
+    if (!scope) return;
+    if (scope === "Choose skill names") {
+      const names = await vscode.window.showInputBox({
+        prompt: "Skill names separated by commas",
+      });
+      if (!names?.trim()) return;
+      const picked = names
+        .split(",")
+        .map((n) => n.trim())
+        .filter(Boolean);
+      if (!picked.length) return;
+      selection.push(...picked.flatMap((name) => ["--skill", name]));
+    }
+  }
+  if (
+    creating &&
+    !(await confirm(
+      "Create and publish a private GitHub repository at " + repo + "?",
+      "Create repository",
+    ))
+  )
+    return;
+  await run([
+    "init",
+    creating ? "--create-private" : "--sync-repo",
+    repo,
+    ...targets.flatMap((t) => ["--adapter", t]),
+    ...selection,
+  ]);
+  await update();
+}
+async function manage(device: Device): Promise<void> {
+  if (!device.targets) return setup();
+  const action = await vscode.window.showQuickPick([...actions], {
+    placeHolder: device.status,
+  });
+  if (!action) return;
+  if (action === "Update now") return update();
+  if (action === "Show status") {
+    await vscode.window.showInformationMessage(
+      [
+        device.status,
+        device.source,
+        device.branch,
+        device.version,
+        device.lastApplied,
+        device.automatic ? "Automatic receive on" : "Automatic receive off",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      { modal: true },
+    );
+    return;
+  }
+  if (action === "Automatic updates") {
+    const next = device.automatic ? "off" : "on";
+    if (
+      await confirm(
+        "Turn automatic receive " + next + " on this device?",
+        "Confirm",
+      )
+    )
+      await run(["apply", "--sync", "--automatic", next]);
+    return;
+  }
+  if (action === "Disconnect device" || action === "Undo last receive") {
+    if (await confirm(action + "?", "Confirm"))
+      await run([
+        "apply",
+        "--sync",
+        action === "Disconnect device" ? "--disconnect" : "--undo",
+      ]);
+    return;
+  }
+  if (action === "Collect or publish a skill") {
+    const target = await vscode.window.showQuickPick(device.targets);
+    if (!target) return;
+    const names = json<string[]>(
+      await run(["init", "--from", target, "--scope", "user", "--dry-run"]),
+    );
+    const name = await vscode.window.showQuickPick(
+      names.filter(
+        (name) => !device.selected?.length || device.selected.includes(name),
+      ),
+      {
+        placeHolder: "Select one local skill to publish",
+      },
+    );
+    if (!name) return;
+    const args = ["apply", "--sync", "--publish", target + "/" + name];
+    const summary = await run([...args, "--dry-run"]);
+    if (await confirm(summary, "Publish")) {
+      await run(args);
+      await update();
+    }
+    return;
+  }
+  const key = await vscode.window.showInputBox({
+    prompt: "Skill to compare or restore (TARGET/NAME)",
+    value: device.managed?.[0],
+  });
+  if (!key) return;
+  if (action === "Restore a published skill") {
+    const versions = json<{ revision: string; label: string }[]>(
+      await run(["inspect", "--sync", "--history"]),
+    );
+    const revision = (
+      await vscode.window.showQuickPick(
+        versions.map((item) => ({
+          ...item,
+          description: item.revision.slice(0, 10),
+        })),
+        { placeHolder: "Select a published revision" },
+      )
+    )?.revision;
+    if (!revision) return;
+    const args = ["apply", "--sync", "--restore", key, "--revision", revision];
+    if (
+      await confirm(
+        await run([...args, "--dry-run"]),
+        "Publish restored version",
+      )
+    ) {
+      await run(args);
+      await update();
+    }
+    return;
+  }
+  const compare = ["apply", "--sync", "--compare", key];
+  let output: string;
+  try {
+    output = await run(compare);
+  } catch (error) {
+    const revision = await reviewRevision(error);
+    if (!revision) return;
+    output = await run([...compare, "--trust-revision", revision]);
+  }
+  const result = json<{
+    version: string;
+    pairs: { file: string; local: string | null; remote: string | null }[];
+  }>(output);
+  if (!result.pairs.length) {
+    await vscode.window.showInformationMessage("No differences for " + key);
+    return;
+  }
+  const selected = await vscode.window.showQuickPick(
+    result.pairs.map((p) => ({ label: p.file, pair: p })),
+  );
+  if (!selected) return;
+  const uri = (file: string | null) =>
+    file ? vscode.Uri.file(file) : vscode.Uri.parse("ai-jue-empty:/empty");
+  await vscode.commands.executeCommand(
+    "vscode.diff",
+    uri(selected.pair.remote),
+    uri(selected.pair.local),
+    key + " · Incoming ↔ Local",
+  );
+  const choice = await vscode.window.showInformationMessage(
+    "Resolve all files in " + key,
+    "Use incoming",
+    "Publish local",
+    "Keep editing",
+  );
+  if (
+    choice === "Use incoming" &&
+    (await confirm("Replace local skill " + key + "?", "Replace"))
+  )
+    await run([
+      "apply",
+      "--sync",
+      "--accept-remote",
+      key,
+      "--trust-revision",
+      result.version,
+    ]);
+  if (
+    choice === "Publish local" &&
+    (await confirm("Publish the saved local skill " + key + "?", "Publish"))
+  ) {
+    await run([
+      "apply",
+      "--sync",
+      "--publish",
+      key,
+      "--trust-revision",
+      result.version,
+    ]);
+    await update();
+  }
+}
 export function activate(context: vscode.ExtensionContext) {
-  console.log('Congratulations, your extension "ai-jue-vscode" is now active!');
-
-  let initDisposable = vscode.commands.registerCommand("ai-jue.init", () => {
-    const terminal = vscode.window.createTerminal("ai-jue");
-    terminal.show();
-    terminal.sendText("npx jue init");
-  });
-
-  let applyDisposable = vscode.commands.registerCommand("ai-jue.apply", () => {
-    const terminal = vscode.window.createTerminal("ai-jue");
-    terminal.show();
-    terminal.sendText("npx jue apply");
-  });
-
-  let checkDisposable = vscode.commands.registerCommand("ai-jue.check", () => {
-    const terminal = vscode.window.createTerminal("ai-jue");
-    terminal.show();
-    terminal.sendText("npx jue check");
-  });
-
-  context.subscriptions.push(initDisposable);
-  context.subscriptions.push(applyDisposable);
-  context.subscriptions.push(checkDisposable);
-
-  // Status Bar Item
-  const statusBarItem = vscode.window.createStatusBarItem(
+  const status = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Right,
     100,
   );
-  statusBarItem.command = "ai-jue.check";
-  statusBarItem.text = "$(sync) AI-Jue";
-  statusBarItem.tooltip = "Check for ai-jue preset updates";
-  statusBarItem.show();
-  context.subscriptions.push(statusBarItem);
-
-  // Initial silent check
-  performSilentCheck(statusBarItem);
-
-  // Periodic check every hour
-  const checkInterval = setInterval(
-    () => {
-      performSilentCheck(statusBarItem);
-    },
-    1000 * 60 * 60,
-  );
-
-  context.subscriptions.push({
-    dispose: () => clearInterval(checkInterval),
-  });
-}
-
-function performSilentCheck(statusBarItem: vscode.StatusBarItem) {
-  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  if (!cwd) return;
-
-  cp.exec("npx jue check --json", { cwd }, (error, stdout, stderr) => {
-    if (error) {
-      console.error(`ai-jue silent check error: ${error.message}`);
-      return;
-    }
+  status.text = "$(sync) AI-Jue";
+  status.command = "ai-jue.update";
+  status.tooltip = "Update personal skills";
+  status.show();
+  async function refresh() {
     try {
-      const result = JSON.parse(stdout);
-      const hasUpdates = result.presets?.some((p: any) => p.hasUpdate);
-      if (hasUpdates) {
-        statusBarItem.text = "$(sync~spin) AI-Jue [UPDATE]";
-        statusBarItem.backgroundColor = new vscode.ThemeColor(
-          "statusBarItem.warningBackground",
+      const device = await state();
+      const needsReview =
+        /conflict|unresolved|trust-revision|failed|timed out|local changes/i.test(
+          device.status,
         );
-        statusBarItem.tooltip =
-          "One or more ai-jue presets have updates available. Click to check.";
-      } else {
-        statusBarItem.text = "$(sync) AI-Jue";
-        statusBarItem.backgroundColor = undefined;
-        statusBarItem.tooltip = "Check for ai-jue preset updates";
-      }
-    } catch (e) {
-      // Silently ignore parse errors
+      status.text = needsReview ? "$(warning) AI-Jue" : "$(sync) AI-Jue";
+      status.tooltip = device.targets
+        ? device.status + " · Click to update"
+        : "Connect personal AI skills";
+    } catch (error) {
+      status.text = "$(warning) AI-Jue";
+      status.tooltip = (error as Error).message;
     }
-  });
+  }
+  void refresh();
+  context.subscriptions.push(
+    vscode.window.onDidChangeWindowState((window) => {
+      if (window.focused) void refresh();
+    }),
+  );
+  const command = (name: string, work: () => Promise<unknown>) =>
+    vscode.commands.registerCommand(name, async () => {
+      try {
+        await work();
+      } catch (error) {
+        vscode.window.showErrorMessage((error as Error).message);
+      } finally {
+        await refresh();
+      }
+    });
+  context.subscriptions.push(
+    status,
+    vscode.workspace.registerTextDocumentContentProvider("ai-jue-empty", {
+      provideTextDocumentContent: () => "",
+    }),
+    command("ai-jue.update", async () =>
+      (await state()).targets ? update() : setup(),
+    ),
+    command("ai-jue.manageSync", async () => manage(await state())),
+  );
+  for (const name of ["init", "apply", "check"]) {
+    context.subscriptions.push(
+      command("ai-jue." + name, async () => {
+        const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+        if (!cwd) throw new Error("Open a workspace first.");
+        const terminal = vscode.window.createTerminal({ name: "ai-jue", cwd });
+        terminal.show();
+        terminal.sendText(
+          name === "check" ? "npx jue apply --check" : "npx jue " + name,
+        );
+      }),
+    );
+  }
 }
-
-export function deactivate() {}

@@ -14,6 +14,10 @@ You manage Git synchronization and new-device restore for reusable assets. ai-ju
 - Restore with `--frozen`. Fail on lock or Capability mismatches; never update the lock silently.
 - Report only commands and checks that actually ran.
 
+## Bound personal devices
+
+Run `jue inspect --sync --diagnostics`. Preview with `jue apply --sync --dry-run`, then receive with `jue apply --sync`. If approval is required, show the repository, commit and changed files. Pass `--trust-revision` after confirmation. Use `--compare TARGET/NAME` for conflicts, then apply the reviewed incoming version or explicitly publish the local version.
+
 ## 1. Confirm direction and repository
 
 Restate the goal in one sentence and confirm:
@@ -47,7 +51,7 @@ Exclude runtime caches, sessions, keys, internal paths, build outputs, and Agent
 ```bash
 git diff --check
 npm run --if-present privacy-scan:release
-npx jue apply --all --check --frozen
+npx jue apply --adapter claude --scope user --dry-run --frozen
 ```
 
 If the repository has no privacy script, perform a read-only check for credentials, absolute paths, and internal domains. State clearly that the repository privacy gate did not run; do not claim it passed.
@@ -65,21 +69,19 @@ git pull --ff-only
 If no clone exists, confirm the target path and clone the user-specified repository. Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
 Generate read-only checks and previews:
 
 ```bash
-npx jue apply --all --check --frozen
-npx jue apply --all --dry-run
+npx jue apply --all --dry-run --frozen
 ```
 
 For user-scope restore:
 
 ```bash
-npx jue apply --adapter claude --scope user --check --frozen
-npx jue apply --adapter claude --scope user --dry-run
+npx jue apply --adapter claude --scope user --dry-run --frozen
 ```
 
 If `--frozen` fails, stop and report the lock or Capability mismatch. Do not update the lock automatically.
@@ -89,13 +91,13 @@ If `--frozen` fails, stop and report the lock or Capability mismatch. Do not upd
 Project scope:
 
 ```bash
-npx jue apply --all
+npx jue apply --all --frozen
 ```
 
 User scope:
 
 ```bash
-npx jue apply --adapter claude --scope user
+npx jue apply --adapter claude --scope user --frozen
 ```
 
 Wait for target-native confirmation. `unconfirmed` means no native confirmation path exists; report `failed` as a failure.
@@ -103,14 +105,14 @@ Wait for target-native confirmation. `unconfirmed` means no native confirmation 
 ## 5. Verify and deliver
 
 ```bash
-npx jue apply --all --check
+npx jue apply --all --check --frozen
 npx jue inspect --diagnostics
 ```
 
 User scope:
 
 ```bash
-npx jue apply --adapter claude --scope user --check
+npx jue apply --adapter claude --scope user --check --frozen
 ```
 
 Finally, ask the target Agent to read one generated Skill or rule and confirm it can discover it.

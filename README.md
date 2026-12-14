@@ -135,11 +135,16 @@ npx jue apply --adapter claude --scope user --check
 
 ### 跨设备恢复
 
+Claude Code 和 Codex 用户技能只需[绑定私有仓并审阅首次提交](packages/docs/guide/cross-device-sync.md)，即可从任意项目运行 `jue apply --sync` 更新。用 `jue apply --sync --automatic on` 开启后台接收。
+
+要从已有克隆恢复完整配置，请在资产仓目录执行以下命令。
+
 ```bash
-npm install
-npx jue apply --config /path/to/asset-repo --all --check --frozen
-npx jue apply --config /path/to/asset-repo --all --dry-run
-npx jue apply --config /path/to/asset-repo --all
+cd /path/to/asset-repo
+npm ci
+npx jue apply --config /path/to/asset-repo --adapter claude --scope user --dry-run --frozen
+npx jue apply --config /path/to/asset-repo --adapter claude --scope user --frozen
+npx jue apply --config /path/to/asset-repo --adapter claude --scope user --check --frozen
 ```
 
 同步 `ai.config.js`、`.ai/`、Preset 来源、`package.json`、包 lock 和存在时的

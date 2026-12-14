@@ -116,3 +116,7 @@ jue inspect [--extension <id>] [--adapter <id>] [--config <path>] [--diagnostics
 ```
 
 每个条目包含 `preset`、`packageName`、`installedVersion`（无法解析时为 `"unknown"`）、`latestVersion`、`hasUpdate`。npm 查询失败的条目不含版本字段，只含 `preset`、`packageName` 和 `error`。
+
+## 个人技能同步
+
+使用 `init --sync-repo` 绑定本设备，`apply --sync` 接收，`inspect --sync --diagnostics` 读取本机状态。发布、冲突处理与恢复命令见[跨设备同步](../../guide/cross-device-sync.md)。

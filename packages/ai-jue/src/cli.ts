@@ -197,6 +197,11 @@ export async function runCli(
     .strict()
     .help();
 
+  // Sync errors carry recovery instructions consumed by the editor as well as CLI users.
+  if (rawArgv.some(arg => /^--(?:sync|sync-repo|create-private)(?:=|$)/.test(arg))) {
+    parser.fail((message, error) => { throw error ?? new Error(message); });
+  }
+
   if (options.exitProcess === false) {
     parser.exitProcess(false);
   }

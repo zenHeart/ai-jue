@@ -125,3 +125,7 @@ to stdout. Private, workspace, `file:`, and `link:` Presets report
 ```
 
 Each entry carries `preset`, `packageName`, `installedVersion` (`"unknown"` when it cannot be resolved), `latestVersion`, and `hasUpdate`. Entries whose npm lookup failed carry no version fields, only `preset`, `packageName`, and `error`.
+
+## Personal skill sync
+
+Bind the device with `init --sync-repo`, receive with `apply --sync`, and inspect local status with `inspect --sync --diagnostics`. See [cross-device sync](../../guide/cross-device-sync.md) for publishing, conflicts and recovery.

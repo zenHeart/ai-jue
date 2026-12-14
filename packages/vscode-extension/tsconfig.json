@@ -8,6 +8,7 @@
     ],
     "sourceMap": true,
     "rootDir": "src",
+    "types": ["node", "vscode"],
     "strict": true
   },
   "exclude": [

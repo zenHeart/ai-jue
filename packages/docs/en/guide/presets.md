@@ -25,7 +25,7 @@ Start a fresh Claude Code session in this project and type `/jue-`. The command 
 
 ## What the npm package installs
 
-`jue-preset-base@1.3.0` includes four bilingual skills and nine coding commands. Pick the skill that matches what you want to do.
+`jue-preset-base` includes four bilingual skills and nine coding commands. Pick the skill that matches what you want to do.
 
 | My task | Skill | Try asking |
 | --- | --- | --- |

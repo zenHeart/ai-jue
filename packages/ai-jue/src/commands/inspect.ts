@@ -190,6 +190,8 @@ export async function runExtensionDiagnostics(
 
 export const builder: CommandBuilder = (yargs) =>
   yargs
+    .option("history", { description: "List up to 30 commits from the last fetched history", type: "boolean", implies: "sync" })
+    .option("sync", { type: "boolean", description: "Show personal sync status on this device" })
     .option("extension", {
       type: "string",
       describe: t("commands.inspect.extension_describe"),
@@ -211,6 +213,14 @@ export const builder: CommandBuilder = (yargs) =>
     });
 
 export const handler = async (argv: Arguments) => {
+  if (argv.sync) {
+    const { inspectSync, history } = await import("../personal-sync");
+    if (argv.history) { process.stdout.write(JSON.stringify(history()) + "\n"); return; }
+    const state = inspectSync(Boolean(argv.diagnostics));
+    const { base, ...summary } = "base" in state ? state : { ...state, base: {} };
+    process.stdout.write(JSON.stringify({ ...summary, managed: Object.keys(base), native: "unconfirmed" }) + "\n");
+    return;
+  }
   const { extension, diagnostics, adapter, config: configLocation } = argv as unknown as {
     extension?: string;
     diagnostics?: boolean;

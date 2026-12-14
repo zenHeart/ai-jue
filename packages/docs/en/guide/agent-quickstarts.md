@@ -9,7 +9,7 @@ Run these commands in an empty directory using Bash or zsh. Replace `codex` on t
 ```bash
 target=codex
 npm init -y
-npm install -D ai-jue jue-preset-base@1.3.0 "ai-jue-adapter-$target"
+npm install -D ai-jue jue-preset-base "ai-jue-adapter-$target"
 npx jue init --adapter "$target" --yes
 npx jue apply --adapter "$target" --dry-run
 npx jue apply --adapter "$target"

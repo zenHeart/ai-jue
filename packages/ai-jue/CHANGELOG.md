@@ -1,3 +1,7 @@
+## [2.6.0] (2026-12-15)
+
+- Sync selected Claude Code and Codex user skills through a private Git repository. Preview changes, resolve conflicts, restore revisions and schedule bounded background receives.
+
 ## [2.5.1](https://github.com/zenHeart/ai-jue/compare/ai-jue@v2.5.0...ai-jue@v2.5.1) (2026-12-12)
 
 - Use the Antigravity plugin manifest name and version when generating native plugins.

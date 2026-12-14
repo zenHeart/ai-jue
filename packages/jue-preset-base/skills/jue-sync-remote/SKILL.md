@@ -14,6 +14,10 @@ description: 把可复用 AI 资产同步到个人或团队 Git 仓库，并在�
 - 恢复必须使用 `--frozen`；锁定内容不一致时失败，不静默更新。
 - 只报告实际运行过的命令和验证结果。
 
+## 已绑定的个人设备
+
+先运行 `jue inspect --sync --diagnostics`。已绑定设备使用 `jue apply --sync --dry-run` 预览，再用 `jue apply --sync` 接收。若提示授权，展示仓库、具体提交和变更清单，取得确认后传入 `--trust-revision`。冲突时使用 `--compare TARGET/NAME`。用户审阅后可采用远端，或显式发布本机版本。
+
 ## 1. 确认方向与仓库
 
 用一句话复述目标，并确认：
@@ -47,7 +51,7 @@ git remote -v
 ```bash
 git diff --check
 npm run --if-present privacy-scan:release
-npx jue apply --all --check --frozen
+npx jue apply --adapter claude --scope user --dry-run --frozen
 ```
 
 如果仓库没有隐私脚本，执行只读凭据、绝对路径和内部域名检查，并明确说明“未运行仓库隐私门禁”。不要声称扫描通过。
@@ -65,21 +69,19 @@ git pull --ff-only
 没有克隆时，先确认目标路径，再克隆用户指定的仓库。安装依赖：
 
 ```bash
-npm install
+npm ci
 ```
 
 生成只读检查与预览：
 
 ```bash
-npx jue apply --all --check --frozen
-npx jue apply --all --dry-run
+npx jue apply --all --dry-run --frozen
 ```
 
 用户空间恢复使用：
 
 ```bash
-npx jue apply --adapter claude --scope user --check --frozen
-npx jue apply --adapter claude --scope user --dry-run
+npx jue apply --adapter claude --scope user --dry-run --frozen
 ```
 
 `--frozen` 失败时停止，报告 lock 或 Capability 不一致，不自动更新 lock。
@@ -89,13 +91,13 @@ npx jue apply --adapter claude --scope user --dry-run
 项目级：
 
 ```bash
-npx jue apply --all
+npx jue apply --all --frozen
 ```
 
 用户级：
 
 ```bash
-npx jue apply --adapter claude --scope user
+npx jue apply --adapter claude --scope user --frozen
 ```
 
 等待目标原生确认。`unconfirmed` 表示缺少原生确认路径；`failed` 必须作为失败报告。
@@ -103,14 +105,14 @@ npx jue apply --adapter claude --scope user
 ## 5. 验证与交付
 
 ```bash
-npx jue apply --all --check
+npx jue apply --all --check --frozen
 npx jue inspect --diagnostics
 ```
 
 用户空间：
 
 ```bash
-npx jue apply --adapter claude --scope user --check
+npx jue apply --adapter claude --scope user --check --frozen
 ```
 
 最后让目标 Agent 实际读取一个生成后的 Skill 或规则，确认能被发现。

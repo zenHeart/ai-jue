@@ -52,6 +52,22 @@ export const describe = ""; // Managed in cli.ts for dynamic translation
 
 export const builder: CommandBuilder = (yargs) => {
   return yargs
+    .option("sync", { type: "boolean", description: "Receive personal skills from the bound repository" })
+    .option("trust-revision", { description: "Allow this exact reviewed commit for the current operation", type: "string", requiresArg: true })
+    .option("accept-remote", { type: "string", requiresArg: true, description: "Replace the selected TARGET/NAME with the reviewed remote skill" })
+    .option("compare", { type: "string", requiresArg: true, implies: "sync", description: "List local and incoming file pairs for TARGET/NAME" })
+    .option("undo", { type: "boolean", implies: "sync", description: "Undo the last receive on this device" })
+    .option("publish", { description: "Publish one local TARGET/NAME to the bound repository", type: "string", requiresArg: true, conflicts: "restore" })
+    .option("restore", { description: "Publish a historical TARGET/NAME with --revision", type: "string", requiresArg: true, implies: "revision" })
+    .option("revision", { description: "Full commit ID to restore from", type: "string", requiresArg: true, implies: "restore" })
+    .option("disconnect", { description: "Stop automatic receive and unbind this device, keeping installed skills", type: "boolean", conflicts: ["automatic", "publish", "restore"] })
+    .option("automatic", { description: "Turn scheduled receive on or off for this device", type: "string", choices: ["on", "off"], conflicts: ["publish", "restore"] })
+    .implies("trust-revision", "sync")
+    .implies("accept-remote", "sync")
+    .implies("publish", "sync")
+    .implies("restore", "sync")
+    .implies("disconnect", "sync")
+    .implies("automatic", "sync")
     .option("watch", {
       alias: "w",
       type: "boolean",
@@ -1019,11 +1035,21 @@ async function runAdapters(
 }
 
 export interface ApplyRuntime extends AdapterInstallRuntime {
+  /** Empty-home render used to preview only the enrolled skill bundles. */
+  personalSkillsOnly?: boolean;
   /** Isolated user root injection for tests; CLI production uses os.homedir(). */
   userHome?: string;
 }
 
 export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
+  if (argv.sync) {
+    const actions = ["undo", "publish", "restore", "disconnect", "automatic", "accept-remote", "compare"];
+    if (actions.filter(key => argv[key]).length > 1) throw new Error("Choose one personal sync action at a time.");
+    if (["check", "from", "config", "watch", "all", "adapter", "scope", "artifact", "skip-unsupported"].some(key => argv[key]))
+      throw new Error("--sync uses its bound repository, scope and targets.");
+    const { sync } = await import("../personal-sync");
+    return sync(argv);
+  }
   const runtimeLang =
     typeof (argv as Arguments<{ lang?: string }>).lang === "string"
       ? String((argv as Arguments<{ lang?: string }>).lang).trim()
@@ -1146,8 +1172,11 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         configRoot,
       );
 
+      const executionConfig = runtime.personalSkillsOnly
+        ? { skills: finalConfig.skills, targets: finalConfig.targets, language: finalConfig.language, extensions: finalConfig.extensions }
+        : finalConfig;
       const exitCode = await runAdapters(
-        finalConfig,
+        executionConfig,
         process.cwd(),
         applyOptions,
         runtime,

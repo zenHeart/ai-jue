@@ -76,14 +76,16 @@ Artifact 仍写入当前项目或用户根。
 
 ## 跨设备恢复
 
+已绑定设备运行 `jue apply --sync`。从完整资产仓恢复时，按下面的步骤操作。
+
 将 `ai.config.js`、`.ai/`、Preset 来源、`package.json`、包 lock 和存在时的
 `ai-jue.lock` 纳入版本控制。不要同步凭据、会话、缓存或 `node_modules/`。
 
 ```bash
-npm install
-npx jue apply --all --check --frozen
-npx jue apply --all --dry-run
-npx jue apply --all
+npm ci
+npx jue apply --adapter claude --scope user --dry-run --frozen
+npx jue apply --adapter claude --scope user --frozen
+npx jue apply --adapter claude --scope user --check --frozen
 ```
 
 `--frozen` 失败时停止，不自动更新 lock。完整流程见[跨设备同步](./cross-device-sync.md)。
