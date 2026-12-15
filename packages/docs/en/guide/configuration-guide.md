@@ -16,6 +16,8 @@ Decide whether you want a collection, a single capability, or project-specific c
 
 In Jue 2.7.0, an inline `prompt` replaces a lower layer’s `content`. Use one body field per skill. Attachments with other paths remain in place.
 
+When a skill omits its name or description, Jue uses its ID as the name and `Run the <id> skill.` as the description. Write a specific description to help Agents select the skill.
+
 ## When names overlap
 
 In the [composition example](./presets.md#compose), `team` can override matching fields from `base`. Project `.ai/` wins over both. The full order, lowest first, is below.

@@ -202,14 +202,6 @@ export async function resolveFinalConfig(
       canonicalUserConfig as MergedConfig,
     );
     const normalized = normalizeConfig(finalConfig);
-    // Inline declarations have no directory frontmatter. Supply stable metadata
-    // without promoting arbitrary prompt text into the Agent's skill catalog.
-    for (const id of Object.keys(userConfig.skills ?? {})) {
-      const skill = normalized.skills?.[id];
-      if (!skill) continue;
-      if (!skill.name?.trim()) skill.name = id;
-      if (!skill.description?.trim()) skill.description = "Run the " + id + " skill.";
-    }
     const parsed = ConfigSchema.parse(normalized);
     if (extensionValues) {
       Object.defineProperty(parsed, RESOLVED_EXTENSION_CAPABILITIES, {

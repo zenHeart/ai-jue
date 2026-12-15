@@ -1,3 +1,7 @@
+## [2.3.1] (2026-12-15)
+
+- Supply missing skill names and descriptions after composition for CLI and library callers.
+
 ## [2.3.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-core@v2.2.0...ai-jue-core@v2.3.0) (2026-12-04)
 
 ### Features

@@ -8,12 +8,28 @@ import {
 } from '../src/canonical-document';
 
 describe('toCanonicalDocument', () => {
+  it('defaults skill metadata once without leaking body text or mutating sources', () => {
+    const input = { skills: {
+      deploy: { prompt: 'private body' },
+      review: { name: 'explicit', description: '  ', content: 'check', references: { 'a.md': 'one' } },
+      named: { description: 'When requested', content: 'check' },
+    } };
+    const result = toCanonicalDocument(input);
+    expect(result.skills).toEqual({
+      deploy: { name: 'deploy', description: 'Run the deploy skill.', prompt: 'private body' },
+      review: { ...input.skills.review, description: 'Run the review skill.' },
+      named: { ...input.skills.named, name: 'named' },
+    });
+    expect(input.skills.deploy).not.toHaveProperty('name');
+    expect(toCanonicalDocument(result)).toEqual(result);
+  });
+
   it('keeps only context and the six atomic Capabilities', () => {
     const merged = {
       context: { global: 'Project-specific constraints.' },
       rules: { style: { content: 'Use tabs.' } },
       commands: { build: { prompt: 'Build the project.' } },
-      skills: { review: { content: 'Review the diff.' } },
+      skills: { review: { name: 'review', description: 'Check changes', content: 'Review the diff.' } },
       agents: { planner: { content: 'Plan the work.' } },
       hooks: { onSave: 'echo saved' },
       mcp: { servers: { local: { command: 'node', args: ['server.js'] } } },

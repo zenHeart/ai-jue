@@ -174,6 +174,12 @@ export function toCanonicalDocument(
     throw new Error('Canonical Extension Capability values require a frozen registry');
   }
   const document = CanonicalDocumentSchema.parse(picked);
+  // Fill gaps after composition so generated metadata never overrides a preset
+  // or exposes a skill body in the Agent's discovery catalog.
+  for (const [id, skill] of Object.entries(document.skills ?? {})) {
+    if (!skill.name?.trim()) skill.name = id;
+    if (!skill.description?.trim()) skill.description = `Run the ${id} skill.`;
+  }
   // Central defense-in-depth boundary: reject literal credentials before a
   // Canonical document reaches any Adapter's write() or leaves read().
   assertNoLiteralCredentials(document, 'Canonical document');
