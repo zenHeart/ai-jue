@@ -1,0 +1,4 @@
+Install Jue and its starter skills for my user account and the current Agent. Identify the OS and whether this is Codex or Claude Code. Download and inspect the matching installer.
+On macOS or Linux use https://jue.zenheart.site/install.sh with codex or claude and en. On Windows use https://jue.zenheart.site/install.ps1 with -Agent codex or -Agent claude and -Lang en.
+Install missing user-level Node.js and npm and add jue to PATH. Preserve project files and other skills. Show same-name differences first. Verify jue --version and all four skills in a fresh terminal or via the user installation path.
+Return here, run jue inspect --assets and suggest one reusable skill and a check. If none fits, ask for a demonstration. Ask before reading history, adding another Agent, installing system tools, publishing or enabling background sync.

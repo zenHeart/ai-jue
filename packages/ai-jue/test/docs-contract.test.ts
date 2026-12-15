@@ -240,7 +240,18 @@ describe("documentation contract", () => {
         expect(start).toContain("https://jue.zenheart.site/" + installer);
         expect(readRepoFile("packages", "docs", "public", installer)).toContain("jue-preset-base@" + JSON.parse(readRepoFile("packages", "jue-preset-base", "package.json")).version);
       }
-      expect(start).toContain("jue inspect --assets");
+      const prompt = read("guide/setup.txt").trim();
+      expect(start).toContain("@include: ./setup.txt");
+      expect(prompt).toContain("jue inspect --assets");
+      expect(prompt).toContain("https://jue.zenheart.site/install.sh");
+      expect(prompt).toContain("https://jue.zenheart.site/install.ps1");
+      const home = read("index.md");
+      expect(home).toContain("@include: ./guide/setup.txt");
+      expect(home).toContain("@include: ./guide/start-with-a-prompt.md#install");
+      for (const entry of ["$ai-jue", "/ai-jue"]) {
+        expect(home).toContain(entry);
+        expect(start).toContain(entry);
+      }
       expect(read("guide/index.md")).toContain("./discover-assets.md");
       expect(read("guide/discover-assets.md")).toContain("--scope user --skill review --dry-run");
       expect(read("guide/getting-started.md")).toContain(".agents/skills/review/references/check.md");
@@ -248,8 +259,29 @@ describe("documentation contract", () => {
       const file = prefix ? "README.en.md" : "README.md";
       for (const dir of ["", "packages/ai-jue", "packages/jue-preset-base"]) {
         const content = readRepoFile(dir, file);
+        expect(content).toContain(prompt);
         expect(content).toContain("start-with-a-prompt");
         expect(content).toContain(`/${prefix}guide/presets.html`);
+      }
+    }
+  });
+
+  it("links the shipped presets and adapter packages from both ecosystem catalogs", () => {
+    const config = readRepoFile("packages", "docs", ".vitepress", "config.mts");
+    const packages = fs.readdirSync("packages").filter((name) => name.startsWith("ai-jue-adapter-"));
+    const skills = fs.readdirSync("packages/jue-preset-base/skills");
+    for (const page of ["presets", "plugins"]) {
+      expectLocalePair("ecosystem", page + ".md");
+      for (const [lang, prefix] of [["zh", ""], ["en", "en/"]]) {
+        const path = "/" + prefix + "ecosystem/";
+        const sidebar = lang + "EcosystemSidebar";
+        expect(sidebarBindsVariable(config, prefix ? "en" : "root", path, sidebar)).toBe(true);
+        expect(sidebarLinksForVariable(config, sidebar)).toContain(path + page);
+        expect(readRepoFile("packages", "docs", prefix, "index.md")).toContain(path + page + ".html");
+        const catalog = readRepoFile("packages", "docs", prefix, "ecosystem", page + ".md");
+        for (const name of page === "plugins" ? packages : ["jue-preset-base", ...skills]) {
+          expect(catalog).toContain("`" + name + "`");
+        }
       }
     }
   });

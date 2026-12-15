@@ -1,6 +1,16 @@
 import { defineConfig } from "vitepress";
 import { withMermaid } from "vitepress-plugin-mermaid";
 
+const zhEcosystemSidebar = [
+  {
+    text: "生态",
+    items: [
+      { text: "预设目录", link: "/ecosystem/presets" },
+      { text: "插件与适配器", link: "/ecosystem/plugins" },
+    ],
+  },
+];
+
 const zhGuideSidebar = [
   {
     text: "找到起点",
@@ -151,6 +161,16 @@ const zhDeveloperSidebar = [
         text: "RFC-0009 Adapter Read 合同",
         link: "/developer/rfcs/0009-adapter-read-contract",
       },
+    ],
+  },
+];
+
+const enEcosystemSidebar = [
+  {
+    text: "Ecosystem",
+    items: [
+      { text: "Presets", link: "/en/ecosystem/presets" },
+      { text: "Plugins and adapters", link: "/en/ecosystem/plugins" },
     ],
   },
 ];
@@ -347,12 +367,14 @@ export default withMermaid(
           nav: [
             { text: "首页", link: "/" },
             { text: "指南", link: "/guide/" },
+            { text: "生态", link: "/ecosystem/presets" },
             { text: "架构", link: "/architecture/" },
             { text: "参考", link: "/reference/" },
             { text: "开发者", link: "/developer/" },
           ],
           sidebar: {
             "/guide/": zhGuideSidebar,
+            "/ecosystem/": zhEcosystemSidebar,
             "/architecture/": zhArchitectureSidebar,
             "/specs/": zhArchitectureSidebar,
             "/agents/": zhArchitectureSidebar,
@@ -370,12 +392,14 @@ export default withMermaid(
           nav: [
             { text: "Home", link: "/en/" },
             { text: "Guide", link: "/en/guide/" },
+            { text: "Ecosystem", link: "/en/ecosystem/presets" },
             { text: "Architecture", link: "/en/architecture/" },
             { text: "Reference", link: "/en/reference/" },
             { text: "Developer", link: "/en/developer/" },
           ],
           sidebar: {
             "/en/guide/": enGuideSidebar,
+            "/en/ecosystem/": enEcosystemSidebar,
             "/en/architecture/": enArchitectureSidebar,
             "/en/specs/": enArchitectureSidebar,
             "/en/agents/": enArchitectureSidebar,

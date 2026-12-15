@@ -244,6 +244,36 @@ body {
   display: block;
 }
 
+.setup,
+.setup details {
+  scroll-margin-top: 90px;
+}
+
+.setup.vp-doc h2 {
+  border: 0;
+  padding: 0;
+}
+
+.setup.vp-doc div.language-text pre code {
+  width: 100%;
+  padding-right: 58px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.setup.vp-doc div[class*="language-"] > button.copy {
+  opacity: 1;
+}
+
+.setup summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.quickstart a:hover {
+  text-decoration: underline;
+}
+
 .quickstart {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -288,6 +318,12 @@ body {
   justify-content: center;
   font-weight: 700;
   border-radius: 8px;
+}
+
+@media (min-width: 768px) and (max-width: 959px) {
+  .VPNavBar .VPNavBarMenu .VPNavBarMenuLink {
+    padding-inline: 6px;
+  }
 }
 
 @media (max-width: 900px) {

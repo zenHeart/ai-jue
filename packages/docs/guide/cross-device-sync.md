@@ -1,6 +1,6 @@
 # 在第二台设备复用个人技能
 
-使用[用户级安装器](./start-with-a-prompt.md)后让 `jue-sync-remote` 准备本机。接收用 `jue init --sync-tools git --dry-run`，在 GitHub 建仓或发布用 `jue init --sync-tools github --dry-run`。确认后去掉 `--dry-run`，通过本机包管理器补齐工具。需要登录时执行 `gh auth login --web`。已用安装器的用户可跳过下文的全局 npm 安装。
+使用[用户级安装器](./start-with-a-prompt.md)后对 `ai-jue` 说“帮我接收另一台电脑的技能，先检查环境”。接收用 `jue init --sync-tools git --dry-run`，在 GitHub 建仓或发布用 `jue init --sync-tools github --dry-run`。确认后去掉 `--dry-run`，通过本机包管理器补齐工具。需要登录时执行 `gh auth login --web`。已用安装器的用户可跳过下文的全局 npm 安装。
 
 在设备 A [把项目技能提升到用户目录](./user-scope-and-reuse.md)，选择要发布的技能。设备 B 绑定同一私有 Git 仓，在新会话里读回相同附件。需要让 B 的同事也能复用时，再[收录到项目](./user-scope-and-reuse.md#capture)。
 

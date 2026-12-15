@@ -5,40 +5,45 @@
 Open Codex or Claude Code in any folder and paste the entire prompt. You can start with an empty directory and no GitHub account.
 
 ```text
-Install Jue and the starter skills for my current Agent and user account. Then suggest one useful thing to reuse.
-Identify the OS and current Agent. Download and inspect the installer from https://jue.zenheart.site. On macOS or Linux run /install.sh with codex or claude and en. On Windows run /install.ps1 with -Agent codex or -Agent claude and -Lang en.
-Install missing user-level prerequisites and put jue on my PATH. Preserve my other skills and project files. Show same-name differences first. Ask about other Agents at adaptation time.
-Verify jue --version and all four skills from an empty directory. Return here and run jue inspect --assets. Suggest one next action and a check. Ask before inspecting history, installing system tools or publishing.
+<!-- @include: ./setup.txt -->
 ```
 
 The script reuses compatible Node.js and npm or downloads and verifies a private runtime from Node.js. Jue lives in `~/.ai-jue/bin`. Codex and Claude Code use `~/.agents/skills` and `~/.claude/skills` respectively. Reruns skip identical skills and preserve differences for comparison.
 
-## Try a fresh session
+## Use one skill for everyday tasks {#ask}
 
-Check that `ai-jue`, `jue-extract`, `jue-sync-local` and `jue-sync-remote` are available. Ask “Use ai-jue to preview what I can take to another Agent.” Before the terminal refreshes use `~/.ai-jue/bin/jue` or `$env:USERPROFILE\.ai-jue\bin\jue.cmd` on Windows.
+Open a fresh session. Select `$ai-jue` in Codex or type `/ai-jue` in Claude Code. Follow it with a request in your own words. Each example works independently.
 
-| Next request | Expected result |
-| --- | --- |
-| [Find repeated checks in this project](./discover-assets.md) | Local topics and counts, then a draft for review |
-| [Use review in another Agent](./user-scope-and-reuse.md) | A preview and an attachment read in a fresh session |
-| [Add a project check to a team preset](./presets.md) | Team attachments and project-specific instructions |
-| [Take it to another computer](./cross-device-sync.md) | Prepare Git tools as needed and verify attachments on both devices |
+| Task | What to say | What to check first |
+| --- | --- | --- |
+| [Discover](./discover-assets.md) | Find one skill in this project worth reusing. | Source, purpose and attachments |
+| [Extract](./discover-assets.md) | Find recurring checks in local sessions for this project. Show a redacted draft only. | Evidence and a repeatable check |
+| [Capture](./migration.md) | Save Claude Code’s review skill and checklist in this project. Compare duplicates first. | New files and differences |
+| [Reuse](./user-scope-and-reuse.md) | Preview making review available in Codex across my projects. | User folder and attachments |
+| [Compose](./presets.md) | Add a project check to our team preset. Keep its checklist. | Local instructions and shared files |
+| [Sync](./cross-device-sync.md) | Take review to my second computer. Show me what I would share first. | Private repository, revision and scope |
 
-## Install from the terminal
+After reusing a skill, open Codex in a second project. Select `review` and ask it to read a harmless line from the checklist. Compare it to the original. For troubleshooting see [included skills](../ecosystem/presets.md) and [Agent discovery paths](./agent-quickstarts.md).
 
-On macOS or Linux use Bash, curl and tar. Inspect the [installer](https://jue.zenheart.site/install.sh) first if desired. Use `claude` instead of `codex` for Claude Code.
+## Install from a terminal {#terminal}
 
-```bash
+Choose your system and copy one block. For Claude Code replace `codex` with `claude`. macOS and Linux use Bash, curl and tar. Follow local execution policy in Windows PowerShell. Inspect the [Bash installer](https://jue.zenheart.site/install.sh) or [PowerShell installer](https://jue.zenheart.site/install.ps1) first.
+
+<!-- #region install -->
+::: code-group
+
+```bash [macOS / Linux]
 ( set -e; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -fsSL https://jue.zenheart.site/install.sh -o "$f"; bash "$f" codex en )
 ```
 
-On Windows, download and inspect the [script](https://jue.zenheart.site/install.ps1) in PowerShell and follow local execution policy.
-
-```powershell
+```powershell [Windows PowerShell]
 $file = Join-Path $env:TEMP ("jue-" + [guid]::NewGuid() + ".ps1")
 Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFile $file -ErrorAction Stop
 & $file -Agent codex -Lang en
 ```
+
+:::
+<!-- #endregion install -->
 
 ## Install in just one project
 

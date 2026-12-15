@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import zhPrompt from "../../../guide/setup.txt?raw";
+import enPrompt from "../../../en/guide/setup.txt?raw";
 import CapabilityFlow from "./CapabilityFlow.vue";
 
 interface Props {
@@ -16,20 +18,42 @@ const copy = computed(() =>
         lead: "Define once.",
         accent: "Adapt",
         tail: " everywhere.",
-        intro:
-          "Turn existing Agent assets into one reusable source, then adapt it to Codex, Cursor, or another Agent.",
-        cta: "Start adapting",
-        href: "/en/guide/getting-started",
+        intro: "Paste one prompt into Codex or Claude Code to install Jue and find a skill worth reusing.",
+        cta: "Copy setup prompt",
+        copied: "Copied · Paste in your Agent",
+        terminal: "Terminal install",
+        prompt: enPrompt,
       }
     : {
         lead: "定义一次。",
         accent: "适配",
         tail: "所有 Agent。",
-        intro: "把现有 Agent 资产沉淀为一份可复用来源，再适配到 Codex、Cursor 或其他 Agent。",
-        cta: "开始适配",
-        href: "/guide/getting-started",
+        intro: "粘贴到 Codex 或 Claude Code，装好 Jue，找出第一个值得复用的技能。",
+        cta: "复制安装提示词",
+        copied: "已复制，粘贴到 Agent",
+        terminal: "终端安装",
+        prompt: zhPrompt,
       },
 );
+
+const copied = ref(false);
+
+async function copyPrompt() {
+  try {
+    await navigator.clipboard.writeText(copy.value.prompt.trim());
+    copied.value = true;
+    window.setTimeout(() => { copied.value = false; }, 4000);
+  } catch {
+    // A denied clipboard still leaves the full, selectable prompt on the page.
+    copied.value = false;
+    document.getElementById("install")?.focus();
+  }
+}
+
+function showTerminal() {
+  const details = document.querySelector<HTMLDetailsElement>("details#terminal");
+  if (details) details.open = true;
+}
 </script>
 
 <template>
@@ -53,9 +77,12 @@ const copy = computed(() =>
         <span><em>{{ copy.accent }}</em><span class="reference-title-tail">{{ copy.tail }}</span></span>
       </h1>
       <p class="hero-intro">{{ copy.intro }}</p>
-      <a class="hero-cta" :href="copy.href">
-        {{ copy.cta }} <span aria-hidden="true">→</span>
-      </a>
+      <div class="hero-actions">
+        <button type="button" class="hero-cta" aria-live="polite" @click="copyPrompt">
+          {{ copied ? copy.copied : copy.cta }}
+        </button>
+        <a href="#terminal" @click="showTerminal">{{ copy.terminal }} ↓</a>
+      </div>
     </div>
 
     <CapabilityFlow class="reference-flow" />
@@ -67,7 +94,7 @@ const copy = computed(() =>
   position: relative;
   display: grid;
   width: 100%;
-  height: clamp(720px, 52.36vw, calc(100svh - var(--vp-nav-height)));
+  min-height: clamp(720px, 52.36vw, calc(100svh - var(--vp-nav-height)));
   grid-template-columns: 46% 54%;
   overflow: hidden;
   isolation: isolate;
@@ -156,10 +183,22 @@ const copy = computed(() =>
   line-height: 1.7;
 }
 
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 24px;
+}
+
+.hero-actions a {
+  color: #f5f1e8;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .hero-cta {
   display: inline-flex;
-  width: fit-content;
-  margin-top: 28px;
   padding: 13px 20px;
   align-items: center;
   gap: 10px;
@@ -246,8 +285,7 @@ const copy = computed(() =>
 
 @media (max-width: 720px) {
   .reference-hero {
-    height: max(680px, calc(100svh - var(--vp-nav-height)));
-    min-height: 680px;
+    min-height: max(680px, calc(100svh - var(--vp-nav-height)));
     grid-template-columns: 1fr;
   }
 
@@ -307,7 +345,7 @@ const copy = computed(() =>
 
 @media (max-width: 420px) {
   .reference-copy {
-    padding-inline: 28px;
+    padding: 42px 28px;
   }
 }
 </style>

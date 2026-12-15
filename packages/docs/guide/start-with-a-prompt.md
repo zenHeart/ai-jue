@@ -5,40 +5,45 @@
 打开 Codex 或 Claude Code，在任意目录粘贴下面整段。你可以从空目录开始，无需先建项目或登录 GitHub。
 
 ```text
-帮我为当前用户安装 Jue 和当前 Agent 的基础技能，完成后直接找一项值得复用的工作。
-识别系统和当前 Agent。从 https://jue.zenheart.site 下载并检查安装脚本。macOS 或 Linux 使用 /install.sh，传入 codex 或 claude 和 zh。Windows 使用 /install.ps1，传入 -Agent codex 或 -Agent claude 以及 -Lang zh。
-允许补齐用户级运行时并把 jue 加入我的 PATH。保留其他技能和项目文件。同名差异先展示。适配时如果发现其他 Agent，再问我是否一起安装。
-换到空目录验证 jue --version 和四个技能，再回到当前目录用 jue inspect --assets 盘点。给一项建议和验证办法。读取会话、安装系统工具和发布前单独征得同意。
+<!-- @include: ./setup.txt -->
 ```
 
 脚本复用已有 Node.js 和 npm，缺失时从 Node.js 官网下载并校验用户专用运行时。命令安装在 `~/.ai-jue/bin`，Codex 和 Claude Code 分别使用 `~/.agents/skills` 和 `~/.claude/skills`。重复运行会跳过相同技能，保留有差异的文件供比较。
 
-## 打开新会话试一次
+## 以后只用 ai-jue {#ask}
 
-查看 `ai-jue`、`jue-extract`、`jue-sync-local`、`jue-sync-remote` 是否可用。说“用 ai-jue 看看哪些技能可以给另一个 Agent 用，先预览”。终端刷新前可直接运行 `~/.ai-jue/bin/jue` 或 Windows 下的 `$env:USERPROFILE\.ai-jue\bin\jue.cmd`。
+新开会话，在 Codex 选择 `$ai-jue`，在 Claude Code 输入 `/ai-jue`。接着用自己的话说目标。下面每一句都可以单独使用。
 
-| 接着可以说 | 应该看到 |
-| --- | --- |
-| [从项目历史里找反复做的检查](./discover-assets.md) | 本机主题和次数，一份待审查的草稿 |
-| [把 review 给另一个 Agent 用](./user-scope-and-reuse.md) | 所选技能的预览和新会话读回的附件 |
-| [在团队预设上加项目检查](./presets.md) | 团队附件和项目正文 |
-| [带到另一台电脑](./cross-device-sync.md) | 按需准备 Git 工具，审阅后两端核对附件 |
+| 我想做的事 | 直接说 | 先核对什么 |
+| --- | --- | --- |
+| [发现](./discover-assets.md) | 看看这个项目里哪些技能值得复用，只推荐一个。 | 来源、用途和附件 |
+| [提取](./discover-assets.md) | 从这个项目的本地会话提炼重复检查，只给我脱敏草稿。 | 依据和验证方法 |
+| [沉淀](./migration.md) | 把 Claude Code 的 review 连同清单收进项目，同名先比较。 | 要新增的文件和差异 |
+| [复用](./user-scope-and-reuse.md) | 让我的 Codex 在每个项目都能用 review，先预览。 | 用户目录和附件 |
+| [组合](./presets.md) | 在团队预设上加一条项目检查，保留原来的清单。 | 项目正文和团队附件 |
+| [同步](./cross-device-sync.md) | 把 review 带到另一台电脑，先告诉我会分享哪些文件。 | 私有仓、版本和接收范围 |
 
-## 用终端直接安装
+例如，复用完成后在另一个项目新开 Codex 会话，选中 `review`，让它读出清单里的一行无敏感信息的文字。用原文件核对结果。需要排查时再看[基础预设包含的技能](../ecosystem/presets.md)和[加载路径](./agent-quickstarts.md)。
 
-macOS 或 Linux 使用 Bash、curl 和 tar。可先查看[安装脚本](https://jue.zenheart.site/install.sh)。给 Claude Code 安装时把 `codex` 改为 `claude`。
+## 终端安装 {#terminal}
 
-```bash
+想直接操作时，选系统并复制一段。示例给 Codex 安装，Claude Code 用户把 `codex` 改为 `claude`。macOS 和 Linux 需要 Bash、curl 和 tar。Windows 按本机 PowerShell 执行策略运行。可先查看 [Bash 脚本](https://jue.zenheart.site/install.sh)或 [PowerShell 脚本](https://jue.zenheart.site/install.ps1)。
+
+<!-- #region install -->
+::: code-group
+
+```bash [macOS / Linux]
 ( set -e; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -fsSL https://jue.zenheart.site/install.sh -o "$f"; bash "$f" codex zh )
 ```
 
-Windows 在 PowerShell 中下载并查看[脚本](https://jue.zenheart.site/install.ps1)，按本机策略执行。
-
-```powershell
+```powershell [Windows PowerShell]
 $file = Join-Path $env:TEMP ("jue-" + [guid]::NewGuid() + ".ps1")
 Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFile $file -ErrorAction Stop
 & $file -Agent codex -Lang zh
 ```
+
+:::
+<!-- #endregion install -->
 
 ## 只在一个项目用
 

@@ -52,11 +52,11 @@ Jue 依次读取 `base`、`team` 和项目 `.ai/`。检查 `.agents/skills/revie
 在另一个有 `package.json` 的空项目中，以 Claude Code 为例。预览后逐项核对目标文件，再执行写入。
 
 ```bash
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude
+npm install -D jue-preset-base
 npx jue init --adapter claude --yes
 npx jue apply --adapter claude --dry-run
 npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```
 
-新开 Claude Code 会话，输入 `/jue-` 查找 `jue-extract`（提取）、`jue-sync-local`（本机复用）和 `jue-sync-remote`（跨设备复用）。第四个技能 `ai-jue` 用于开发协作。包中还含九个编码命令。见[各 Agent 的加载方法](./agent-quickstarts.md#four-skills)。
+新开 Claude Code 会话，输入 `/ai-jue`，说“只预览这个项目有哪些技能能给 Codex 用”。见[预设目录](../ecosystem/presets.md)和[加载验证](./agent-quickstarts.md#four-skills)。

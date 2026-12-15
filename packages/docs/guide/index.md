@@ -1,6 +1,6 @@
 # 你想复用什么？
 
-**[粘贴提示词完成安装](./start-with-a-prompt.md)**，随后直接在 Codex 或 Claude Code 里说出你想做的事。
+先[复制安装提示词](./start-with-a-prompt.md)。在新会话选择 `$ai-jue`（Codex）或 `/ai-jue`（Claude Code），接着说[你想做的事](./start-with-a-prompt.md#ask)。
 
 | 我手上有 | 从这里开始 | 完成后能看到什么 |
 | --- | --- | --- |

@@ -8,7 +8,18 @@
 
 ## 第一次用，先粘贴一段提示词
 
-[复制安装提示词](https://jue.zenheart.site/guide/start-with-a-prompt.html)给 Codex 或 Claude Code。CLI 2.7.0 和基础预设 1.4.0 提供用户级安装器和四个技能。装好后直接说“看看这个项目里哪些技能能带到另一个 Agent，先预览一个”。
+在 Codex 或 Claude Code 粘贴下面一段。可以从空目录开始。
+
+```text
+请为当前用户安装 Jue 和当前 Codex 或 Claude Code 的基础技能。先识别系统和当前 Agent，下载并检查对应脚本。
+macOS 或 Linux 用 https://jue.zenheart.site/install.sh，传入 codex 或 claude 和 zh。Windows 用 https://jue.zenheart.site/install.ps1，传入 -Agent codex 或 -Agent claude 和 -Lang zh。
+允许补齐用户级 Node.js、npm 并将 jue 加入 PATH。保留项目文件和已有技能，同名差异先展示。用新终端或用户安装路径验证 jue --version 和四个技能。
+回到当前目录运行 jue inspect --assets，推荐一项能复用的技能和验证方法。没有候选就请我示范一次。读取历史、安装到其他 Agent、安装系统工具、发布或开启后台同步前先问我。
+```
+
+新开会话，选择 `$ai-jue`（Codex）或 `/ai-jue`（Claude Code），说“找一个值得复用的技能，先给我看预览”。
+
+[终端安装](https://jue.zenheart.site/guide/start-with-a-prompt.html#terminal) · [日常用法](https://jue.zenheart.site/guide/start-with-a-prompt.html#ask) · [预设](https://jue.zenheart.site/ecosystem/presets.html) · [插件](https://jue.zenheart.site/ecosystem/plugins.html)
 
 ## 把 Claude Code 技能直接用到 Codex
 

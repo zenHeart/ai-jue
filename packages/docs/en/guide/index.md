@@ -1,6 +1,6 @@
 # What would you like to reuse?
 
-**[Set up Jue with one prompt](./start-with-a-prompt.md)** in Codex or Claude Code, then choose a task.
+[Copy the setup prompt](./start-with-a-prompt.md). In a fresh session select `$ai-jue` in Codex or `/ai-jue` in Claude Code, then [say what you need](./start-with-a-prompt.md#ask).
 
 | What you have | Where to start | What to look for |
 | --- | --- | --- |

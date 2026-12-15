@@ -1,0 +1,30 @@
+# 插件与适配器
+
+日常使用 Codex 或 Claude Code 时，[一次安装](../guide/start-with-a-prompt.md)就能把技能放进 Agent 的个人目录。要把整组资产交给团队安装，先选[预设](./presets.md)，再用适配器把它生成目标 Agent 能读取的插件或包。
+
+## 按目标选择
+
+下表中间列是供 Jue 使用的 npm 包。右列是该适配器可生成的分发格式，点击 Agent 名称查看安装和验证细节。
+
+| 目标 | 适配器 | 分发格式 |
+| --- | --- | --- |
+| [Claude Code](../agents/claude-code.md) | `ai-jue-adapter-claude` | `plugin` · `.claude-plugin/plugin.json` |
+| [Codex](../agents/codex.md) | `ai-jue-adapter-codex` | `plugin` · `.codex-plugin/plugin.json` |
+| [Cursor](../agents/cursor.md) | `ai-jue-adapter-cursor` | `plugin` · `.cursor-plugin/plugin.json` |
+| [Antigravity / Agy](../agents/antigravity.md) | `ai-jue-adapter-antigravity` | `plugin` · `plugin.json` |
+| [Hermes](../agents/hermes.md) | `ai-jue-adapter-hermes` | `skill-plugin` · `plugin.yaml` |
+| [OpenClaw](../agents/openclaw.md) | `ai-jue-adapter-openclaw` | `compatible-bundle` |
+
+## 预览一个 Codex 插件
+
+在[配置好 Codex 的项目](../guide/migration.md)里运行，先核对清单、技能和附件。确认目标后去掉 `--dry-run`。
+
+```bash
+npx jue apply --adapter codex --artifact plugin --dry-run
+```
+
+在目标 Agent 安装后，新开会话并让技能读出一个已知附件。要接入其他 Agent，参阅[开发适配器](../developer/extensions.md)。
+
+## VS Code 扩展
+
+装好 [ai-jue 扩展](https://github.com/zenHeart/ai-jue/tree/main/packages/vscode-extension)后，在命令面板选择 **ai-jue: Manage Personal Skill Sync**，绑定私有仓并选择 Agent。点击状态栏 **AI-Jue** [接收更新](../guide/cross-device-sync.md)。
