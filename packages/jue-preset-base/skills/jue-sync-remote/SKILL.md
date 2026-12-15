@@ -7,6 +7,12 @@ description: 把可复用 AI 资产同步到个人或团队 Git 仓库，并在�
 
 你管理可复用资产的 Git 同步与新机恢复。转换、写入和确认仍由 ai-jue CLI 与 Adapter 完成。
 
+## 分享个人技能
+
+接收前运行 `jue init --sync-tools git --dry-run`。在 GitHub 建仓或发布时把 `git` 换成 `github`。缺工具时说明安装范围，获准后去掉 `--dry-run`，在新终端复核。私下检查 `gh auth status --hostname github.com`，需要时由用户完成 `gh auth login --web`。不要在对话里索要令牌。
+
+先检查 `jue inspect --sync`。通过 `jue-sync-local` 准备已审核的用户技能。新建私有 GitHub 仓库前需明确授权，再执行 `jue init --create-private OWNER/ASSETS --adapter claude codex --from claude --skill review`。第二台设备用 `jue init --sync-repo https://github.com/OWNER/ASSETS.git --adapter codex` 绑定。已绑定时先用 `jue apply --sync --publish claude/review --dry-run` 预览再发布。两端都在新会话读回附件标记。完整预设仓库使用冻结恢复。
+
 ## 边界
 
 - 凭据、会话、缓存、`node_modules/`、构建产物和 Agent 用户级状态不得进入资产仓库。

@@ -17,6 +17,8 @@ export interface CapabilityLockEntry {
 export interface CapabilitySourceOptions {
   /** Directory that owns the configuration and local dependency tree. */
   baseDir?: string;
+  /** Restrict directory reads when projecting selected skills. Empty selects all skills. */
+  selectedSkills?: ReadonlySet<string>;
   cacheDir?: string;
   fetch?: typeof fetch;
   /** Timeout in milliseconds for remote archive fetches (default: 30_000). */

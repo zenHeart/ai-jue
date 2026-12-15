@@ -11,8 +11,8 @@ function xml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
-/** Use the installed CLI by absolute path so a scheduled receive never resolves executables in an open project. */
-export function schedule(enable: boolean, cli: string, stateDir: string): void {
+/** Use the installed receiver by absolute path so a scheduled receive never resolves executables in an open project. */
+export function schedule(enable: boolean, receiver: string, stateDir: string): void {
   const home = os.homedir();
   const label =
     "org.ai-jue.personal-sync." +
@@ -30,7 +30,7 @@ export function schedule(enable: boolean, cli: string, stateDir: string): void {
       return;
     }
     fs.mkdirSync(dir, { recursive: true });
-    const args = [node, cli, "apply", "--sync"]
+    const args = [node, receiver, home]
       .map((x) => "<string>" + xml(x) + "</string>")
       .join("");
     fs.writeFileSync(
@@ -69,7 +69,7 @@ export function schedule(enable: boolean, cli: string, stateDir: string): void {
       '</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals><Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><StartWhenAvailable>true</StartWhenAvailable><ExecutionTimeLimit>PT10M</ExecutionTimeLimit><Priority>5</Priority></Settings><Actions Context="Author"><Exec><Command>' +
       xml(node) +
       "</Command><Arguments>" +
-      xml('"' + cli + '" apply --sync') +
+      xml('"' + receiver + '" "' + home + '"') +
       "</Arguments><WorkingDirectory>" +
       xml(stateDir) +
       "</WorkingDirectory></Exec></Actions></Task>";
@@ -103,8 +103,8 @@ export function schedule(enable: boolean, cli: string, stateDir: string): void {
         "[Service]\nType=oneshot\nExecStart=" +
           quote(node) +
           " " +
-          quote(cli) +
-          " apply --sync\n",
+          quote(receiver) +
+          " " + quote(home) + "\n",
       );
       fs.writeFileSync(
         timer,

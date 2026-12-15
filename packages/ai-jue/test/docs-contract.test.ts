@@ -185,6 +185,7 @@ describe("documentation contract", () => {
     for (const file of [
       "index.md",
       "what-is-ai-jue.md",
+      "start-with-a-prompt.md",
       "discover-assets.md",
       "agent-quickstarts.md",
       "getting-started.md",
@@ -227,15 +228,19 @@ describe("documentation contract", () => {
         "local-preset-development", "what-is-ai-jue",
       ]) {
         expect(guides).toContain(`/${prefix}guide/${slug}`);
-        expect(read(`guide/${slug}.md`)).not.toContain("start-with-a-prompt");
       }
       for (const slug of ["extensions", "integration"]) {
         expect(developer).toContain(`/${prefix}developer/${slug}`);
         expect(guides).not.toContain(`/${prefix}guide/${slug}`);
         expect(read(`guide/${slug}.md`)).toContain(`url=../developer/${slug}.html`);
       }
-      expect(guides).not.toContain(`/${prefix}guide/start-with-a-prompt`);
-      expect(read("guide/start-with-a-prompt.md")).toContain("url=./discover-assets.html");
+      expect(guides).toContain(`/${prefix}guide/start-with-a-prompt`);
+      const start = read("guide/start-with-a-prompt.md");
+      for (const installer of ["install.sh", "install.ps1"]) {
+        expect(start).toContain("https://jue.zenheart.site/" + installer);
+        expect(readRepoFile("packages", "docs", "public", installer)).toContain("jue-preset-base@" + JSON.parse(readRepoFile("packages", "jue-preset-base", "package.json")).version);
+      }
+      expect(start).toContain("jue inspect --assets");
       expect(read("guide/index.md")).toContain("./discover-assets.md");
       expect(read("guide/discover-assets.md")).toContain("--scope user --skill review --dry-run");
       expect(read("guide/getting-started.md")).toContain(".agents/skills/review/references/check.md");
@@ -243,7 +248,7 @@ describe("documentation contract", () => {
       const file = prefix ? "README.en.md" : "README.md";
       for (const dir of ["", "packages/ai-jue", "packages/jue-preset-base"]) {
         const content = readRepoFile(dir, file);
-        expect(content).not.toContain("start-with-a-prompt");
+        expect(content).toContain("start-with-a-prompt");
         expect(content).toContain(`/${prefix}guide/presets.html`);
       }
     }

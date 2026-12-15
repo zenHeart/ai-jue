@@ -43,6 +43,7 @@ import {
 } from "./apply-scope";
 
 export interface RunCoreAdapterOptions {
+  selectedSkills?: boolean;
   dryRun?: boolean;
   check?: boolean;
   /** CLI --artifact / --artifact-kind override for the current run. */
@@ -450,7 +451,9 @@ export async function prepareCoreAdapter(
   const projectedCanonical = skipUnsupported
     ? withoutUnsupportedCapabilities(canonical, capabilityWarnings)
     : canonical;
-  const changes = await adapter.write(projectedCanonical, writeContext);
+  const changes = options.selectedSkills
+    ? await (await import("./selected-skills")).planSelectedSkills(adapter, projectedCanonical, writeContext)
+    : await adapter.write(projectedCanonical, writeContext);
 
   return {
     adapter,

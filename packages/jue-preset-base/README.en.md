@@ -4,6 +4,10 @@
 
 The official preset bundles four bilingual skills and nine coding commands for reuse. To convert existing assets directly, start with [the cross-Agent quickstart](https://jue.zenheart.site/en/guide/getting-started.html).
 
+## First time? Start with a prompt
+
+[Copy the setup prompt](https://jue.zenheart.site/en/guide/start-with-a-prompt.html) for Codex or Claude Code. The 2.7.0 CLI and 1.4.0 base preset provide a user-level installer and four skills. Once installed, ask “Which of my project skills could I use in another Agent? Preview one.”
+
 ## Use it in a new project
 
 From a project with `package.json`, preview the Claude Code files and review them before applying.
@@ -23,7 +27,7 @@ Type `/jue-` or `/ai-jue` in a fresh Claude Code session to find these skills.
 | `jue-extract` | [Capture project skills and rules](https://jue.zenheart.site/en/guide/migration.html) |
 | `jue-sync-local` | [Reuse across projects and Agents](https://jue.zenheart.site/en/guide/user-scope-and-reuse.html) |
 | `jue-sync-remote` | [Restore on a new device](https://jue.zenheart.site/en/guide/cross-device-sync.html) |
-| `ai-jue` | Development collaboration |
+| `ai-jue` | Discover assets and route reuse requests |
 
 Included commands · `impl`, `fix`, `review`, `refactor`, `explain`, `test`, `doc`, `optimize`, `security`.
 

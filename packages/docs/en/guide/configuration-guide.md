@@ -10,6 +10,12 @@ Decide whether you want a collection, a single capability, or project-specific c
 | Trusted adapters | `extensions` lists allowed packages. Omission enables discovery of installed adapters |
 | Destination | `targets` selects artifact and scope. `tools` holds Agent-specific settings |
 
+## What does `"base"` mean?
+
+`presets: ["base"]` is a package reference. Jue resolves the installed `jue-preset-base` package. Use a short inline field for a one-off override. For a skill you intend to keep, put the trigger in the `description` and the procedure in `.ai/skills/review/SKILL.md`, alongside its attachments. You can start with the [starter skills](./start-with-a-prompt.md) without writing a config.
+
+In Jue 2.7.0, an inline `prompt` replaces a lower layer’s `content`. Use one body field per skill. Attachments with other paths remain in place.
+
 ## When names overlap
 
 In the [composition example](./presets.md#compose), `team` can override matching fields from `base`. Project `.ai/` wins over both. The full order, lowest first, is below.

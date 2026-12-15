@@ -39,12 +39,17 @@ function decodeSupportFile(content: Buffer): SupportFile {
 async function loadAssetSubdir(
   dirPath: string,
   relativeDir = '',
+  bundleRoot = false,
 ): Promise<Record<string, SupportFile>> {
   const result: Record<string, SupportFile> = {};
   if (!fs.existsSync(dirPath)) return result;
 
   const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
   for (const entry of entries) {
+    // The three named directories are already read in parallel. Skip them before opening files.
+    if (bundleRoot && (entry.isDirectory()
+      ? ['references', 'scripts', 'assets'].includes(entry.name)
+      : ['package.json', 'source.tgz'].includes(entry.name) || /^SKILL(?:\.[^/]+)?\.md$/.test(entry.name))) continue;
     const filePath = path.join(dirPath, entry.name);
     const relativePath = path.join(relativeDir, entry.name);
     if (entry.isDirectory()) {
@@ -70,20 +75,8 @@ export async function loadAssetBundle(assetDir: string): Promise<{
     loadAssetSubdir(path.join(assetDir, 'references')),
     loadAssetSubdir(path.join(assetDir, 'scripts')),
     loadAssetSubdir(path.join(assetDir, 'assets')),
-    loadAssetSubdir(assetDir),
+    loadAssetSubdir(assetDir, '', true),
   ]);
-  for (const excluded of [
-    'SKILL.md',
-    'package.json',
-    'source.tgz',
-    ...Object.keys(files).filter((file) =>
-      /^(?:references|scripts|assets)\//.test(file) ||
-      /^SKILL(?:\.[^/]+)?\.md$/.test(file),
-    ),
-  ]) {
-    delete files[excluded];
-  }
-
   return {
     references: Object.keys(references).length > 0 ? references : undefined,
     scripts: Object.keys(scripts).length > 0 ? scripts : undefined,

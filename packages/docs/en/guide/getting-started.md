@@ -1,5 +1,7 @@
 # Use a Claude Code skill directly in Codex
 
+First time here? [Paste a setup prompt](./start-with-a-prompt.md) to install Jue for your account.
+
 Switch Agents in one project and verify a skill with an attachment. Jue reads recognized assets in the source project. The preview shows exactly which files would change.
 
 ## 1. Choose a skill

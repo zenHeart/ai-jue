@@ -6,6 +6,10 @@ English · [简体中文](README.md)
 
 Find skills, rules and MCP settings across projects and personal directories. Capture them in one maintainable source, compose local and published npm presets with a shared schema, and generate native files for each Agent.
 
+## First time? Start with a prompt
+
+[Copy the setup prompt](https://jue.zenheart.site/en/guide/start-with-a-prompt.html) for Codex or Claude Code. The 2.7.0 CLI and 1.4.0 base preset provide a user-level installer and four skills. Once installed, ask “Which of my project skills could I use in another Agent? Preview one.”
+
 ## Use a Claude Code skill directly in Codex
 
 Use Node.js 22.12+ and npm in a project with `package.json` and `.claude/skills/review/`. Starting from scratch? [Create a skill with an attachment](https://jue.zenheart.site/en/guide/getting-started.html).

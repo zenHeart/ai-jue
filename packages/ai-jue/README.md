@@ -6,6 +6,10 @@
 
 找到散落在项目和个人目录里的技能、规则和 MCP 配置，把它们沉淀为一份可维护的来源。按同一套约定组合本地与 npm 预设，再生成不同 Agent 能读取的原生文件。
 
+## 第一次用，先粘贴一段提示词
+
+[复制安装提示词](https://jue.zenheart.site/guide/start-with-a-prompt.html)给 Codex 或 Claude Code。CLI 2.7.0 和基础预设 1.4.0 提供用户级安装器和四个技能。装好后直接说“看看这个项目里哪些技能能带到另一个 Agent，先预览一个”。
+
 ## 把 Claude Code 技能直接用到 Codex
 
 推荐 Node.js 22.12+ 和 npm。在有 `package.json` 和 `.claude/skills/review/` 的项目中运行。没有现成技能时，先[创建一个带附件的示例](https://jue.zenheart.site/guide/getting-started.html)。

@@ -1,5 +1,7 @@
 # What would you like to reuse?
 
+**[Set up Jue with one prompt](./start-with-a-prompt.md)** in Codex or Claude Code, then choose a task.
+
 | What you have | Where to start | What to look for |
 | --- | --- | --- |
 | A project used by several Agents | [Find reusable assets](./discover-assets.md) | Identify the source, destination and attachments |

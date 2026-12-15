@@ -5,6 +5,7 @@ const zhGuideSidebar = [
   {
     text: "找到起点",
     items: [
+      { text: "一句话安装 Jue", link: "/guide/start-with-a-prompt" },
       { text: "我想复用什么？", link: "/guide/" },
       { text: "发现已有资产", link: "/guide/discover-assets" },
       { text: "把 Claude Code 技能用于 Codex", link: "/guide/getting-started" },
@@ -158,6 +159,7 @@ const enGuideSidebar = [
   {
     text: "Get started",
     items: [
+      { text: "Set up with one prompt", link: "/en/guide/start-with-a-prompt" },
       { text: "What can I reuse?", link: "/en/guide/" },
       { text: "Find existing assets", link: "/en/guide/discover-assets" },
       { text: "Use a Claude Code skill in Codex", link: "/en/guide/getting-started" },

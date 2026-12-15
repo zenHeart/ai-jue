@@ -39,10 +39,12 @@ export const command = "init";
 export const describe = "";
 
 export const builder: CommandBuilder = (yargs) => yargs
+  .option("sync-tools", { type: "string", choices: ["git", "github"], conflicts: ["create-private", "sync-repo", "scope", "adapter", "from", "skill"], description: "Prepare missing Git or Git and GitHub CLI with the local package manager" })
   .option("create-private", { type: "string", requiresArg: true, conflicts: "sync-repo", description: "Create and bind a private GitHub OWNER/NAME" })
   .option("sync-repo", { type: "string", requiresArg: true, description: "Bind this device to a personal asset repository" })
   .option("scope", { description: "Read existing skills from the project or user home", choices: ["project", "user"] as const, type: "string" })
-  .option("skill", { type: "string", array: true, requiresArg: true, description: "Select a personal skill (repeatable)" })
+  .option("skill", { type: "string", array: true, requiresArg: true, description: "Select an existing skill (repeatable)" })
+  .option("destination", { type: "string", choices: ["project", "user"], implies: "skill", conflicts: ["sync-repo", "create-private"], description: "Save selected skills in the project (default) or personal library" })
   .option("from", {
     type: "string",
     description: t("commands.init.from_describe", {
@@ -333,6 +335,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
     const result = writeCanonicalDocument(canonical, path.join(cwd, ".ai"), { dryRun, tools });
     if (dryRun) {
       logger.info(t("commands.init.extract_preview", { count: result.files.length }));
+      for (const file of result.files) logger.info(JSON.stringify(".ai/" + file.path));
     } else {
       logger.success(t("commands.init.extracted", { count: result.written.length }));
     }
@@ -367,13 +370,17 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
 }
 
 export const handler = async (argv: Arguments) => {
+  if (argv["sync-tools"]) {
+    const { prepareSyncTools } = await import("../personal-sync/tools");
+    return prepareSyncTools(argv["sync-tools"] === "github", Boolean(argv["dry-run"]));
+  }
   if (argv["sync-repo"] || argv["create-private"]) {
     if ((argv.from && !argv["create-private"]) || argv["dry-run"]) throw new Error("Binding requires an explicit repository and targets.");
     const { bind } = await import("../personal-sync");
     return bind(argv);
   }
-  if (argv.scope === "user") {
-    const { capture, skillDirectory, skillNames, targetName } = await import("../personal-sync/skills");
+  if (argv.scope === "user" || argv.skill) {
+    const { capture, safe, skillDirectory, skillNames, targetName } = await import("../personal-sync/skills");
     const target = targetName(String(argv.from ?? ""));
     const names = Array.isArray(argv.skill) ? argv.skill.map(String) : [];
     if (!names.length) {
@@ -381,11 +388,13 @@ export const handler = async (argv: Arguments) => {
       process.stdout.write(JSON.stringify(skillNames(os.homedir(), await skillDirectory(target, process.cwd()))) + "\n");
       return;
     }
-    const result = await capture(os.homedir(), target, names, process.cwd(), Boolean(argv["dry-run"]));
-    process.stdout.write(JSON.stringify({ files: result.files.map(file => file.path), conflicts: result.conflicts }) + "\n");
+    const scope = argv.scope === "user" ? "user" : "project";
+    const source = scope === "user" ? os.homedir() : process.cwd();
+    const destination = argv.destination === "user" ? safe(os.homedir(), ".ai-jue") : process.cwd();
+    const result = await capture(source, target, names, destination, Boolean(argv["dry-run"]), process.cwd(), scope);
+    process.stdout.write(JSON.stringify({ destination: argv.destination ?? "project", files: result.files.map(file => file.path), conflicts: result.conflicts }) + "\n");
     return;
   }
-  if (argv.skill) throw new Error("--skill requires --scope user or --sync-repo.");
   await runInitFlow({
     from: typeof argv.from === "string" ? argv.from : undefined,
     adapters: Array.isArray(argv.adapter) ? argv.adapter.map(String) : [],

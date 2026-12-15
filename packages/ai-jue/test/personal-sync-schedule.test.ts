@@ -17,7 +17,7 @@ it.each(["darwin", "win32", "linux"] as const)(
   "registers the user CLI and removes the %s schedule",
   (platform) => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "jue-schedule-"));
-    const cli = path.join(home, "space & directory", "cli.js");
+    const cli = path.join(home, "space & directory", "receive.js");
     try {
       vi.spyOn(os, "homedir").mockReturnValue(home);
       vi.stubEnv("XDG_CONFIG_HOME", path.join(home, ".config"));
@@ -47,7 +47,7 @@ it.each(["darwin", "win32", "linux"] as const)(
         );
         expect(xml).toContain("InteractiveToken");
         expect(xml).toContain("space &amp; directory");
-        expect(xml).toContain("apply --sync");
+        expect(xml).toContain("receive.js&quot; &quot;" + home.replace(/&/g, "&amp;") + "&quot;");
       } else {
         const dir =
           platform === "darwin"
@@ -62,7 +62,8 @@ it.each(["darwin", "win32", "linux"] as const)(
             ? "<integer>900</integer>"
             : "OnUnitActiveSec=15min",
         );
-        expect(text).toContain("--sync");
+        expect(text).toContain("receive.js");
+        expect(text).toContain(platform === "darwin" ? "<string>" + home + "</string>" : '"' + home + '"');
       }
       schedule(false, cli, home);
       expect(command.mock.calls.flat(2)).toContain(

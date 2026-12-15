@@ -5,6 +5,7 @@ import {
   applyExecution,
   hashArtifactContent,
   resolvePathWithinRoot,
+  type ApplyScope,
   type ArtifactChange,
 } from "ai-jue-core";
 import { loadAdapterSelection } from "../extension-loader";
@@ -20,6 +21,7 @@ export type Target = "claude" | "codex";
 export async function skillDirectory(
   target: Target,
   baseDir: string,
+  scope: ApplyScope = "user",
 ): Promise<string> {
   const adapter = loadAdapterSelection(
     resolveAdapterAlias(target, baseDir),
@@ -30,13 +32,13 @@ export async function skillDirectory(
     const id = "jue-layout-probe";
     const changes = await adapter.write(
       { skills: { [id]: { content: id } } },
-      { artifactRoot: stage, scope: "user", artifactKind: "project" },
+      { artifactRoot: stage, scope, artifactKind: "project" },
     );
     const matches = changes.filter(
-      (c) => c.scope === "user" && c.path.endsWith("/" + id + "/SKILL.md"),
+      (c) => c.scope === scope && c.path.endsWith("/" + id + "/SKILL.md"),
     );
     if (matches.length !== 1)
-      throw new Error("Adapter has no unambiguous user skill directory.");
+      throw new Error("Adapter has no unambiguous skill directory.");
     const dir = path.posix.dirname(path.posix.dirname(matches[0].path));
     safe(stage, dir);
     return dir;
@@ -151,10 +153,11 @@ export async function capture(
   cwd: string,
   dryRun: boolean,
   adapterRoot = cwd,
+  scope: ApplyScope = "user",
 ) {
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), "jue-capture-"));
   try {
-    const relative = await skillDirectory(target, adapterRoot);
+    const relative = await skillDirectory(target, adapterRoot, scope);
     for (const raw of names) {
       const dir = relative + "/" + skillName(raw);
       const files = filesAt(home, dir);
@@ -189,7 +192,7 @@ export async function capture(
     );
     const doc = await adapter.read({
       artifactRoot: stage,
-      scope: "user",
+      scope,
       artifactKind: "project",
     });
     if (

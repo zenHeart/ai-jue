@@ -10,6 +10,12 @@
 | 指定信任的适配器 | `extensions` 显式列出允许执行的包，省略时自动发现已安装的适配器 |
 | 指定目标和写入位置 | `targets` 选择产物与作用域，`tools` 存放各 Agent 专有选项 |
 
+## `"base"` 是什么？
+
+`presets: ["base"]` 中的字符串是包名简写，Jue 会解析已安装的 `jue-preset-base`。临时覆盖一句话可以用内联字段。要长期复用的技能建议放在 `.ai/skills/review/SKILL.md`，用 `description` 写清使用时机，正文记录做法，附件跟它一起维护。只用[基础技能](./start-with-a-prompt.md)可以直接开始，无需写配置。
+
+从 2.7.0 起，内联 `prompt` 可以覆盖下层文件的 `content`。同一技能只写一个正文字段，其他路径的附件继续保留。
+
 ## 同名资产的顺序
 
 [组合示例](./presets.md#compose)中，`team` 的同名字段可以覆盖 `base`。项目 `.ai/` 又高于两者。完整顺序从低到高如下。

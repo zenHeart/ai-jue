@@ -52,6 +52,8 @@ export const describe = ""; // Managed in cli.ts for dynamic translation
 
 export const builder: CommandBuilder = (yargs) => {
   return yargs
+    .option("base-skills", { type: "boolean", description: "Install just the starter skills from jue-preset-base", conflicts: ["skill", "config", "sync"] })
+    .option("skill", { type: "string", array: true, requiresArg: true, description: "Apply only named skill bundles, preserving all other files", conflicts: "sync" })
     .option("sync", { type: "boolean", description: "Receive personal skills from the bound repository" })
     .option("trust-revision", { description: "Allow this exact reviewed commit for the current operation", type: "string", requiresArg: true })
     .option("accept-remote", { type: "string", requiresArg: true, description: "Replace the selected TARGET/NAME with the reviewed remote skill" })
@@ -1088,10 +1090,20 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
     skipUnsupported: Boolean((argv as Arguments<{ "skip-unsupported"?: boolean }>)["skip-unsupported"]),
   };
 
+  const starter = Boolean(argv["base-skills"]);
+  const selection = starter || Array.isArray(argv.skill);
+  if (selection && (applyOptions.all || argv.watch || from || applyOptions.artifactKind || applyOptions.skipUnsupported))
+    throw new Error("Select skills separately from --all, --watch, --from, --artifact and --skip-unsupported.");
+  if (selection) {
+    const { targetName } = await import("../personal-sync/skills");
+    if (mergedRequestedAdapters.length !== 1) throw new Error("Select --adapter codex or --adapter claude.");
+    targetName(mergedRequestedAdapters[0].replace(/^ai-jue-adapter-/, ""));
+  }
+
   const runApply = async (): Promise<number> => {
     logger.info(pc.bold(pc.blue(t("commands.apply.running"))));
     const readOnly = applyOptions.dryRun || applyOptions.check;
-    if (!from && !configLocation) {
+    if (!selection && !from && !configLocation) {
       const configReady = await ensureConfigReadyForApply(!readOnly);
       if (!configReady) {
         process.exitCode = 1;
@@ -1119,7 +1131,10 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
     }
 
     try {
-      const config = await loadConfig(configLocation || undefined);
+      // A directory of captured skills must not inherit executable config from a parent.
+      const directorySource = !configLocation || (selection && fs.statSync(resolvedConfigLocation).isDirectory());
+      const config: MergedConfig = starter || (selection && directorySource && !hasProjectConfig(configRoot))
+        ? {} : await loadConfig(configLocation || undefined);
       if (runtimeLang) {
         config.language = runtimeLang;
       } else if (!process.env.AI_JUE_LANG && config.language) {
@@ -1130,7 +1145,15 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       const frozen = Boolean((argv as Arguments<{ frozen?: boolean }>).frozen);
       let finalConfig: MergedConfig;
       let registry: CapabilityRegistry | undefined;
-      if (from) {
+      const names = Array.isArray(argv.skill)
+        ? new Set(argv.skill.map((await import("../personal-sync/skills")).skillName)) : undefined;
+      if (starter) {
+        if (frozen) throw new Error("Use the installed starter with --base-skills separately from --frozen.");
+        const { loadAssetsFromDir, resolveContentLanguage } = await import("../preset");
+        const { resolvePackageManifest } = await import("../package-resolver");
+        const { packageDir } = resolvePackageManifest("jue-preset-base", [__dirname]);
+        finalConfig = await loadAssetsFromDir(packageDir, resolveContentLanguage(runtimeLang), new Set());
+      } else if (from) {
         if (frozen) {
           throw new Error(t("commands.apply.from_frozen_error"));
         }
@@ -1157,7 +1180,8 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       } else {
         finalConfig = await resolveFinalConfig(config, {
           frozen,
-          persistLock: !readOnly && !frozen,
+          selectedSkills: names,
+          persistLock: !selection && !readOnly && !frozen,
           readOnly,
           configRoot,
           baseDir: configRoot,
@@ -1166,6 +1190,21 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
             configRoot,
           ),
         });
+      }
+      if (selection) {
+        const [target] = mergedRequestedAdapters;
+        if (!filterEnabledAdapters([target], finalConfig).length) throw new Error("Selected Adapter is disabled.");
+        const skills: NonNullable<MergedConfig["skills"]> = {};
+        for (const name of names ?? Object.keys(finalConfig.skills ?? {})) {
+          const skill = finalConfig.skills?.[name];
+          if (!skill || !Object.prototype.hasOwnProperty.call(finalConfig.skills, name)) throw new Error("Missing skill: " + name);
+          skills[name] = skill;
+        }
+        if (!Object.keys(skills).length) throw new Error("No skills selected.");
+        return await runAdapterList([target], { skills, extensions: finalConfig.extensions }, process.cwd(), {
+          ...applyOptions, baseDir: starter ? __dirname : process.cwd(), scope: applyOptions.scope ?? "project",
+          artifactKind: "project", selectedSkills: true,
+        }, starter ? { ...runtime, canResolve: name => Boolean(require.resolve(name, { paths: [__dirname] })) } : runtime);
       }
       registry = loadCapabilityRegistry(
         Array.isArray(finalConfig.extensions) ? finalConfig.extensions : [],

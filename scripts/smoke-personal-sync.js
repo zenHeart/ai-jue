@@ -176,6 +176,18 @@ try {
     assert.equal(get(home, ".claude/skills/private/SKILL.md"), "private");
     assert.match(run(home, ["apply", "--sync"]), /"files":\[\]/);
   }
+  // A system scheduler inherits the login profile, which can differ from the
+  // directory that enabled sync. Only the bound profile may receive the update.
+  const receiver = path.join(path.dirname(cli), "personal-sync/receive.js");
+  const inherited = { ...env, HOME: a, USERPROFILE: a };
+  const other = get(a, ".ai-jue/sync/device.json");
+  assert.notEqual(spawnSync(process.execPath, [receiver], { env: inherited }).status, 0);
+  const receipt = spawnSync(process.execPath, [receiver, b], {
+    cwd: work, env: inherited, encoding: "utf8",
+  });
+  assert.equal(receipt.status, 0, receipt.stderr);
+  assert.equal(get(a, ".ai-jue/sync/device.json"), other);
+  assert.match(receipt.stdout, /"files":\[\]/);
   if (process.argv.includes("--timeout")) {
     const checkout = path.join(b, ".ai-jue/sync/checkout");
     put(b, "stall.cjs", "setInterval(() => {}, 1000)");

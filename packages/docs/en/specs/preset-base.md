@@ -1,14 +1,11 @@
 # jue-preset-base Specification
 
 > Status: Draft
-> Version: 1.2.0
+> Version: 1.4.0
 
 ## 1. Positioning
 
-`jue-preset-base` is the default general engineering Preset. It addresses
-common Agent coding tasks with a small stable command set and contains no
-repository-private governance.
-
+`jue-preset-base` provides four bilingual skills for discovering, capturing, composing, adapting and sharing assets. The npm package includes dependencies on the CLI and the Claude Code and Codex Adapters.
 ## 2. Canonical structure
 
 ```text
@@ -50,7 +47,8 @@ Storage IDs are Canonical command IDs.
 
 | Skill | Outcome |
 | --- | --- |
-| `jue-extract` | Inventory, redact, and extract native Agent assets into `.ai/` |
+| `ai-jue` | Select a workflow for the active Agent and asset scope |
+| `jue-extract` | Review recurring topics and capture sanitized project or personal skills |
 | `jue-sync-local` | Preview, apply, and verify across Agents, projects, or user scope |
 | `jue-sync-remote` | Privacy checks, Git synchronization, and frozen restore on a new device |
 

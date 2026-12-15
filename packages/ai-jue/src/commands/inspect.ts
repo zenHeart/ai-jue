@@ -190,6 +190,8 @@ export async function runExtensionDiagnostics(
 
 export const builder: CommandBuilder = (yargs) =>
   yargs
+    .option("assets", { type: "boolean", description: "List local skill names, scopes and other detected Agents", conflicts: ["sync", "extension", "config"] })
+    .option("sessions", { type: "boolean", description: "Count recurring topics in local Codex and Claude Code sessions", implies: "assets" })
     .option("history", { description: "List up to 30 commits from the last fetched history", type: "boolean", implies: "sync" })
     .option("sync", { type: "boolean", description: "Show personal sync status on this device" })
     .option("extension", {
@@ -213,6 +215,13 @@ export const builder: CommandBuilder = (yargs) =>
     });
 
 export const handler = async (argv: Arguments) => {
+  if (argv.assets) {
+    if (argv.diagnostics) throw new Error("Use --assets separately from --diagnostics.");
+    const { discoverAssets } = await import("../discovery");
+    const result = discoverAssets(process.cwd(), os.homedir(), process.env, argv.adapter as string | undefined, Boolean(argv.sessions));
+    process.stdout.write(JSON.stringify(result) + "\n");
+    return;
+  }
   if (argv.sync) {
     const { inspectSync, history } = await import("../personal-sync");
     if (argv.history) { process.stdout.write(JSON.stringify(history()) + "\n"); return; }

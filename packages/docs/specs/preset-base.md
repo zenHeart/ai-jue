@@ -1,13 +1,11 @@
 # jue-preset-base 规范
 
 > 状态：Draft
-> 版本：1.2.0
+> 版本：1.4.0
 
 ## 1. 定位
 
-`jue-preset-base` 是默认通用工程 Preset，以最少稳定 command 解决高频 Agent
-编码任务，不包含仓库私有治理。
-
+`jue-preset-base` 提供四个双语技能，负责发现、沉淀、组合、适配和分享资产。npm 包声明 CLI、Claude Code 和 Codex 适配器依赖。
 ## 2. Canonical 结构
 
 ```text
@@ -47,7 +45,8 @@ Command 元数据写入 prompt frontmatter，Skill 元数据写入 `SKILL.md` fr
 
 | Skill | 结果 |
 | --- | --- |
-| `jue-extract` | 盘点、脱敏并将原生 Agent 资产抽离到 `.ai/` |
+| `ai-jue` | 根据当前 Agent 和资产范围选择流程 |
+| `jue-extract` | 盘点重复主题，脱敏收录项目或用户技能 |
 | `jue-sync-local` | 跨 Agent、项目或用户空间预览、应用和验证 |
 | `jue-sync-remote` | 隐私检查、Git 同步与新设备冻结恢复 |
 

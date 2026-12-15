@@ -112,6 +112,7 @@ async function loadNamedAssetDir(
   section: string,
   preferredFiles: string[],
   userLanguage?: string,
+  selected?: ReadonlySet<string>,
 ): Promise<void> {
   if (!fs.existsSync(dirPath)) return;
   if (!config[section]) config[section] = {};
@@ -120,6 +121,7 @@ async function loadNamedAssetDir(
   const assetEntries = selectDualModeEntries(section, entries, userLanguage);
   await Promise.all(
     assetEntries.map(async ({ entry, assetName }) => {
+      if (selected?.size && !selected.has(assetName)) return;
       // 1. Flat file capability: <section>/<name>.md
       if (entry.isFile()) {
         const rawContent = await fs.promises.readFile(path.join(dirPath, entry.name), 'utf8');
@@ -301,9 +303,13 @@ async function loadMcpConfig(config: MergedConfig, dirPath: string): Promise<voi
   config.mcp = await readJsonIfExists(mcpPath);
 }
 
-export async function loadAssetsFromDir(dirPath: string, userLanguage?: string): Promise<MergedConfig> {
+export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, selected?: ReadonlySet<string>): Promise<MergedConfig> {
   const config: MergedConfig = {};
 
+  if (selected) {
+    await loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], userLanguage, selected);
+    return config;
+  }
   if (!config.context) config.context = {};
 
   const topLevelAgentsFile = findLocalizedFile(dirPath, ['AGENTS.md'], userLanguage);
@@ -422,7 +428,7 @@ async function loadPresetRecursive(
   );
   locks.push(capabilityResult.lock);
 
-  const selfConfig = await loadAssetsFromDir(presetPath, userLanguage);
+  const selfConfig = await loadAssetsFromDir(presetPath, userLanguage, sourceOptions.selectedSkills);
   return {
     config: mergeConfigWithLayeredContext(mergedConfig, selfConfig),
     ...(mergedExtensions ? { extensions: mergedExtensions } : {}),
