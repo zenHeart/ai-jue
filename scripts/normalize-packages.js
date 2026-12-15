@@ -21,7 +21,6 @@ const codePackages = [
     'packages/ai-jue',
     'packages/ai-jue-core',
     'packages/ai-jue-adapter-claude',
-    'packages/ai-jue-adapter-cursor'
 ];
 
 const presetPackages = [

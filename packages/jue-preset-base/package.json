@@ -1,6 +1,6 @@
 {
   "name": "jue-preset-base",
-  "version": "1.4.0",
+  "version": "3.0.0",
   "description": "Base preset for ai-jue, providing common best-practice skills.",
   "files": [
     "commands",
@@ -12,10 +12,6 @@
     "README.en.md",
     "CHANGELOG.md"
   ],
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 0",
-    "build": "echo \"No build script\" && exit 0"
-  },
   "keywords": [
     "jue-preset"
   ],
@@ -34,9 +30,9 @@
     "access": "public"
   },
   "dependencies": {
-    "ai-jue": "^2.7.0",
-    "ai-jue-adapter-claude": "^2.3.0",
-    "ai-jue-adapter-codex": "^0.6.0"
+    "ai-jue": "^3.0.0",
+    "ai-jue-adapter-claude": "^3.0.0",
+    "ai-jue-adapter-codex": "^3.0.0"
   },
   "main": "index.js"
 }

@@ -1,9 +1,10 @@
 # Jue Architecture
 
-Jue solves one problem: **define capabilities once, adapt them to every Agent.**
+**Define once. Adapt everywhere.** Jue helps users discover repeatable work, capture it as maintainable assets, compose local and remote Presets and reuse the result across Agents and devices.
 
-It normalizes project capabilities into one Canonical DSL, then lets the target
-Agent Adapter produce native Artifacts. The architecture defines exactly six
+Start with the [eight architecture principles](./principles.md). See [asset management principles](./asset-principles.md) to see who maintains each asset, how to update it safely and how to verify reuse on another machine.
+
+Jue normalizes portable capabilities into the Canonical DSL. The target Adapter identifies reusable native Artifacts and computes any necessary changes. The architecture defines exactly six
 stable concepts:
 
 | Concept | Sole responsibility |
@@ -156,9 +157,8 @@ before writing.
   require visible approval.
 - Identical Canonical DSL, Adapter version, and user config converge to the same
   Artifacts.
-- File generation is not completion; the Adapter confirms through a path the
-  Agent recognizes.
-- Missing confirmation produces an unconfirmed result, never success.
+- The Adapter checks the result through the target’s native discovery path. Verify reuse separately by invoking the capability in a fresh Agent session.
+- Report writes, native discovery and invocation separately. Mark stages without evidence as unconfirmed.
 
 ## 6. Extending an Agent
 

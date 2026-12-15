@@ -47,7 +47,7 @@ Extension diagnostics. Findings do not change the exit code.
 Scan roots (project-relative, immediate children only):
 
 - `.claude/skills`
-- `.cursor/skills`
+- `.grok/skills`
 - `.codex/skills`
 - `.agents/skills`
 

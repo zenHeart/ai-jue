@@ -3,7 +3,6 @@ import path from "path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { BUILTIN_AUTO_INSTALL_ADAPTERS } from "../src/adapter-discovery";
-import { TOOL_PATTERNS } from "../src/commands/format-rules";
 
 const packagesRoot = path.resolve(__dirname, "../..");
 const coreRoot = path.join(packagesRoot, "ai-jue-core");
@@ -187,26 +186,6 @@ function findAllowedPolicyLiteral(source: ts.SourceFile, filePath: string): ts.N
     const initializer = findVariableInitializer(source, "BUILTIN_ADAPTER_BOOTSTRAP");
     return initializer && ts.isArrayLiteralExpression(initializer) ? initializer : undefined;
   }
-  if (filePath.endsWith(path.join("src", "commands", "format-rules.ts"))) {
-    const initializer = findVariableInitializer(source, "TOOL_PATTERNS");
-    return initializer && ts.isObjectLiteralExpression(initializer) ? initializer : undefined;
-  }
-  if (filePath.endsWith(path.join("src", "normalize.ts"))) {
-    let allowed: ts.Node | undefined;
-    const visit = (node: ts.Node): void => {
-      if (
-        ts.isArrayLiteralExpression(node) &&
-        node.elements.every((element) => ts.isStringLiteral(element)) &&
-        node.elements.map((element) => (element as ts.StringLiteral).text).join(",") === "claude,codex,cursor"
-      ) {
-        allowed = node;
-        return;
-      }
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
-    return allowed;
-  }
   if (filePath.endsWith(path.join("src", "artifact-kind.ts"))) {
     let allowed: ts.Node | undefined;
     const visit = (node: ts.Node): void => {
@@ -298,25 +277,11 @@ describe("architecture package boundaries", () => {
     }
   });
 
-  it("keeps installation policy and legacy format targets explicit and bounded", () => {
+  it("bounds the installation policy and command modules", () => {
     const adapterPackageNames = adapterRoots.map((root) => readPackageJson(root).name).sort();
     expect([...BUILTIN_AUTO_INSTALL_ADAPTERS].sort()).toEqual(adapterPackageNames);
-    expect(Object.keys(TOOL_PATTERNS).sort()).toEqual(["claude", "cursor", "opencode", "trae"]);
-    expect([...new Set(Object.values(TOOL_PATTERNS).map((entry) => entry.adapter))].sort()).toEqual([
-      "ai-jue-adapter-claude",
-      "ai-jue-adapter-cursor",
+    expect(fs.readdirSync(path.join(cliRoot, "src/commands")).sort()).toEqual([
+      "apply.ts", "extension.ts", "init.ts", "inspect.ts",
     ]);
-
-    const formatRulesPath = path.join(cliRoot, "src/commands/format-rules.ts");
-    const importers = collectTypeScriptFiles(path.join(cliRoot, "src")).filter((filePath) =>
-      importSpecifiers(parseSource(filePath)).some((specifier) => {
-        if (!specifier.startsWith(".") && !path.isAbsolute(specifier)) return false;
-        const resolved = path.isAbsolute(specifier)
-          ? specifier
-          : path.resolve(path.dirname(filePath), specifier);
-        return resolved.replace(/\.(?:ts|js)$/, "") === formatRulesPath.replace(/\.ts$/, "");
-      }),
-    );
-    expect(importers).toEqual([path.join(cliRoot, "src/commands/format.ts")]);
   });
 });

@@ -1,7 +1,7 @@
 import { Arguments, CommandBuilder } from "yargs";
 import os from "os";
-import fs from "fs";
-import path from "path";
+import { projectGitFindings } from "../project-git";
+import { sourceRoot, workspaceRoot } from "../paths";
 import pc from "picocolors";
 import { checkExecution, diagnoseLinkPattern } from "ai-jue-core";
 import type {
@@ -16,7 +16,7 @@ import { logger } from "../logger";
 import { initI18n, t } from "../i18n";
 import { loadConfig, MergedConfig, toCanonicalDocument } from "../config";
 import { resolveFinalConfig } from "../resolver";
-import { resolveAdapterWriteContext } from "../core-apply";
+import { instructionsForTarget, resolveAdapterWriteContext } from "../core-apply";
 import {
   ExtensionPackageIssue,
   loadCapabilityRegistry,
@@ -98,18 +98,7 @@ function printLinkFindings(findings: LinkPatternFinding[]): void {
   }
 }
 
-/**
- * The `--extension --diagnostics` slice of `jue inspect`'s target contract
- * (`packages/docs/reference/cli/workflow.md`): resolves an Extension
- * package's npm metadata, loads it in a guarded import, and reports the
- * declared Adapter(s)' capability-support levels. When `applyCheck` is
- * supplied (a resolved project Canonical + its root), also reports whether
- * applying would need changes, be blocked by drift, or be a no-op, via the
- * real Core executor (JUE-108) — read-only, never writes. `--diagnostics`
- * without `--extension` reports project-layer Skill link patterns
- * (RFC-0004). `--capability`/`--preset`/`--target`/`--artifact` filters
- * are not implemented yet; see `implementation-status.md`.
- */
+/** Check a declared Extension and optionally plan a target without applying it. */
 export async function runExtensionDiagnostics(
   pathOrPackage: string,
   options: { cwd?: string; adapter?: string; applyCheck?: ApplyCheckInput } = {},
@@ -170,7 +159,8 @@ export async function runExtensionDiagnostics(
       baseDir: options.cwd ?? projectDirectory,
     });
     const { artifactRoot, scope, artifactKind } = resolved;
-    const changes = await adapter.write(options.applyCheck.canonical, resolved.writeContext);
+    const canonical = instructionsForTarget(adapter, config, resolved.writeContext, options.applyCheck.canonical);
+    const changes = await adapter.write(canonical, resolved.writeContext);
     const result = checkExecution(artifactRoot, changes, {
       expectedScope: scope,
     });
@@ -194,6 +184,7 @@ export const builder: CommandBuilder = (yargs) =>
     .option("sessions", { type: "boolean", description: "Count recurring topics in local Codex and Claude Code sessions", implies: "assets" })
     .option("history", { description: "List up to 30 commits from the last fetched history", type: "boolean", implies: "sync" })
     .option("sync", { type: "boolean", description: "Show personal sync status on this device" })
+    .option("fixtures", { type: "string", requiresArg: true, implies: "extension", description: "Validate Adapter input fixtures" })
     .option("extension", {
       type: "string",
       describe: t("commands.inspect.extension_describe"),
@@ -210,7 +201,7 @@ export const builder: CommandBuilder = (yargs) =>
     .option("config", {
       type: "string",
       describe: t("commands.inspect.config_describe", {
-        defaultValue: "Path to ai.config.js or an asset repository directory",
+        defaultValue: "Path to jue.config.js or an asset repository directory",
       }),
     });
 
@@ -218,7 +209,7 @@ export const handler = async (argv: Arguments) => {
   if (argv.assets) {
     if (argv.diagnostics) throw new Error("Use --assets separately from --diagnostics.");
     const { discoverAssets } = await import("../discovery");
-    const result = discoverAssets(process.cwd(), os.homedir(), process.env, argv.adapter as string | undefined, Boolean(argv.sessions));
+    const result = discoverAssets(workspaceRoot(), os.homedir(), process.env, argv.adapter as string | undefined, Boolean(argv.sessions));
     process.stdout.write(JSON.stringify(result) + "\n");
     return;
   }
@@ -226,8 +217,12 @@ export const handler = async (argv: Arguments) => {
     const { inspectSync, history } = await import("../personal-sync");
     if (argv.history) { process.stdout.write(JSON.stringify(history()) + "\n"); return; }
     const state = inspectSync(Boolean(argv.diagnostics));
-    const { base, ...summary } = "base" in state ? state : { ...state, base: {} };
-    process.stdout.write(JSON.stringify({ ...summary, managed: Object.keys(base), native: "unconfirmed" }) + "\n");
+    const summary = "base" in state ? {
+      status: state.status, source: state.source, branch: state.branch, targets: state.targets,
+      selected: state.selected, automatic: state.automatic, version: state.version,
+      lastApplied: state.lastApplied, pending: state.pending, retry: state.retry, managed: Object.keys(state.base),
+    } : { ...state, managed: [] };
+    process.stdout.write(JSON.stringify({ ...summary, native: "unconfirmed" }) + "\n");
     return;
   }
   const { extension, diagnostics, adapter, config: configLocation } = argv as unknown as {
@@ -236,18 +231,13 @@ export const handler = async (argv: Arguments) => {
     adapter?: string;
     config?: string;
   };
-  const resolvedConfigLocation = typeof configLocation === "string" && configLocation.trim()
-    ? path.resolve(configLocation.trim())
-    : "";
-  const configRoot = resolvedConfigLocation
-    ? fs.existsSync(resolvedConfigLocation) && fs.statSync(resolvedConfigLocation).isDirectory()
-      ? resolvedConfigLocation
-      : path.dirname(resolvedConfigLocation)
-    : process.cwd();
+  const configRoot = sourceRoot(configLocation?.trim(), workspaceRoot());
 
   try {
     if (diagnostics) {
-      printLinkFindings(runProjectLinkDiagnostics(process.cwd()));
+      const root = workspaceRoot();
+      printLinkFindings(runProjectLinkDiagnostics(root));
+      for (const finding of projectGitFindings(root)) logger.warn(finding);
     }
 
     if (!extension) {
@@ -257,13 +247,24 @@ export const handler = async (argv: Arguments) => {
       return;
     }
 
-    const userConfig: MergedConfig = await loadConfig(resolvedConfigLocation || undefined);
+    if (argv.fixtures) {
+      const { runExtensionFixtureCheck, runExtensionValidate } = await import("./extension");
+      const result = runExtensionValidate(extension, { cwd: configRoot });
+      if (result.issues.length) throw new Error(result.issues.map(issue => issue.message).join("; "));
+      const candidates = loadExtensionGuarded(result.entryPath).adapters;
+      const selected = adapter ? candidates.find(item => item.id === adapter) : candidates.length === 1 && candidates[0];
+      if (!selected) throw new Error("Select one Adapter with --adapter.");
+      const checks = await runExtensionFixtureCheck(selected, String(argv.fixtures));
+      process.stdout.write(JSON.stringify(checks.map(({ name, ok }) => ({ name, ok }))) + "\n");
+      if (!checks.length || checks.some(check => !check.ok)) process.exitCode = 2;
+      return;
+    }
+    const userConfig: MergedConfig = await loadConfig(configRoot);
     if (!process.env.AI_JUE_LANG && userConfig.language) {
       await initI18n(userConfig.language);
     }
     const registry = loadCapabilityRegistry(userConfig.extensions ?? [], configRoot);
     const finalConfig = await resolveFinalConfig(userConfig, {
-      persistLock: false,
       readOnly: true,
       configRoot,
       baseDir: configRoot,
@@ -276,7 +277,7 @@ export const handler = async (argv: Arguments) => {
         registry,
       ),
       config: finalConfig,
-      projectDirectory: process.cwd(),
+      projectDirectory: workspaceRoot(),
       userHome: os.homedir(),
     };
 

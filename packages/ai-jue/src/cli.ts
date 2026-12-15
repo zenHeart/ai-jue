@@ -4,61 +4,16 @@ import { hideBin } from "yargs/helpers";
 import {
   handler as initHandler,
   builder as initBuilder,
-  describe as initDescribe,
   command as initCommandStr,
 } from "./commands/init";
 import {
   handler as applyHandler,
   builder as applyBuilder,
-  describe as applyDescribe,
   command as applyCommandStr,
 } from "./commands/apply";
 import {
-  handler as createPresetHandler,
-  builder as createPresetBuilder,
-  describe as createPresetDescribe,
-  command as createPresetCommandStr,
-} from "./commands/create-preset";
-import {
-  handler as checkHandler,
-  builder as checkBuilder,
-  describe as checkDescribe,
-  command as checkCommandStr,
-} from "./commands/check";
-import {
-  handler as validateHandler,
-  builder as validateBuilder,
-  describe as validateDescribe,
-  command as validateCommandStr,
-} from "./commands/validate";
-import {
-  handler as listHandler,
-  builder as listBuilder,
-  describe as listDescribe,
-  command as listCommandStr,
-} from "./commands/list";
-import {
-  handler as formatHandler,
-  builder as formatBuilder,
-  describe as formatDescribe,
-  command as formatCommandStr,
-} from "./commands/format";
-import {
-  handler as capabilityHandler,
-  builder as capabilityBuilder,
-  describe as capabilityDescribe,
-  command as capabilityCommandStr,
-} from "./commands/capability";
-import {
-  handler as extensionHandler,
-  builder as extensionBuilder,
-  describe as extensionDescribe,
-  command as extensionCommandStr,
-} from "./commands/extension";
-import {
   handler as inspectHandler,
   builder as inspectBuilder,
-  describe as inspectDescribe,
   command as inspectCommandStr,
 } from "./commands/inspect";
 import { logger, LogLevel } from "./logger";
@@ -86,7 +41,7 @@ function parseRuntimeLang(rawArgv: string[]): string | undefined {
 }
 
 /**
- * CLI entry point. Deliberately avoids loading project `ai.config.js` up front
+ * CLI entry point. Deliberately avoids loading project `jue.config.js` up front
  * so `--help`, `--version`, and config-free commands never execute untrusted
  * repository config files; subcommands load config lazily only when executed.
  */
@@ -133,52 +88,6 @@ export async function runCli(
       t("commands.apply.describe"),
       applyBuilder as any,
       applyHandler,
-    )
-    .command(
-      createPresetCommandStr,
-      t("commands.create-preset.describe"),
-      createPresetBuilder as any,
-      createPresetHandler,
-    )
-    .command(
-      checkCommandStr,
-      t("commands.check.describe"),
-      checkBuilder as any,
-      checkHandler,
-    )
-    .command(
-      validateCommandStr,
-      t("commands.validate.describe"),
-      validateBuilder as any,
-      validateHandler,
-    )
-    .command(
-      listCommandStr,
-      t("commands.list.describe"),
-      listBuilder as any,
-      listHandler,
-    )
-    .command(
-      formatCommandStr,
-      t("commands.format.describe", { defaultValue: "Migrate AI tool configs to .ai directory" }),
-      formatBuilder as any,
-      formatHandler,
-    )
-    .command(
-      capabilityCommandStr,
-      t("commands.capability.describe", {
-        defaultValue: "Manage ai.capabilities Capability Source references",
-      }),
-      capabilityBuilder as any,
-      capabilityHandler,
-    )
-    .command(
-      extensionCommandStr,
-      t("commands.extension.describe", {
-        defaultValue: "Author commands for Extension packages",
-      }),
-      extensionBuilder as any,
-      extensionHandler,
     )
     .command(
       inspectCommandStr,

@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.0.0] (2026-12-15)
+
+- Breaking change. Build and load Antigravity artifacts with the Core 3 Adapter contract.
+
 ## [0.3.1](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-antigravity@v0.3.0...ai-jue-adapter-antigravity@v0.3.1) (2026-12-12)
 
 - Document native installation and verification of plugin identity in Chinese and English.

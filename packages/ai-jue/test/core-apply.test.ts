@@ -79,15 +79,15 @@ describe("runCoreAdapter apply scope", () => {
 
   it("rechecks a path-matched provider after loading its Adapter", async () => {
     const projectRoot = tempRoot("jue-path-provider-");
-    const packageDir = path.join(projectRoot, "vendor", "cursor");
+    const packageDir = path.join(projectRoot, "vendor", "provider");
     fs.mkdirSync(packageDir, { recursive: true });
     fs.writeFileSync(
       path.join(packageDir, "package.json"),
       JSON.stringify({
-        name: "vendor-cursor",
+        name: "vendor-provider",
         version: "1.0.0",
         main: "index.js",
-        peerDependencies: { "ai-jue-core": "^2.0.0" },
+        peerDependencies: { "ai-jue-core": "^3.0.0" },
       }),
     );
     fs.writeFileSync(
@@ -114,10 +114,10 @@ describe("runCoreAdapter apply scope", () => {
     );
     const config = {
       tools: {
-        openclaw: { bundleAdapter: "./vendor/cursor" },
-        cursor: {
+        openclaw: { bundleAdapter: "./vendor/provider" },
+        provider: {
           pluginManifest: {
-            name: "cursor-pack",
+            name: "provider-pack",
             variables: { secret: { type: "string" } },
           },
         },
@@ -164,6 +164,15 @@ describe("runCoreAdapter apply scope", () => {
       scope: "project",
       artifactKind: "plugin",
     })).rejects.toThrow();
+  });
+
+  it("checks frozen delegation before importing an undeclared package", async () => {
+    const root = tempRoot("jue-frozen-writer-");
+    const { writeContext } = resolveAdapterWriteContext(fakeAdapter(), {
+      extensions: ["ai-jue-adapter-fake"],
+      tools: { fake: { bundleAdapter: "ai-jue-adapter-claude" } },
+    }, root, { frozen: true, baseDir: root });
+    await expect(writeContext.artifactWriter!({}, writeContext)).rejects.toThrow("Declare the bundle Adapter");
   });
 
   it("uses an explicit Artifact root inside the shared resolver", () => {
@@ -253,11 +262,12 @@ describe("runCoreAdapter apply scope", () => {
     expect(called).toBe(false);
   });
 
-  it("resolves target-private config from the canonical Adapter id", async () => {
+  it("resolves target-private config from the declared Adapter key", async () => {
     const projectRoot = tempRoot("jue-project-root-");
     let receivedContext: Record<string, unknown> | undefined;
     const adapter = fakeAdapter({
       id: "claude-code",
+      metadata: { configKey: "claude", defaultArtifact: "project", artifacts: [{ id: "project" }] },
       async write(_canonical, context) {
         receivedContext = context;
         return [];

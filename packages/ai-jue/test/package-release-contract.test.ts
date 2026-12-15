@@ -21,7 +21,6 @@ const PUBLISHED_DIRS = [
   "ai-jue-core",
   "ai-jue-adapter-claude",
   "ai-jue-adapter-codex",
-  "ai-jue-adapter-cursor",
   "ai-jue-adapter-hermes",
   "ai-jue-adapter-openclaw",
   "ai-jue-adapter-antigravity",
@@ -102,8 +101,6 @@ describe("published package release contract", () => {
     expect(cli.exports).toBeUndefined();
     expect(cli.bin).toEqual({
       jue: "dist/cli.js",
-      "ai-jue": "dist/cli.js",
-      "ai-jue-cli": "dist/cli.js",
     });
     for (const entry of Object.values(cli.bin ?? {})) {
       expect(fs.existsSync(path.join(process.cwd(), "packages", "ai-jue", entry))).toBe(true);

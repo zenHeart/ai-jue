@@ -1,16 +1,10 @@
-# Extension 作者命令
+# 检查 Extension
 
-普通查询和诊断使用 `jue inspect --extension <id> --diagnostics`。作者命名空间只
-保留发布前校验：
+先审核包入口和依赖，再检查扩展元数据和测试夹具。把 `./fixtures` 换成实际目录，多适配器包用 `--adapter` 选择 ID。
 
 ```bash
-jue extension validate <path-or-package> [--load] [--fixtures <dir>]
+jue inspect --extension ai-jue-adapter-codex --diagnostics
+jue inspect --extension ai-jue-adapter-codex --fixtures ./fixtures
 ```
 
-默认只校验 npm `package.json`、`exports` 和 `peerDependencies`，不执行入口。
-`--load` 在隔离上下文加载默认导出，校验 Adapter ID、接口和
-导入阶段零副作用。`--fixtures <dir>` 对目录下每个直接子目录运行
-`adapter.read()` 并校验 `CanonicalDocumentSchema`；任一夹具失败时退出码为 2。
-
-安装、升级和移除由 npm/pnpm/yarn 负责。详情见
-[Extension API](../extension-api.md)。
+检查输出逐项列出 `name` 和 `ok`。空集合或失败项返回 2。见 [Extension API](../extension-api.md)。

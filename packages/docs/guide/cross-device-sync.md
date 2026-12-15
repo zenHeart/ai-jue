@@ -1,6 +1,15 @@
 # 在第二台设备复用个人技能
 
-使用[用户级安装器](./start-with-a-prompt.md)后对 `ai-jue` 说“帮我接收另一台电脑的技能，先检查环境”。接收用 `jue init --sync-tools git --dry-run`，在 GitHub 建仓或发布用 `jue init --sync-tools github --dry-run`。确认后去掉 `--dry-run`，通过本机包管理器补齐工具。需要登录时执行 `gh auth login --web`。已用安装器的用户可跳过下文的全局 npm 安装。
+[安装后](./start-with-a-prompt.md)，在 Claude Code 用 `/jue`，在 Codex 用 `$jue`。
+
+1. **设备 A** 上说“让 review 在我的所有项目里可用，列出要分享给私有仓的文件”。核对附件后确认发布。
+2. **设备 B** 上说“从同一个私有仓接收 review，同名先比较”。检查提交和写入范围，确认后新开会话，请 review 读出清单中的标记。
+3. **持续更新**时说“帮我在后台接收已发布的版本”。单独确认调度权限。在 A 修改并发布一个新标记，等待 B 自动接收，再开新会话验证。
+4. **与同事分享**时，在 B [收录到项目](./user-scope-and-reuse.md#capture)，保留个人原件。
+
+<details><summary>手动配置、同步和故障排查</summary>
+
+使用[用户级安装器](./start-with-a-prompt.md)后对 `jue` 说“帮我接收另一台电脑的技能，先检查环境”。接收用 `jue init --sync-tools git --dry-run`，在 GitHub 建仓或发布用 `jue init --sync-tools github --dry-run`。确认后去掉 `--dry-run`，通过本机包管理器补齐工具。需要登录时执行 `gh auth login --web`。已用安装器的用户可跳过下文的全局 npm 安装。
 
 在设备 A [把项目技能提升到用户目录](./user-scope-and-reuse.md)，选择要发布的技能。设备 B 绑定同一私有 Git 仓，在新会话里读回相同附件。需要让 B 的同事也能复用时，再[收录到项目](./user-scope-and-reuse.md#capture)。
 
@@ -35,95 +44,21 @@ jue inspect --sync --diagnostics
 | 撤销本机上一次写入 | 关闭自动接收，再运行 `jue apply --sync --undo` |
 | 退出本设备 | `jue apply --sync --disconnect`，已安装技能保留 |
 
-个人同步支持 Claude Code 和 Codex 用户级 Skills，包括附件。绑定时可重复使用 `--adapter` 和 `--skill` 选择本机范围。配置、脚本和依赖变化需要审阅新提交。后台在用户登录期间每 15 分钟检查启用自动接收时绑定的用户目录，离线期间继续使用已安装版本。诊断中的 `version` 表示本机已应用的 Git 提交，`pending` 列出本机编辑；Agent 的实际加载在新会话验证。
+个人同步支持 Claude Code、Codex、Grok Build 的用户技能及附件。Codex 和 Grok Build 共用一份技能，绑定其中一个即可。比较和处理冲突时共享目录使用 `codex/名称`。绑定时可重复使用 `--adapter` 和 `--skill` 选择本机范围。配置、脚本和依赖变化需要审阅新提交。后台在用户登录期间每 15 分钟检查启用自动接收时绑定的用户目录，离线期间继续使用已安装版本。诊断中的 `version` 表示本机已应用的 Git 提交，`pending` 列出本机编辑；Agent 的实际加载在新会话验证。
 
 首次预览在请求信任时停止。审阅仓库配置和依赖后，把 `COMMIT` 换成完整提交号。带授权的预览会执行仓库配置并列出计划写入的文件。发布前检查整个技能目录及附件。发布后在发送端和接收端分别运行 `jue apply --sync`。
 
 - **项目晋升到用户**。在已有配置的项目运行 `jue apply --skill review --adapter claude --scope user --dry-run`，核对全部写入和删除项，再去掉 `--dry-run` 应用。选择用户技能发布后，另一台设备即可接收。
 - **用户技能落到项目**。在目标项目运行 `jue init --from claude --scope user --skill review --dry-run`，核对冲突后去掉 `--dry-run` 收录。再用 `jue apply --skill review --adapter claude --scope project --dry-run` 预览，确认后应用。用户副本保留。
 - **去重与合并**。内容一致的文件保持不变。同一技能两端都有改动时，先比较差异，再手工合并并发布。采用远端版本会替换整个选中技能。
-- **后台接收**。普通技能 Markdown 和 Markdown 引用文件可自动接收，其他变化需审阅提交。Git 传输超过 60 秒时开始终止进程，清理耗时取决于系统负载。拉取失败时保留已安装内容。用 `jue inspect --sync --diagnostics` 查看 `status` 和 `lastApplied`，检查 Git 能否免交互访问仓库，然后手动重试或等待下一轮。移动 CLI 后，关闭再开启自动更新以刷新路径。
+- **后台接收**。普通技能 Markdown 和 Markdown 引用文件可自动接收，其他变化需审阅提交。首次克隆最多等待 5 分钟，后续拉取或推送最多等待 60 秒，超时后开始终止进程，清理耗时取决于系统负载。拉取失败时保留已安装内容。用 `jue inspect --sync --diagnostics` 查看 `status` 和 `lastApplied`，检查 Git 能否免交互访问仓库，然后手动重试或等待下一轮。移动 CLI 后，关闭再开启自动更新以刷新路径。
 
-## 连同配置和预设一起恢复
+每次启用都绑定当前账户、运行目录和本次调度。任务与手动更新共用本机写入锁。注册期间到达的任务会短暂等待；停用或重新启用后，旧任务失效。
 
-需要恢复完整项目时，按下列步骤从受信任的仓库重建。先检查本地预设路径在新设备是否可解析。
+调度器先核对操作系统账户，再使用启用时选定的用户目录和运行目录。即使登录 Shell 和调度器的环境不同，也只在该绑定内接收。
 
-### 1. 建立个人资产仓库
+</details>
 
-至少纳入这些文件：
+## 保留本机工作
 
-- `ai.config.js`；
-- `.ai/`；
-- `package.json` 与对应 lockfile；
-- 存在时的 `ai-jue.lock`；
-- 本地 Preset 源码或明确版本引用。
-
-排除 `node_modules/`、构建产物、缓存、会话、密钥、内部路径和 Agent 用户级状态。
-MCP 凭据使用运行时环境注入，不写入资产仓库。
-
-### 2. 推送前检查
-
-在资产仓库中运行：
-
-```bash
-git status --short
-git diff --check
-npm run --if-present privacy-scan:release
-npx jue apply --adapter claude --scope user --dry-run --frozen
-```
-
-如果仓库没有隐私脚本，执行只读凭据、绝对路径和内部域名检查，并明确说明未运行
-仓库隐私门禁。向用户展示变更、排除项和验证结果，得到确认后才提交或推送。
-
-### 3. 在新设备恢复
-
-先确认仓库和目标目录。已有克隆时，在用户确认后更新：
-
-```bash
-git pull --ff-only
-```
-
-没有克隆时，先确认目标路径，再克隆用户指定的仓库。安装依赖：
-
-```bash
-npm ci
-```
-
-先做冻结检查和预览：
-
-```bash
-npx jue apply --all --dry-run --frozen
-```
-
-`--frozen` 失败时停止，报告 lock 或 Capability 不一致，不自动更新 lock。
-
-### 4. 应用到项目或用户空间
-
-项目级：
-
-```bash
-npx jue apply --all --frozen
-```
-
-用户级：
-
-```bash
-npx jue apply --adapter claude --scope user --dry-run --frozen
-npx jue apply --adapter claude --scope user --frozen
-```
-
-等待目标原生确认。`unconfirmed` 表示缺少原生确认路径；`failed` 必须作为失败报告。
-
-### 5. 验证
-
-```bash
-npx jue apply --all --check --frozen
-```
-
-用户空间：
-
-```bash
-npx jue apply --adapter claude --scope user --check --frozen
-```
-
-最后让目标 Agent 实际读取一个生成后的 Skill 或规则，确认能被发现。
+版本没有变化且没有待处理项时跳过技能正文。主动诊断可查本机修改。冲突留到下一轮，其他独立更新继续。远端删除技能时保留本机副本并解除该项管理。团队项目换机参阅[冻结重建](../reference/cli/capability.md)。

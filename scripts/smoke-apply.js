@@ -9,28 +9,43 @@ const nodeModulesPath = path.join(repoRoot, "node_modules");
 
 function runApplySmoke(preset) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `ai-jue-smoke-${preset}-`));
-  const configFile = path.join(tmpDir, "ai.config.js");
-  fs.writeFileSync(
-    configFile,
-    `module.exports = { preset: "${preset}", language: "en", extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-cursor", "ai-jue-adapter-codex"] };\n`,
-  );
+  try {
+    checkPreset(preset, tmpDir);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function checkPreset(preset, tmpDir) {
+  const configFile = path.join(tmpDir, "jue.config.js");
+  // Exercise the same preset order, language and adapters that contributors use.
+  if (preset === "internal") {
+    fs.copyFileSync(path.join(repoRoot, "jue.config.js"), configFile);
+  } else {
+    fs.writeFileSync(
+      configFile,
+      `module.exports = { presets: ["${preset}"], language: "en", extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"] };\n`,
+    );
+  }
 
   fs.symlinkSync(path.join(repoRoot, "packages"), path.join(tmpDir, "packages"), "dir");
   fs.symlinkSync(path.join(repoRoot, "node_modules"), path.join(tmpDir, "node_modules"), "dir");
 
   const env = {
     ...process.env,
+    HOME: path.join(tmpDir, "home"), USERPROFILE: path.join(tmpDir, "home"), JUE_HOME: path.join(tmpDir, "home/.ai-jue"),
     NODE_PATH: process.env.NODE_PATH
       ? `${nodeModulesPath}${path.delimiter}${process.env.NODE_PATH}`
       : nodeModulesPath,
   };
 
-  const result = spawnSync(process.execPath, [cliPath, "apply", "--all"], {
+  const apply = (...args) => spawnSync(process.execPath, [cliPath, "apply", "--all", ...args], {
     cwd: tmpDir,
     env,
     encoding: "utf8",
   });
 
+  const result = apply();
   if (result.status !== 0) {
     throw new Error(
       `Smoke apply failed for preset "${preset}":\n${result.stdout}\n${result.stderr}`,
@@ -40,17 +55,21 @@ function runApplySmoke(preset) {
   const requiredOutputs = ["AGENTS.md", "CLAUDE.md"];
 
   if (preset === "base") {
-    requiredOutputs.push(path.join(".cursor", "commands", "explain.md"));
-    for (const skill of ["ai-jue", "jue-extract", "jue-sync-local", "jue-sync-remote"]) {
+    for (const skill of ["jue"]) {
       requiredOutputs.push(
         path.join(".claude", "skills", skill, "SKILL.md"),
-        path.join(".cursor", "skills", skill, "SKILL.md"),
         path.join(".agents", "skills", skill, "SKILL.md"),
       );
     }
   }
   if (preset === "internal") {
-    requiredOutputs.push(path.join(".cursor", "commands", "repo-governance.md"));
+    requiredOutputs.push(
+      ".claude/commands/repo-governance.md",
+      ".claude/skills/adapter-creator/references/antigravity-native-mapping.md",
+      ".agents/skills/adapter-creator/SKILL.md",
+      ".agents/skills/ai-jue-antigravity-adapter/SKILL.md",
+      ".agents/skills/jue/SKILL.md",
+    );
   }
 
   const missing = requiredOutputs.filter((file) => !fs.existsSync(path.join(tmpDir, file)));
@@ -60,7 +79,27 @@ function runApplySmoke(preset) {
     );
   }
 
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  if (preset === "internal") {
+    // Updating a managed block preserves the checkout's final newline.
+    const instructions = (dir) => fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8")
+      .replace(/\r\n/g, "\n").replace(/\n$/, "");
+    if (instructions(tmpDir) !== instructions(repoRoot)) {
+      throw new Error("AGENTS.md differs from the presets. Preview and run npm run bootstrap.");
+    }
+    // Linked worktrees share info/exclude. Keep exact bootstrap exclusions in this repo.
+    const generated = fs.readdirSync(path.join(tmpDir, ".agents/skills"), { recursive: true, withFileTypes: true })
+      .filter(entry => entry.isFile())
+      .map(entry => "/" + path.relative(tmpDir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/")).sort();
+    const rules = fs.readFileSync(path.join(repoRoot, ".gitignore"), "utf8").split(/\r?\n/)
+      .filter(rule => rule.startsWith("/.agents/skills/")).sort();
+    if (JSON.stringify(generated) !== JSON.stringify(rules)) {
+      throw new Error("Match .gitignore to the generated files: " + generated.join(", "));
+    }
+    const check = apply("--check");
+    if (check.status !== 0) {
+      throw new Error(`Repository bootstrap is not stable:\n${check.stdout}\n${check.stderr}`);
+    }
+  }
 }
 
 /**
@@ -76,10 +115,10 @@ function runApplySmoke(preset) {
  */
 function runCoreExecutorSmoke() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ai-jue-smoke-core-executor-"));
-  const configFile = path.join(tmpDir, "ai.config.js");
+  const configFile = path.join(tmpDir, "jue.config.js");
   fs.writeFileSync(
     configFile,
-    `module.exports = { preset: "internal", language: "en", extensions: ["ai-jue-adapter-claude"] };\n`,
+    `module.exports = { presets: ["internal"], language: "en", extensions: ["ai-jue-adapter-claude"] };\n`,
   );
 
   fs.symlinkSync(path.join(repoRoot, "packages"), path.join(tmpDir, "packages"), "dir");
@@ -87,6 +126,7 @@ function runCoreExecutorSmoke() {
 
   const env = {
     ...process.env,
+    HOME: path.join(tmpDir, "home"), USERPROFILE: path.join(tmpDir, "home"), JUE_HOME: path.join(tmpDir, "home/.ai-jue"),
     NODE_PATH: process.env.NODE_PATH
       ? `${nodeModulesPath}${path.delimiter}${process.env.NODE_PATH}`
       : nodeModulesPath,

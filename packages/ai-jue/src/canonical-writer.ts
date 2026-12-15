@@ -1,10 +1,12 @@
 import fs from "fs";
 import path from "path";
+import { ASSET_DIR } from "./paths";
 import * as yaml from "js-yaml";
 import {
   assertNoLiteralCredentials,
   CanonicalDocumentSchema,
   getAssetText,
+  equivalentMarkdown,
   resolvePathWithinRoot,
   type CanonicalDocument,
   type SupportFile,
@@ -17,8 +19,6 @@ export interface CanonicalWriteFile {
 
 export interface CanonicalWriteOptions {
   dryRun?: boolean;
-  /** Target-private values returned through Adapter read() outboxes. */
-  tools?: Record<string, Record<string, unknown>>;
 }
 
 export interface CanonicalWriteResult {
@@ -97,7 +97,7 @@ function jsonFile(value: unknown, location: string): Buffer {
 }
 
 /**
- * Serializes a Canonical document into the portable `.ai/` asset layout.
+ * Serializes a Canonical document into the portable `.agents/` asset layout.
  * Existing different files are conflicts; identical files are left untouched.
  * Dry-run performs the same validation and conflict preflight without writing.
  */
@@ -121,6 +121,7 @@ export function writeCanonicalDocument(
 
   const files = new Map<string, Buffer>();
   const addFile = (relativePath: string, content: Buffer): void => {
+    if (relativePath !== "AGENTS.md") relativePath = ASSET_DIR + "/" + relativePath;
     resolvePathWithinRoot(root, relativePath, { rejectSymlinks: true });
     const portablePath = relativePath.split(path.sep).join("/");
     const existing = files.get(portablePath);
@@ -170,23 +171,22 @@ export function writeCanonicalDocument(
     addFile("mcp.json", jsonFile(validated.mcp, "Canonical mcp"));
   }
 
-  for (const [target, value] of Object.entries(options.tools ?? {})) {
-    addFile(`tools/${target}/config.json`, jsonFile(value, `Canonical tools.${target}`));
-  }
-
   const plannedFiles = [...files.entries()]
     .map(([filePath, content]) => ({ path: filePath, content }))
     .sort((left, right) => left.path.localeCompare(right.path));
   const conflicts: string[] = [];
-  const unchanged: string[] = [];
+  const unchanged = new Set<string>();
   for (const file of plannedFiles) {
     const absolutePath = resolvePathWithinRoot(root, file.path, { rejectSymlinks: true });
     if (!fs.existsSync(absolutePath)) continue;
     const stat = fs.lstatSync(absolutePath);
-    if (!stat.isFile() || !fs.readFileSync(absolutePath).equals(file.content)) {
+    const existing = stat.isFile() ? fs.readFileSync(absolutePath) : undefined;
+    const same = existing && (existing.equals(file.content) ||
+      (file.path.endsWith("/SKILL.md") && equivalentMarkdown(existing.toString("utf8"), file.content.toString("utf8"))));
+    if (!same) {
       conflicts.push(file.path);
     } else {
-      unchanged.push(file.path);
+      unchanged.add(file.path);
     }
   }
 
@@ -199,7 +199,7 @@ export function writeCanonicalDocument(
   if (!dryRun) {
     try {
       for (const file of plannedFiles) {
-        if (unchanged.includes(file.path)) continue;
+        if (unchanged.has(file.path)) continue;
         const absolutePath = resolvePathWithinRoot(root, file.path, { rejectSymlinks: true });
         fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
         fs.writeFileSync(absolutePath, file.content, { flag: "wx" });
@@ -214,5 +214,5 @@ export function writeCanonicalDocument(
     }
   }
 
-  return { dryRun, files: plannedFiles, written, unchanged, conflicts };
+  return { dryRun, files: plannedFiles, written, unchanged: [...unchanged], conflicts };
 }

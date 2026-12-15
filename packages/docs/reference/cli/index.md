@@ -17,15 +17,9 @@
 - 用户级安装：`jue apply --adapter claude --scope user`
 - 深度诊断：`jue inspect --diagnostics`
 
-## 作者命令
+## 作者工具
 
-资源命令只面向创建 Preset 或 Extension 的作者，不进入普通用户核心工作流：
-
-| 命令域 | 子命令 |
-| --- | --- |
-| [`jue capability`](capability.md) | `update` |
-| [npm](preset.md) | `ls`, `pack --dry-run` |
-| [`jue extension`](extension.md) | `validate` |
+[Capability](capability.md) · [Preset](preset.md) · [Extension](extension.md)
 
 ## 全局选项
 

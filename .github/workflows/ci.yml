@@ -12,6 +12,15 @@ jobs:
     
     steps:
     - uses: actions/checkout@v5
+
+    - name: Check for tracked files excluded by repository rules
+      run: |
+        tracked=$(git ls-files -ci --exclude-per-directory=.gitignore)
+        if [ -n "$tracked" ]; then
+          echo "Remove ignored files from the index or narrow the repository ignore rules."
+          echo "$tracked"
+          exit 1
+        fi
     
     - name: Use Node.js 22
       uses: actions/setup-node@v6
@@ -40,8 +49,8 @@ jobs:
     - name: Smoke Apply (base/internal)
       run: npm run smoke-apply
 
-    - name: Verify bilingual guides against published packages
-      run: node scripts/smoke-published-guides.js
+    - name: Verify bilingual guides against candidate archives
+      run: node scripts/smoke-published-guides.js --candidate
 
     - name: Security Audit
       run: npm audit --audit-level=high --omit=dev
@@ -61,4 +70,4 @@ jobs:
       - run: npm run build
       - run: npm run compile -w ai-jue-vscode
       - run: npx vitest run packages/ai-jue/test/personal-sync
-      - run: node scripts/smoke-personal-sync.js --timeout
+      - run: node scripts/smoke-personal-sync.js --timeout --scale

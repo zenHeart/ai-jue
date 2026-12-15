@@ -48,6 +48,8 @@ const zhArchitectureSidebar = [
     text: "架构",
     items: [
       { text: "架构总览", link: "/architecture/" },
+      { text: "架构设计原则", link: "/architecture/principles" },
+      { text: "资产管理原则", link: "/architecture/asset-principles" },
       {
         text: "适配器标准化",
         link: "/architecture/adapter-standardization",
@@ -77,7 +79,7 @@ const zhArchitectureSidebar = [
       { text: "支持画像", link: "/agents/" },
       { text: "Claude Code", link: "/agents/claude-code" },
       { text: "Codex", link: "/agents/codex" },
-      { text: "Grok Build（Cursor 兼容布局）", link: "/agents/cursor" },
+      { text: "Grok Build", link: "/agents/grok" },
       { text: "OpenClaw", link: "/agents/openclaw" },
       { text: "Hermes", link: "/agents/hermes" },
       { text: "Antigravity / Agy", link: "/agents/antigravity" },
@@ -119,6 +121,7 @@ const zhDeveloperSidebar = [
       { text: "实现状态", link: "/developer/implementation-status" },
       { text: "Roadmap", link: "/developer/roadmap" },
       { text: "Delivery Plan", link: "/developer/delivery-plan" },
+      { text: "Claude Code 执行手册", link: "/developer/claude-code-execution" },
     ],
   },
   {
@@ -160,6 +163,10 @@ const zhDeveloperSidebar = [
       {
         text: "RFC-0009 Adapter Read 合同",
         link: "/developer/rfcs/0009-adapter-read-contract",
+      },
+      {
+        text: "RFC-0010 共享资产与运行时分离（实施中）",
+        link: "/developer/rfcs/0010-shared-assets-and-runtime",
       },
     ],
   },
@@ -212,6 +219,8 @@ const enArchitectureSidebar = [
     text: "Architecture",
     items: [
       { text: "Overview", link: "/en/architecture/" },
+      { text: "Architecture principles", link: "/en/architecture/principles" },
+      { text: "Asset Management Principles", link: "/en/architecture/asset-principles" },
       {
         text: "Adapter Standardization",
         link: "/en/architecture/adapter-standardization",
@@ -241,7 +250,7 @@ const enArchitectureSidebar = [
       { text: "Support Profiles", link: "/en/agents/" },
       { text: "Claude Code", link: "/en/agents/claude-code" },
       { text: "Codex", link: "/en/agents/codex" },
-      { text: "Grok Build (Cursor layout)", link: "/en/agents/cursor" },
+      { text: "Grok Build", link: "/en/agents/grok" },
       { text: "OpenClaw", link: "/en/agents/openclaw" },
       { text: "Hermes", link: "/en/agents/hermes" },
       { text: "Antigravity / Agy", link: "/en/agents/antigravity" },
@@ -292,6 +301,7 @@ const enDeveloperSidebar = [
       },
       { text: "Roadmap", link: "/en/developer/roadmap" },
       { text: "Delivery Plan", link: "/en/developer/delivery-plan" },
+      { text: "Claude Code Runbook", link: "/en/developer/claude-code-execution" },
     ],
   },
   {
@@ -333,6 +343,10 @@ const enDeveloperSidebar = [
       {
         text: "RFC-0009 Adapter Read contract",
         link: "/en/developer/rfcs/0009-adapter-read-contract",
+      },
+      {
+        text: "RFC-0010 Shared assets and runtime state (implementing)",
+        link: "/en/developer/rfcs/0010-shared-assets-and-runtime",
       },
     ],
   },

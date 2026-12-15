@@ -1,13 +1,17 @@
 # 更新资产、处理冲突和回退
 
+对 `/jue`（Codex 中用 `$jue`）说“找到 review 应该维护的那一份，比较本地改动，预览更新影响”。保留本机差异，解决冲突后用新会话核对附件。
+
 ## 先找应该改的那份
 
 | 变更 | 修改位置 |
 | --- | --- |
 | 直接从 Claude Code 适配的技能 | `.claude/skills/`，再次使用 `apply --from claude` |
-| 已收录的项目清单 | `.ai/skills/review/references/check.md` |
+| 已收录的项目清单 | `.agents/skills/review/references/check.md` |
 | 团队通用清单 | [本地预设](./local-preset-development.md)或升级已发布预设并提交依赖锁 |
 | 多台设备上的个人技能 | [比较并发布个人版本](./cross-device-sync.md) |
+
+<details><summary>手动更新和诊断</summary>
 
 ## 预览变更，再更新
 
@@ -31,3 +35,5 @@ npx jue apply --adapter codex --check
 ```bash
 npx jue inspect --extension ai-jue-adapter-codex --diagnostics
 ```
+
+</details>

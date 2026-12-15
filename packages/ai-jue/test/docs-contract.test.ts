@@ -204,15 +204,19 @@ describe("documentation contract", () => {
     }
   });
 
-  it("keeps scenario guides free of deprecated command recommendations", () => {
-    for (const locale of ["guide", "en/guide"]) {
-      const directory = path.join(process.cwd(), "packages", "docs", locale);
-      for (const file of fs.readdirSync(directory)) {
-        if (!file.endsWith(".md")) continue;
-        const content = readRepoFile("packages", "docs", locale, file);
-        expect(content, `${locale}/${file}`).not.toMatch(/jue format|jue validate/);
+  it("keeps active bilingual contracts on the shared roots and current commands", () => {
+    const stale = /\bai\.config\.js\b|\.ai\/(?:skills|commands|rules)|ai-jue\.lock|--artifact-kind|\bjue (?:format|validate|extension validate|capability update)\b|\bextension validate\b|\$ai-jue\b|jue-(?:extract|sync-local|sync-remote)\b/;
+    for (const locale of ["", "en"]) {
+      for (const section of ["guide", "reference", "architecture", "agents", "specs", "ecosystem"]) {
+        const dir = path.join("packages", "docs", locale, section);
+        for (const file of fs.readdirSync(dir, { recursive: true, encoding: "utf8" })) {
+          if (/\.(?:md|txt)$/.test(file)) expect(readRepoFile(dir, file), path.join(dir, file)).not.toMatch(stale);
+        }
       }
+      for (const dir of ["", "packages/ai-jue", "packages/jue-preset-base"])
+        expect(readRepoFile(dir, locale ? "README.en.md" : "README.md")).not.toMatch(stale);
     }
+    expect(fs.readdirSync("packages/jue-preset-base/skills")).toEqual(["jue"]);
   });
 
   it("keeps asset journeys navigable and old bookmarks usable in both locales", () => {
@@ -248,7 +252,7 @@ describe("documentation contract", () => {
       const home = read("index.md");
       expect(home).toContain("@include: ./guide/setup.txt");
       expect(home).toContain("@include: ./guide/start-with-a-prompt.md#install");
-      for (const entry of ["$ai-jue", "/ai-jue"]) {
+      for (const entry of ["$jue", "/jue"]) {
         expect(home).toContain(entry);
         expect(start).toContain(entry);
       }
@@ -322,7 +326,7 @@ describe("documentation contract", () => {
       "index.md",
       "claude-code.md",
       "codex.md",
-      "cursor.md",
+      "grok.md",
       "openclaw.md",
       "hermes.md",
     ]) {
@@ -491,6 +495,7 @@ describe("documentation contract", () => {
       "implementation-status.md",
       "roadmap.md",
       "delivery-plan.md",
+      "claude-code-execution.md",
       path.join("rfcs", "index.md"),
       ...listRfcFiles().map((file) => path.join("rfcs", file)),
     ]) {

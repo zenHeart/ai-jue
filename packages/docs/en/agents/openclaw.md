@@ -23,7 +23,7 @@
 
 ### 1.1 Workspace (project tree)
 
-`AGENTS.md`, `skills/<name>/SKILL.md`, `hooks/<name>/HOOK.md`+`handler.js`.  
+`AGENTS.md`, `skills/<name>/SKILL.md`, `hooks/<name>/HOOK.md`+`handler.js`.
 OpenClaw's global Agent surface manages `commands`/`agents` runtime entry points;
 the project tree contains `AGENTS.md`, skills, and hooks, while MCP lives in the
 global `openclaw.json`.
@@ -32,7 +32,7 @@ global `openclaw.json`.
 
 | Format | Marker | Role |
 | --- | --- | --- |
-| Compatible bundle | `.claude-plugin/` / `.codex-plugin/` / `.cursor-plugin/` (or default Claude layout) | Content packs; mapped skills/hooks/MCP; **narrow trust boundary** |
+| Compatible bundle | `.claude-plugin/` / `.codex-plugin/` (or default Claude layout) | Content packs; mapped skills/hooks/MCP; **narrow trust boundary** |
 | Native plugin | `openclaw.plugin.json` + `package.json#openclaw.extensions` | In-process tools/channels/providers |
 
 ```bash
@@ -46,10 +46,10 @@ runtime surface is handled independently by OpenClaw's official loader.
 
 Bundle mapping highlights:
 
-- skills: all formats  
-- Claude/Cursor `commands/` → skill roots  
-- hooks: only OpenClaw-style `HOOK.md`+handler execute (mainly Codex-compatible packs); Claude `hooks/hooks.json` is detect-only  
-- agents: often detect-only for Claude/Cursor  
+- skills: all formats
+- Claude `commands/` → skill roots
+- hooks: only OpenClaw-style `HOOK.md`+handler execute (mainly Codex-compatible packs); Claude `hooks/hooks.json` is detect-only
+- agents: often detect-only for Claude
 - MCP: merged into embedded settings
 
 ## 2. Intended Jue mapping
@@ -69,7 +69,7 @@ Bundle mapping highlights:
   user's global `openclaw.json`.
 - `compatible-bundle` selects an Extension through
   `tools.openclaw.bundleAdapter`. Existing `bundleFormat: "claude" | "codex" |
-  "cursor" | "auto"` is migrated during merged-config normalization. `auto`
+  "auto"` is migrated during merged-config normalization. `auto`
   selects a provider according to whether hooks are present.
 - Canonical packs keep the Bundle's narrow trust boundary; the OpenClaw native
   runtime surface stays described by the Agent's official capability table.

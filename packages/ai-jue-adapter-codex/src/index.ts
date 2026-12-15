@@ -14,6 +14,8 @@ const codexAdapter: Adapter = {
       { id: "project", aliases: ["workspace", "auto"] },
       { id: "plugin", aliases: ["bundle", "compatible-bundle"] },
     ],
+    readsProjectInstructions: true,
+    skillRoots: { project: ".agents/skills", user: ".agents/skills" },
     discovery: ["AGENTS.md", ".agents/skills", ".codex"],
   },
   capabilities: {

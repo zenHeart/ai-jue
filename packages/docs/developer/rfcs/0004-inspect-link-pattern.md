@@ -43,7 +43,7 @@ finding 不改变退出码。
 扫描根（项目相对，仅直接子项）：
 
 - `.claude/skills`
-- `.cursor/skills`
+- `.grok/skills`
 - `.codex/skills`
 - `.agents/skills`
 

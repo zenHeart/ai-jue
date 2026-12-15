@@ -13,9 +13,7 @@ export default defineExtension({
 Adapter，用户按 Adapter identity 选择目标，Core 对每个 Adapter 分别解析目标上下文、
 Artifact 差异和确认。
 
-当前实现支持多 Adapter Extension。`apply`、`inspect --diagnostics` 与
-`extension validate` 通过 `package#adapterId` 或 Adapter metadata 别名选择目标，单
-Adapter Extension 保持包名选择语法。
+多 Adapter 包在 `apply` 中通过 `package#adapterId` 或 Adapter 元数据别名选取目标。单 Adapter 包可以直接使用包名。在 `inspect --extension <package>` 中用 `--adapter <id>` 选择诊断和夹具检查的目标。
 
 入口模块在导入阶段不得读写文件、联网、执行进程或修改全局状态。npm
 `peerDependencies` 声明消费者兼容的 `ai-jue-core` 版本，`devDependencies`
@@ -25,7 +23,7 @@ Adapter Extension 保持包名选择语法。
 Host 按 Node 的 project-local-first 顺序解析 Extension，并在导入入口前校验
 包名、版本、解析路径和 `ai-jue-core` peer range。缺失、非法或与 Host Core
 不兼容的 range 均 fail closed；Host 不回退到另一份 Adapter，也不自动改写依赖。
-`apply`、`extension validate` 与 `inspect --diagnostics` 使用同一解析结果。
+`apply`、`inspect --extension <package> --fixtures <dir>` 与 `inspect --diagnostics` 使用同一解析结果。
 
 ## `defineExtension`
 
@@ -62,6 +60,8 @@ Capability 的 Extension 可以使用空的 `adapters` 数组；没有 Adapter �
 
 ## `Adapter`
 
+`metadata.skillRoots` 声明项目和用户技能的相对路径。目录按类别再分一层时设置 `categorized`。项目直接使用根 `AGENTS.md` 时设置 `readsProjectInstructions`，宿主将用户原文保留在管理区外。
+
 ```ts
 interface Adapter {
   id: string;
@@ -86,6 +86,8 @@ interface AdapterMetadata {
   artifacts: readonly { id: string; aliases?: readonly string[] }[];
   defaultArtifact: string;
   discovery?: readonly string[];
+  readsProjectInstructions?: boolean;
+  skillRoots?: Partial<Record<"project" | "user", string>> & { categorized?: boolean };
 }
 
 interface ArtifactTargetContext {

@@ -8,7 +8,7 @@ import path from 'path';
  */
 export const PROJECT_SKILL_ROOTS = [
   '.claude/skills',
-  '.cursor/skills',
+  '.grok/skills',
   '.codex/skills',
   '.agents/skills',
 ] as const;

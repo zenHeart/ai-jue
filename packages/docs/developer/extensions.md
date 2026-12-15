@@ -54,7 +54,7 @@ Artifact strategy 组合能力，不通过加载其他具体 Agent 的 Adapter �
 ai-jue 自身使用同一机制。`jue-preset-internal` 提供治理规则、命令、测试和文档
 资产，项目配置经过 Canonical DSL，再由 Extension 与 Adapter 生成开发 Artifact。
 新增目标无需修改 Core 或 CLI 的目标专用表。当前实现差距与完成标准见
-[实现状态中的可扩展性审查](../developer/implementation-status.md#可扩展性审查)。
+[实现状态中的可扩展性审查](../developer/implementation-status.md)。
 
 完整合同见 [Adapter 标准](../architecture/adapter-standardization.md)、
 [Extension API](../reference/extension-api.md)。

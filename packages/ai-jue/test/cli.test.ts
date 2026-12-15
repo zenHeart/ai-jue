@@ -45,7 +45,7 @@ describe("init command", () => {
     (fs.mkdirSync as any).mockImplementation(() => {});
   });
 
-  it("should create ai.config.js and .ai directory when user answers Y", async () => {
+  it("should create jue.config.js and .agents directory when user answers Y", async () => {
     const promise = initHandler({} as any);
 
     // Wait for first question
@@ -75,21 +75,21 @@ describe("init command", () => {
     await promise;
 
     expect(fs.writeFileSync).toHaveBeenCalledWith(
-      expect.stringContaining("ai.config.js"),
+      expect.stringContaining("jue.config.js"),
       expect.stringContaining('presets: ["base"]'),
     );
     const writtenConfigCall = (fs.writeFileSync as any).mock.calls.find(
-      ([filePath]: [string]) => filePath.endsWith("ai.config.js"),
+      ([filePath]: [string]) => filePath.endsWith("jue.config.js"),
     );
     expect(writtenConfigCall).toBeDefined();
     expect(writtenConfigCall[1]).toContain("module.exports = {");
     expect(writtenConfigCall[1]).not.toContain("@type");
     expect(writtenConfigCall[1]).not.toContain("import('ai-jue')");
-    expect(fs.mkdirSync).toHaveBeenCalledWith(expect.stringContaining(".ai"));
+    expect(fs.mkdirSync).toHaveBeenCalledWith(expect.stringContaining(".agents"));
     expect(logger.success).toHaveBeenCalledWith("commands.init.created_config");
   });
 
-  it("should generate ESM export default in ai.config.js when package.json has type module", async () => {
+  it("should generate ESM export default in jue.config.js when package.json has type module", async () => {
     (fs.existsSync as any).mockImplementation((p: string) =>
       String(p).endsWith("package.json"),
     );
@@ -97,7 +97,7 @@ describe("init command", () => {
 
     const promise = initHandler({} as any);
 
-    // 1. Create ai.config.js?
+    // 1. Create jue.config.js?
     await new Promise((resolve) => setTimeout(resolve, 0));
     questionCallback("Y");
 
@@ -109,14 +109,14 @@ describe("init command", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     questionCallback("n");
 
-    // 4. Create .ai directory?
+    // 4. Create .agents directory?
     await new Promise((resolve) => setTimeout(resolve, 0));
     questionCallback("n");
 
     await promise;
 
     const writtenConfigCall = (fs.writeFileSync as any).mock.calls.find(
-      ([filePath]: [string]) => filePath.endsWith("ai.config.js"),
+      ([filePath]: [string]) => filePath.endsWith("jue.config.js"),
     );
     expect(writtenConfigCall).toBeDefined();
     expect(writtenConfigCall[0]).not.toMatch(/ai\.config\.cjs$/);
@@ -129,11 +129,11 @@ describe("init command", () => {
   it("should skip creation if user answers n", async () => {
     const promise = initHandler({} as any);
 
-    // Create ai.config.js? n
+    // Create jue.config.js? n
     await new Promise((resolve) => setTimeout(resolve, 0));
     questionCallback("n");
 
-    // Create .ai directory? n
+    // Create .agents directory? n
     await new Promise((resolve) => setTimeout(resolve, 0));
     questionCallback("n");
 

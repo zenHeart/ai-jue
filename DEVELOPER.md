@@ -7,7 +7,7 @@
 ```bash
 git clone https://github.com/zenHeart/ai-jue.git
 cd ai-jue
-npm install && npm dedupe
+npm ci
 npm run build
 ```
 
@@ -15,9 +15,9 @@ npm run build
 
 | 包 | 路径 | 说明 |
 |---|---|---|
-| `ai-jue` | `packages/ai-jue` | CLI 主包（`jue` 命令） |
+| `ai-jue` | `packages/jue` | CLI 主包（`jue` 命令） |
 | `ai-jue-core` | `packages/ai-jue-core` | 核心工具库（deepMerge、generateMarkdownFile 等） |
-| `ai-jue-adapter-*` | `packages/ai-jue-adapter-*` | 适配器（Claude / Cursor / Codex / OpenClaw / Hermes） |
+| `ai-jue-adapter-*` | `packages/ai-jue-adapter-*` | 适配器（Claude Code / Codex / Antigravity / OpenClaw / Hermes） |
 | `jue-preset-base` | `packages/jue-preset-base` | 基础预设 |
 | `jue-preset-internal` | `packages/jue-preset-internal` | 内部自举预设 |
 
@@ -53,6 +53,18 @@ npx vitest --watch packages/ai-jue/test/resolver-root-agents.test.ts
 - `*.integration.test.ts` — 集成测试（涉及真实 preset 加载）
 - `*.snapshot.test.ts` — 快照测试（适配器能力矩阵）
 
+## 在本仓使用 Jue
+
+完成依赖安装和构建后，根目录 `jue.config.js` 加载私有工作区预设 `jue-preset-internal`，它继承 `jue-preset-base`。修改通用内容请编辑 base，本仓规则和开发技能请编辑 internal。
+
+```bash
+npm run bootstrap -- --dry-run
+npm run bootstrap
+npm run bootstrap -- --check
+```
+
+这组命令同时适配 Codex 和 Claude Code，Grok Build 直接读取共享技能。先确认预览中的变更，尤其是已存在的本地技能。只用一个 Agent 时可按[自举规范](packages/docs/specs/preset-internal.md)选择目标。根 `AGENTS.md` 是提交到 Git 的生成结果，随预设修改一并更新。其他 Agent 专用文件按需在本地生成。CI 用 `npm run smoke-apply` 在空目录中核对根指令与预设的一致性。
+
 ## 在外部项目中本地调试
 
 修改代码后，若需在外部真实项目中验证效果，有两种方式。
@@ -72,7 +84,7 @@ cd /path/to/your-project
 npm link ai-jue ai-jue-core jue-preset-base
 
 # 3. 运行 jue apply 验证
-npx jue apply --adapter cursor --adapter codex --adapter claude
+npx jue apply --adapter codex --adapter claude
 ```
 
 调试完成后解除 link：
@@ -110,6 +122,9 @@ node --inspect-brk ./packages/ai-jue/dist/cli.js apply --all
 # smoke 测试：验证 base/internal 预设的 apply 端到端流程
 npm run smoke-apply
 
+# 在临时项目中安装当前源码打出的候选包，核对双语教程与 npm ci
+node scripts/smoke-published-guides.js --candidate
+
 # 包一致性检查
 npm run check-consistency
 
@@ -117,7 +132,7 @@ npm run check-consistency
 npm run check-base-i18n
 
 # 完整发布门禁
-npm run release-gate:v1.1
+npm run release-gate
 ```
 
 ## 代码风格
@@ -152,6 +167,6 @@ npm run release-gate:v1.1
 
 ### 个人技能同步回归
 
-使用 Node.js 22.12+。完成 `npm run build` 后，运行 `node scripts/smoke-personal-sync.js`。脚本用本地 Git 仓和两个临时用户目录验证发布、接收、重复执行、冲突保护和恢复。加 `--timeout` 模拟 Git 卡住，约一分钟后核对诊断、旧版保留和重试。已安装 Claude Code 与 Codex 时，加 `--native` 验证新会话技能发现。实际模型调用还需单独验证附件返回值。
+使用 Node.js 22.12+。完成 `npm run build` 后，运行 `node scripts/smoke-personal-sync.js`。脚本用本地 Git 仓和两个临时用户目录验证发布、接收、重复执行、冲突保护和恢复。加 `--scale` 验证千项技能中的增量读取。加 `--timeout` 模拟 Git 卡住，约一分钟后核对诊断、旧版保留和重试。已安装 Claude Code 与 Codex 时，加 `--native` 验证新会话技能发现。实际模型调用还需单独验证附件返回值。
 
 在 Windows 上检查定时任务时，先用隔离账号和测试仓完成首次接收。模拟 Git 拉取无响应，确认 60 秒后开始终止 Git 进程树，Windows 额外预留 60 秒执行清理。检查辅助进程已退出、`jue inspect --sync --diagnostics` 显示超时且旧版本仍可用。恢复仓库访问，检查下一次接收成功，再运行 `jue apply --sync --disconnect`，确认任务已移除。

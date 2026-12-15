@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -9,6 +9,40 @@ function makeTempDir(): string {
 }
 
 describe('loadAssetsFromDir', () => {
+  it('selects a translation without enumerating sibling skills', async () => {
+    const dir = makeTempDir();
+    const skills = path.join(dir, 'skills');
+    fs.mkdirSync(skills);
+    fs.writeFileSync(path.join(skills, 'review.md'), 'Default');
+    fs.writeFileSync(path.join(skills, 'review.zh.md'), 'Localized');
+    const scan = vi.spyOn(fs.promises, 'readdir');
+    try {
+      const config = await loadAssetsFromDir(dir, 'zh-CN', new Set(['review']));
+      expect(config.skills).toEqual({ review: { content: 'Localized' } });
+      expect(scan).not.toHaveBeenCalled();
+      await expect(loadAssetsFromDir(dir, 'en', new Set(['../outside']))).rejects.toThrow(/Invalid/);
+    } finally {
+      scan.mockRestore();
+      fs.rmSync(dir, { recursive: true });
+    }
+  });
+
+  it.each(['skills', 'skills/review/references'])('refuses a linked asset root %s', async relative => {
+    const dir = makeTempDir();
+    try {
+      const target = path.join(dir, 'private');
+      fs.mkdirSync(target);
+      if (relative !== 'skills') {
+        fs.mkdirSync(path.join(dir, 'skills/review'), { recursive: true });
+        fs.writeFileSync(path.join(dir, 'skills/review/SKILL.md'), 'Body');
+      }
+      fs.symlinkSync(target, path.join(dir, relative), 'junction');
+      await expect(loadAssetsFromDir(dir, 'en', new Set(['review']))).rejects.toThrow(/Symbolic link/);
+    } finally {
+      fs.rmSync(dir, { recursive: true });
+    }
+  });
+
   it('loads AGENTS.md into context.global', async () => {
     const dir = makeTempDir();
     fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Global Context');

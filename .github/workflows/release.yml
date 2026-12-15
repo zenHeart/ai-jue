@@ -78,6 +78,9 @@ jobs:
       - name: Smoke Apply
         run: npm run smoke-apply
 
+      - name: Verify candidate archives before publishing
+        run: node scripts/smoke-published-guides.js --candidate
+
       - name: Build Documentation
         run: npm run docs:build
 

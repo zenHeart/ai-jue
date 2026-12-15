@@ -30,7 +30,7 @@ Extensions provide executable behavior. Their trust boundaries remain separate.
 
 Core owns Canonical validation, extension registration, Artifact changes,
 authorization, atomic execution, rollback, and confirmation results. Core does
-not know Claude, Cursor, Codex, or any other Agent name, layout, CLI command,
+not know Claude, Codex, or any other Agent name, layout, CLI command,
 or Plugin rule.
 
 ### 2.2 Adapters describe themselves
@@ -71,7 +71,7 @@ jue-preset-internal
         ↓
 commands / rules / skills / hooks / agents
         ↓
-ai.config.js + Canonical DSL
+jue.config.js + Canonical DSL
         ↓
 Extension / Adapter
         ↓
@@ -92,7 +92,7 @@ the same pipeline with minimal project-specific knowledge:
 | Adapter authoring | `jue-preset-internal/skills/adapter-creator` | Guide Capability mappings, Artifact generation, round trips, and native confirmation |
 | Adapter contract tests | `ai-jue-core/testkit` | Reuse equivalence, idempotency, field-preservation, security, and change-shape tests |
 | Artifact execution | `ArtifactChange` and the Core executor in `ai-jue-core` | Centralize authorization, path boundaries, atomic writes, and rollback |
-| Extension validation | `jue extension validate` | Validate npm Extension metadata, guarded loading, and real fixtures |
+| Extension validation | `jue inspect --extension` | Validate npm Extension metadata, guarded loading, and real fixtures |
 | Preview and CI | `jue apply --dry-run`, `jue apply --check` | Review changes before writing and verify drift and confirmation in CI |
 | Contract synchronization | Governance rules and documentation contracts in `jue-preset-internal` | Keep README, Architecture, Reference, Spec, and implementation status aligned |
 

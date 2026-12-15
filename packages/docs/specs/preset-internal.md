@@ -24,12 +24,17 @@ Command 元数据写入 `commands/*/prompt.md` frontmatter。
 
 ## 3. 自举 Runbook
 
-1. 根 `ai.config.js` 配置 `presets: ["internal"]`。
-2. 执行 `npx jue apply --all`。
-3. 检查生成文件和第二次执行零 diff。
-4. 不把生成文件称为唯一事实源；Preset 与 Canonical 输入才是事实源。
+根目录 `jue.config.js` 通过 `presets: ["internal"]` 选择工作区内的私有预设。它组合基础预设，再叠加本仓规则和技能。修改预设来源后，在仓库根目录运行本地构建的 CLI。
 
-最低证据是全局上下文可加载、至少一类结构化能力可生成、干净 checkout 可重复。
+```bash
+npm ci
+npm run build
+npm run bootstrap -- --dry-run
+```
+
+核对预览后执行 `npm run bootstrap`，再用 `npm run bootstrap -- --check` 确认无差异。只使用一个 Agent 时可指定 `npx jue apply --adapter codex`，同样先预览再检查。
+
+根目录生成的 `AGENTS.md` 随仓库提交，供首次克隆时直接读取。各 Agent 专用产物保留在本地。`npm run smoke-apply` 在隔离目录重新生成根指令，核对提交版本和二次执行结果。
 
 ## 4. 演进策略
 

@@ -5,9 +5,9 @@ umask 077
 agent= lang=en
 for arg in "$@"; do
   case "$arg" in
-    codex|claude) agent=$arg ;;
+    codex|claude|grok) agent=$arg ;;
     zh|en) lang=$arg ;;
-    *) echo "Usage: bash install.sh [codex|claude] [zh|en]" >&2; exit 2 ;;
+    *) echo "Usage: bash install.sh [codex|claude|grok] [zh|en]" >&2; exit 2 ;;
   esac
 done
 if [[ -z $agent ]]; then
@@ -15,12 +15,33 @@ if [[ -z $agent ]]; then
   elif [[ -n ${CLAUDECODE:-} && -z ${CODEX_THREAD_ID:-} ]]; then agent=claude
   elif [[ -d "$HOME/.codex" && ! -d "$HOME/.claude" ]]; then agent=codex
   elif [[ -d "$HOME/.claude" && ! -d "$HOME/.codex" ]]; then agent=claude
-  else echo "Choose the Agent you use: bash install.sh codex  or  bash install.sh claude" >&2; exit 2
+  elif [[ -d "$HOME/.grok" && ! -d "$HOME/.codex" && ! -d "$HOME/.claude" ]]; then agent=grok
+  else echo "Choose the Agent you use: bash install.sh codex  or  bash install.sh claude  or  bash install.sh grok" >&2; exit 2
   fi
 fi
-root="$HOME/.ai-jue"
+root="${JUE_HOME-$HOME/.ai-jue}"
+[[ "$root" = /* && "$root" != / && "$root" != "$HOME" && "$root" != *$'\n'* && "$root" != *:* ]] || exit 1
+case "$root/" in
+  *'/../'*|*'/./'*|*'//'*|*'/.git/'*|*'/.agents/'*|*'/.claude/'*|*'/.codex/'*|*'/.grok/'*|*'/node_modules/'*) exit 1 ;;
+esac
+parent="$root"
+while [[ $parent != / ]]; do
+  [[ ! -L "$parent" ]] || { echo "Choose a runtime without symlinks." >&2; exit 1; }
+  parent=$(dirname "$parent")
+done
+export JUE_HOME="$root"
+if [[ -e "$root/device.key" ]]; then
+  [[ ! -L "$root/device.key" && -f "$root/device.key" ]] && grep -Eq '^[0-9a-f]{64}$' "$root/device.key" || exit 1
+else
+  if [[ -d "$root" && -n "$(ls -A "$root")" ]]; then
+    echo "Choose an empty directory with JUE_HOME. Existing files were preserved." >&2
+    exit 1
+  fi
+  mkdir -p "$root"
+  ( set -C; od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$root/device.key" )
+fi
 bin="$root/bin"
-app="$root/runtime/1.4.0"
+app="$root/runtime/3.0.0"
 [[ "$HOME" == /* && "$HOME" != / && ! -L $root && ! -L $bin && ! -L "$root/runtime" && ! -L $app ]] || exit 1
 mkdir -p "$bin" "$app"
 cd "$app"
@@ -57,12 +78,13 @@ if [[ -z $node ]]; then
   node="$runtime/bin/node"
 fi
 export PATH="$(dirname "$node"):$PATH"
-if [[ ! -x "$app/node_modules/.bin/jue" ]] || ! "$node" -e 'process.exit(require("./node_modules/jue-preset-base/package.json").version==="1.4.0"?0:1)' 2>/dev/null; then
-  npm install --prefix "$app" --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@1.4.0
+if [[ ! -x "$app/node_modules/.bin/jue" ]] || ! "$node" -e 'process.exit(require("./node_modules/jue-preset-base/package.json").version==="3.0.0"?0:1)' 2>/dev/null; then
+  npm install --prefix "$app" --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@3.0.0
 fi
 test -x "$app/node_modules/.bin/jue"
 {
   printf '%s\n' '#!/usr/bin/env bash' '# Managed by ai-jue'
+  printf 'export JUE_HOME=%q\n' "$root"
   printf 'export PATH=%q:"$PATH"\n' "$(dirname "$node")"
   printf 'exec %q %q "$@"\n' "$node" "$app/node_modules/.bin/jue"
 } >"$tmp/jue"
@@ -79,7 +101,7 @@ case "${SHELL:-}" in
     else profiles+=("$HOME/.profile"); fi ;;
   *) profiles=("$HOME/.profile") ;;
 esac
-line='case ":$PATH:" in *":$HOME/.ai-jue/bin:"*) ;; *) export PATH="$HOME/.ai-jue/bin:$PATH" ;; esac'
+printf -v line 'case ":$PATH:" in *:%q:*) ;; *) export PATH=%q:"$PATH" ;; esac' "$bin" "$bin"
 for profile in "${profiles[@]}"; do
   if [[ -L $profile || -e $profile && ! -w $profile ]]; then
     echo "Profile unchanged. Add this to your shell: $line"
@@ -88,4 +110,4 @@ for profile in "${profiles[@]}"; do
   fi
 done
 echo "Jue $("$bin/jue" --version) verified for $agent. Open a fresh terminal and Agent session."
-echo 'Run now: "$HOME/.ai-jue/bin/jue" inspect --assets'
+echo "Open a fresh Agent session and select jue."

@@ -1,11 +1,12 @@
 # jue-preset-base 规范
 
 > 状态：Draft
-> 版本：1.4.0
+> 版本：3.0.0
 
 ## 1. 定位
 
-`jue-preset-base` 提供四个双语技能，负责发现、沉淀、组合、适配和分享资产。npm 包声明 CLI、Claude Code 和 Codex 适配器依赖。
+`jue-preset-base` 提供一个双语技能 `jue`，负责发现、沉淀、组合、适配和分享资产。npm 包声明 CLI、Claude Code 和 Codex 适配器依赖。
+
 ## 2. Canonical 结构
 
 ```text
@@ -14,8 +15,9 @@ packages/jue-preset-base/
 ├── AGENTS.en.md
 ├── commands/<command-id>/prompt.md
 ├── commands/<command-id>/prompt.en.md
-├── skills/<skill-id>/SKILL.md
-├── skills/<skill-id>/SKILL.en.md
+├── skills/jue/SKILL.md
+├── skills/jue/SKILL.en.md
+├── skills/jue/references/
 └── package.json
 ```
 
@@ -41,16 +43,9 @@ Command 元数据写入 prompt frontmatter，Skill 元数据写入 `SKILL.md` fr
 
 存储 ID 就是 Canonical command ID。
 
-### 3.3 资产运营 Skill
+### 3.3 一个公开技能
 
-| Skill | 结果 |
-| --- | --- |
-| `ai-jue` | 根据当前 Agent 和资产范围选择流程 |
-| `jue-extract` | 盘点重复主题，脱敏收录项目或用户技能 |
-| `jue-sync-local` | 跨 Agent、项目或用户空间预览、应用和验证 |
-| `jue-sync-remote` | 隐私检查、Git 同步与新设备冻结恢复 |
-
-Skill 只编排用户交互与验证；转换和写入由 ai-jue CLI 与 Adapter 完成。
+`skills/jue/SKILL.md` 与英文版本按意图加载 `references/` 中的提取、复用和同步步骤。每个流程都要先预览、确认范围并在新会话验证。
 
 ### 3.4 扩展 Command
 

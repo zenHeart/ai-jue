@@ -11,12 +11,10 @@ import { logger } from "../logger";
 import {
   BUILTIN_ADAPTER_BOOTSTRAP,
 } from "../builtin-adapter-bootstrap";
-import {
-  findAdapterPackageNames,
-  loadAdapterCatalog,
-  resolveAdapterAlias,
-} from "../adapter-discovery";
+import { resolveAdapterAlias } from "../adapter-discovery";
+import { detectAgents } from "../discovery";
 import { loadAdapterSelection } from "../extension-loader";
+import { ASSET_DIR, CONFIG_FILE, workspaceRoot } from "../paths";
 import { writeCanonicalDocument } from "../canonical-writer";
 import type { Adapter } from "ai-jue-core";
 
@@ -74,7 +72,7 @@ export const builder: CommandBuilder = (yargs) => yargs
   });
 
 export interface InitFlowOptions {
-  promptForAiDir?: boolean;
+  promptForAssetDir?: boolean;
   ensurePresetInstalled?: boolean;
   from?: string;
   adapters?: string[];
@@ -123,7 +121,7 @@ function installPresetPackage(presetName: string, cwd: string = process.cwd()): 
 }
 
 /**
- * Renders the initial `ai.config.js` template matching the project's module
+ * Renders the initial `jue.config.js` template matching the project's module
  * format (`export default` for `"type": "module"` projects, `module.exports`
  * otherwise). Deliberately omits a `@type {import('ai-jue').Config}` JSDoc
  * annotation because `ai-jue` is a CLI-only package with no library type entry.
@@ -159,31 +157,6 @@ ${extensions}${targets}
 `;
 }
 
-async function detectSourceAdapters(cwd: string): Promise<Adapter[]> {
-  let discovered: string[] = [];
-  try {
-    discovered = await findAdapterPackageNames(cwd);
-  } catch {
-    // Discovery is best-effort during init; explicit --from remains authoritative.
-    discovered = [];
-  }
-  const builtins = BUILTIN_ADAPTER_BOOTSTRAP
-    .map((entry) => entry.packageName)
-    .filter((packageName) => canResolveBuiltinAdapter(packageName, cwd));
-  const catalog = loadAdapterCatalog(
-    [...new Set([...discovered, ...builtins])],
-    cwd,
-    { onError: () => undefined },
-  );
-  return catalog.entries.flatMap((entry) =>
-    entry.adapters.filter((adapter) =>
-      adapter.metadata?.discovery?.some((relativePath) =>
-        fs.existsSync(path.join(cwd, relativePath)),
-      ),
-    ),
-  );
-}
-
 async function resolveSourceAdapter(
   from: string | undefined,
   cwd: string,
@@ -192,21 +165,22 @@ async function resolveSourceAdapter(
   if (from?.trim()) {
     return loadAdapterSelection(resolveAdapterAlias(from.trim(), cwd), cwd);
   }
-  const detected = await detectSourceAdapters(cwd);
+  // Inventory must not import installed third-party packages or interpret shared files as a client.
+  const detected = detectAgents(cwd).filter(id => canResolveBuiltinAdapter("ai-jue-adapter-" + id, cwd));
   if (detected.length === 0) return undefined;
-  if (detected.length === 1) return detected[0];
+  if (detected.length === 1) return loadAdapterSelection(resolveAdapterAlias(detected[0], cwd), cwd);
   if (yes) {
     throw new Error(t("commands.init.multiple_sources", {
-      names: detected.map((adapter) => adapter.id).join(", "),
+      names: detected.join(", "),
     }));
   }
   logger.info(t("commands.init.select_source", {
-    names: detected.map((adapter, index) => `${index + 1}. ${adapter.id}`).join("\n"),
+    names: detected.map((id, index) => `${index + 1}. ${id}`).join("\n"),
   }));
   const answer = await askQuestion(t("commands.init.source_selection_prompt"));
   const selected = detected[Number(answer) - 1];
   if (!selected) throw new Error(t("commands.init.invalid_source_selection"));
-  return selected;
+  return loadAdapterSelection(resolveAdapterAlias(selected, cwd), cwd);
 }
 
 async function resolveTemplateOptions(
@@ -218,7 +192,7 @@ async function resolveTemplateOptions(
     .map((entry) => entry.packageName)
     .filter((packageName) => canResolveBuiltinAdapter(packageName, cwd));
   const explicit = (adapters ?? []).map((adapter) => resolveAdapterAlias(adapter, cwd));
-  const extensions = [...new Set([...builtins, ...explicit])];
+  const extensions = [...new Set(explicit.length ? explicit : builtins)];
   const targetSelections = explicit.length > 0
     ? explicit
     : source
@@ -240,33 +214,24 @@ async function resolveTemplateOptions(
 }
 
 export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> {
-  const promptForAiDir = options.promptForAiDir ?? true;
+  const promptForAssetDir = options.promptForAssetDir ?? true;
   const ensurePresetInstalled = options.ensurePresetInstalled ?? true;
-  const cwd = options.cwd ?? process.cwd();
-  const yes = Boolean(options.yes);
+  const cwd = options.cwd ?? workspaceRoot();
+  const yes = Boolean(options.yes || options.dryRun);
   const dryRun = Boolean(options.dryRun);
 
   logger.info(t("commands.init.running"));
   const esm = isEsmProject(cwd);
-  const configFileName = "ai.config.js";
+  const configFileName = CONFIG_FILE;
   const configPath = path.join(cwd, configFileName);
   let selectedPreset = "base";
 
-  // Explicit extraction and non-interactive runs resolve the source before any
-  // writes. Interactive init keeps its historical first prompt, then discovers
-  // an unambiguous source after the user has chosen the project defaults.
+  // Resolve an explicit or non-interactive source before writing the configuration.
   const source = options.from?.trim() || yes
     ? await resolveSourceAdapter(options.from, cwd, yes)
     : undefined;
 
-  const existingConfigPaths = [
-    "ai.config.js", "ai.config.cjs", "ai.config.json",
-    "jue.config.js", "jue.config.cjs", "jue.config.json",
-    ".airc.js", ".airc.json", ".juerc.js", ".juerc.json",
-  ];
-  const existingConfig = existingConfigPaths.find((entry) =>
-    fs.existsSync(path.join(cwd, entry)),
-  );
+  const existingConfig = fs.existsSync(configPath);
 
   let createConfig = true;
   if (existingConfig) {
@@ -292,7 +257,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
     }
   }
 
-  if (ensurePresetInstalled) {
+  if (ensurePresetInstalled && !dryRun) {
     if (!isPresetInstalled(selectedPreset, cwd)) {
       if (yes) {
         logger.warn(t("commands.init.skip_install_auto", {
@@ -328,14 +293,13 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
     }
   }
 
-  const resolvedSource = source ?? await resolveSourceAdapter(undefined, cwd, yes);
+  const resolvedSource = yes || source ? source : await resolveSourceAdapter(undefined, cwd, false);
   if (resolvedSource) {
-    const tools: Record<string, Record<string, unknown>> = {};
-    const canonical = await resolvedSource.read({ artifactRoot: cwd, scope: "project", tools });
-    const result = writeCanonicalDocument(canonical, path.join(cwd, ".ai"), { dryRun, tools });
+    const canonical = await resolvedSource.read({ artifactRoot: cwd, scope: "project" });
+    const result = writeCanonicalDocument(canonical, cwd, { dryRun });
     if (dryRun) {
       logger.info(t("commands.init.extract_preview", { count: result.files.length }));
-      for (const file of result.files) logger.info(JSON.stringify(".ai/" + file.path));
+      for (const file of result.files) logger.info(JSON.stringify(file.path));
     } else {
       logger.success(t("commands.init.extracted", { count: result.written.length }));
     }
@@ -344,19 +308,12 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
     }
   }
 
-  if (!resolvedSource && promptForAiDir) {
-    const aiDir = path.join(cwd, ".ai");
-    if (!fs.existsSync(aiDir)) {
+  if (!resolvedSource && promptForAssetDir && !dryRun) {
+    const assetDir = path.join(cwd, ASSET_DIR);
+    if (!fs.existsSync(assetDir)) {
       const answer = yes ? "n" : await askQuestion(t("commands.init.ask_create_dir"));
       if (answer.trim().toLowerCase() === "y") {
-        fs.mkdirSync(aiDir);
-        fs.writeFileSync(path.join(aiDir, "AGENTS.md"), "# Project AI context\n");
-        fs.mkdirSync(path.join(aiDir, "rules"));
-        fs.mkdirSync(path.join(aiDir, "commands"));
-        fs.mkdirSync(path.join(aiDir, "skills"));
-        fs.mkdirSync(path.join(aiDir, "agents"));
-        fs.mkdirSync(path.join(aiDir, "hooks"));
-        fs.mkdirSync(path.join(aiDir, "tools"));
+        fs.mkdirSync(assetDir);
         logger.success(t("commands.init.created_dir"));
       } else {
         logger.info(t("commands.init.skip_create_dir"));
@@ -380,17 +337,17 @@ export const handler = async (argv: Arguments) => {
     return bind(argv);
   }
   if (argv.scope === "user" || argv.skill) {
-    const { capture, safe, skillDirectory, skillNames, targetName } = await import("../personal-sync/skills");
+    const { capture, skillDirectory, skillNames, targetName } = await import("../personal-sync/skills");
     const target = targetName(String(argv.from ?? ""));
     const names = Array.isArray(argv.skill) ? argv.skill.map(String) : [];
     if (!names.length) {
       if (!argv["dry-run"]) throw new Error("Preview with --dry-run and select --skill NAME.");
-      process.stdout.write(JSON.stringify(skillNames(os.homedir(), await skillDirectory(target, process.cwd()))) + "\n");
+      process.stdout.write(JSON.stringify(skillNames(os.homedir(), skillDirectory(target, process.cwd()))) + "\n");
       return;
     }
     const scope = argv.scope === "user" ? "user" : "project";
-    const source = scope === "user" ? os.homedir() : process.cwd();
-    const destination = argv.destination === "user" ? safe(os.homedir(), ".ai-jue") : process.cwd();
+    const source = scope === "user" ? os.homedir() : workspaceRoot();
+    const destination = argv.destination === "user" ? os.homedir() : workspaceRoot();
     const result = await capture(source, target, names, destination, Boolean(argv["dry-run"]), process.cwd(), scope);
     process.stdout.write(JSON.stringify({ destination: argv.destination ?? "project", files: result.files.map(file => file.path), conflicts: result.conflicts }) + "\n");
     return;

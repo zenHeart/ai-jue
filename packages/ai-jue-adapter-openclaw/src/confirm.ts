@@ -78,7 +78,6 @@ function bundleMarker(root: string): { format: string; manifest: string } | unde
   const candidates = [
     ["claude", path.join(root, ".claude-plugin", "plugin.json")],
     ["codex", path.join(root, ".codex-plugin", "plugin.json")],
-    ["cursor", path.join(root, ".cursor-plugin", "plugin.json")],
   ] as const;
   const found = candidates.find(([, marker]) => fs.existsSync(marker));
   if (!found) return undefined;
@@ -89,7 +88,7 @@ function validateBundleStructure(root: string): string {
   const marker = bundleMarker(root);
   if (!marker || !isCompatibleBundleLayout(root)) {
     throw new Error(
-      "OpenClaw compatible-bundle requires a Claude, Codex, or Cursor plugin marker.",
+      "OpenClaw compatible-bundle requires a Claude or Codex plugin marker.",
     );
   }
   if (!isRegularContained(root, marker.manifest)) {

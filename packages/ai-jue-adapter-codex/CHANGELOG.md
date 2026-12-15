@@ -1,3 +1,7 @@
+## [3.0.0] (2026-12-15)
+
+- Breaking change. Use Core 3 and share .agents/skills with Grok Build for projects and users.
+
 ## [0.6.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-codex@v0.5.0...ai-jue-adapter-codex@v0.6.0) (2026-12-04)
 
 ### Features

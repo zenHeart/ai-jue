@@ -48,7 +48,7 @@ ai-jue uses the same mechanism for itself. `jue-preset-internal` supplies
 governance, command, test, and documentation assets. Project configuration
 passes through the Canonical DSL, then Extensions and Adapters generate the
 development Artifacts. Adding a target does not require a target table in Core
-or the CLI. See the [extensibility audit](../developer/implementation-status.md#extensibility-audit)
+or the CLI. See the [extensibility audit](../developer/implementation-status.md)
 for current gaps and completion criteria.
 
 See the [Adapter standard](../architecture/adapter-standardization.md),

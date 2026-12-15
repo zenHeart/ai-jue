@@ -33,9 +33,9 @@ describe('ai-jue-adapter-claude Extension', () => {
     }
   });
 
-  it('supports both Claude Code CLI aliases', () => {
+  it('uses the package short name without hard-coded aliases', () => {
     expect(resolveAdapterAlias('claude')).toBe('ai-jue-adapter-claude');
-    expect(resolveAdapterAlias('claude-code')).toBe('ai-jue-adapter-claude');
+    expect(resolveAdapterAlias('claude-code')).toBe('claude-code');
   });
 
   it('writes context.global directly into CLAUDE.md (Claude Code reads only CLAUDE.md, never AGENTS.md)', async () => {

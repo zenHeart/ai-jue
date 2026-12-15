@@ -28,12 +28,16 @@ const migration = guide("migration");
 const presets = guide("presets");
 const personal = guide("user-scope-and-reuse");
 const config = guide("configuration-guide");
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jue-guides-"));
+const candidate = process.argv.includes("--candidate");
+const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "jue-guides-")));
 const home = path.join(tmp, "home");
 const project = path.join(tmp, "project");
 const other = path.join(tmp, "other");
 const env = {
   PATH: process.env.PATH,
+  SHELL: "/bin/bash",
+  npm_config_offline: process.env.npm_config_offline || "false",
+  npm_config_logs_dir: path.join(home, "logs"),
   HOME: home,
   USERPROFILE: home,
   npm_config_registry: "https://registry.npmjs.org",
@@ -43,7 +47,7 @@ const env = {
 
 function install(...dependencies) {
   execFileSync("npm", ["install", "-D", "--ignore-scripts", "--no-fund", "--no-audit", ...dependencies],
-    { cwd: project, env, stdio: "inherit" });
+    { cwd: project, env, timeout: 120000, stdio: "inherit" });
 }
 
 function jue(page, command, cwd = project, expected = 0) {
@@ -54,6 +58,7 @@ function jue(page, command, cwd = project, expected = 0) {
   });
   if (result.error) throw result.error;
   assert.equal(result.status, expected, command + "\n" + result.stdout + result.stderr);
+  if (command === "inspect --diagnostics") return result.stdout + result.stderr;
   return result.stdout.trim();
 }
 
@@ -65,87 +70,164 @@ function apply(page, command, cwd = project) {
 
 try {
   fs.mkdirSync(home);
-  for (const cwd of [project, other]) put(path.join(cwd, "package.json"), '{"private":true}');
-  const cli = process.env.JUE_CLI_VERSION || "2.6.0";
-  const base = process.env.JUE_BASE_VERSION || "1.3.1";
-  console.log("Published guides", { cli, base });
-  install("ai-jue@" + cli, "ai-jue-adapter-claude@2.3.0", "ai-jue-adapter-codex@0.6.0");
-  const source = path.join(project, ".claude/skills/review");
-  const target = path.join(project, ".agents/skills/review");
-  const captured = path.join(project, ".ai/skills/review");
+  const compose = path.join(tmp, "compose");
+  const capture = path.join(tmp, "capture");
+  const local = path.join(tmp, "local");
+  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "jue-preset-base"];
+  const dependencies = names.map(name => {
+    const cwd = path.join(docs, "..", name);
+    const {version} = JSON.parse(read(path.join(cwd, "package.json")));
+    if (!candidate) return name + "@" + version;
+    const [pkg] = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", tmp, "--json"], {cwd, env}));
+    assert.equal(pkg.version, version);
+    if (name === "ai-jue") assert.ok(pkg.files.some(f => f.path === "dist/cli.js"));
+    if (name === "jue-preset-base") {
+      assert.deepEqual(pkg.files.filter(f => f.path.endsWith("/SKILL.md")).map(f => f.path), ["skills/jue/SKILL.md"]);
+      assert.equal(pkg.files.filter(f => f.path.startsWith("skills/jue/references/")).length, 6);
+    }
+    return path.join(tmp, pkg.filename);
+  });
+  console.log(candidate ? "Candidate archives" : "Registry packages", names);
+  for (const cwd of [project, capture, compose, local, other]) put(path.join(cwd, "package.json"), '{"private":true}');
+  const team = path.join(tmp, "team/skills/review");
+  put(path.join(tmp, "team/package.json"), '{"name":"jue-preset-team","private":true,"version":"1.0.0"}');
+  if (candidate) {
+    // Start with the exact registry dependency versions already verified by this checkout.
+    // Remove all workspace links so the five packages must come from the archives above.
+    const { packages } = JSON.parse(read(path.resolve(docs, "../../package-lock.json")));
+    const registry = Object.fromEntries(Object.entries(packages).filter(([key, entry]) =>
+      key.startsWith("node_modules/") && !entry.link && !entry.dev));
+    put(path.join(project, "package-lock.json"), JSON.stringify({lockfileVersion: 3, packages: {"": {}, ...registry}}));
+  }
+  install(...dependencies, "../team");
+  execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], {cwd: project, env, stdio: "inherit"});
+  for (const cwd of [capture, compose, other]) fs.symlinkSync(path.join(project, "node_modules"), path.join(cwd, "node_modules"), "dir");
+  const starter = path.join(tmp, "starter");
+  const base = JSON.parse(read(path.join(project, "node_modules/jue-preset-base/package.json")));
+  put(path.join(starter, "package.json"), JSON.stringify({private: true, devDependencies: {[base.name]: base.version}}));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(starter, "node_modules"), "dir");
+  jue(presets, "init --adapter claude --yes", starter);
+  assert.deepEqual(require(path.join(starter, "jue.config.js")).extensions, ["ai-jue-adapter-claude"]);
+  apply(presets, "apply --adapter claude", starter);
+  assert.match(read(path.join(starter, ".claude/skills/jue/SKILL.md")), /name: jue/);
+  const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=" + os.devNull, ...args], { cwd: project, env });
+  git("init", "-q");
+  const projectConfig = path.join(project, "jue.config.js");
+  put(projectConfig, 'module.exports={extensions:["ai-jue-adapter-codex"],context:{global:"Managed"},skills:{probe:{prompt:"First"}}}');
+  put(path.join(project, "AGENTS.md"), "User instructions\n");
+  git("add", "package.json", "package-lock.json", "AGENTS.md", "jue.config.js");
+  git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "Inputs");
+  const frozen = "apply --adapter codex --frozen";
+  apply(null, frozen);
+  const probe = path.join(project, ".agents/skills/probe/SKILL.md");
+  const expected = read(probe);
+  git("check-ignore", ".agents/skills/probe/SKILL.md");
+  const exclusions = path.join(project, ".git/info/exclude");
+  const excludeText = read(exclusions);
+  put(path.join(project, ".agents/skills/probe/extra.md"), "New original");
+  assert.match(git("ls-files", "--others", "--exclude-standard", "--", ".agents").toString(), /extra.md/);
+  fs.unlinkSync(path.join(project, ".agents/skills/probe/extra.md"));
+  assert.match(jue(null, "inspect --diagnostics"), /Ignored shared file/);
+  jue(null, frozen);
+  assert.equal(read(exclusions), excludeText);
+  put(probe, "local edit");
+  jue(null, frozen + " --check", project, 1);
+  assert.equal(read(probe), "local edit");
+  put(probe, expected);
+  const original = read(path.join(project, "AGENTS.md"));
+  put(path.join(project, "AGENTS.md"), original + "New user instructions");
+  jue(null, frozen + " --check", project, 1);
+  put(path.join(project, "AGENTS.md"), original);
+  jue(null, frozen + " --check");
+  // Direct conversion uses a separate source with the same installed packages.
+  const directProject = path.join(tmp, "direct");
+  fs.mkdirSync(directProject);
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(directProject, "node_modules"), "dir");
+  const source = path.join(directProject, ".claude/skills/review");
+  const target = path.join(directProject, ".agents/skills/review");
+  const captured = path.join(capture, ".agents/skills/review");
   const skill = start.split("```md\n")[1].split("\n```")[0];
   const marker = start.split("```text\n")[1].split("\n```")[0];
   const check = "references/check.md";
   const extra = "references/team.md";
   put(path.join(source, "SKILL.md"), skill);
   put(path.join(source, check), marker);
-  jue(discover, "init --from claude --dry-run --yes");
+  jue(discover, "init --from claude --dry-run --yes", directProject);
   const direct = "apply --from claude --adapter codex";
-  const preview = jue(start, direct + " --dry-run");
+  const preview = jue(start, direct + " --dry-run", directProject);
   for (const file of ["SKILL.md", check]) assert.ok(preview.includes(".agents/skills/review/" + file));
   assert.ok(!fs.existsSync(target));
-  jue(start, direct + " --check", project, 3);
-  jue(start, direct);
-  jue(start, direct + " --check");
+  jue(start, direct + " --check", directProject, 3);
+  jue(start, direct, directProject);
+  jue(start, direct + " --check", directProject);
   assert.deepEqual(fs.readdirSync(path.dirname(target)), ["review"]);
   assert.equal(read(path.join(target, check)), marker);
-  assert.ok(!fs.existsSync(path.join(project, ".ai")));
-  assert.ok(!fs.existsSync(path.join(project, "ai.config.js")));
+  assert.ok(!fs.existsSync(path.join(directProject, ".ai")));
+  assert.ok(!fs.existsSync(path.join(directProject, "ai.config.js")));
 
-  install("jue-preset-base@" + base);
-  jue(migration, "init --from claude --dry-run --yes");
+  fs.cpSync(source, path.join(capture, ".claude/skills/review"), { recursive: true });
+  const extract = "init --from claude --skill review";
+  jue(migration, extract + " --dry-run", capture);
   assert.ok(!fs.existsSync(captured));
-  const extract = "init --from claude --adapter codex --yes";
-  jue(migration, extract);
+  jue(migration, extract, capture);
   assert.equal(read(path.join(captured, check)), marker);
-  put(path.join(source, check), "competing edit");
-  jue(migration, extract, project, 1);
+  put(path.join(capture, ".claude/skills/review", check), "competing edit");
+  jue(migration, extract, capture, 1);
   assert.equal(read(path.join(captured, check)), marker);
-  put(path.join(source, check), marker);
-  const codex = "apply --adapter codex";
-  apply(migration, codex);
-  for (const name of ["ai-jue", "jue-extract", "jue-sync-local", "jue-sync-remote"]) {
-    assert.ok(fs.existsSync(path.join(target, "..", name, "SKILL.md")));
-  }
-  const team = path.join(tmp, "team/skills/review");
-  put(path.join(tmp, "team/package.json"), '{"name":"jue-preset-team","private":true,"version":"1.0.0"}');
-  put(path.join(team, "SKILL.md"), skill.replace(/Read references.*/, "Team review"));
-  put(path.join(team, check), "team default");
-  put(path.join(team, extra), "team marker");
-  install("../team");
-  const file = path.join(project, "ai.config.js");
-  put(file, read(file).replace('["base"]', '["base", "team"]'));
-  apply(presets, codex);
-  assert.match(read(path.join(target, "SKILL.md")), /Read references\/check.md/);
-  assert.equal(read(path.join(target, check)), marker);
-  assert.equal(read(path.join(target, extra)), "team marker");
-  put(path.join(team, extra), "updated");
-  const change = jue(presets, codex + " --dry-run");
-  assert.match(change, /1 change\(s\)/);
-  assert.ok(change.includes(extra));
-  apply(presets, codex);
-  assert.equal(read(path.join(target, extra)), "updated");
+  jue(migration, "apply --skill review --adapter codex --check", capture);
 
-  apply(personal, "apply --adapter claude --scope user");
+  put(path.join(team, "SKILL.md"), skill.replace(/Read references.*/, "Team review"));
+  put(path.join(team, extra), "team marker");
+  const file = path.join(compose, "jue.config.js");
+  const settings = { presets: ["base", "team"], extensions: names.slice(2, 4),
+    skills: { review: { prompt: "Check tests. Read references/team.md." } } };
+  assert.ok(presets.includes(settings.skills.review.prompt));
+  put(file, "module.exports = " + JSON.stringify(settings));
+  const codex = "apply --skill review --adapter codex";
+  apply(presets, codex, compose);
+  const output = path.join(compose, ".agents/skills/review");
+  assert.match(read(path.join(output, "SKILL.md")), /Check tests/);
+  assert.equal(read(path.join(output, extra)), "team marker");
+  put(path.join(team, extra), "updated");
+  const change = jue(presets, codex + " --dry-run", compose);
+  assert.ok(change.includes(extra));
+  apply(presets, codex, compose);
+  assert.equal(read(path.join(output, extra)), "updated");
+
+  apply(personal, "apply --skill review --adapter claude --scope user", capture);
   const list = "init --from claude --scope user";
   assert.ok(JSON.parse(jue(personal, list + " --dry-run", other)).includes("review"));
   const select = list + " --skill review";
   const plan = JSON.parse(jue(personal, select + " --dry-run", other));
   assert.deepEqual(plan.conflicts, []);
-  assert.equal(plan.files.length, 3);
+  assert.equal(plan.files.length, 2);
   jue(personal, select, other);
-  assert.deepEqual(fs.readdirSync(path.join(other, ".ai/skills")), ["review"]);
-  assert.equal(read(path.join(other, ".ai/skills/review", check)), marker);
+  assert.deepEqual(fs.readdirSync(path.join(other, ".agents/skills")), ["review"]);
+  assert.equal(read(path.join(other, ".agents/skills/review", check)), marker);
   assert.equal(read(path.join(home, ".claude/skills/review", check)), marker);
-  const local = path.join(tmp, "local");
-  put(path.join(local, "package.json"), '{"private":true}');
+  apply(personal, "apply --skill review --adapter claude --scope project", other);
+  assert.equal(read(path.join(other, ".claude/skills/review", check)), marker);
+  // The explicit source resolves team dependencies from its own project.
+  put(path.join(project, "jue.config.js"), 'module.exports={presets:["team"],extensions:["ai-jue-adapter-claude"]}');
   apply(config, "apply --config ../project --adapter claude", local);
   assert.equal(read(path.join(local, ".claude/skills/review", extra)), "updated");
-  // A newly captured project still needs a configuration and installed dependencies.
-  fs.symlinkSync(path.join(project, "node_modules"), path.join(other, "node_modules"), "dir");
-  jue(presets, "init --adapter claude --yes", other);
-  apply(personal, "apply --adapter claude --scope project", other);
-  assert.equal(read(path.join(other, ".claude/skills/review", check)), marker);
+  if (candidate && process.platform !== "win32") {
+    const runtime = path.join(tmp, "custom runtime");
+    const app = path.join(runtime, "runtime", JSON.parse(read(path.join(project, "node_modules/jue-preset-base/package.json"))).version);
+    put(path.join(runtime, "device.key"), require("node:crypto").randomBytes(32).toString("hex"));
+    fs.mkdirSync(app, {recursive: true});
+    fs.renameSync(path.join(project, "node_modules"), path.join(app, "node_modules"));
+    const installer = path.join(docs, "public/install.sh");
+    const install = agent => execFileSync("bash", [installer, agent, "en"],
+      {cwd: local, env: {...env, JUE_HOME: runtime}, stdio: "pipe"});
+    install("grok");
+    const starter = path.join(home, ".agents/skills/jue/SKILL.md");
+    const before = fs.statSync(starter).mtimeMs;
+    install("codex");
+    assert.equal(fs.statSync(starter).mtimeMs, before);
+    assert.equal(read(path.join(home, ".bashrc")).trim().split("\n").length, 1);
+    execFileSync(path.join(runtime, "bin/jue"), ["apply", "--base-skills", "--scope", "user", "--adapter", "codex", "--lang", "en", "--check"], {cwd: other, env});
+  }
   console.log("Direct conversion, capture, conflict, composition, refresh and reuse passed.");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

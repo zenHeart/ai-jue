@@ -7,7 +7,7 @@
 
 This document defines the single shared internal structure used between:
 
-- user config (`ai.config.js`, presets, `.ai/`)
+- user config (`jue.config.js`, presets, `.agents/`)
 - core resolution (`load -> merge -> validate -> normalize`)
 - adapters (prioritizing `claude-code`, `codex`, `openclaw`, `hermes`)
 
@@ -213,9 +213,8 @@ The root `mcp.json` shape is identical to the canonical `mcp` object:
 
 1. nested preset dependency chain
 2. current preset
-3. `.ai/AGENTS.md`
-4. root `AGENTS.md`
-5. `ai.config.js context.global`
+3. root `AGENTS.md`
+4. `jue.config.js context.global`
 
 This is additive, not replace semantics.
 
@@ -248,32 +247,9 @@ Declared capabilities (`packages/ai-jue-adapter-claude/src/index.ts`): `rules`, 
 
 Plugins omit `context.global` and project-only `tools.claude` settings.
 
-### 5.2 Cursor
+### 5.2 Grok Build
 
-Declared capabilities (`packages/ai-jue-adapter-cursor/src/index.ts`): `rules`, `commands`, `skills`, `agents`, `hooks`, and `mcp` are all `supported`; `supportedScopes: ["project", "user"]`.
-
-#### 5.2.1 Project
-
-- `context.global` -> root `AGENTS.md`
-- `rules` -> `.cursor/rules/*.mdc`
-- `commands` -> `.cursor/commands/*.md`
-- `skills` -> `.cursor/skills/*/SKILL.md`
-- `agents` -> `.cursor/agents/*.md`
-- `hooks` -> `.cursor/hooks.json` (`{ version: 1, hooks }`)
-- `mcp.servers` -> `.cursor/mcp.json`
-- target-specific settings -> `tools.cursor` -> `.cursor/settings.json`, ignore files
-
-#### 5.2.2 Plugin
-
-- manifest -> `.cursor-plugin/plugin.json` (`name` required; `variables` is target-private passthrough)
-- `rules` -> `rules/*.mdc`
-- `commands` -> `commands/*.md`
-- `skills` -> `skills/*/SKILL.md`
-- `agents` -> `agents/*.md`
-- `hooks` -> `hooks/hooks.json` (`{ hooks }`, no `version`)
-- `mcp.servers` -> root `mcp.json`
-
-Plugins omit `context.global` and project-only `tools.cursor` settings.
+Grok Build and Codex share the same project and user skills in `.agents/skills`. See [Grok Build](../agents/grok.md).
 
 ### 5.3 Codex
 
@@ -310,7 +286,7 @@ Declared capabilities (`packages/ai-jue-adapter-openclaw/src/index.ts`): `skills
 
 #### 5.4.2 Compatible Bundle
 
-- Delegates to a target Plugin layout per `tools.openclaw.bundleFormat` (`auto` | `claude` | `codex` | `cursor`; `auto` selects only Claude or Codex, picking Codex when hooks are present). When delegating to Codex with hooks, emits OpenClaw-native `hooks/<name>/HOOK.md` + `handler.js`.
+- Delegates to a target Plugin layout per `tools.openclaw.bundleFormat` (`auto` | `claude` | `codex`; `auto` selects only Claude or Codex, picking Codex when hooks are present). When delegating to Codex with hooks, emits OpenClaw-native `hooks/<name>/HOOK.md` + `handler.js`.
 
 ### 5.5 Hermes
 

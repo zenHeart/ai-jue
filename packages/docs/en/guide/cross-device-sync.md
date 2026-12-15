@@ -1,6 +1,15 @@
 # Reuse a personal skill on another device
 
-With the [user installer](./start-with-a-prompt.md), ask `ai-jue` to “check this device before receiving my skills.” Preview with `jue init --sync-tools git --dry-run` for receiving or `jue init --sync-tools github --dry-run` for GitHub creation and publishing. Remove `--dry-run` to install missing packages with your package manager. Sign in via `gh auth login --web` when needed. Skip the global npm installation below if the installer is already in use.
+After [setup](./start-with-a-prompt.md), use `/jue` in Claude Code or `$jue` in Codex.
+
+1. **Device A** — “Make review available in all my projects. Show me what the private repository would receive.” Review the attachments and approve publication.
+2. **Device B** — “Receive review from the same private repository. Compare any local copy first.” Check the revision, approve the download, then open a fresh session and ask review to read its checklist marker.
+3. **Ongoing updates** — “Check for published revisions in the background.” Approve the schedule separately. Publish a new marker on A. Wait for B to receive it automatically and verify in a fresh session.
+4. **Share with a team** — [Capture a project copy](./user-scope-and-reuse.md#capture) on B. The personal original stays in place.
+
+<details><summary>Manual setup and sync commands</summary>
+
+With the [user installer](./start-with-a-prompt.md), ask `jue` to “check this device before receiving my skills.” Preview with `jue init --sync-tools git --dry-run` for receiving or `jue init --sync-tools github --dry-run` for GitHub creation and publishing. Remove `--dry-run` to install missing packages with your package manager. Sign in via `gh auth login --web` when needed. Skip the global npm installation below if the installer is already in use.
 
 On device A, [promote project skills to user scope](./user-scope-and-reuse.md) and choose what to publish. Bind device B to the same private Git repository and read the same attachment in a new session. To share with B’s team, [capture the skill in the project](./user-scope-and-reuse.md#capture).
 
@@ -35,103 +44,21 @@ With the ai-jue extension installed from this repository, in the VS Code command
 | Undo the last local write | Disable automatic receive, then run `jue apply --sync --undo` |
 | Disconnect | `jue apply --sync --disconnect` keeps the installed skills |
 
-Personal sync supports Claude Code and Codex user skills, including attachments. Repeat `--adapter` and `--skill` when binding to select the device scope. Changes to configuration, scripts or dependencies require review of the new commit. Every 15 minutes while you are signed in, Jue checks for updates in the user profile you selected when enabling automatic receive. Offline devices retain their installed version. Diagnostics report the applied Git commit in `version` and local edits in `pending`. Verify native loading in a fresh Agent session.
+Personal sync covers Claude Code, Codex, Grok Build skills with attachments. Codex and Grok Build share one copy. Select either for that directory. Sync comparisons and conflict keys for the shared directory use `codex/NAME`. Repeat `--adapter` and `--skill` when binding to select the device scope. Changes to configuration, scripts or dependencies require review of the new commit. Every 15 minutes while you are signed in, Jue checks for updates in the user profile you selected when enabling automatic receive. Offline devices retain their installed version. Diagnostics report the applied Git commit in `version` and local edits in `pending`. Verify native loading in a fresh Agent session.
 
 The first preview stops at the trust prompt. Replace `COMMIT` with the full hash after checking the repository, including its configuration and dependencies. The trusted preview executes the repository configuration and lists planned writes. Publish only reviewed skill folders and attachments. After publishing, run `jue apply --sync` on each device, including the sender.
 
 - **Project to user** — In a configured project, preview `jue apply --skill review --adapter claude --scope user --dry-run`. Review all writes and deletions before removing `--dry-run`. Publish the selected user skill to share it with another device.
 - **User to project** — In the destination project, run `jue init --from claude --scope user --skill review --dry-run`, review conflicts and repeat without `--dry-run`. Preview `jue apply --skill review --adapter claude --scope project --dry-run` and apply. The user copy stays installed.
 - **Duplicates and conflicts** — Identical files stay unchanged. Compare edits to the same skill and merge manually before publishing. Accepting the incoming version replaces the entire selected skill.
-- **Background receive** — Plain skill Markdown and Markdown references can arrive unattended. Review other changes by commit. Jue starts terminating a stalled Git transfer after 60 seconds. Cleanup time depends on system load. A failed fetch preserves installed files. Check `status` and `lastApplied` with `jue inspect --sync --diagnostics`, verify non-interactive Git access, then retry or wait for the next interval. After moving the CLI, turn automatic updates off and on to refresh its path.
+- **Background receive** — Plain skill Markdown and Markdown references can arrive unattended. Review other changes by commit. Jue allows five minutes for the initial clone and 60 seconds for each fetch or push before starting cleanup. Cleanup time depends on system load. A failed fetch preserves installed files. Check `status` and `lastApplied` with `jue inspect --sync --diagnostics`, verify non-interactive Git access, then retry or wait for the next interval. After moving the CLI, turn automatic updates off and on to refresh its path.
 
-## Restore configuration and presets together
+Each activation binds a fresh job to the account and runtime directory. Scheduled and manual updates share the device lock. A job starting during registration waits briefly. Disabling or re-enabling invalidates the previous job.
 
-For a complete project restore, rebuild from a trusted repository. Check that local preset paths resolve on the new machine.
+The scheduler checks the operating system account and uses the home and runtime selected at activation, even if the login shell has a different environment.
 
-### 1. Create a personal asset repository
+</details>
 
-Track at least:
+## Keep local work safe
 
-- `ai.config.js`;
-- `.ai/`;
-- `package.json` and its lockfile;
-- `ai-jue.lock` when present;
-- local Preset source or an explicit version reference.
-
-Exclude `node_modules/`, build outputs, caches, sessions, keys, internal paths,
-and Agent user-level state. Inject MCP credentials at runtime; never write them
-into the asset repository.
-
-### 2. Check before pushing
-
-From the asset repository:
-
-```bash
-git status --short
-git diff --check
-npm run --if-present privacy-scan:release
-npx jue apply --adapter claude --scope user --dry-run --frozen
-```
-
-If the repository has no privacy script, perform a read-only check for
-credentials, absolute paths, and internal domains. State clearly that the
-repository privacy gate did not run. Show changes, exclusions, and verification
-results; commit or push only after confirmation.
-
-### 3. Restore on a new device
-
-Confirm the repository and target directory first. For an existing clone, update
-it after user confirmation:
-
-```bash
-git pull --ff-only
-```
-
-If no clone exists, confirm the target path and clone the specified repository.
-Install dependencies:
-
-```bash
-npm ci
-```
-
-Run the frozen check and preview first:
-
-```bash
-npx jue apply --all --dry-run --frozen
-```
-
-If `--frozen` fails, stop and report the lock or Capability mismatch. Never update
-the lock automatically.
-
-### 4. Apply to a project or user scope
-
-Project scope:
-
-```bash
-npx jue apply --all --frozen
-```
-
-User scope:
-
-```bash
-npx jue apply --adapter claude --scope user --dry-run --frozen
-npx jue apply --adapter claude --scope user --frozen
-```
-
-Wait for target-native confirmation. `unconfirmed` means no native confirmation
-path exists; report `failed` as a failure.
-
-### 5. Verify
-
-```bash
-npx jue apply --all --check --frozen
-```
-
-User scope:
-
-```bash
-npx jue apply --adapter claude --scope user --check --frozen
-```
-
-Finally, ask the target Agent to read one generated Skill or rule and confirm it
-can discover it.
+Unchanged revisions skip skill bodies. Use diagnostics to find local edits. A conflict stays pending while independent updates proceed. When a remote skill disappears, keep the local copy and release its binding. For a team checkout see [frozen inputs](../reference/cli/capability.md).

@@ -1,3 +1,7 @@
+## [3.0.0] (2026-12-15)
+
+- Breaking change. Build and load Hermes artifacts with the Core 3 Adapter contract.
+
 ## [0.6.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-hermes@v0.5.0...ai-jue-adapter-hermes@v0.6.0) (2026-12-04)
 
 ### Features

@@ -7,7 +7,7 @@
 
 本文档定义以下环节共同使用的唯一内部结构：
 
-- 用户配置（`ai.config.js`、Preset、`.ai/`）
+- 用户配置（`jue.config.js`、Preset、`.agents/`）
 - 核心解析（`load -> merge -> validate -> normalize`）
 - Adapter（优先为 `claude-code`、`codex`、`openclaw`、`hermes`）
 
@@ -210,9 +210,8 @@ mcp?: {
 
 1. 嵌套 Preset 依赖链
 2. 当前 Preset
-3. `.ai/AGENTS.md`
-4. 根目录 `AGENTS.md`
-5. `ai.config.js context.global`
+3. 根目录 `AGENTS.md`
+4. `jue.config.js context.global`
 
 这是追加语义，而不是替换语义。
 
@@ -245,32 +244,9 @@ mcp?: {
 
 Plugin 不含 `context.global` 与 project-only `tools.claude` 设置面。
 
-### 5.2 Cursor
+### 5.2 Grok Build
 
-声明能力（`packages/ai-jue-adapter-cursor/src/index.ts`）：`rules`、`commands`、`skills`、`agents`、`hooks`、`mcp` 均为 `supported`；`supportedScopes: ["project", "user"]`。
-
-#### 5.2.1 Project
-
-- `context.global` -> 根目录 `AGENTS.md`
-- `rules` -> `.cursor/rules/*.mdc`
-- `commands` -> `.cursor/commands/*.md`
-- `skills` -> `.cursor/skills/*/SKILL.md`
-- `agents` -> `.cursor/agents/*.md`
-- `hooks` -> `.cursor/hooks.json`（`{ version: 1, hooks }`）
-- `mcp.servers` -> `.cursor/mcp.json`
-- target-specific settings -> `tools.cursor` → `.cursor/settings.json`、ignore 文件
-
-#### 5.2.2 Plugin
-
-- manifest -> `.cursor-plugin/plugin.json`（`name` 必需；`variables` 为 target-private 透传）
-- `rules` -> `rules/*.mdc`
-- `commands` -> `commands/*.md`
-- `skills` -> `skills/*/SKILL.md`
-- `agents` -> `agents/*.md`
-- `hooks` -> `hooks/hooks.json`（`{ hooks }`，无 `version`）
-- `mcp.servers` -> 根目录 `mcp.json`
-
-Plugin 不含 `context.global` 与 `tools.cursor` project 设置面。
+Grok Build 和 Codex 共用项目与用户目录的 `.agents/skills`。参见 [Grok Build](../agents/grok.md)。
 
 ### 5.3 Codex
 
@@ -307,7 +283,7 @@ Plugin 不含 `context.global` 与 `tools.cursor` project 设置面。
 
 #### 5.4.2 Compatible Bundle
 
-- 按 `tools.openclaw.bundleFormat`（`auto` | `claude` | `codex` | `cursor`；`auto` 仅在 Claude 与 Codex 间选择，含 hooks 时选 Codex）委托目标 Plugin 布局写出可安装 Bundle；委托 Codex 且存在 hooks 时保留 OpenClaw 原生 `hooks/<name>/HOOK.md` + `handler.js`。
+- 按 `tools.openclaw.bundleFormat`（`auto` | `claude` | `codex`；`auto` 仅在 Claude 与 Codex 间选择，含 hooks 时选 Codex）委托目标 Plugin 布局写出可安装 Bundle；委托 Codex 且存在 hooks 时保留 OpenClaw 原生 `hooks/<name>/HOOK.md` + `handler.js`。
 
 ### 5.5 Hermes
 

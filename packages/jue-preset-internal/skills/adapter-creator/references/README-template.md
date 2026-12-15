@@ -50,7 +50,7 @@
   - `globs` → {Tool 的对应字段}
   - `alwaysApply` → {Tool 的对应字段}
   - `description` → {Tool 的对应字段}
-- **文件输出**：{输出路径和格式，如 `.cursor/rules/*.mdc`}
+- **文件输出**：{输出路径和格式，如 `.claude/skills/*/SKILL.md`}
 - **注意**：这是现代的规则机制，用于取代过时的全局指令文件。
 
 ### 3. Commands（自定义命令）
@@ -111,7 +111,7 @@ npm install ai-jue-adapter-{tool}
 
 ## 使用
 
-在 `ai.config.js` 中配置：
+在 `jue.config.js` 中配置：
 
 ```javascript
 module.exports = {

@@ -75,7 +75,6 @@ interface ReadContext extends ArtifactTargetContext {
 - Claude Code 接受 `project` 与 `plugin`；project scope 的无标记目录继续按 Plugin
   读取，user scope 只接受 project 读取。
 - Codex 接受 `project` 与 `plugin`，显式选择优先于目录标记。
-- Cursor 接受 `project` 与 `plugin`；project 私有设置写入 `tools.cursor`。
 - Hermes 接受 `workspace`、`skill-plugin` 与 `plugin` 别名；workspace 读取
   `tools.hermes.cron`，skill-plugin 只读取扁平 Skills 及其附属文件。
 - OpenClaw 接受 `workspace`、`compatible-bundle` 与既有 Plugin/Bundle 别名；当前
@@ -97,15 +96,12 @@ interface ReadContext extends ArtifactTargetContext {
 - 省略 `artifactKind` 的调用方继续使用原有检测与默认值。
 - 省略 `tools` 的调用方继续获得 Canonical 读取结果。
 - Claude Code 无标记 project 目录的 Plugin 回退保持不变。
-- Cursor 私有设置此前无法通过封闭的 Canonical 结果返回；现在由调用方按需提供
-  `tools.cursor` 取回。
 - Hermes 与 OpenClaw 对不支持读取的 Artifact 从可能误读改为明确失败。
 
 ## 验收标准
 
 - 五个内置 Adapter 均有显式 Artifact 优先与非法值失败回归。
 - Claude Code 保留无标记 Plugin 回退，并拒绝 user scope Plugin 读取。
-- Cursor 私有设置进入调用方输出容器，且不出现在 Canonical。
 - Hermes skill-plugin 读取扁平 Skills 与附属文件，不读取 workspace cron。
 - OpenClaw compatible-bundle 读取明确失败，workspace 显式选择优先。
 - Extension fixture 的每个输出容器相互隔离，非空私有结果可被调用方取得。

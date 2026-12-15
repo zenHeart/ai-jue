@@ -26,8 +26,7 @@ export function isWorkspaceLayout(root: string): boolean {
 export function isCompatibleBundleLayout(root: string): boolean {
   return (
     fs.existsSync(path.join(root, ".claude-plugin", "plugin.json")) ||
-    fs.existsSync(path.join(root, ".codex-plugin", "plugin.json")) ||
-    fs.existsSync(path.join(root, ".cursor-plugin", "plugin.json"))
+    fs.existsSync(path.join(root, ".codex-plugin", "plugin.json"))
   );
 }
 

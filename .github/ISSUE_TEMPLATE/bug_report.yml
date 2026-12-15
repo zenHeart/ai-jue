@@ -51,8 +51,8 @@ body:
       description: Prefer commands a later agent can re-run offline.
       placeholder: |
         1. npm pack / install local presets …
-        2. ai.config.js presets: ['ai-assets']
-        3. npx jue apply --adapter codex --artifact-kind plugin
+        2. jue.config.js presets: ['ai-assets']
+        3. npx jue apply --adapter codex --artifact plugin
         4. Observe …
     validations:
       required: true

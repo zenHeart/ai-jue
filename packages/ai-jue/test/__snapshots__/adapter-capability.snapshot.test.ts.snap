@@ -37,23 +37,5 @@ Global context for snapshot
       ],
     },
   },
-  "cursorCommand": "---
-description: Review command
-triggers:
-  - /review
-name: review
----
-
-Run review flow",
-  "cursorProjectRuleStyle": "---
-description: Style rule
-alwaysApply: true
----
-
-Common prompt block
-",
-  "cursorSettings": {
-    "temperature": 0.3,
-  },
 }
 `;

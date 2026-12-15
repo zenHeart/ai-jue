@@ -7,7 +7,7 @@ npm install -D ai-jue ai-jue-adapter-codex ../team
 npm ls jue-preset-team
 ```
 
-By default npm links the external directory at `node_modules/jue-preset-team`. Create `ai.config.js` in a clean CommonJS project. For an existing configuration add `"team"` to the presets and allow the Codex adapter.
+By default npm links the external directory at `node_modules/jue-preset-team`. Create `jue.config.js` in a clean CommonJS project. For an existing configuration add `"team"` to the presets and allow the Codex adapter.
 
 ```js
 module.exports = {

@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import * as yaml from 'js-yaml';
 import { computeManagedMarkdown, computeMergedJson, computeMergedJsonKey } from './merge-strategies';
-import { parseFrontmatter } from './frontmatter';
-import { hashArtifactContent, hashArtifactDirectory, type ArtifactChange, type ArtifactScope } from './artifact-change';
+import { equivalentMarkdown, parseFrontmatter } from './frontmatter';
+import { hashArtifactContent, type ArtifactChange, type ArtifactScope } from './artifact-change';
 import { resolveSupportFilePath } from './file-io';
 
 /**
@@ -58,10 +58,11 @@ function buildFullOwnershipTextChange(
   absolutePath: string,
   newContent: string,
   scope: ArtifactScope,
+  equivalent?: (a: string, b: string) => boolean,
 ): ArtifactChange | null {
   const exists = fs.existsSync(absolutePath);
   const existingContent = exists ? fs.readFileSync(absolutePath, 'utf8') : undefined;
-  if (existingContent === newContent) return null;
+  if (existingContent === newContent || (existingContent !== undefined && equivalent?.(existingContent, newContent))) return null;
   return {
     target,
     kind: exists ? 'update' : 'create',
@@ -380,26 +381,9 @@ export function directoryPerItem(options: {
     write(root, value, target, scope = 'project') {
       const dirPath = options.dirPath(root);
       const changes: ArtifactChange[] = [];
-      const declaredNames = new Set(Object.keys(value));
-      for (const name of declaredNames) {
-        assertCapabilityItemName(name);
-      }
-      for (const name of Object.keys(this.read(root) ?? {})) {
-        if (declaredNames.has(name)) continue;
-        assertCapabilityItemName(name);
-        changes.push({
-          target,
-          kind: 'delete',
-          ownership: 'full',
-          scope,
-          path: relativePortablePath(root, path.join(dirPath, name)),
-          beforeHash: hashArtifactDirectory(path.join(dirPath, name)),
-          afterHash: null,
-          risk: 'low',
-          requiresApproval: false,
-          atomicState: 'planned',
-        });
-      }
+      // A directory entry proves discoverability only. Deletion requires a
+      // separately authorized baseline, never a scan of undeclared siblings.
+      for (const name of Object.keys(value)) assertCapabilityItemName(name);
       for (const [name, rawEntry] of Object.entries(value)) {
         const itemDir = path.join(dirPath, name);
         const { content, prompt, ...rest } = rawEntry as Record<string, any>;
@@ -416,6 +400,7 @@ export function directoryPerItem(options: {
           path.join(itemDir, options.mainFileName),
           rendered,
           scope,
+          equivalentMarkdown,
         );
         if (change) changes.push(change);
         for (const [bundleKey, files] of Object.entries(bundles)) {

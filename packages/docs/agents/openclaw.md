@@ -19,7 +19,7 @@
 
 ### 1.1 Workspace（项目树）
 
-`AGENTS.md`、`skills/<name>/SKILL.md`、`hooks/<name>/HOOK.md`+`handler.js`。  
+`AGENTS.md`、`skills/<name>/SKILL.md`、`hooks/<name>/HOOK.md`+`handler.js`。
 `commands`/`agents` 的运行时入口由 OpenClaw 全局 Agent surface 管理；项目树
 包含 `AGENTS.md`、skills 与 hooks，MCP 由全局 `openclaw.json` 管理。
 
@@ -27,7 +27,7 @@
 
 | 格式 | 标记 | 用途 |
 | --- | --- | --- |
-| Compatible bundle | `.claude-plugin/` / `.codex-plugin/` / `.cursor-plugin/`（或 Claude 默认布局） | 内容包；映射 skills/hooks/MCP 等；**窄信任边界** |
+| Compatible bundle | `.claude-plugin/` / `.codex-plugin/`（或 Claude 默认布局） | 内容包；映射 skills/hooks/MCP 等；**窄信任边界** |
 | Native plugin | `openclaw.plugin.json` + `package.json#openclaw.extensions` | 进程内工具/通道/provider |
 
 安装：
@@ -43,10 +43,10 @@ OpenClaw 官方 loader 独立处理。
 
 Bundle 映射要点（官方）：
 
-- skills：全格式  
-- Claude/Cursor `commands/` → 当 skill 根  
+- skills：全格式
+- Claude `commands/` → 当 skill 根
 - hooks：**仅** OpenClaw 式 `HOOK.md`+handler（主要是 Codex 兼容包）可执行；Claude `hooks/hooks.json` detect-only
-- agents：Claude/Cursor 多为 detect-only  
+- agents：Claude 多为 detect-only
 - MCP：合并进 embedded settings（stdio/HTTP）
 
 ## 2. 理想 Jue 映射
@@ -65,7 +65,7 @@ Bundle 映射要点（官方）：
 
 - Workspace MCP 保持在项目级 Artifact 之外，保护用户的全局 `openclaw.json`。
 - `compatible-bundle` 默认通过 `tools.openclaw.bundleAdapter` 选择 Extension。
-  旧配置中的 `bundleFormat: "claude" | "codex" | "cursor" | "auto"` 会在合并配置
+  旧配置中的 `bundleFormat: "claude" | "codex" | "auto"` 会在合并配置
   规范化阶段迁移为显式 provider，`auto` 根据是否存在 hooks 选择合适的 provider。
 - Canonical 能力包沿用 Bundle 的窄信任边界；OpenClaw native runtime surface 继续
   由 Agent 官方能力表管理。

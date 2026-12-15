@@ -1,3 +1,7 @@
+## [3.0.0] (2026-12-15)
+
+- Breaking change. Use Core 3 and expose Claude Code skill locations for project and user discovery.
+
 ## [2.3.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-claude@v2.2.0...ai-jue-adapter-claude@v2.3.0) (2026-12-04)
 
 ### Chores

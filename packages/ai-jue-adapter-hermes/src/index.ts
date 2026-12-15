@@ -14,6 +14,7 @@ const hermesAdapter: Adapter = {
       { id: "workspace", aliases: ["project", "auto"] },
       { id: "skill-plugin", aliases: ["plugin"] },
     ],
+    skillRoots: { project: "skills", user: ".hermes/skills", categorized: true },
     discovery: ["MEMORY.md"],
   },
   capabilities: {

@@ -56,7 +56,7 @@ describe("runExtensionFixtureCheck", () => {
     const adapter = stubAdapter(async () => ({}));
     adapter.read = async ({ artifactRoot, tools }) => {
       if (path.basename(artifactRoot) === "a") {
-        tools!.cursor = { ignore: ["dist/"] };
+        tools!.example = { ignore: ["dist/"] };
       }
       return {};
     };
@@ -64,7 +64,7 @@ describe("runExtensionFixtureCheck", () => {
     const results = await runExtensionFixtureCheck(adapter, root);
 
     expect(results).toEqual([
-      { name: "a", path: path.join(root, "a"), ok: true, tools: { cursor: { ignore: ["dist/"] } } },
+      { name: "a", path: path.join(root, "a"), ok: true, tools: { example: { ignore: ["dist/"] } } },
       { name: "b", path: path.join(root, "b"), ok: true },
     ]);
   });

@@ -1,7 +1,7 @@
 import { cosmiconfig } from 'cosmiconfig';
 import { z } from 'zod';
-import fs from 'fs';
-import path from 'path';
+import { CONFIG_FILE } from './paths';
+
 import {
   AgentSchema,
   CanonicalDocumentSchema,
@@ -10,7 +10,6 @@ import {
   HookObjectSchema,
   HookSchema,
   McpServerSchema,
-  PromptLikeAssetSchema,
   RuleSchema,
   SkillSchema,
   SupportFileSchema,
@@ -38,11 +37,8 @@ const CapabilityRefSchema = z.object({
 
 const ConfigSchema = z
   .looseObject({
-    preset: z.string().optional(),
-    presets: z.array(z.string()).optional(),
-    extends: z
-      .record(z.string(), z.union([z.string(), z.array(z.string())]))
-      .optional(),
+    presets: z.array(z.string().trim().min(1)).min(1).optional(),
+    runtimeDir: z.string().trim().min(1).optional(),
     extensions: z.array(z.string()).optional(),
     language: z.string().optional(),
     mcp: z
@@ -52,7 +48,6 @@ const ConfigSchema = z
       .optional(),
     context: ContextSchema.optional(),
     commands: z.record(z.string(), CommandSchema).optional(),
-    prompts: z.record(z.string(), PromptLikeAssetSchema).optional(),
     rules: z.record(z.string(), RuleSchema).optional(),
     skills: z.record(z.string(), SkillSchema).optional(),
     hooks: z.record(z.string(), HookSchema).optional(),
@@ -71,15 +66,12 @@ const ConfigSchema = z
         }),
       )
       .optional(),
-    // Allow other properties for flexibility, but validate core ones
   })
   .superRefine((config, ctx) => {
     const projectConfigKeys = [
-      'preset',
+      'runtimeDir',
       'presets',
-      'extends',
       'language',
-      'prompts',
       'tools',
       'capabilities',
       'targets',
@@ -99,22 +91,6 @@ const ConfigSchema = z
       }
     }
 
-    if (config.preset && Array.isArray(config.presets) && config.presets.length > 0) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ["preset"],
-        message: "Invalid combination: use either 'preset' or 'presets', not both.",
-      });
-    }
-
-    if (Array.isArray(config.presets) && config.presets.length === 0) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ["presets"],
-        message: "Invalid combination: 'presets' must not be an empty array.",
-      });
-    }
-
   });
 
 export type MergedConfig = z.infer<typeof ConfigSchema> & { [key: string]: any };
@@ -130,29 +106,16 @@ export {
   HookObjectSchema,
   HookSchema,
   McpServerSchema,
-  PromptLikeAssetSchema,
   RuleSchema,
   SkillSchema,
   SupportFileSchema,
   toCanonicalDocument,
 };
 
-const explorer = cosmiconfig('ai', {
-  searchPlaces: [
-    'ai.config.js',
-    'ai.config.cjs',
-    'ai.config.json',
-    '.airc.js',
-    '.airc.cjs',
-    '.airc.json',
-    'jue.config.js',
-    'jue.config.cjs',
-    'jue.config.json',
-    '.juerc.js',
-    '.juerc.cjs',
-    '.juerc.json',
-    'package.json'
-  ],
+const explorer = cosmiconfig('jue', {
+  searchPlaces: [CONFIG_FILE],
+  searchStrategy: 'none',
+  cache: false,
 });
 
 export class ConfigError extends Error {
@@ -195,14 +158,7 @@ function describeValidationError(error: z.ZodError): string {
 export async function loadConfig(configPath?: string): Promise<MergedConfig> {
   let result: Awaited<ReturnType<typeof explorer.search>>;
   try {
-    if (configPath) {
-      const resolved = path.resolve(configPath);
-      result = fs.statSync(resolved).isDirectory()
-        ? await explorer.search(resolved)
-        : await explorer.load(resolved);
-    } else {
-      result = await explorer.search();
-    }
+    result = await explorer.search(configPath ?? process.cwd());
   } catch (error) {
     throw new ConfigError(`Unable to load configuration: ${describeErrorSafely(error)}`, error);
   }

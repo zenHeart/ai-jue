@@ -4,16 +4,9 @@
 
 ## 官方基础预设 · jue-preset-base
 
-[一键安装到个人目录](../guide/start-with-a-prompt.md)后，在 Codex 选择 `$ai-jue` 或在 Claude Code 输入 `/ai-jue`。例如“把这个项目的 review 和清单给我的其他项目用”。它会按任务选择专项技能。
+[安装](../guide/start-with-a-prompt.md)后只用一个 `jue` 技能。Codex 中选择 `$jue`，Claude Code 中输入 `/jue`，说出目标即可。技能按需读取[发现与提取](../guide/discover-assets.md)、[本机复用](../guide/user-scope-and-reuse.md)或[跨设备同步](../guide/cross-device-sync.md)的步骤。
 
-| 随包技能 | 适合处理 |
-| --- | --- |
-| `ai-jue` | [描述目标](../guide/start-with-a-prompt.md#ask)，从盘点到验证 |
-| `jue-extract` | [发现与提取](../guide/discover-assets.md)、去重、整理草稿 |
-| `jue-sync-local` | [本机复用](../guide/user-scope-and-reuse.md)、组合预设、适配不同 Agent |
-| `jue-sync-remote` | [分享和跨设备同步](../guide/cross-device-sync.md)、冲突与恢复 |
-
-[只给一个项目安装](../guide/presets.md#install-base)时运行 `npm install -D jue-preset-base`。包内依赖带上 CLI 和 Claude Code、Codex 适配器。完整项目预设还提供九个编码命令，见 [npm 包说明](https://www.npmjs.com/package/jue-preset-base)。
+包内包含 CLI 和这两个适配器。项目[组合完整预设](../guide/presets.md#install-base)时还会加载项目指令和九个命令。
 
 ## 团队预设 · 从本地目录到 npm
 

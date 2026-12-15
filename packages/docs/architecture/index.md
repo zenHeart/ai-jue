@@ -1,9 +1,10 @@
 # Jue 架构
 
-Jue 解决一件事：**定义一次能力，适配所有 Agent。**
+**一次定义，处处复用。** Jue 帮助用户发现已有经验，把它沉淀为可维护的资产，组合本地与远程预设，交给不同 Agent 和设备使用。
 
-它把项目能力整理为统一的 Canonical DSL，再由目标 Agent 的 Adapter 生成原生
-Artifact。架构只定义六个稳定概念：
+先读[八项架构设计原则](./principles.md)，再从[资产管理原则](./asset-principles.md)了解一份资产由谁维护、怎样安全更新，以及如何验证换机后的使用结果。
+
+Jue 把可移植能力整理为统一的 Canonical DSL。目标 Agent 的 Adapter 识别可直接复用的原生 Artifact，按需计算差异。架构只定义六个稳定概念：
 
 | 概念 | 唯一职责 |
 | --- | --- |
@@ -155,8 +156,8 @@ normalize(read(write(Canonical))) = normalize(Canonical)
 - 凭据只能被引用，不得进入 Canonical DSL、lock、日志或测试夹具。
 - 安装依赖、联网、启动进程和用户级写入必须显式展示并授权。
 - 相同 Canonical DSL、Adapter 版本和用户配置必须收敛到相同 Artifact。
-- 生成文件不等于完成；Adapter 必须使用目标 Agent 可识别的路径确认结果。
-- 目标无法提供确认路径时，结果必须是未确认，而不是成功。
+- Adapter 通过目标原生发现路径确认结果。验收复用时，再用目标 Agent 新会话实际调用。
+- 分别记录文件写入、原生发现和实际调用。证据不足的阶段标为未确认。
 
 ## 6. 扩展一个 Agent
 

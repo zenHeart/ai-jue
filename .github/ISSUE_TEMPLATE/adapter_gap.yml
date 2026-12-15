@@ -19,7 +19,7 @@ body:
         - codex
         - openclaw
         - hermes
-        - cursor
+        - grok
         - other
     validations:
       required: true
@@ -72,7 +72,7 @@ body:
       placeholder: |
         - [ ] Adapter declares the new kind
         - [ ] write()/confirm() covered by contract tests
-        - [ ] `jue apply --adapter … --artifact-kind …` documented
+        - [ ] `jue apply --adapter … --artifact …` documented
         - [ ] Honest degraded/unsupported remains for real gaps
     validations:
       required: true

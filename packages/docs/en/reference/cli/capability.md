@@ -1,12 +1,10 @@
-# Capability Author Command
+# Frozen restore
 
-The `jue capability` namespace retains only the author operation that changes
-the external-reference lock:
+Review the checkout, configuration and dependency sources. Run `npm ci --ignore-scripts`, then `npx jue apply --adapter codex --frozen --dry-run`. Apply after approval and run again with `--check`.
 
-```bash
-jue capability update [<id>]
-```
+- Commit project originals, configuration, package.json and package-lock.json together. Keep `file:` inputs in the same commit.
+- Declare and lock each npm preset and Extension. Check the installed version and lock integrity. Track local links in Git.
+- Use a full GitHub commit SHA. Set archive `integrity` to the verified SRI digest. Read-only resolution of remote archives needs a populated cache.
+- Change the dependency or revision explicitly, review the diff and rerun from a fresh checkout.
 
-It resolves `file:`, exact `npm:`, or pinned `github:` references and atomically
-updates `ai-jue.lock`. Omitting the ID updates every reference; a failed update
-exits with code 1. It never implicitly runs `apply`.
+Declare the target npm package in `extensions`. Repeated checks distinguish local generated skills by their signed receipts. Preserve the project runtime between apply and check. A new checkout should contain originals and declarations only.

@@ -70,7 +70,7 @@
 ## 3. 仓库治理检查清单
 
 - 是否对齐当前 `TODO.md` 优先级与范围边界。
-- 是否对齐 `_drafts/ai-jue.md` 的能力映射原则。
+- 是否对齐 `packages/docs/architecture/adapter-standardization.md` 的能力映射原则。
 - 是否对齐 `README.md` 与 `packages/docs` 的规范叙述。
 - 是否补齐相应测试/脚本验证与回归说明。
 
@@ -85,6 +85,19 @@
 - 规范目录：`AGENTS.md`、`commands/`、`rules/`、`hooks/`、`tools/`（按需启用）。
 - `commands` 元数据统一写入 `prompt.md` YAML frontmatter。
 - 不使用历史冗余概念与中间字段。
+
+## 5.1 自举能力集
+
+- 本仓根 `AGENTS.md` 由 Jue 生成。修改预设来源后在根目录执行 `npm run bootstrap`，同步提交根指令。
+- `skills/adapter-creator` 提供新 Adapter 的能力映射、Artifact、往返和原生确认
+  设计路径。
+- `ai-jue-core/testkit` 提供可复用的 Adapter 合同测试。
+- `jue inspect --extension`、`jue apply --dry-run` 和 `jue apply --check` 提供
+  Extension 加载、差异预览和 CI 校验入口。
+- 本 Preset 只提供声明式开发资产与治理规则；目标映射、Artifact strategy 和
+  执行机制分别归 Extension 与 Core 所有。
+- 保持最小合同与单一事实源。Adapter 使用薄层声明式映射，Extension 复用 npm
+  元数据和现有 API；只有第二个真实用例与可执行测试证明复用价值时才新增公共抽象。
 
 ## 6. 架构语义门禁
 
@@ -102,10 +115,11 @@
 6. 用户核心 CLI 只包含 `jue init`、`jue apply`、`jue inspect`。预览使用
    `apply --dry-run`，CI 使用 `apply --check`，诊断使用
    `inspect --diagnostics`；内部阶段不得各自变成命令。
-7. 架构与 Reference 定义理想合同；Developer 文档记录实现状态和 Roadmap。未
+7. README、文档或实现变更必须核对中英文一致性、旧术语与旧命令。
+   架构与 Reference 定义理想合同；Developer 文档记录实现状态和 Roadmap。未
    实现能力必须明确标记，禁止以示例暗示可用。可导航文档/RFC 必须同步
    `.vitepress/config.mts` 中英文侧栏与 `docs-contract` 测试；见
-   `.cursor/rules/docs-vitepress-nav.mdc`。
+   `packages/jue-preset-internal/rules/docs-vitepress-nav/prompt.md`。
 8. 稳定文档只做正向定义。已删除、未采用或不存在的术语、命令和抽象不得以
    “不支持”“不再使用”“不会拆分”等否定句出现在 README、Guide、Architecture、
    Specification、Reference 或 Agent profile。确需保留的取舍原因只写入 RFC 的

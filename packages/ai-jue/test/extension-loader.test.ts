@@ -51,7 +51,7 @@ function writeExtensionPackage(
         name: 'jue-extension-neutral',
         version: '1.0.0',
         main: 'index.js',
-        peerDependencies: options.peerDependencies ?? { 'ai-jue-core': '^2.0.0' },
+        peerDependencies: options.peerDependencies ?? { 'ai-jue-core': '^3.0.0' },
       },
       null,
       2,
@@ -77,7 +77,7 @@ describe('resolveExtensionPackage', () => {
     expect(resolved).toMatchObject({
       name: 'jue-extension-neutral',
       version: '1.0.0',
-      peerRange: '^2.0.0',
+      peerRange: '^3.0.0',
       hostCoreVersion: HOST_CORE_VERSION,
       compatible: true,
     });
@@ -95,7 +95,7 @@ describe('resolveExtensionPackage', () => {
         version: '1.0.0',
         main: 'index.js',
         exports: { '.': { require: './index.js', default: './index.js' } },
-        peerDependencies: { 'ai-jue-core': '^2.0.0' },
+        peerDependencies: { 'ai-jue-core': '^3.0.0' },
       }),
     );
     fs.writeFileSync(path.join(packageRoot, 'index.js'), NEUTRAL_DEFINITION);
@@ -162,7 +162,7 @@ describe('resolveExtensionPackage', () => {
       JSON.stringify({
         name: 'jue-extension-neutral',
         version: '1.0.0',
-        peerDependencies: { 'ai-jue-core': '^2.0.0' },
+        peerDependencies: { 'ai-jue-core': '^3.0.0' },
       }),
     );
 
@@ -181,7 +181,7 @@ describe('resolveExtensionPackage', () => {
         name: 'jue-extension-neutral',
         version: '1.0.0',
         main: 'missing.js',
-        peerDependencies: { 'ai-jue-core': '^2.0.0' },
+        peerDependencies: { 'ai-jue-core': '^3.0.0' },
       }),
     );
 

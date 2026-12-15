@@ -3,7 +3,6 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import claudeExtension from '../../ai-jue-adapter-claude/src/index';
-import cursorExtension from '../../ai-jue-adapter-cursor/src/index';
 import codexExtension from '../../ai-jue-adapter-codex/src/index';
 import { parse as parseToml } from '@iarna/toml';
 import { applyExtension } from './helpers/apply-extension';
@@ -80,41 +79,17 @@ describe('adapter contract matrix', () => {
       tools: {
         codex: { approval_policy: 'on-request' },
         claude: { permissions: { allow: ['Read'] } },
-        cursor: { temperature: 0.3 },
       },
       agents: {
         reviewer: { description: 'Reviewer', prompt: 'Review changes', skills: ['review'] },
       },
     };
 
-    await applyExtension(cursorExtension, config, TEST_DIR);
     await applyExtension(codexExtension, config, TEST_DIR);
     await applyExtension(claudeExtension, config, TEST_DIR);
 
     const claude = fs.readFileSync(path.join(TEST_DIR, 'CLAUDE.md'), 'utf8');
     const agentsMd = fs.readFileSync(path.join(TEST_DIR, 'AGENTS.md'), 'utf8');
-    const cursorStyleRule = fs.readFileSync(path.join(TEST_DIR, '.cursor', 'rules', 'style.mdc'), 'utf8');
-    const cursorCommand = fs.readFileSync(
-      path.join(TEST_DIR, '.cursor', 'commands', 'test.md'),
-      'utf8',
-    );
-    const cursorSkill = fs.readFileSync(
-      path.join(TEST_DIR, '.cursor', 'skills', 'review', 'SKILL.md'),
-      'utf8',
-    );
-    const cursorHooks = JSON.parse(
-      fs.readFileSync(path.join(TEST_DIR, '.cursor', 'hooks.json'), 'utf8'),
-    );
-    const cursorAgent = fs.readFileSync(
-      path.join(TEST_DIR, '.cursor', 'agents', 'reviewer.md'),
-      'utf8',
-    );
-    const cursorMcp = JSON.parse(
-      fs.readFileSync(path.join(TEST_DIR, '.cursor', 'mcp.json'), 'utf8'),
-    );
-    const cursorSettings = JSON.parse(
-      fs.readFileSync(path.join(TEST_DIR, '.cursor', 'settings.json'), 'utf8'),
-    );
     const claudeSkill = fs.readFileSync(
       path.join(TEST_DIR, '.claude', 'skills', 'review', 'SKILL.md'),
       'utf8',
@@ -207,56 +182,6 @@ describe('adapter contract matrix', () => {
     expect(claudeCommand).toContain('Run test suite');
     expect(claudeAgent).toContain('Review changes');
     expect(agentsMd).toContain('Global context');
-    expect(cursorStyleRule).toContain('Use strict typing');
-    expect(cursorStyleRule).toContain('alwaysApply: true');
-    expect(cursorCommand).toContain('Run test suite');
-    expect(cursorCommand).toContain('/test');
-    expect(cursorSkill).toMatch(/^---\n/);
-    expect(cursorSkill).toContain('name: review');
-    expect(cursorSkill).toContain('Review skill');
-    expect(
-      fs.readFileSync(
-        path.join(TEST_DIR, '.cursor', 'skills', 'review', 'search.md'),
-        'utf8',
-      ),
-    ).toBe('Root sidecar');
-    expect(
-      fs.readFileSync(
-        path.join(
-          TEST_DIR,
-          '.cursor',
-          'skills',
-          'review',
-          'references',
-          'protocol',
-          'roles',
-          'reviewer.md',
-        ),
-        'utf8',
-      ),
-    ).toBe('# Reviewer role');
-    expect(
-      fs.readFileSync(
-        path.join(
-          TEST_DIR,
-          '.cursor',
-          'skills',
-          'review',
-          'assets',
-          'fixtures',
-          'sample.bin',
-        ),
-      ),
-    ).toEqual(Buffer.from([0, 255, 10, 128]));
-    expect(cursorHooks.version).toBe(1);
-    expect(cursorHooks.hooks.postToolUse[0].matcher).toBe('Edit|Write');
-    expect(cursorHooks.hooks.postToolUse[0].async).toBe(true);
-    expect(cursorHooks.hooks.postToolUse[0].timeout).toBe(30);
-    expect(cursorAgent).toMatch(/^---\n/);
-    expect(cursorAgent).toContain('Review changes');
-    expect(cursorMcp.mcpServers.sqlite.type).toBe('stdio');
-    expect(cursorMcp.mcpServers.sqlite.autoApprove).toEqual(['read']);
-    expect(cursorSettings.temperature).toBe(0.3);
     expect(claudeSettings.permissions.allow).toEqual(['Read']);
     expect(claudeSettings.hooks.PostToolUse[0].matcher).toBe('Edit|Write');
     expect(claudeSettings.hooks.PostToolUse[0].hooks[0].async).toBe(true);

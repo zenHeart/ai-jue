@@ -67,33 +67,31 @@ function fullDocument(): CanonicalDocument {
 
 describe("writeCanonicalDocument", () => {
   it("writes every Canonical capability and nested Skill bundle losslessly", async () => {
-    const root = path.join(tempRoot(), ".ai");
-    const result = writeCanonicalDocument(fullDocument(), root, {
-      tools: { cursor: { pluginManifest: { name: "demo-pack" } } },
-    });
+    const root = path.join(tempRoot(), "project");
+    const result = writeCanonicalDocument(fullDocument(), root);
 
     expect(result.written).toContain("AGENTS.md");
-    expect(result.written).toContain("rules/style.md");
-    expect(result.written).toContain("commands/review.md");
-    expect(result.written).toContain("skills/demo/SKILL.md");
-    expect(result.written).toContain("skills/demo/references/guides/start.md");
-    expect(result.written).toContain("skills/demo/scripts/check.js");
-    expect(result.written).toContain("skills/demo/assets/template.txt");
-    expect(result.written).toContain("skills/demo/nested/data.bin");
-    expect(result.written).toContain("agents/helper.md");
-    expect(result.written).toContain("hooks/PreToolUse/index.json");
-    expect(result.written).toContain("mcp.json");
-    expect(result.written).toContain("tools/cursor/config.json");
+    expect(result.written).toContain(".agents/rules/style.md");
+    expect(result.written).toContain(".agents/commands/review.md");
+    expect(result.written).toContain(".agents/skills/demo/SKILL.md");
+    expect(result.written).toContain(".agents/skills/demo/references/guides/start.md");
+    expect(result.written).toContain(".agents/skills/demo/scripts/check.js");
+    expect(result.written).toContain(".agents/skills/demo/assets/template.txt");
+    expect(result.written).toContain(".agents/skills/demo/nested/data.bin");
+    expect(result.written).toContain(".agents/agents/helper.md");
+    expect(result.written).toContain(".agents/hooks/PreToolUse/index.json");
+    expect(result.written).toContain(".agents/mcp.json");
+    expect(fs.existsSync(path.join(root, ".agents/tools"))).toBe(false);
 
-    expect(fs.readFileSync(path.join(root, "skills/demo/nested/data.bin"))).toEqual(
+    expect(fs.readFileSync(path.join(root, ".agents/skills/demo/nested/data.bin"))).toEqual(
       Buffer.from([0, 1, 2, 255]),
     );
-    expect(JSON.parse(fs.readFileSync(path.join(root, "hooks/PreToolUse/index.json"), "utf8"))).toEqual([
+    expect(JSON.parse(fs.readFileSync(path.join(root, ".agents/hooks/PreToolUse/index.json"), "utf8"))).toEqual([
       { script: "node check.js", matcher: "Edit" },
     ]);
 
-    const loaded = await loadAssetsFromDir(root);
-    expect(loaded.context?.global).toBe("Global context\n");
+    const loaded = await loadAssetsFromDir(path.join(root, ".agents"));
+    expect(fs.readFileSync(path.join(root, "AGENTS.md"), "utf8")).toBe("Global context\n");
     expect(loaded.rules?.style).toMatchObject({
       content: "Use TypeScript.\n",
       globs: ["*.ts"],
@@ -113,11 +111,11 @@ describe("writeCanonicalDocument", () => {
     expect(loaded.agents?.helper).toMatchObject({ content: "You are a helper.\n" });
     expect(loaded.hooks?.PreToolUse).toEqual([{ script: "node check.js", matcher: "Edit" }]);
     expect(loaded.mcp?.servers?.filesystem?.env?.TOKEN).toBe("${TOKEN}");
-    expect(loaded.tools?.cursor?.pluginManifest).toEqual({ name: "demo-pack" });
+
   });
 
   it("preflights dry-run without creating the asset root", () => {
-    const root = path.join(tempRoot(), ".ai");
+    const root = path.join(tempRoot(), "project");
     const result = writeCanonicalDocument(fullDocument(), root, { dryRun: true });
 
     expect(result.dryRun).toBe(true);
@@ -127,17 +125,17 @@ describe("writeCanonicalDocument", () => {
   });
 
   it("refuses to overwrite different existing files before writing anything", () => {
-    const root = path.join(tempRoot(), ".ai");
-    fs.mkdirSync(path.join(root, "rules"), { recursive: true });
-    fs.writeFileSync(path.join(root, "rules/style.md"), "User-owned rule\n");
+    const root = path.join(tempRoot(), "project");
+    fs.mkdirSync(path.join(root, ".agents/rules"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".agents/rules/style.md"), "User-owned rule\n");
 
     expect(() => writeCanonicalDocument(fullDocument(), root)).toThrow(CanonicalWriteConflictError);
-    expect(fs.existsSync(path.join(root, "commands/review.md"))).toBe(false);
-    expect(fs.readFileSync(path.join(root, "rules/style.md"), "utf8")).toBe("User-owned rule\n");
+    expect(fs.existsSync(path.join(root, ".agents/commands/review.md"))).toBe(false);
+    expect(fs.readFileSync(path.join(root, ".agents/rules/style.md"), "utf8")).toBe("User-owned rule\n");
   });
 
   it("rejects literal credentials with a runtime-placeholder hint", () => {
-    const root = path.join(tempRoot(), ".ai");
+    const root = path.join(tempRoot(), "project");
     const document = fullDocument();
     document.rules!.style!.content = "const token = 'sk-live-test-fixture';\n";
 
@@ -146,7 +144,7 @@ describe("writeCanonicalDocument", () => {
   });
 
   it("rejects literal credentials in Skill bodies and support files before writing", () => {
-    const root = path.join(tempRoot(), ".ai");
+    const root = path.join(tempRoot(), "project");
     const document = fullDocument();
     document.skills!.demo!.references!["guides/start.md"] = "sk-live-test-fixture";
 
@@ -156,7 +154,7 @@ describe("writeCanonicalDocument", () => {
 
   it("rejects path traversal in Canonical item ids", () => {
     const parent = tempRoot();
-    const root = path.join(parent, ".ai");
+    const root = path.join(parent, "project");
     const document = fullDocument();
     document.skills = { "../escape": { content: "Escape" } };
 

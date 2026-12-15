@@ -2,6 +2,8 @@
 
 For everyday use, [one installation](../guide/start-with-a-prompt.md) puts skills in your Codex or Claude Code user directory. To distribute a set of assets to a team, choose a [preset](./presets.md) and use an adapter to generate a plugin or bundle the target Agent can load.
 
+[Grok Build](../agents/grok.md) and Codex read skills and attachments from the same `.agents/skills` directory. Install once for both clients.
+
 ## Choose a target
 
 The middle column lists npm packages used by Jue. The last column shows what each adapter generates for distribution. Follow the Agent links for installation and verification details.
@@ -10,7 +12,6 @@ The middle column lists npm packages used by Jue. The last column shows what eac
 | --- | --- | --- |
 | [Claude Code](../agents/claude-code.md) | `ai-jue-adapter-claude` | `plugin` · `.claude-plugin/plugin.json` |
 | [Codex](../agents/codex.md) | `ai-jue-adapter-codex` | `plugin` · `.codex-plugin/plugin.json` |
-| [Cursor](../agents/cursor.md) | `ai-jue-adapter-cursor` | `plugin` · `.cursor-plugin/plugin.json` |
 | [Antigravity / Agy](../agents/antigravity.md) | `ai-jue-adapter-antigravity` | `plugin` · `plugin.json` |
 | [Hermes](../agents/hermes.md) | `ai-jue-adapter-hermes` | `skill-plugin` · `plugin.yaml` |
 | [OpenClaw](../agents/openclaw.md) | `ai-jue-adapter-openclaw` | `compatible-bundle` |

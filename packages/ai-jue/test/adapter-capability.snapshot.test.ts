@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import claudeExtension from '../../ai-jue-adapter-claude/src/index';
-import cursorExtension from '../../ai-jue-adapter-cursor/src/index';
+import codexExtension from '../../ai-jue-adapter-codex/src/index';
 import { applyExtension } from './helpers/apply-extension';
 
 describe('adapter capability snapshot', () => {
@@ -47,7 +47,6 @@ describe('adapter capability snapshot', () => {
       },
       tools: {
         claude: { permissions: { allow: ['Read'] } },
-        cursor: { temperature: 0.3 },
       },
       agents: {
         reviewer: { prompt: 'Review as agent', skills: ['review'] },
@@ -56,17 +55,12 @@ describe('adapter capability snapshot', () => {
 
     await Promise.all([
       applyExtension(claudeExtension, config, outDir),
-      applyExtension(cursorExtension, config, outDir),
+      applyExtension(codexExtension, config, outDir),
     ]);
 
     const snapshotPayload = {
       agents: fs.readFileSync(path.join(outDir, 'AGENTS.md'), 'utf8'),
       claude: fs.readFileSync(path.join(outDir, 'CLAUDE.md'), 'utf8'),
-      cursorProjectRuleStyle: fs.readFileSync(path.join(outDir, '.cursor', 'rules', 'style.mdc'), 'utf8'),
-      cursorCommand: fs.readFileSync(path.join(outDir, '.cursor', 'commands', 'review.md'), 'utf8'),
-      cursorSettings: JSON.parse(
-        fs.readFileSync(path.join(outDir, '.cursor', 'settings.json'), 'utf8'),
-      ),
       claudeSettings: JSON.parse(
         fs.readFileSync(path.join(outDir, '.claude', 'settings.json'), 'utf8'),
       ),

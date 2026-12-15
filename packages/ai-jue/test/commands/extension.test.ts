@@ -33,7 +33,7 @@ module.exports.default = {
 };
 `;
 
-function writeExtensionPackage(root: string, entryContent: string, peerDependencies: Record<string, string> = { 'ai-jue-core': '^2.0.0' }): void {
+function writeExtensionPackage(root: string, entryContent: string, peerDependencies: Record<string, string> = { 'ai-jue-core': '^3.0.0' }): void {
   fs.writeFileSync(
     path.join(root, 'package.json'),
     JSON.stringify({ name: 'jue-extension-neutral', version: '1.0.0', main: 'index.js', peerDependencies }),

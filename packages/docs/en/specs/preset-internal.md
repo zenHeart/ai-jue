@@ -25,13 +25,17 @@ Command metadata lives in `commands/*/prompt.md` frontmatter.
 
 ## 3. Self-bootstrap runbook
 
-1. Configure root `ai.config.js` with `presets: ["internal"]`.
-2. Run `npx jue apply --all`.
-3. Inspect generated files and prove zero diff on the second run.
-4. Do not call generated files the source of truth; Preset and Canonical inputs are.
+The root `jue.config.js` selects `presets: ["internal"]`. This private workspace preset composes the base preset and adds repository rules and skills. Edit these sources, then run the locally built CLI from the repository root.
 
-Minimum evidence: loadable global context, at least one generated structured
-Capability kind, and reproducibility from a clean checkout.
+```bash
+npm ci
+npm run build
+npm run bootstrap -- --dry-run
+```
+
+Review the preview, then run `npm run bootstrap` and `npm run bootstrap -- --check`. For a single Agent, use `npx jue apply --adapter codex` with the same preview and check options.
+
+Keep the generated root `AGENTS.md` in Git so a new checkout has instructions immediately. Agent-specific output stays local. `npm run smoke-apply` regenerates the root instructions in isolation and checks that a second pass has no changes.
 
 ## 4. Evolution policy
 

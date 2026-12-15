@@ -1,7 +1,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawnSync } = require("child_process");
+const { spawnSync, execFileSync } = require("child_process");
 
 const repoRoot = path.resolve(__dirname, "..");
 const cliPath = path.join(repoRoot, "packages", "ai-jue", "dist", "cli.js");
@@ -9,7 +9,7 @@ const nodeModulesPath = path.join(repoRoot, "node_modules");
 const roots = [];
 
 function tempDir(label) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), label));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), label)));
   roots.push(root);
   return root;
 }
@@ -50,7 +50,7 @@ function run(root, home, args, expectedStatus = 0) {
     cwd: root,
     env: {
       ...process.env,
-      HOME: home,
+      JUE_HOME: undefined, HOME: home,
       USERPROFILE: home,
       AI_JUE_DISABLE_AUTO_INSTALL: "1",
       NODE_PATH: process.env.NODE_PATH
@@ -101,19 +101,19 @@ function scenarioExtractionAndAdaptation() {
   }));
 
   run(project, home, ["init", "--from", "claude", "--dry-run", "--yes"]);
-  assertNoPath(project, ".ai");
-  assertNoPath(project, "ai.config.js");
+  assertNoPath(project, ".agents");
+  assertNoPath(project, "jue.config.js");
 
   run(project, home, ["init", "--from", "claude", "--yes"]);
-  assertFile(project, ".ai/AGENTS.md");
-  assertFile(project, ".ai/rules/style.md");
-  assertFile(project, ".ai/skills/demo/references/guide.md");
-  assertFile(project, ".ai/skills/demo/scripts/check.js");
-  assertFile(project, ".ai/skills/demo/assets/template.txt");
-  assertFile(project, ".ai/mcp.json");
+  assertFile(project, "AGENTS.md");
+  assertFile(project, ".agents/rules/style.md");
+  assertFile(project, ".agents/skills/demo/references/guide.md");
+  assertFile(project, ".agents/skills/demo/scripts/check.js");
+  assertFile(project, ".agents/skills/demo/assets/template.txt");
+  assertFile(project, ".agents/mcp.json");
 
   run(project, home, ["apply", "--adapter", "codex", "--dry-run"]);
-  assertNoPath(project, ".agents");
+  assertFile(project, ".agents/skills/demo/SKILL.md");
   run(project, home, ["apply", "--adapter", "codex"]);
   assertFile(project, ".agents/skills/demo/SKILL.md");
   assertFile(project, ".agents/skills/demo/references/guide.md");
@@ -123,7 +123,7 @@ function scenarioExtractionAndAdaptation() {
   if (!agents.includes("Global Claude context")) {
     throw new Error("Codex output lost extracted context");
   }
-  const canonicalRule = fs.readFileSync(path.join(project, ".ai/rules/style.md"), "utf8");
+  const canonicalRule = fs.readFileSync(path.join(project, ".agents/rules/style.md"), "utf8");
   if (!canonicalRule.includes("Use strict TypeScript.")) {
     throw new Error("Canonical extraction lost the project rule");
   }
@@ -138,8 +138,8 @@ function scenarioUserScopeReuse() {
   fs.mkdirSync(home, { recursive: true });
   linkAdapters(project, ["ai-jue-adapter-claude", "ai-jue-adapter-codex"]);
   writeNeutralPreset(project);
-  write(project, "ai.config.js", `module.exports = {
-  preset: "neutral",
+  write(project, "jue.config.js", `module.exports = {
+  presets: ["neutral"],
   extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
   targets: {
     claude: { artifact: "project" },
@@ -181,8 +181,8 @@ function scenarioSkipUnsupported() {
   fs.mkdirSync(home, { recursive: true });
   linkAdapters(project, ["ai-jue-adapter-claude", "ai-jue-adapter-hermes"]);
   writeNeutralPreset(project);
-  write(project, "ai.config.js", `module.exports = {
-  preset: "neutral",
+  write(project, "jue.config.js", `module.exports = {
+  presets: ["neutral"],
   extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-hermes"],
   targets: {
     claude: { artifact: "project" },
@@ -214,24 +214,35 @@ function scenarioFrozenRestoreAndCredentialRejection() {
   }
   linkAdapters(sourceProject, ["ai-jue-adapter-claude"]);
   linkAdapters(restoredProject, ["ai-jue-adapter-claude", "ai-jue-adapter-codex"]);
-  writeNeutralPreset(assetRepo);
-
-  write(assetRepo, "ai.config.js", `module.exports = {
-  preset: "neutral",
+  // Exercise a tracked npm file dependency from a separate checkout.
+  const name = "ai-jue-adapter-claude";
+  const version = require("../packages/ai-jue-adapter-claude/package.json").version;
+  const dir = "vendor/" + name;
+  const dependencies = { [name]: "file:" + dir };
+  write(assetRepo, "package.json", JSON.stringify({ private: true, dependencies }));
+  write(assetRepo, dir + "/package.json", JSON.stringify({ name, version, main: "index.js", peerDependencies: { "ai-jue-core": "^3.0.0" } }));
+  write(assetRepo, dir + "/index.js", "module.exports = require(" + JSON.stringify(require.resolve(name)) + ");");
+  write(assetRepo, "package-lock.json", JSON.stringify({ lockfileVersion: 3, packages: {
+    "": { dependencies }, [dir]: { version }, ["node_modules/" + name]: { resolved: dir, link: true },
+  } }));
+  fs.mkdirSync(path.join(assetRepo, "node_modules"));
+  fs.symlinkSync(path.join(assetRepo, dir), path.join(assetRepo, "node_modules", name), "junction");
+  write(assetRepo, "jue.config.js", `module.exports = {
   extensions: ["ai-jue-adapter-claude"],
   targets: { claude: { artifact: "project" } },
   capabilities: {
     external: { source: "file:./vendor/external", type: "skill" },
   },
 };\n`);
-  write(assetRepo, ".ai/skills/demo/SKILL.md", "---\nname: demo\ndescription: Demo\n---\nDemo body\n");
-  write(assetRepo, ".ai/skills/demo/references/guide.md", "Asset repository reference\n");
+  write(assetRepo, ".agents/skills/demo/SKILL.md", "---\nname: demo\ndescription: Demo\n---\nDemo body\n");
+  write(assetRepo, ".agents/skills/demo/references/guide.md", "Asset repository reference\n");
   write(assetRepo, "vendor/external/SKILL.md", "---\nname: external\ndescription: External\n---\nExternal body\n");
 
   run(sourceProject, sourceHome, ["apply", "--config", assetRepo, "--adapter", "claude"]);
-  const lockPath = path.join(assetRepo, "ai-jue.lock");
-  assertFile(assetRepo, "ai-jue.lock");
-  const lockBefore = fs.readFileSync(lockPath, "utf8");
+  const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=" + os.devNull, ...args], { cwd: assetRepo });
+  git("init", "-q");
+  git("add", "package.json", "package-lock.json", "jue.config.js", "vendor", ".agents");
+  git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "snapshot");
 
   run(restoredProject, restoredHome, [
     "apply", "--config", assetRepo, "--adapter", "claude", "--scope", "user", "--check", "--frozen",
@@ -249,28 +260,26 @@ function scenarioFrozenRestoreAndCredentialRejection() {
   run(restoredProject, restoredHome, [
     "apply", "--config", assetRepo, "--adapter", "claude", "--scope", "user", "--check", "--frozen",
   ]);
-  if (fs.readFileSync(lockPath, "utf8") !== lockBefore) {
-    throw new Error("Frozen restore rewrote ai-jue.lock");
-  }
+  git("diff", "--exit-code", "HEAD");
 
   const badProject = path.join(root, "bad-project");
   fs.mkdirSync(badProject, { recursive: true });
   linkAdapters(badProject, ["ai-jue-adapter-claude", "ai-jue-adapter-codex"]);
   write(badProject, ".claude/skills/bad/SKILL.md", "---\nname: bad\ndescription: Bad fixture\n---\nconst token = 'sk-live-test-fixture';\n");
   run(badProject, restoredHome, ["init", "--from", "claude", "--yes"], 1);
-  assertNoPath(badProject, ".ai");
+  assertNoPath(badProject, ".agents");
   run(badProject, restoredHome, ["apply", "--from", "claude", "--adapter", "codex"], 1);
   assertNoPath(badProject, ".agents");
 
   const badAssetRepo = path.join(root, "bad-asset-repo");
   fs.mkdirSync(badAssetRepo, { recursive: true });
   writeNeutralPreset(badAssetRepo);
-  write(badAssetRepo, "ai.config.js", `module.exports = {
-  preset: "neutral",
+  write(badAssetRepo, "jue.config.js", `module.exports = {
+  presets: ["neutral"],
   extensions: ["ai-jue-adapter-codex"],
   targets: { codex: { artifact: "project" } },
 };\n`);
-  write(badAssetRepo, ".ai/skills/bad/SKILL.md", "---\nname: bad\ndescription: Bad fixture\n---\nconst token = 'sk-live-test-fixture';\n");
+  write(badAssetRepo, ".agents/skills/bad/SKILL.md", "---\nname: bad\ndescription: Bad fixture\n---\nconst token = 'sk-live-test-fixture';\n");
   run(restoredProject, restoredHome, ["apply", "--config", badAssetRepo, "--adapter", "codex"], 1);
   assertNoPath(restoredProject, ".agents");
 }

@@ -48,29 +48,29 @@ describe("MVP alignment apply flows", () => {
   it("loads assets from --config while writing into the current project", async () => {
     const assetRepo = tempRoot("jue-asset-repo-");
     const project = tempRoot("jue-target-project-");
-    write(assetRepo, "ai.config.js", `module.exports = {
+    write(assetRepo, "jue.config.js", `module.exports = {
       extensions: ["ai-jue-adapter-codex"],
       targets: { codex: { artifact: "project" } },
     };\n`);
-    write(assetRepo, ".ai/skills/demo/SKILL.md", "---\nname: demo\ndescription: Demo\n---\nDemo body\n");
-    write(assetRepo, ".ai/skills/demo/references/guide.md", "Asset repo reference\n");
+    write(assetRepo, ".agents/skills/demo/SKILL.md", "---\nname: demo\ndescription: Demo\n---\nDemo body\n");
+    write(assetRepo, ".agents/skills/demo/references/guide.md", "Asset repo reference\n");
     process.chdir(project);
 
     await applyHandler(applyArgs({
       adapter: ["codex"],
-      config: path.join(assetRepo, "ai.config.js"),
+      config: path.join(assetRepo, "jue.config.js"),
     }), { userHome: path.join(project, "home") });
 
     expect(process.exitCode).toBe(0);
     expect(fs.existsSync(path.join(project, ".agents/skills/demo/SKILL.md"))).toBe(true);
     expect(fs.readFileSync(path.join(project, ".agents/skills/demo/references/guide.md"), "utf8"))
       .toBe("Asset repo reference\n");
-    expect(fs.existsSync(path.join(assetRepo, ".agents/skills/demo/SKILL.md"))).toBe(false);
+    expect(fs.readFileSync(path.join(assetRepo, ".agents/skills/demo/SKILL.md"), "utf8")).toBe("---\nname: demo\ndescription: Demo\n---\nDemo body\n");
   });
 
   it("skips unsupported rules with --skip-unsupported and still writes skills", async () => {
     const project = tempRoot("jue-skip-unsupported-");
-    write(project, "ai.config.js", `module.exports = {
+    write(project, "jue.config.js", `module.exports = {
       extensions: ["ai-jue-adapter-hermes"],
       targets: { hermes: { artifact: "workspace" } },
       rules: { style: { content: "Project rule" } },
@@ -89,7 +89,7 @@ describe("MVP alignment apply flows", () => {
 
   it("honors targets.<adapter>.onUnsupported=skip without the CLI flag", async () => {
     const project = tempRoot("jue-target-skip-");
-    write(project, "ai.config.js", `module.exports = {
+    write(project, "jue.config.js", `module.exports = {
       extensions: ["ai-jue-adapter-hermes"],
       targets: { hermes: { artifact: "workspace", onUnsupported: "skip" } },
       rules: { style: { content: "Project rule" } },

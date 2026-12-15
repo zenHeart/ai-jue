@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 
 function xml(value: string): string {
@@ -12,12 +11,15 @@ function xml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 /** Use the installed receiver by absolute path so a scheduled receive never resolves executables in an open project. */
-export function schedule(enable: boolean, receiver: string, stateDir: string): void {
+export function schedule(enable: boolean, receiver: string, stateDir: string, job: string): void {
+  if (!/^[a-f0-9-]{36}$/.test(job)) throw new Error("Invalid schedule identifier.");
   const home = os.homedir();
-  const label =
-    "org.ai-jue.personal-sync." +
-    createHash("sha256").update(stateDir).digest("hex").slice(0, 12);
+  const user = os.userInfo();
+  const identity = Buffer.from(JSON.stringify([user.uid, user.username])).toString("base64url");
+  const parameters = [receiver, home, path.dirname(stateDir), identity, job];
+  const label = "org.ai-jue.personal-sync." + job;
   const node = process.execPath;
+  const bin = path.dirname(node);
   if (process.platform === "darwin") {
     const dir = path.join(home, "Library/LaunchAgents");
     const file = path.join(dir, label + ".plist");
@@ -30,7 +32,7 @@ export function schedule(enable: boolean, receiver: string, stateDir: string): v
       return;
     }
     fs.mkdirSync(dir, { recursive: true });
-    const args = [node, receiver, home]
+    const args = [node, ...parameters]
       .map((x) => "<string>" + xml(x) + "</string>")
       .join("");
     fs.writeFileSync(
@@ -40,20 +42,26 @@ export function schedule(enable: boolean, receiver: string, stateDir: string): v
         "</string><key>ProgramArguments</key><array>" +
         args +
         "</array><key>StartInterval</key><integer>900</integer><key>RunAtLoad</key><true/><key>EnvironmentVariables</key><dict><key>PATH</key><string>" +
-        xml(process.env.PATH ?? "/usr/bin:/bin") +
+        xml(bin + ":" + (process.env.PATH ?? "/usr/bin:/bin")) +
         "</string></dict></dict></plist>",
-      { mode: 0o600 },
+      { mode: 0o600, flag: "wx" },
     );
-    execFileSync("launchctl", ["bootstrap", domain, file]);
-    execFileSync("launchctl", ["print", domain + "/" + label], {
-      stdio: "pipe",
-    });
+    let loaded = false;
+    try {
+      execFileSync("launchctl", ["bootstrap", domain, file]);
+      loaded = true;
+      execFileSync("launchctl", ["print", domain + "/" + label], { stdio: "pipe" });
+    } catch (error) {
+      if (loaded) execFileSync("launchctl", ["bootout", domain + "/" + label]);
+      fs.unlinkSync(file);
+      throw error;
+    }
   } else if (process.platform === "win32") {
     if (!enable) {
       execFileSync("schtasks", ["/Delete", "/TN", label, "/F"]);
       return;
     }
-    const file = path.join(stateDir, "task.xml");
+    const file = path.join(stateDir, label + ".xml");
     const start = new Date().toISOString();
     const sid = execFileSync("whoami", ["/user", "/fo", "csv", "/nh"], {
       encoding: "utf8",
@@ -69,16 +77,19 @@ export function schedule(enable: boolean, receiver: string, stateDir: string): v
       '</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals><Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><StartWhenAvailable>true</StartWhenAvailable><ExecutionTimeLimit>PT10M</ExecutionTimeLimit><Priority>5</Priority></Settings><Actions Context="Author"><Exec><Command>' +
       xml(node) +
       "</Command><Arguments>" +
-      xml('"' + receiver + '" "' + home + '"') +
+      xml(parameters.map(arg => '"' + arg + '"').join(" ")) +
       "</Arguments><WorkingDirectory>" +
       xml(stateDir) +
       "</WorkingDirectory></Exec></Actions></Task>";
-    fs.writeFileSync(file, Buffer.from("\ufeff" + definition, "utf16le"));
+    fs.writeFileSync(file, Buffer.from("\ufeff" + definition, "utf16le"), { flag: "wx" });
     try {
-      execFileSync("schtasks", ["/Create", "/TN", label, "/XML", file, "/F"]);
-      execFileSync("schtasks", ["/Query", "/TN", label, "/XML"], {
-        stdio: "pipe",
-      });
+      execFileSync("schtasks", ["/Create", "/TN", label, "/XML", file]);
+      try {
+        execFileSync("schtasks", ["/Query", "/TN", label, "/XML"], { stdio: "pipe" });
+      } catch (error) {
+        execFileSync("schtasks", ["/Delete", "/TN", label, "/F"]);
+        throw error;
+      }
     } finally {
       fs.unlinkSync(file);
     }
@@ -100,24 +111,32 @@ export function schedule(enable: boolean, receiver: string, stateDir: string): v
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(
         service,
-        "[Service]\nType=oneshot\nExecStart=" +
+        "[Service]\nType=oneshot\nEnvironment=" + quote("PATH=" + bin + ":/usr/local/bin:/usr/bin:/bin") + "\nExecStart=" +
           quote(node) +
           " " +
-          quote(receiver) +
-          " " + quote(home) + "\n",
+          parameters.map(quote).join(" ") + "\n",
+        { flag: "wx" },
       );
-      fs.writeFileSync(
-        timer,
-        "[Timer]\nOnStartupSec=1min\nOnUnitActiveSec=15min\n[Install]\nWantedBy=timers.target\n",
-      );
-      execFileSync("systemctl", ["--user", "daemon-reload"]);
-      execFileSync("systemctl", [
-        "--user",
-        "enable",
-        "--now",
-        label + ".timer",
-      ]);
-      execFileSync("systemctl", ["--user", "is-active", label + ".timer"]);
+      let created = false;
+      let activating = false;
+      try {
+        fs.writeFileSync(
+          timer,
+          "[Timer]\nOnStartupSec=1min\nOnUnitActiveSec=15min\n[Install]\nWantedBy=timers.target\n",
+          { flag: "wx" },
+        );
+        created = true;
+        execFileSync("systemctl", ["--user", "daemon-reload"]);
+        activating = true;
+        execFileSync("systemctl", ["--user", "enable", "--now", label + ".timer"]);
+        execFileSync("systemctl", ["--user", "is-active", label + ".timer"]);
+      } catch (error) {
+        if (activating) execFileSync("systemctl", ["--user", "disable", "--now", label + ".timer"]);
+        if (created) fs.unlinkSync(timer);
+        fs.unlinkSync(service);
+        if (activating) execFileSync("systemctl", ["--user", "daemon-reload"]);
+        throw error;
+      }
     } else {
       execFileSync("systemctl", [
         "--user",

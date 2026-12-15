@@ -32,7 +32,7 @@ function run(command, args, cwd) {
   const spawnOptions = {
     cwd,
     encoding: 'utf8',
-    env: process.env,
+    env: { ...process.env, JUE_HOME: path.join(fs.realpathSync(cwd), ".smoke-user-runtime") },
     stdio: ['ignore', 'pipe', 'pipe'],
   };
   let result = spawnSync(command, args, spawnOptions);
@@ -314,13 +314,6 @@ async function main() {
       const mirrorDir = path.join(tempRoot, 'mirror');
       createOfflineMirror(packagesDir, mirrorDir);
       process.env.AI_JUE_SOURCE_MIRROR_DIR = mirrorDir;
-      // The offline mirror serves synthetic stub archives keyed by the same
-      // sha256(source+ref+path) locator hash a real capability ref would
-      // use. Without redirecting the cache root too, those stubs would
-      // extract into the real, globally-shared `~/.cache/ai-jue` and
-      // permanently shadow the real content for every future real
-      // resolution of that same locator on this machine.
-      process.env.AI_JUE_CACHE_DIR = path.join(tempRoot, 'capability-cache');
     }
     const archives = packPresetDirectories(packagesDir, packDir);
     fs.writeFileSync(
@@ -333,8 +326,8 @@ async function main() {
       consumerDir,
     );
     fs.writeFileSync(
-      path.join(consumerDir, 'ai.config.json'),
-      JSON.stringify({ presets: [args.entry] }),
+      path.join(consumerDir, 'jue.config.js'),
+      'module.exports = ' + JSON.stringify({ presets: [args.entry] }),
     );
 
     process.chdir(consumerDir);
@@ -403,75 +396,27 @@ async function main() {
       }
     }
 
-    function assertCursorSkillTree(root, label) {
-      for (const name of skillNames) {
-        const flat = name.includes('/') ? name.split('/').pop() : name;
-        const skillPath = path.join('.cursor', 'skills', flat, 'SKILL.md');
-        assertExists(root, skillPath, label);
-        const content = fs.readFileSync(path.join(root, skillPath), 'utf8');
-        if (!content.startsWith('---\n')) {
-          throw new Error(`${label}: skill ${name} missing YAML frontmatter`);
-        }
-        if (!content.includes('name:')) {
-          throw new Error(`${label}: skill ${name} missing name frontmatter`);
-        }
-      }
-    }
-
-    function assertCursorMcpJson(root, label) {
-      if (mcpServerNames.length === 0) return;
-      assertExists(root, path.join('.cursor', 'mcp.json'), label);
-      const parsed = JSON.parse(
-        fs.readFileSync(path.join(root, '.cursor', 'mcp.json'), 'utf8'),
-      );
-      const servers = parsed.mcpServers || {};
-      for (const name of mcpServerNames) {
-        if (!servers[name]) {
-          throw new Error(`${label}: .cursor/mcp.json missing server ${name}`);
-        }
-        if (servers[name].command && servers[name].type !== 'stdio') {
-          throw new Error(`${label}: MCP server ${name} missing type: stdio`);
-        }
-      }
-    }
-
-    function assertCursorPluginTree(root, label) {
-      assertExists(root, path.join('.cursor-plugin', 'plugin.json'), label);
-      for (const name of skillNames) {
-        const flat = name.includes('/') ? name.split('/').pop() : name;
-        assertExists(root, path.join('skills', flat, 'SKILL.md'), label);
-        const content = fs.readFileSync(path.join(root, 'skills', flat, 'SKILL.md'), 'utf8');
-        if (!content.startsWith('---\n')) {
-          throw new Error(`${label}: plugin skill ${name} missing YAML frontmatter`);
-        }
-      }
-      if (mcpServerNames.length > 0) {
-        assertExists(root, 'mcp.json', label);
-      }
-    }
-
     function expectedOpenClawBundleMarker() {
       const configured = config.tools?.openclaw?.bundleFormat;
       const configuredFormat = typeof configured === 'string'
         ? configured.trim().toLowerCase()
         : 'auto';
-      const format = configuredFormat === 'claude' || configuredFormat === 'codex' || configuredFormat === 'cursor'
+      const format = configuredFormat === 'claude' || configuredFormat === 'codex'
         ? configuredFormat
         : Object.keys(config.hooks || {}).length > 0 ? 'codex' : 'claude';
       if (format === 'codex') return path.join('.codex-plugin', 'plugin.json');
-      if (format === 'cursor') return path.join('.cursor-plugin', 'plugin.json');
       return path.join('.claude-plugin', 'plugin.json');
     }
 
     if (pluginMode) {
       // Separate output dirs — plugin roots collide if written into one tree.
       const outs = {};
-      for (const name of ['codex', 'claude', 'cursor', 'openclaw', 'hermes']) {
+      for (const name of ['codex', 'claude', 'openclaw', 'hermes']) {
         const dir = path.join(consumerDir, `out-${name}`);
         fs.mkdirSync(dir);
         fs.writeFileSync(
-          path.join(dir, 'ai.config.json'),
-          JSON.stringify({ presets: [args.entry] }),
+          path.join(dir, 'jue.config.js'),
+          'module.exports = ' + JSON.stringify({ presets: [args.entry] }),
         );
         fs.writeFileSync(
           path.join(dir, 'package.json'),
@@ -489,11 +434,10 @@ async function main() {
         : path.join(consumerDir, 'node_modules');
 
       run(process.execPath, [cli, 'apply', '--adapter', 'codex', ...artifactArgs], outs.codex);
-      run(process.execPath, [cli, 'apply', '--adapter', 'claude-code', ...artifactArgs], outs.claude);
+      run(process.execPath, [cli, 'apply', '--adapter', 'claude', ...artifactArgs], outs.claude);
       run(process.execPath, [cli, 'apply', '--adapter', 'openclaw', ...artifactArgs], outs.openclaw);
       run(process.execPath, [cli, 'apply', '--adapter', 'hermes', ...artifactArgs], outs.hermes);
 
-      run(process.execPath, [cli, 'apply', '--adapter', 'cursor', ...artifactArgs], outs.cursor);
 
       assertExists(outs.codex, path.join('.codex-plugin', 'plugin.json'), 'codex plugin');
       assertSkillTree(outs.codex, 'codex plugin');
@@ -503,7 +447,6 @@ async function main() {
       assertSkillTree(outs.claude, 'claude plugin');
       assertMcpJson(outs.claude, 'claude plugin');
 
-      assertCursorPluginTree(outs.cursor, 'cursor plugin');
 
       // OpenClaw compatible-bundle follows the configured/auto-selected base.
       assertExists(outs.openclaw, expectedOpenClawBundleMarker(), 'openclaw bundle');
@@ -520,7 +463,6 @@ async function main() {
         const jotDirs = [
           ['codex plugin', path.join(outs.codex, 'skills', 'jot')],
           ['claude plugin', path.join(outs.claude, 'skills', 'jot')],
-          ['cursor plugin', path.join(outs.cursor, 'skills', 'jot')],
           ['openclaw bundle', path.join(outs.openclaw, 'skills', 'jot')],
           ['hermes skill-plugin', path.join(outs.hermes, 'skills', 'jot')],
         ];
@@ -534,13 +476,10 @@ async function main() {
       }
     } else {
       run(process.execPath, [cli, 'apply', '--adapter', 'codex'], consumerDir);
-      run(process.execPath, [cli, 'apply', '--adapter', 'claude-code'], consumerDir);
+      run(process.execPath, [cli, 'apply', '--adapter', 'claude'], consumerDir);
       run(process.execPath, [cli, 'apply', '--adapter', 'openclaw'], consumerDir);
       run(process.execPath, [cli, 'apply', '--adapter', 'hermes'], consumerDir);
 
-      run(process.execPath, [cli, 'apply', '--adapter', 'cursor'], consumerDir);
-      run(process.execPath, [cli, 'apply', '--adapter', 'cursor', '--dry-run'], consumerDir);
-      run(process.execPath, [cli, 'apply', '--adapter', 'cursor', '--check'], consumerDir);
 
       const requiredWorkspaceFiles = [
         'AGENTS.md',
@@ -555,7 +494,6 @@ async function main() {
         requiredWorkspaceFiles.push(
           path.join('.codex', 'agents', `${agentName}.toml`),
           path.join('.claude', 'agents', `${agentName}.md`),
-          path.join('.cursor', 'agents', `${agentName}.md`),
         );
       }
       for (const relative of requiredWorkspaceFiles) {
@@ -570,14 +508,11 @@ async function main() {
           ['hermes workspace', path.join('skills', 'general', flat, 'SKILL.md')],
         ]) assertExists(consumerDir, relative, label);
       }
-      assertCursorSkillTree(consumerDir, 'cursor apply');
-      assertCursorMcpJson(consumerDir, 'cursor apply');
       verifySupportFiles(skillName, skill, consumerDir);
       if (jotSkill) {
         const jotDirs = [
           ['codex workspace', path.join(consumerDir, '.agents', 'skills', 'jot')],
           ['claude workspace', path.join(consumerDir, '.claude', 'skills', 'jot')],
-          ['cursor workspace', path.join(consumerDir, '.cursor', 'skills', 'jot')],
           ['openclaw workspace', path.join(consumerDir, 'skills', 'jot')],
           ['hermes workspace', path.join(consumerDir, 'skills', 'general', 'jot')],
         ];
@@ -588,7 +523,7 @@ async function main() {
       }
     }
     console.log(
-      `[OK] isolated local Preset install -> Codex/Claude Code/Cursor/OpenClaw/Hermes`
+      `[OK] isolated local Preset install -> Codex/Claude Code/OpenClaw/Hermes`
       + (pluginMode ? ` artifact=plugin skills=${skillNames.length} mcp=${mcpServerNames.length}` : '')
       + ` (${archives.length} packages)`,
     );

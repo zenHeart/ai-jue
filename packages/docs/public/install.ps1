@@ -1,12 +1,39 @@
 param(
-  [Parameter(Mandatory)][ValidateSet('codex','claude')][string]$Agent,
+  [Parameter(Mandatory)][ValidateSet('codex','claude','grok')][string]$Agent,
   [ValidateSet('en','zh')][string]$Lang = 'en',
   [switch]$SessionOnly
 )
 $ErrorActionPreference = 'Stop'
-$root = Join-Path $env:USERPROFILE '.ai-jue'
+$root = if ($env:JUE_HOME) { $env:JUE_HOME } else { Join-Path $env:USERPROFILE '.ai-jue' }
+if ($root -notmatch '^[A-Za-z]:\\' -or $root -match '[%;"]') { throw 'Choose an absolute local JUE_HOME.' }
+$root = [IO.Path]::GetFullPath($root).TrimEnd('\')
+if ($root -eq $env:USERPROFILE -or $root.Length -le 3 -or $root -match '\\(\.agents|\.git|\.codex|\.claude|\.grok|node_modules)(\\|$)') {
+  throw 'Choose a separate runtime directory.'
+}
+for ($parent = $root; $parent; $parent = Split-Path $parent -Parent) {
+  if ((Test-Path -LiteralPath $parent) -and ((Get-Item -Force -LiteralPath $parent).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    throw 'Choose a runtime without junctions.'
+  }
+}
+$key = Join-Path $root 'device.key'
+if (Test-Path -LiteralPath $key) {
+  if (((Get-Item -Force -LiteralPath $key).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+      ([IO.File]::ReadAllText($key).Trim() -cnotmatch '^[a-f0-9]{64}$')) { throw 'Unknown device key.' }
+} else {
+  if ((Test-Path -LiteralPath $root) -and (Get-ChildItem -LiteralPath $root -Force | Select-Object -First 1)) {
+    throw 'Choose an empty directory with JUE_HOME. Existing files were preserved.'
+  }
+  [IO.Directory]::CreateDirectory($root) | Out-Null
+  $bytes = New-Object byte[] 32
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+  $hex = [BitConverter]::ToString($bytes).Replace('-','').ToLowerInvariant()
+  $stream = [IO.File]::Open($key, 'CreateNew', 'Write', 'None')
+  try { $stream.Write([Text.Encoding]::ASCII.GetBytes($hex),0,64) } finally { $stream.Dispose() }
+}
+$env:JUE_HOME = $root
 $bin = Join-Path $root 'bin'
-$app = Join-Path $root 'runtime\1.4.0'
+$app = Join-Path $root 'runtime\3.0.0'
 $runtime = Join-Path $root 'runtime\node-v22.24.0-win-x64'
 foreach ($dir in @($root,$bin,(Join-Path $root 'runtime'),$app,$runtime)) {
   if ((Test-Path -LiteralPath $dir) -and ((Get-Item -Force -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -44,8 +71,8 @@ try {
   $env:Path = "$nodeBin;$env:Path"
   $cli = Join-Path $app 'node_modules\ai-jue\dist\cli.js'
   $manifest = Join-Path $app 'node_modules\jue-preset-base\package.json'
-  if (!(Test-Path $cli) -or !(Test-Path $manifest) -or (Get-Content $manifest -Raw | ConvertFrom-Json).version -ne '1.4.0') {
-    & (Join-Path $nodeBin 'npm.cmd') install --prefix $app --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@1.4.0
+  if (!(Test-Path $cli) -or !(Test-Path $manifest) -or (Get-Content $manifest -Raw | ConvertFrom-Json).version -ne '3.0.0') {
+    & (Join-Path $nodeBin 'npm.cmd') install --prefix $app --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@3.0.0
     if ($LASTEXITCODE) { throw 'Jue installation failed.' }
   }
   $flags = @('apply','--base-skills','--scope','user','--adapter',$Agent,'--lang',$Lang)
@@ -57,7 +84,7 @@ try {
   & $node $cli @flags --check
   if ($LASTEXITCODE) { throw 'Jue verification failed.' }
   $ErrorActionPreference = 'Stop'
-  $launcher = "@echo off`r`nrem Managed by ai-jue`r`nsetlocal`r`nset `"PATH=$nodeBin;%PATH%`"`r`n`"$node`" `"%~dp0..\runtime\1.4.0\node_modules\ai-jue\dist\cli.js`" %*`r`n"
+  $launcher = "@echo off`r`nrem Managed by ai-jue`r`nsetlocal`r`nset `"JUE_HOME=$root`"`r`nset `"PATH=$nodeBin;%PATH%`"`r`n`"$node`" `"%~dp0..\runtime\3.0.0\node_modules\ai-jue\dist\cli.js`" %*`r`n"
   [IO.File]::WriteAllText((Join-Path $tmp 'jue.cmd'), $launcher, [Text.Encoding]::Default)
   Move-Item -LiteralPath (Join-Path $tmp 'jue.cmd') -Destination $shim -Force
   $current = [Environment]::GetEnvironmentVariable('Path','User')
