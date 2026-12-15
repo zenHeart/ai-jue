@@ -68,7 +68,7 @@ export async function write(
     writeContext.scope,
   );
 
-  if (artifactKind === "project" && canonical.context?.global) {
+  if (artifactKind === "project" && canonical.context?.global !== undefined) {
     changes.push(...context(writeContext.scope).write(
       writeContext.artifactRoot,
       { global: canonical.context.global },

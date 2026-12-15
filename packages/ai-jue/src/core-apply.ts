@@ -420,7 +420,7 @@ export function instructionsForTarget(
   if (!source || source.root !== target.artifactRoot || target.scope !== "project" ||
       !adapter.metadata?.readsProjectInstructions || !["project", "workspace"].includes(target.artifactKind ?? "project"))
     return canonical;
-  return { ...canonical, context: source.managed ? { global: source.managed } : undefined };
+  return { ...canonical, context: { global: source.managed } };
 }
 
 /** Computes one Adapter's changes without applying them. */

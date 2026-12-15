@@ -10,7 +10,7 @@ import path from 'path';
 import fs from 'fs';
 import { normalizeConfig } from './normalize';
 import { layeredInstructions, mergeConfigWithLayeredContext } from './merge';
-import { resolvePathWithinRoot, stripManagedBlock, toCanonicalDocument } from 'ai-jue-core';
+import { resolvePathWithinRoot, stripManagedBlock, stripManagedBlocksPreservingText, toCanonicalDocument } from 'ai-jue-core';
 import { assertProjectInputs } from './frozen';
 import { ASSET_DIR, CONFIG_FILE, userHome } from './paths';
 import {
@@ -102,10 +102,13 @@ export async function resolveFinalConfig(
   if (!sourceOptions.selectedSkills) {
     const instructions = resolvePathWithinRoot(configRoot, 'AGENTS.md', { rejectSymlinks: true });
     if (fs.existsSync(instructions)) {
-      const global = stripManagedBlock(await fs.promises.readFile(instructions, 'utf8'));
+      const text = await fs.promises.readFile(instructions, 'utf8');
+      const global = stripManagedBlock(text);
+      // Even a block-only file needs reconciliation when its last source disappears.
+      if (global || stripManagedBlocksPreservingText(text) !== text) {
+        projectInstructions = { root: configRoot, managed: layeredInstructions(finalConfig, userConfig) };
+      }
       if (global) {
-        const managed = layeredInstructions(finalConfig, userConfig);
-        projectInstructions = { root: configRoot, managed };
         finalConfig = mergeConfigWithLayeredContext(finalConfig, { context: { global } });
       }
     }

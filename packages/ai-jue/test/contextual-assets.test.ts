@@ -201,6 +201,25 @@ describe("selected skill lifecycle", () => {
     }
     expect(fs.readFileSync(file, "utf8").startsWith(original)).toBe(true);
   }, 30000);
+  it.each(["codex", "antigravity", "openclaw"])("clears only stale project instructions for %s", adapter => {
+    const file = path.join(project, "AGENTS.md");
+    const before = "Local instructions\r\n\r\n";
+    const after = "\n\nKeep this too.\n";
+    const managed = "<!-- AI-JUE:START -->\nStale\n<!-- AI-JUE:END -->";
+    write(file, before + managed + after);
+    write(path.join(project, "jue.config.js"), "module.exports={}");
+    const args = ["apply", "--adapter", adapter];
+    invoke([...args, "--check"], 3);
+    invoke([...args, "--dry-run"]);
+    expect(fs.readFileSync(file, "utf8")).toBe(before + managed + after);
+    invoke(args);
+    expect(fs.readFileSync(file, "utf8")).toBe(before + after);
+    invoke([...args, "--check"]);
+    write(file, managed);
+    invoke(args);
+    expect(fs.readFileSync(file, "utf8")).toBe("");
+    invoke([...args, "--check"]);
+  }, 30000);
   it("reuses native files in place, preserving YAML order and binary attachments", () => {
     const dir = path.join(project, ".agents/skills/audit");
     const main = path.join(dir, "SKILL.md");

@@ -12,7 +12,7 @@ module.exports = {
 
 Jue expands nested dependencies before each preset, then processes `presets` in order, explicit `capabilities`, original project assets in `.agents/`, user text in the root `AGENTS.md` and inline fields in `jue.config.js`. Objects merge by key, later arrays and scalars win, and global instructions append. An inline body keeps inherited attachments. Different independent copies with the same ID require a source decision.
 
-When the target reads the same root `AGENTS.md`, Jue preserves user text in place. Only preset and inline instructions go in the managed block. Other targets receive the combined instructions.
+When the target reads the same root `AGENTS.md`, Jue preserves user text in place. Only preset and inline instructions go in the managed block. After you remove the last instruction source, the next full apply removes the managed block and preserves every byte outside it. Other targets receive the combined instructions.
 
 ## Scope and local data
 

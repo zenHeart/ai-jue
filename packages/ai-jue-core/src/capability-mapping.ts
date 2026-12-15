@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import * as yaml from 'js-yaml';
-import { computeManagedMarkdown, computeMergedJson, computeMergedJsonKey } from './merge-strategies';
+import { computeManagedMarkdown, computeMergedJson, computeMergedJsonKey, stripManagedBlocksPreservingText } from './merge-strategies';
 import { equivalentMarkdown, parseFrontmatter } from './frontmatter';
 import { hashArtifactContent, type ArtifactChange, type ArtifactScope } from './artifact-change';
 import { resolveSupportFilePath } from './file-io';
@@ -112,8 +112,11 @@ function buildManagedMarkdownArtifactChange(
 ): ArtifactChange | null {
   const exists = fs.existsSync(absolutePath);
   const existingContent = exists ? fs.readFileSync(absolutePath, 'utf8') : undefined;
-  const finalContent = computeManagedMarkdown(existingContent, content);
-  if (existingContent !== undefined && existingContent.trim() === finalContent.trim()) return null;
+  // Empty means reconcile a previously managed file. Never create an empty file or block.
+  const finalContent = content === ''
+    ? stripManagedBlocksPreservingText(existingContent ?? '')
+    : computeManagedMarkdown(existingContent, content);
+  if ((existingContent ?? '').trim() === finalContent.trim()) return null;
   return {
     target,
     kind: exists ? 'update' : 'create',

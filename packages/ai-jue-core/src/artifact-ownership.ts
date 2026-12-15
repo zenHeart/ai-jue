@@ -44,6 +44,9 @@ function validateManagedBlock(
     return `ArtifactChange for "${change.path}" is missing content`;
   }
   const desiredText = readText(artifactContentBytes(change.content), 'ArtifactChange.content');
+  if (currentText !== undefined && desiredText === stripManagedBlocksPreservingText(currentText)) {
+    return undefined;
+  }
   if (!desiredText.includes(AI_JUE_START_TAG) || !desiredText.includes(AI_JUE_END_TAG)) {
     return `ArtifactChange ownership "managed-block" requires an AI-JUE managed block: ${change.path}`;
   }
