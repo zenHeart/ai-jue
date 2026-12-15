@@ -204,6 +204,8 @@ body {
 .code-window-bar span:nth-child(3) { opacity: 0.25; }
 
 .code-window pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 30px;
   color: #e9eddf;

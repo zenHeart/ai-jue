@@ -14,11 +14,15 @@ warning and never silently overwrites it.
 
 ```bash
 jue init
-jue init --from claude --yes
+jue init --from claude --dry-run --yes
 jue init --from cursor --adapter codex --dry-run
 ```
 
+Project previews report counts and conflicts. For Claude Code and Codex, `jue init --from claude --scope user --dry-run` lists user skill names. Add `--skill review` to preview that skill’s files and conflicts.
+
 ## `jue apply`
+
+`apply --from claude --adapter codex` converts source assets directly. Use `apply --adapter codex` to load presets and `.ai/`.
 
 ```bash
 jue apply [--from <adapter>] [--config <path>] [--watch] \

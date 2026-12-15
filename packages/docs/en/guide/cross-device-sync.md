@@ -1,8 +1,6 @@
-# Cross-Device Sync and New-Machine Restore
+# Reuse a personal skill on another device
 
-Synchronize reusable sources and lock data across devices, not Agent runtime
-state. Version the asset repository, validate it with `--frozen` on the new
-machine, and regenerate target files.
+On device A, [promote project skills to user scope](./user-scope-and-reuse.md) and choose what to publish. Bind device B to the same private Git repository and read the same attachment in a new session. To share with B’s team, [capture the skill in the project](./user-scope-and-reuse.md#capture).
 
 ## Personal skill sync
 
@@ -44,7 +42,11 @@ The first preview stops at the trust prompt. Replace `COMMIT` with the full hash
 - **Duplicates and conflicts** — Identical files stay unchanged. Compare edits to the same skill and merge manually before publishing. Accepting the incoming version replaces the entire selected skill.
 - **Background receive** — Plain skill Markdown and Markdown references can arrive unattended. Review other changes by commit. Jue starts terminating a stalled Git transfer after 60 seconds. Cleanup time depends on system load. A failed fetch preserves installed files. Check `status` and `lastApplied` with `jue inspect --sync --diagnostics`, verify non-interactive Git access, then retry or wait for the next interval. After moving the CLI, turn automatic updates off and on to refresh its path.
 
-## 1. Create a personal asset repository
+## Restore configuration and presets together
+
+For a complete project restore, rebuild from a trusted repository. Check that local preset paths resolve on the new machine.
+
+### 1. Create a personal asset repository
 
 Track at least:
 
@@ -58,7 +60,7 @@ Exclude `node_modules/`, build outputs, caches, sessions, keys, internal paths,
 and Agent user-level state. Inject MCP credentials at runtime; never write them
 into the asset repository.
 
-## 2. Check before pushing
+### 2. Check before pushing
 
 From the asset repository:
 
@@ -74,7 +76,7 @@ credentials, absolute paths, and internal domains. State clearly that the
 repository privacy gate did not run. Show changes, exclusions, and verification
 results; commit or push only after confirmation.
 
-## 3. Restore on a new device
+### 3. Restore on a new device
 
 Confirm the repository and target directory first. For an existing clone, update
 it after user confirmation:
@@ -99,7 +101,7 @@ npx jue apply --all --dry-run --frozen
 If `--frozen` fails, stop and report the lock or Capability mismatch. Never update
 the lock automatically.
 
-## 4. Apply to a project or user scope
+### 4. Apply to a project or user scope
 
 Project scope:
 
@@ -110,17 +112,17 @@ npx jue apply --all --frozen
 User scope:
 
 ```bash
+npx jue apply --adapter claude --scope user --dry-run --frozen
 npx jue apply --adapter claude --scope user --frozen
 ```
 
 Wait for target-native confirmation. `unconfirmed` means no native confirmation
 path exists; report `failed` as a failure.
 
-## 5. Verify
+### 5. Verify
 
 ```bash
 npx jue apply --all --check --frozen
-npx jue inspect --diagnostics
 ```
 
 User scope:

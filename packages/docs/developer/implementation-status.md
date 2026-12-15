@@ -8,7 +8,7 @@
 > （Codex、OpenClaw、Hermes）、Cursor 双布局（JUE-304）与 R4 的 JUE-401 可移植子集矩阵均已完成，详见
 > delivery-plan.md。RFC-0002：`jue apply --artifact` / `targets.*.artifact` 已接线；
 > OpenClaw `compatible-bundle` 与 Hermes thin `skill-plugin` 已落地（见 Agent 画像）。
-> RFC-0003：`jue apply --scope project|user` 与 `targets.*.scope` 已接线；五个内置
+> RFC-0003：`jue apply --scope project|user` 与 `targets.*.scope` 已接线；内置
 > Adapter 均声明了 project 与 user scope，并按目标原生能力限制写入子集。Core 为 read/write/
 > confirm 解析唯一的 `scope + artifactRoot + artifactKind` 目标上下文，并在 apply 与
 > `--check`（`no-change`）后接入原生 `confirm()`（`packages/ai-jue/src/core-apply.ts`）；
@@ -26,8 +26,8 @@
 
 | 理想命令 | 状态 | 当前事实 | 下一步 |
 | --- | --- | --- | --- |
-| `jue init` | 部分实现 | 已有交互初始化 | 对齐最小配置与非覆盖合同 |
-| `jue apply` | 部分实现 | Core `--dry-run`/`--check`/apply 均按退出码表工作；project/user scope、绝对 preflight 目标、逐 Adapter 根授权、批处理失败聚合与 apply 后原生确认已实现；dry-run/check 对配置根和 Artifact 根零写入；五个内置 Adapter 的 user scope 按能力子集写入 | 补齐 `jue inspect` 筛选 |
+| `jue init` | 部分实现 | 项目提取、用户技能枚举和按名称收录 | 项目按技能选择待实现 |
+| `jue apply` | 部分实现 | Core `--dry-run`/`--check`/apply 均按退出码表工作；project/user scope、绝对 preflight 目标、逐 Adapter 根授权、批处理失败聚合与 apply 后原生确认已实现；dry-run/check 对配置根和 Artifact 根零写入；各内置 Adapter 的 user scope 按能力子集写入 | 补齐 `jue inspect` 筛选 |
 | `jue inspect` | 部分实现 | `--diagnostics` 已实现项目层 Skill 链接 finding（RFC-0004）；`--extension <path> --diagnostics` 只读报告已加载 Adapter 的 `id`/`capabilities`，若 cwd 有项目配置则额外报告真实 apply 就绪状态（JUE-203） | 实现 `--capability`/`--preset`/`--target`/`--artifact` 筛选 |
 | `jue capability update` | 已实现 | 支持单项/全部来源更新 | 保持 lock 与安全合同 |
 | `jue preset create/validate/pack` | 部分实现 | 历史命令分散 | 收敛到作者命名空间 |
@@ -429,11 +429,11 @@ OpenClaw 使用非交互 install + list + inspect，并要求 inspect format 匹
   包名先发现后导入，metadata 别名、`package#adapterId`、本地路径身份和
   `metadata.discovery` footprint 使用同一 catalog；未选择包不执行。缺失官方包的
   footprint 安装快照由内置 metadata 生成，并通过 parity 测试防止漂移。
-- 五个内置 Adapter 合同与安全加固（2026-11-28 基线）：
+- 各内置 Adapter 合同与安全加固（2026-11-28 基线）：
   - `packages/ai-jue/src/core-apply.ts` 已在 `apply`（`applied`/`no-change`）与
     `--check`（`no-change`）后接入原生 `confirm()` 生命周期，并对终端回显的确认证据
     做控制字符清理与敏感信息脱敏。
-  - 五个内置 Adapter（Claude Code、Codex、Cursor、OpenClaw、Hermes）均已接入共享
+  - 各内置 Adapter（Claude Code、Codex、Cursor、OpenClaw、Hermes）均已接入共享
     合同套件 `defineAdapterContractSuite`（各自的 `test/contract.test.ts` 覆盖往返、
     幂等、未托管字段保留与凭据拒绝），并补齐跨 Adapter 交叉转换回归测试
     （`packages/ai-jue/test/cross-conversion.test.ts`）。
@@ -496,3 +496,8 @@ OpenClaw `compatible-bundle` 可通过显式 `tools.openclaw.bundleFormat: "curs
 - 同一运行时跨发现根的 Skill 碰撞规划见
   [RFC-0006](rfcs/0006-skill-same-runtime-collision.md)（Proposed）。
   Adapter 发现证据与 Core 规划尚未接线；Antigravity 覆盖跟随 #30。
+
+
+## 资产来源与诊断（2026-12-15）
+
+项目预览报告数量和冲突。用户技能预览可列出名称。统一资产清单和逐字段覆盖来源仍待实现。`jue inspect --sync --diagnostics` 报告个人同步状态。

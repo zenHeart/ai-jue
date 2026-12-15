@@ -69,3 +69,8 @@ in this order (RFC-0004):
 
 `jue inspect --diagnostics` reports broken, degraded, in-repo, and out-of-repo
 link patterns.
+
+
+## User example checks
+
+State the source, write scope, expected preview and verification for each task. Use the same fixtures and commands in both languages. Run `node scripts/smoke-published-guides.js` to exercise npm releases in isolation. Record convergence, native discovery and invocation separately.

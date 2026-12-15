@@ -11,7 +11,7 @@
 > delivery-plan.md. RFC-0002: `jue apply --artifact` / `targets.*.artifact`
 > are wired; OpenClaw `compatible-bundle` and Hermes thin `skill-plugin` have
 > landed (see Agent profiles). RFC-0003 wires `jue apply --scope project|user`
-> and `targets.*.scope`; all five built-in Adapters declare project and user
+> and `targets.*.scope`; the built-in Adapters declare project and user
 > scope and write the target-native capability subset. Core resolves one
 > `scope + artifactRoot + artifactKind` target context for read/write/confirm
 > and runs post-apply / `--check` (`no-change`) native `confirm()` in
@@ -25,8 +25,8 @@
 
 | Target command | Status | Current fact | Next step |
 | --- | --- | --- | --- |
-| `jue init` | Partial | Interactive initialization exists | Align minimal config and no-overwrite behavior |
-| `jue apply` | Partial | Core `--dry-run`/`--check`/apply follow the exit-code table; project/user scope, an absolute preflight target, per-Adapter root authorization, batch failure aggregation, and post-apply native confirmation are implemented; dry-run/check write neither the config root nor the Artifact root; the five built-in Adapters write their target-native user-scope subsets | Finish `jue inspect` filters |
+| `jue init` | Partial | Project extraction, user skill listing and selective capture | Per-skill project extraction remains planned |
+| `jue apply` | Partial | Core `--dry-run`/`--check`/apply follow the exit-code table; project/user scope, an absolute preflight target, per-Adapter root authorization, batch failure aggregation, and post-apply native confirmation are implemented; dry-run/check write neither the config root nor the Artifact root; the built-in Adapters write their target-native user-scope subsets | Finish `jue inspect` filters |
 | `jue inspect` | Partial | `--diagnostics` reports project-layer Skill link findings (RFC-0004); `--extension <path> --diagnostics` is a read-only report of the loaded Adapter's `id`/`capabilities`, plus a real apply-readiness check when a project config exists in cwd (JUE-203) | Implement `--capability`/`--preset`/`--target`/`--artifact` filters |
 | `jue capability update` | Implemented | Updates one/all sources | Preserve lock and safety contracts |
 | `jue preset create/validate/pack` | Partial | Historical commands are scattered | Converge under author namespace |
@@ -626,3 +626,8 @@ See [`agents/cursor.md` §5](../agents/cursor.md#5-follow-up-work-github-issues)
   [RFC-0006](rfcs/0006-skill-same-runtime-collision.md) (Proposed); Adapter
   discovery evidence and Core planning are not wired, and Antigravity coverage
   follows #30.
+
+
+## Asset sources and diagnostics (2026-12-15)
+
+Project previews report counts and conflicts. User skill previews can list names. A unified inventory and per-field override history remain planned. `jue inspect --sync --diagnostics` reports personal sync status.

@@ -1,6 +1,8 @@
-# Agent Quick Paths
+# Verify which skill the Agent found
 
-To migrate an existing Agent configuration, start with [Install and initialize](#_1-install-and-initialize). To use the official skills in an empty project, choose one target below.
+Check files with `apply --check`, start a fresh session to check the skill path, then invoke the skill to read its attachment. These establish file consistency, discovery and actual use separately.
+
+For the [quickstart](./getting-started.md), type `$` in Codex and choose `review` under the project’s `.agents/skills/review/`. In Claude Code use `/review` and check `.claude/skills/review/`. Ask the skill to read the attachment marker and expect `test marker`.
 
 ## Load four skills in a fresh project {#four-skills}
 
@@ -26,9 +28,7 @@ Look for four `SKILL.md` files in the preview. After applying, follow the row fo
 | OpenClaw (`openclaw`) | If the project is already your workspace, run `openclaw skills list --json`. For a fresh test profile, use the commands below. | OpenClaw 2026.5.5 listed all four under `skills/`, each with source `openclaw-workspace` and `eligible: true`. |
 | Hermes (`hermes`) | Run `HERMES_HOME="$PWD" hermes skills list --enabled-only` at the root of a dedicated test project. Hermes may write runtime state there. | Hermes built from the official v1.0.2 tag listed all four under `skills/general/`. Its native `skill_view` returned the matching skill body for each file. |
 
-**Migrating from Cursor CLI.** Jue uses Grok Build 2.x for terminal sessions. Keep `target=cursor` in the install example so the published Adapter writes the layout Grok reads. Check that `grok --version` reports `[unified]`, and use `--trust` only in a project you trust. [Official migration guide](https://docs.grok.com/build/whats-new) (checked 2026-12-12).
-
-**Signed in to Grok but still can’t see the skill menu?** At the project root, run `grok whoami --format json` and check `isAuthenticated`, then start `grok --trust`. In the 2.0.15 test, the field was `true`. The interactive session then showed **Unify your accounts** and required this legacy-plan account to switch to a unified X subscription. The account holder decides whether to migrate. The native inventory listed all four skills. Menu visibility and individual invocation remain unverified.
+Use `target=cursor` for Grok Build. Use `--trust` only in trusted projects.
 
 **Point OpenClaw at the test project.** From the directory where you ran `apply`, choose an unused profile name and set its workspace to the project.
 
@@ -37,7 +37,7 @@ openclaw --profile jue-skills-test config set agents.defaults.workspace "$PWD"
 openclaw --profile jue-skills-test skills list --json
 ```
 
-If a skill is missing, run `npm ls jue-preset-base` to check the version. Then check the project your Agent opened, OpenClaw’s `workspaceDir`, or Hermes’s `HERMES_HOME`. Once the skills appear, [choose a skill for your task](./presets.md). These checks cover discovery and reading. Running a sync also requires a source and a target.
+If a skill is missing, run `npm ls jue-preset-base` to check the version. Then check the project your Agent opened, OpenClaw’s `workspaceDir`, or Hermes’s `HERMES_HOME`. Once the skills appear, [check the four skill descriptions](./presets.md#install-base). These checks cover discovery and reading. Running a sync also requires a source and a target.
 
 ## Coverage
 
@@ -50,96 +50,4 @@ If a skill is missing, run `npm ls jue-preset-base` to check the version. Then c
 | Hermes | workspace / skill-plugin | context, Skills, MCP, cron under `.hermes` | Uses `tirith config validate` when available, otherwise returns `unconfirmed` |
 | Antigravity / Agy | project / Plugin | `~/.gemini/AGENTS.md` and skills, rules, and settings under `~/.gemini/config/` | Plugin uses `agy plugin validate --strict --json`; project returns `unconfirmed` |
 
-## 1. Install and initialize
-
-Install only the source and target you need. This example takes Claude Code assets to Agy. To use Codex, Grok Build, OpenClaw, or Hermes, replace `antigravity` in the package name and target option with `codex`, `cursor`, `openclaw`, or `hermes`.
-
-```bash
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-antigravity
-```
-
-When starting from Claude Code assets, preview the generated configuration:
-
-```bash
-npx jue init --from claude --adapter antigravity --dry-run --yes
-```
-
-If the extraction preview reports zero files, check the project root and [Claude source layout](./getting-started.md). Choose a rule you can recognize later in Agy.
-
-After reviewing it, write the configuration and Canonical source:
-
-```bash
-npx jue init --from claude --adapter antigravity --yes
-```
-
-`init --from` currently reads source Artifacts from the project root and writes
-the Canonical source to `.ai/`. It does not scan Agent user directories directly.
-When `ai.config.*` already exists, initialization does not overwrite it. Update
-the `extensions` and `targets` declarations instead.
-
-## 2. Preview and apply one target at a time
-
-Preview each target before writing:
-
-```bash
-npx jue apply --adapter antigravity --dry-run
-```
-
-After reviewing paths, conflicts, and degradation warnings, apply the targets you
-need:
-
-```bash
-npx jue apply --adapter antigravity
-npx jue apply --adapter antigravity --check
-```
-
-`--skip-unsupported` only filters Canonical capabilities explicitly marked
-`unsupported` by the Adapter. It does not bypass scope, Artifact-kind, extension
-trust, or native-confirmation errors. Record the skipped capability names and
-counts when using it:
-
-```bash
-npx jue apply --adapter hermes --skip-unsupported
-```
-
-## 3. User-scope paths
-
-Select user-scope targets explicitly. Applying one target at a time avoids making
-one target's unsupported capability block a whole batch:
-
-```bash
-npx jue apply --adapter claude --scope user --dry-run
-npx jue apply --adapter claude --scope user
-npx jue apply --adapter claude --scope user --check
-```
-
-The other targets write only their declared user-scope subsets:
-
-```bash
-npx jue apply --adapter codex --scope user --skip-unsupported --dry-run
-npx jue apply --adapter cursor --scope user --skip-unsupported --dry-run
-npx jue apply --adapter openclaw --scope user --skip-unsupported --dry-run
-npx jue apply --adapter hermes --scope user --skip-unsupported --dry-run
-npx jue apply --adapter antigravity --scope user --skip-unsupported --dry-run
-```
-
-OpenClaw user scope writes to `~/.openclaw/workspace/`. Hermes user scope writes
-to `~/.hermes/`. Antigravity user scope writes to `~/.gemini/config/`. Project scope writes the workspace Artifact under the current
-project root. Review the dry-run before accepting paths and degraded capabilities.
-
-## 4. Verify
-
-After applying the Agy example, check for drift and inspect the project:
-
-```bash
-npx jue apply --adapter antigravity --check
-npx jue inspect --diagnostics
-```
-
-`unconfirmed` means the Adapter wrote the Artifact but no native validator is
-available, or the confirmation command is missing on this machine. Open the target
-Agent and ask it to read one generated Skill, rule, or workspace file. `failed`
-means confirmation or writing failed and must be fixed before retrying.
-
-See the [Agent support profiles](../agents/) for target paths, Artifact shapes,
-and native commands.
+For `unconfirmed`, verify manually. Resolve errors before proceeding after `failed`. See [Agent profiles](../agents/) for paths and limitations.

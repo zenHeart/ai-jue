@@ -40,6 +40,9 @@ jobs:
     - name: Smoke Apply (base/internal)
       run: npm run smoke-apply
 
+    - name: Verify bilingual guides against published packages
+      run: node scripts/smoke-published-guides.js
+
     - name: Security Audit
       run: npm audit --audit-level=high --omit=dev
 

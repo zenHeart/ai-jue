@@ -1,3 +1,7 @@
+## [2.6.1] (2026-12-15)
+
+- Document direct skill reuse, asset discovery, project capture and preset composition in both languages.
+
 ## [2.6.0] (2026-12-15)
 
 - Sync selected Claude Code and Codex user skills through a private Git repository. Preview changes, resolve conflicts, restore revisions and schedule bounded background receives.

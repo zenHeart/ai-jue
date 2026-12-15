@@ -37,7 +37,7 @@ export default {
 
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `presets` | `string[]` | `[]` | Ordered Preset references |
+| `presets` | `string[]` | `base` if resolvable, explicit arrays require at least one item | Ordered Preset references |
 | `capabilities` | `Record<string, CapabilityRef>` | `{}` | External leaf Capabilities |
 | `extensions` | `string[]` | unset (auto-discovery) | Explicit Extension trust allowlist; when declared, only listed packages load |
 | `targets` | `Record<string, TargetSelection>` | `{}` | Targets and Artifact choices |
@@ -94,9 +94,7 @@ Lowest to highest priority (matching `packages/ai-jue/src/resolver.ts`):
 6. Inline Canonical fields in the project config file;
 7. `tools.<target>` passed separately as current-target Adapter configuration.
 
-Context appends; structured capabilities deep-merge by ID; type conflicts fail;
-overrides record provenance. Target, Extension, Artifact selection, and
-`tools.<target>` never enter the Canonical DSL.
+`context.global` appends across layers. Structured capabilities merge by ID. Objects merge recursively by key, later arrays and scalars win. `tools.<target>` goes to the target adapter separately.
 
 ## Discovery and errors
 

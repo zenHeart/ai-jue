@@ -2,12 +2,12 @@
 
 Documentation package for the `ai-jue` monorepo.
 
-The site uses three user-facing spaces. Choose a destination by the reader's
+The site uses four spaces. Choose a destination by the reader's
 intent, not by the implementation package that owns the content.
 
 | Space | Reader question | Source directories |
 | --- | --- | --- |
-| Guide | How do I complete a task? | `guide/` |
+| Guide | How do I find, capture, combine and reuse Agent assets? | `guide/` |
 | Architecture | Why does Jue work this way, and what must an implementation preserve? | `architecture/`, `specs/`, `agents/` |
 | Reference | What is the exact command, field, default, or API contract? | `reference/` |
 | Developer | What is implemented, what is missing, and what comes next? | `developer/` |

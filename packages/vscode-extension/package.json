@@ -70,7 +70,7 @@
   },
   "private": true,
   "dependencies": {
-    "ai-jue": "2.6.0",
+    "ai-jue": "2.6.1",
     "ai-jue-adapter-claude": "2.3.0",
     "ai-jue-adapter-codex": "0.6.0"
   }

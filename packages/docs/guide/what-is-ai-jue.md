@@ -1,36 +1,14 @@
-# 什么是 Jue？
+# 为什么用 Jue？
 
-Jue 把散落在不同 Agent 中的规则、命令、技能和配置沉淀为一份可复用资产，再适配到
-Claude Code、Codex、Grok Build、OpenClaw 或 Hermes。你维护一份来源，Jue 负责校验、
-转换和生成目标原生文件。
+你把项目的检查清单放进 Claude Code 技能。改用 Codex 后，需要再复制一份。团队又在另一个仓库维护通用清单。下次修改时，哪份是最新版？哪些项目要跟着改？
 
-## 三个真实场景
+Jue 让你选定一份可维护的来源，组合团队和项目的内容，再生成各个 Agent 能读取的原生文件。技能的正文、脚本和参考文件可以一起复用。规则、上下文、子 Agent、命令、Hooks 和 MCP 配置的转换范围取决于[目标 Agent](../agents/)。
 
-1. **适配到新 Agent**：从现有 `.claude/` 抽离资产，生成 Codex 配置。
-2. **提升到用户空间**：把同一份资产写入多个 Agent 的用户目录，跨项目复用。
-3. **跨设备恢复**：把来源和 lock 提交到 Git，在新设备用 `--frozen` 重建。
+## 一份技能如何复用
 
-```text
-现有 Agent 资产 / .ai / Preset
-              ↓
-           Jue
-              ↓
-   目标 Agent 的原生产物
-```
+1. [发现](./discover-assets.md) · 找出项目或个人目录中的技能，预览目标会收到哪些文件。
+2. [沉淀](./migration.md) · 将要长期维护的内容放进 `.ai/`，和代码一起评审。只想试用时可以[直接转换](./getting-started.md)。
+3. [组合](./presets.md) · 把可复用的一组资产打包成预设（Preset）。本地目录和 npm 包遵循同一套目录与字段约定，项目只写自己的差异。
+4. [验证](./agent-quickstarts.md) · 适配器（Adapter）在 Jue 的通用格式与具体 Agent 之间转换。先看文件差异，再在目标会话核对技能和附件。
 
-## 从哪里开始
-
-- 直接完成任务：[复制一段 Prompt](./start-with-a-prompt.md)，无需安装。
-- 已有项目资产：[快速上手](./getting-started.md)，抽离并适配到新 Agent。
-- 跨项目复用：[提升到用户空间](./user-scope-and-reuse.md)。
-- 换设备：[跨设备同步](./cross-device-sync.md)。
-- 安装内置工作流：[官方预设](./presets.md)。
-
-## 最小概念
-
-- **Capability**：一个可复用能力，例如 Skill、Rule 或 MCP server。
-- **Preset**：一组可版本化、组合和分发的能力。
-- **Adapter**：把统一能力转换为一个 Agent 原生格式的边界。
-- **Artifact**：目标 Agent 实际消费的配置、Plugin、Bundle 或目录。
-
-完整合同见[术语表](../reference/glossary.md)与[Jue MVP](../specs/jue-mvp.md)。
+在另一台设备使用时，[同步共享来源](./cross-device-sync.md)。凭据、会话和机器专用设置留在各自设备上。

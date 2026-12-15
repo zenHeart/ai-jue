@@ -185,7 +185,8 @@ describe("documentation contract", () => {
     for (const file of [
       "index.md",
       "what-is-ai-jue.md",
-      "start-with-a-prompt.md",
+      "discover-assets.md",
+      "agent-quickstarts.md",
       "getting-started.md",
       "user-scope-and-reuse.md",
       "cross-device-sync.md",
@@ -213,52 +214,39 @@ describe("documentation contract", () => {
     }
   });
 
-  it("registers the scenario guide pages in both sidebars", () => {
+  it("keeps asset journeys navigable and old bookmarks usable in both locales", () => {
     const sidebar = readRepoFile("packages", "docs", ".vitepress", "config.mts");
-    for (const link of [
-      "/guide/getting-started",
-      "/guide/user-scope-and-reuse",
-      "/guide/cross-device-sync",
-      "/guide/presets",
-      "/guide/migration",
-      "/guide/configuration-guide",
-    ]) {
-      expect(sidebarLinksForVariable(sidebar, "zhGuideSidebar")).toContain(link);
-    }
-    for (const link of [
-      "/en/guide/getting-started",
-      "/en/guide/user-scope-and-reuse",
-      "/en/guide/cross-device-sync",
-      "/en/guide/presets",
-      "/en/guide/migration",
-      "/en/guide/configuration-guide",
-    ]) {
-      expect(sidebarLinksForVariable(sidebar, "enGuideSidebar")).toContain(link);
-    }
-  });
-
-  it("keeps Prompt-first guides jargon-free, complete, and navigable", () => {
-    const chinese = readRepoFile("packages", "docs", "guide", "start-with-a-prompt.md");
-    const english = readRepoFile("packages", "docs", "en", "guide", "start-with-a-prompt.md");
-
-    for (const content of [markdownProse(chinese), markdownProse(english)]) {
-      expect(content).not.toMatch(/Canonical DSL|Adapter|Artifact|ai\.config|npx jue|\bCLI\b|Preset/);
-    }
-    for (const raw of [chinese, english]) {
-      expect((raw.match(/^### /gm) ?? []).length).toBe(4);
-      expect((raw.match(/^```text$/gm) ?? []).length).toBe(4);
-      for (const route of ["getting-started.md", "presets.md#install-base", "user-scope-and-reuse.md"]) {
-        expect(raw).toContain(`(./${route})`);
+    for (const [lang, prefix] of [["zh", ""], ["en", "en/"]]) {
+      const guides = sidebarLinksForVariable(sidebar, `${lang}GuideSidebar`);
+      const developer = sidebarLinksForVariable(sidebar, `${lang}DeveloperSidebar`);
+      const read = (file: string) => readRepoFile("packages", "docs", prefix, file);
+      for (const slug of [
+        "discover-assets", "getting-started", "migration", "presets",
+        "configuration-guide", "user-scope-and-reuse", "cross-device-sync",
+        "daily-workflows", "agent-quickstarts", "creating-a-preset",
+        "local-preset-development", "what-is-ai-jue",
+      ]) {
+        expect(guides).toContain(`/${prefix}guide/${slug}`);
+        expect(read(`guide/${slug}.md`)).not.toContain("start-with-a-prompt");
+      }
+      for (const slug of ["extensions", "integration"]) {
+        expect(developer).toContain(`/${prefix}developer/${slug}`);
+        expect(guides).not.toContain(`/${prefix}guide/${slug}`);
+        expect(read(`guide/${slug}.md`)).toContain(`url=../developer/${slug}.html`);
+      }
+      expect(guides).not.toContain(`/${prefix}guide/start-with-a-prompt`);
+      expect(read("guide/start-with-a-prompt.md")).toContain("url=./discover-assets.html");
+      expect(read("guide/index.md")).toContain("./discover-assets.md");
+      expect(read("guide/discover-assets.md")).toContain("--scope user --skill review --dry-run");
+      expect(read("guide/getting-started.md")).toContain(".agents/skills/review/references/check.md");
+      expect(read("guide/presets.md")).toContain('presets: ["base", "team"]');
+      const file = prefix ? "README.en.md" : "README.md";
+      for (const dir of ["", "packages/ai-jue", "packages/jue-preset-base"]) {
+        const content = readRepoFile(dir, file);
+        expect(content).not.toContain("start-with-a-prompt");
+        expect(content).toContain(`/${prefix}guide/presets.html`);
       }
     }
-
-    const sidebar = readRepoFile("packages", "docs", ".vitepress", "config.mts");
-    expect(sidebarLinksForVariable(sidebar, "zhGuideSidebar")).toContain(
-      "/guide/start-with-a-prompt",
-    );
-    expect(sidebarLinksForVariable(sidebar, "enGuideSidebar")).toContain(
-      "/en/guide/start-with-a-prompt",
-    );
   });
 
   it("keeps public specifications and references paired across locales", () => {

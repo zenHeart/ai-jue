@@ -74,3 +74,8 @@ Developer 状态和契约测试。新增概念必须通过 RFC 证明六概念�
    默认 `core.symlinks=false` 会把链接变成普通文件。
 
 `jue inspect --diagnostics` 报告破损、降级、仓库内和仓库外的链接模式。
+
+
+## 用户示例验收
+
+每个任务写清来源、写入范围、预览结果和验证方式。两种语言使用相同的示例文件与命令。用 `node scripts/smoke-published-guides.js` 在隔离项目验证 npm 正式版。分别记录文件收敛、原生技能发现和实际调用结果。

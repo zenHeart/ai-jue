@@ -1,12 +1,6 @@
 # CLI Reference
 
-CLI 只暴露用户任务，不暴露内部转换阶段。普通用户只需要：
-
-```bash
-jue init
-jue apply --all
-jue apply --adapter claude --scope user
-```
+从[资产发现](../../guide/discover-assets.md)开始。直接适配使用 `--from`，组合预设使用项目配置。
 
 ## 核心命令
 
@@ -14,7 +8,7 @@ jue apply --adapter claude --scope user
 | --- | --- | --- |
 | [`jue init`](workflow.md#jue-init) | 创建最小项目配置 | 写项目配置 |
 | [`jue apply`](workflow.md#jue-apply) | 计算差异、生成 Artifact | 写入变更 |
-| [`jue inspect`](workflow.md#jue-inspect) | 解释 Preset、Capability、Adapter 和 Artifact | 无 |
+| [`jue inspect`](workflow.md#jue-inspect) | 检查技能链接、适配器就绪状态或同步状态 | 只读 |
 
 `apply` 同时完成校验、比较和写入：
 
@@ -30,11 +24,8 @@ jue apply --adapter claude --scope user
 | 命令域 | 子命令 |
 | --- | --- |
 | [`jue capability`](capability.md) | `update` |
-| [`jue preset`](preset.md) | 规划中：`create`、`validate`、`pack` |
+| [npm](preset.md) | `ls`, `pack --dry-run` |
 | [`jue extension`](extension.md) | `validate` |
-
-资源查询使用 `jue list [presets|prompts|skills|all]`（列 Preset、提示词与技能
-清单）和 `jue inspect --extension <id>`（Extension 诊断）。
 
 ## 全局选项
 
@@ -50,7 +41,7 @@ jue apply --adapter claude --scope user
 | `0` | 成功，或 `--check` 确认无需变更 |
 | `1` | 配置校验失败、内部错误，或 apply 回滚 |
 | `2` | Artifact kind 或 scope 不受支持 |
-| `3` | 存在漂移、所有权或写入冲突 |
+| `3` | 存在待写入变更、漂移、所有权或写入冲突 |
 | `4` | 所需动作未获授权 |
 
 当前实现与目标合同的差距见
