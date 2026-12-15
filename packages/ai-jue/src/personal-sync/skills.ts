@@ -3,6 +3,7 @@ import path from "node:path";
 import os from "node:os";
 import {
   applyExecution,
+  equivalentMarkdown,
   hashArtifactContent,
   resolvePathWithinRoot,
   type ApplyScope,
@@ -17,41 +18,23 @@ import {
 
 export type Target = "claude" | "codex";
 
-/** Ask the selected Adapter to plan a single skill in an empty root. The native layout belongs to that Adapter. */
-export async function skillDirectory(
-  target: Target,
-  baseDir: string,
-  scope: ApplyScope = "user",
-): Promise<string> {
-  const adapter = loadAdapterSelection(
-    resolveAdapterAlias(target, baseDir),
-    baseDir,
-  );
-  const stage = fs.mkdtempSync(path.join(os.tmpdir(), "jue-layout-"));
-  try {
-    const id = "jue-layout-probe";
-    const changes = await adapter.write(
-      { skills: { [id]: { content: id } } },
-      { artifactRoot: stage, scope, artifactKind: "project" },
-    );
-    const matches = changes.filter(
-      (c) => c.scope === scope && c.path.endsWith("/" + id + "/SKILL.md"),
-    );
-    if (matches.length !== 1)
-      throw new Error("Adapter has no unambiguous skill directory.");
-    const dir = path.posix.dirname(path.posix.dirname(matches[0].path));
-    safe(stage, dir);
-    return dir;
-  } finally {
-    fs.rmSync(stage, { recursive: true, force: true });
-  }
+/** Resolve the same declared layout used by inventory, without probing a dummy skill. */
+export function skillDirectory(target: Target, baseDir: string, scope: ApplyScope = "user"): string {
+  const adapter = loadAdapterSelection(resolveAdapterAlias(target, baseDir), baseDir);
+  const layout = adapter.metadata?.skillRoots;
+  const dir = layout?.[scope];
+  if (!dir || layout.categorized) throw new Error("Expected a flat skill directory for " + target);
+  return dir;
 }
+
 export type Files = Map<string, Buffer>;
 export type Fingerprints = Record<string, string>;
 
 export function targetName(value: string): Target {
+  // One physical .agents skill must have a single transaction and conflict key.
+  if (value === "grok") return "codex";
   if (value === "claude" || value === "codex") return value;
-  throw new Error("Personal skill sync supports claude and codex.");
+  throw new Error("Personal skill sync supports claude, codex and grok.");
 }
 export function skillName(value: string): string {
   if (
@@ -94,6 +77,17 @@ export function filesAt(root: string, relative: string): Files {
   }
   visit("");
   return files;
+}
+/** Preserve local formatting when the declared metadata, body and attachment bytes match. */
+export function equivalentSkills(left: Files, right: Files): boolean {
+  if (left.size !== right.size) return false;
+  for (const [name, bytes] of left) {
+    const other = right.get(name);
+    if (!other) return false;
+    if (!bytes.equals(other) && (name !== "SKILL.md" || !equivalentMarkdown(bytes.toString(), other.toString())))
+      return false;
+  }
+  return true;
 }
 export function hashes(files: Files): Fingerprints {
   return Object.fromEntries(
@@ -157,7 +151,7 @@ export async function capture(
 ) {
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), "jue-capture-"));
   try {
-    const relative = await skillDirectory(target, adapterRoot, scope);
+    const relative = skillDirectory(target, adapterRoot, scope);
     for (const raw of names) {
       const dir = relative + "/" + skillName(raw);
       const files = filesAt(home, dir);
@@ -201,15 +195,14 @@ export async function capture(
       )
     )
       throw new Error("Incomplete Adapter read.");
-    const destination = safe(cwd, ".ai");
     const canonical = { skills: doc.skills };
-    const preview = writeCanonicalDocument(canonical, destination, {
+    const preview = writeCanonicalDocument(canonical, cwd, {
       dryRun: true,
     });
     for (const name of names) {
-      const existing = filesAt(cwd, ".ai/skills/" + name);
+      const existing = filesAt(cwd, ".agents/skills/" + name);
       if (!existing.size) continue;
-      const prefix = "skills/" + name + "/";
+      const prefix = ".agents/skills/" + name + "/";
       const desired = new Set(
         preview.files
           .filter((file) => file.path.startsWith(prefix))
@@ -223,7 +216,7 @@ export async function capture(
     if (dryRun) return preview;
     if (preview.conflicts.length)
       throw new CanonicalWriteConflictError(preview.conflicts);
-    return writeCanonicalDocument(canonical, destination);
+    return writeCanonicalDocument(canonical, cwd);
   } finally {
     fs.rmSync(stage, { recursive: true, force: true });
   }

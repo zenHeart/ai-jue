@@ -7,7 +7,7 @@ Jue lets you choose one source to maintain, combine shared and project content, 
 ## How one skill travels
 
 1. [Discover](./discover-assets.md) · Locate a project or personal skill and preview the destination files.
-2. [Capture](./migration.md) · Keep long-lived assets in `.ai/` for review alongside code. For a quick trial, [convert directly](./getting-started.md).
+2. [Capture](./migration.md) · Keep long-lived assets in `.agents/` for review alongside code. For a quick trial, [convert directly](./getting-started.md).
 3. [Compose](./presets.md) · Package related assets as a preset. Local directories and published npm packages share a schema, so projects can supply just their differences.
 4. [Verify](./agent-quickstarts.md) · An adapter translates between Jue’s shared format and one Agent’s native files. Check the diff, then verify the skill and its references in the target session.
 

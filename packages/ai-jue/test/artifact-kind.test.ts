@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import claudeExtension from "ai-jue-adapter-claude";
 import codexExtension from "ai-jue-adapter-codex";
-import cursorExtension from "ai-jue-adapter-cursor";
 import hermesExtension from "ai-jue-adapter-hermes";
 import openclawExtension from "ai-jue-adapter-openclaw";
 import {
@@ -18,7 +17,6 @@ const claudeMetadata = claudeExtension.adapters[0].metadata!;
 const codexMetadata = codexExtension.adapters[0].metadata!;
 const openclawMetadata = openclawExtension.adapters[0].metadata!;
 const hermesMetadata = hermesExtension.adapters[0].metadata!;
-const cursorMetadata = cursorExtension.adapters[0].metadata!;
 
 describe("resolveArtifactKind", () => {
   it("resolves custom Artifact aliases from Adapter metadata", () => {
@@ -44,7 +42,6 @@ describe("resolveArtifactKind", () => {
     expect(resolveArtifactKind({ adapterName: "codex", metadata: codexMetadata })).toBe("project");
     expect(resolveArtifactKind({ adapterName: "openclaw", metadata: openclawMetadata })).toBe("workspace");
     expect(resolveArtifactKind({ adapterName: "hermes", metadata: hermesMetadata })).toBe("workspace");
-    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata })).toBe("project");
   });
 
   it("lets CLI --artifact plugin mean installable pack with low cognitive load", () => {
@@ -100,13 +97,6 @@ describe("resolveArtifactKind", () => {
     })).toThrow(UnsupportedArtifactKindError);
   });
 
-  it("maps Cursor plugin/workspace aliases onto project/plugin", () => {
-    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata, cliArtifact: "plugin" })).toBe("plugin");
-    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata, cliArtifact: "bundle" })).toBe("plugin");
-    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata, cliArtifact: "workspace" })).toBe("project");
-    expect(resolveArtifactKind({ adapterName: "cursor", metadata: cursorMetadata })).toBe("project");
-  });
-
   it("keeps only a generic project fallback for legacy Adapters without metadata", () => {
     expect(resolveArtifactKind({ adapterName: "unknown-adapter" })).toBe("project");
     expect(() => resolveArtifactKind({
@@ -125,9 +115,9 @@ describe("target selection", () => {
         codex: { enabled: true },
       },
     };
-    expect(isTargetEnabled(config, "ai-jue-adapter-claude")).toBe(false);
+    expect(isTargetEnabled(config, "ai-jue-adapter-claude", claudeMetadata)).toBe(false);
     expect(isTargetEnabled(config, "ai-jue-adapter-codex")).toBe(true);
-    expect(resolveTargetSelection(config, "ai-jue-adapter-claude")).toEqual({
+    expect(resolveTargetSelection(config, "ai-jue-adapter-claude", claudeMetadata)).toEqual({
       enabled: false,
       scope: "project",
     });
@@ -260,38 +250,16 @@ describe("resolveApplyPluginManifest", () => {
   const mixed = {
     tools: {
       claude: { pluginManifest: { name: "cc-pack", version: "1.0.0" } },
-      cursor: {
-        pluginManifest: {
-          name: "cursor-pack",
-          version: "2.0.0",
-          variables: { apiKey: { type: "string" } },
-        },
-      },
       openclaw: { pluginManifest: { name: "oc-pack", version: "1.0.0" } },
     },
   };
 
-  it("uses Cursor identity and variables for an explicit Cursor OpenClaw bundle", () => {
-    expect(
-      resolveApplyPluginManifest(mixed, "openclaw", "compatible-bundle", "cursor"),
-    ).toEqual({
-      name: "cursor-pack",
-      version: "2.0.0",
-      description: undefined,
-      author: { name: "ai-jue" },
-      variables: { apiKey: { type: "string" } },
-    });
-  });
-
-  it("does not leak Cursor variables into Claude or auto OpenClaw bundles", () => {
+  it("does not leak private variables into Claude or auto OpenClaw bundles", () => {
     expect(resolveApplyPluginManifest(mixed, "claude", "plugin")?.variables).toBeUndefined();
     expect(
-      resolveApplyPluginManifest(mixed, "openclaw", "compatible-bundle", "claude")?.variables,
+      resolveApplyPluginManifest(mixed, "openclaw", "compatible-bundle")?.variables,
     ).toBeUndefined();
     expect(resolveApplyPluginManifest(mixed, "openclaw", "compatible-bundle")?.name).toBe("cc-pack");
   });
 
-  it("uses Cursor identity for a Cursor plugin Artifact", () => {
-    expect(resolveApplyPluginManifest(mixed, "cursor", "plugin")?.name).toBe("cursor-pack");
-  });
 });

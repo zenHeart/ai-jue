@@ -15,6 +15,7 @@
     "pretest": "npm run build",
     "test": "vitest run",
     "build": "turbo run build",
+    "bootstrap": "node packages/ai-jue/dist/cli.js apply --all",
     "docs:dev": "npm run docs:dev -w docs",
     "docs:build": "npm run docs:build -w docs",
     "site:build": "npm run docs:build",
@@ -25,8 +26,8 @@
     "smoke:mvp": "node scripts/smoke-mvp-scenarios.js",
     "verify:antigravity": "node scripts/verify-antigravity-native.js",
     "smoke:preset-local": "node scripts/smoke-local-preset.js --packages-dir packages/ai-jue/test/fixtures/local-preset-monorepo --entry jue-preset-neutral-bundle --cleanup delete",
-    "release-gate:v1.1": "node scripts/release-gate-v1.1.js",
-    "prerelease": "npm run release-gate:v1.1",
+    "release-gate": "node scripts/release-gate.js",
+    "prerelease": "npm run release-gate",
     "setup": "npm install && npm dedupe",
     "release": "node scripts/release.js",
     "publish": "node scripts/release.js"

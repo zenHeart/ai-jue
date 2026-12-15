@@ -4,8 +4,9 @@ import { initI18n } from "../i18n";
 import { targetName } from "./skills";
 async function main(): Promise<void> {
   await initI18n();
-  const adapter = process.argv.slice(2).map(targetName);
-  for (const flags of [{ "dry-run": true }, {}, { check: true }]) {
+  const [targets, ...skills] = process.argv.slice(2);
+  const adapter = targets.split(",").map(targetName);
+  for (const flags of [{}, { check: true }]) {
     await handler(
       {
         _: [],
@@ -17,7 +18,7 @@ async function main(): Promise<void> {
         adapter,
         ...flags,
       },
-      { personalSkillsOnly: true },
+      { personalSkillsOnly: true, renderNames: skills },
     );
     if (process.exitCode) return;
   }

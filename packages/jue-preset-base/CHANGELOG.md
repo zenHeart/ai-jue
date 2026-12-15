@@ -1,3 +1,7 @@
+## [3.0.0] (2026-12-15)
+
+- Breaking change. Use one jue skill for discovery, capture, composition and personal sync with the 3.0 CLI.
+
 ## [1.4.0] (2026-12-15)
 
 - Install the CLI and both Claude Code and Codex Adapters with the base preset.

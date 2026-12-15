@@ -1,9 +1,13 @@
+import type { OwnershipOptions } from "./ownership";
+import { excludeGenerated } from "./project-git";
+import { planSkillReceipts } from "./selected-skills";
 import pc from "picocolors";
 import os from "os";
 import path from "path";
 import { stripVTControlCharacters } from "node:util";
 import {
   applyExecution,
+  applyExecutionBatch,
   assertConfirmation,
   checkExecution,
   toCanonicalDocument,
@@ -34,7 +38,8 @@ import {
 import { MergedConfig } from "./config";
 import { logger } from "./logger";
 import { t } from "./i18n";
-import { RESOLVED_EXTENSION_CAPABILITIES } from "./resolver";
+import { PROJECT_INSTRUCTIONS, RESOLVED_EXTENSION_CAPABILITIES } from "./resolver";
+import { adapterPackageName, resolveAdapterAlias } from "./adapter-discovery";
 import { loadAdapterSelection } from "./extension-loader";
 import {
   assertAdapterSupportsScope,
@@ -44,9 +49,11 @@ import {
 
 export interface RunCoreAdapterOptions {
   selectedSkills?: boolean;
+  frozen?: boolean;
+  ownership?: OwnershipOptions;
   dryRun?: boolean;
   check?: boolean;
-  /** CLI --artifact / --artifact-kind override for the current run. */
+  /** CLI --artifact override for the current run. */
   artifactKind?: string;
   /** CLI --scope override for the current run. */
   scope?: ApplyScope;
@@ -186,8 +193,8 @@ function resolveArtifactWriter(
   toolsConfig: Record<string, unknown> | undefined,
   adapter: Adapter,
   config: MergedConfig,
-  artifactKind: string,
   baseDir: string,
+  frozen: boolean,
 ): WriteContext["artifactWriter"] {
   const selection = toolsConfig?.bundleAdapter;
   if (selection === undefined) return undefined;
@@ -195,17 +202,17 @@ function resolveArtifactWriter(
     throw new Error("tools.bundleAdapter must be a non-empty Extension selection");
   }
   return async (canonical, context) => {
-    const delegate = loadAdapterSelection(selection.trim(), baseDir);
+    const selected = selection.trim();
+    if (frozen && !config.extensions?.some(entry =>
+      adapterPackageName(resolveAdapterAlias(entry, baseDir)) === adapterPackageName(selected)))
+      throw new Error("Declare the bundle Adapter in extensions before running --frozen.");
+    const delegate = loadAdapterSelection(selected, baseDir);
     if (delegate.id === adapter.id) {
       throw new Error(`Artifact writer cannot delegate back to Adapter "${adapter.id}"`);
     }
     const { toolsConfig: _toolsConfig, artifactWriter: _artifactWriter, ...delegateContext } = context;
     return delegate.write(canonical, {
       ...delegateContext,
-      // Cursor variables belong only to a delegate that identifies itself as Cursor.
-      pluginManifest: adapterConfigKey(adapter.id, adapter.metadata) === "openclaw"
-        ? resolveApplyPluginManifest(config, "openclaw", artifactKind, adapterConfigKey(delegate.id, delegate.metadata))
-        : context.pluginManifest,
       artifactKind: "plugin",
     });
   };
@@ -331,6 +338,7 @@ export interface PreparedCoreAdapter {
   scope: ApplyScope;
   artifactKind: string;
   changes: ArtifactChange[];
+  receipts?: ReturnType<typeof planSkillReceipts>;
   capabilityWarnings: CapabilityDegradationWarning[];
   confirmContext: ConfirmContext;
 }
@@ -387,8 +395,8 @@ export function resolveAdapterWriteContext(
     toolsConfig,
     adapter,
     config,
-    artifactKind,
     options.baseDir ?? process.cwd(),
+    Boolean(options.frozen),
   );
   const writeContext: WriteContext = {
     artifactRoot,
@@ -402,6 +410,17 @@ export function resolveAdapterWriteContext(
       : {}),
   };
   return { artifactRoot, scope, artifactKind, writeContext };
+}
+
+/** Project-native instructions already contain the user text. Keep diagnostics and writes identical. */
+export function instructionsForTarget(
+  adapter: Adapter, config: MergedConfig, target: WriteContext, canonical: CanonicalDocument,
+): CanonicalDocument {
+  const source = Reflect.get(config, PROJECT_INSTRUCTIONS);
+  if (!source || source.root !== target.artifactRoot || target.scope !== "project" ||
+      !adapter.metadata?.readsProjectInstructions || !["project", "workspace"].includes(target.artifactKind ?? "project"))
+    return canonical;
+  return { ...canonical, context: { global: source.managed } };
 }
 
 /** Computes one Adapter's changes without applying them. */
@@ -428,11 +447,11 @@ export async function prepareCoreAdapter(
   const extensionValues = (config as any)[RESOLVED_EXTENSION_CAPABILITIES] as
     | Record<string, Record<string, unknown>>
     | undefined;
-  const canonical = toCanonicalDocument(
+  const canonical = instructionsForTarget(adapter, config, writeContext, toCanonicalDocument(
     config as unknown as Record<string, unknown>,
     extensionValues,
     options.registry,
-  );
+  ));
   const skipUnsupported = Boolean(options.skipUnsupported) ||
     resolveTargetSelection(config, adapterName, adapter.metadata)?.onUnsupported === "skip";
   const capabilityWarnings = reportCapabilityWarnings(adapter, canonical, skipUnsupported);
@@ -451,9 +470,11 @@ export async function prepareCoreAdapter(
   const projectedCanonical = skipUnsupported
     ? withoutUnsupportedCapabilities(canonical, capabilityWarnings)
     : canonical;
-  const changes = options.selectedSkills
-    ? await (await import("./selected-skills")).planSelectedSkills(adapter, projectedCanonical, writeContext)
-    : await adapter.write(projectedCanonical, writeContext);
+  const changes = await adapter.write(projectedCanonical, writeContext);
+  const receipts = options.ownership && planSkillReceipts(
+    adapter, projectedCanonical, writeContext, changes, options.ownership,
+    Boolean(options.check || options.dryRun), Boolean(options.selectedSkills),
+  );
 
   return {
     adapter,
@@ -462,6 +483,7 @@ export async function prepareCoreAdapter(
     scope,
     artifactKind,
     changes,
+    receipts,
     capabilityWarnings,
     confirmContext: { artifactRoot, scope, artifactKind },
   };
@@ -502,7 +524,9 @@ export async function runPreparedCoreAdapter(
   }
 
   const result =
-    appliedResult ?? applyExecution(artifactRoot, changes, { expectedScope: scope });
+    appliedResult ?? (prepared.receipts
+      ? executePrepared([prepared])[0]
+      : applyExecution(artifactRoot, changes, { expectedScope: scope }));
   reportPlan(adapterName, result, result.status === "applied" ? "applied" : "planned");
   if (result.status === "rolled-back") {
     logger.error(
@@ -520,6 +544,44 @@ export async function runPreparedCoreAdapter(
   const exitCode = EXIT_CODE_BY_STATUS[result.status];
   process.exitCode = exitCode;
   return exitCode;
+}
+
+/** A shared physical file gets one write. Contradictory projections fail before any write. */
+export function executePrepared(plans: PreparedCoreAdapter[]): ExecutionResult[] {
+  const entries = plans.map(({ artifactRoot, changes, scope }) => ({
+    root: artifactRoot, changes, options: { expectedScope: scope },
+  }));
+  for (const { receipts } of plans) if (receipts) entries.push(receipts);
+  const seen = new Map<string, ArtifactChange>();
+  for (const entry of entries) {
+    entry.changes = entry.changes.filter(change => {
+      const file = path.resolve(entry.root, change.path);
+      const prior = seen.get(file);
+      if (!prior) {
+        seen.set(file, change);
+        return true;
+      }
+      if (prior.beforeHash !== change.beforeHash || prior.afterHash !== change.afterHash ||
+          prior.scope !== change.scope || prior.ownership !== change.ownership ||
+          prior.requiresApproval !== change.requiresApproval)
+        throw new Error("Conflicting Adapter output at " + change.path);
+      return false;
+    });
+  }
+  const results = applyExecutionBatch(entries);
+  if (results.slice(plans.length).some(result => !["applied", "no-change"].includes(result.status)))
+    throw new Error("Could not record the skill baseline. Review the runtime directory.");
+  if (results.every(result => result.status === "applied" || result.status === "no-change")) {
+    for (const { artifactRoot, receipts } of plans) {
+      if (!receipts?.generated.length) continue;
+      try {
+        excludeGenerated(artifactRoot, receipts.generated);
+      } catch {
+        logger.warn("Generated skills were saved. Review local Git exclusions before committing.");
+      }
+    }
+  }
+  return results.slice(0, plans.length);
 }
 
 /**

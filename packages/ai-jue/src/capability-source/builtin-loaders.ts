@@ -15,8 +15,15 @@ type SupportFile =
       encoding: 'base64';
     };
 
+/** Do not follow a link from a portable asset into machine-local data. */
+export function assetStat(file: string): fs.Stats | undefined {
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+  if (stat?.isSymbolicLink()) throw new Error('Symbolic link in asset: ' + file);
+  return stat;
+}
+
 export async function readJsonIfExists(filePath: string): Promise<any> {
-  if (!fs.existsSync(filePath)) return {};
+  if (!assetStat(filePath)) return {};
   const content = await fs.promises.readFile(filePath, 'utf8');
   return JSON.parse(content);
 }
@@ -42,10 +49,11 @@ async function loadAssetSubdir(
   bundleRoot = false,
 ): Promise<Record<string, SupportFile>> {
   const result: Record<string, SupportFile> = {};
-  if (!fs.existsSync(dirPath)) return result;
+  if (!assetStat(dirPath)) return result;
 
   const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
   for (const entry of entries) {
+    if (entry.isSymbolicLink()) throw new Error('Symbolic link in asset: ' + entry.name);
     // The three named directories are already read in parallel. Skip them before opening files.
     if (bundleRoot && (entry.isDirectory()
       ? ['references', 'scripts', 'assets'].includes(entry.name)
@@ -208,6 +216,7 @@ export function resolveContentLanguage(language?: string): string {
 }
 
 export function buildLocaleCandidates(language: string): string[] {
+  if (/[\\/\0]/.test(language)) throw new Error('Invalid content language');
   const candidates = [language];
   const dashIndex = language.indexOf('-');
   if (dashIndex > 0) {
@@ -225,13 +234,13 @@ export function findLocalizedFile(baseDir: string, fileNames: string[], userLang
     for (const fileName of fileNames) {
       const parsed = path.parse(fileName);
       const localized = path.join(baseDir, `${parsed.name}.${locale}${parsed.ext}`);
-      if (fs.existsSync(localized)) return localized;
+      if (assetStat(localized)) return localized;
     }
   }
 
   for (const fileName of fileNames) {
     const defaultFile = path.join(baseDir, fileName);
-    if (fs.existsSync(defaultFile)) return defaultFile;
+    if (assetStat(defaultFile)) return defaultFile;
   }
 
   return null;

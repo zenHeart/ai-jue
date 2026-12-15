@@ -1,3 +1,7 @@
+## [3.0.0] (2026-12-15)
+
+- Breaking change. Use Core 3 and recognize Claude and Codex manifests for compatible bundles.
+
 ## [0.6.0](https://github.com/zenHeart/ai-jue/compare/ai-jue-adapter-openclaw@v0.5.0...ai-jue-adapter-openclaw@v0.6.0) (2026-12-04)
 
 ### Features

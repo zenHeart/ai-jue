@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { projectRuntime, userRuntime } from "../src/paths";
 import { activeAgent, discoverAssets } from "../src/discovery";
 import { installCommand } from "../src/personal-sync/tools";
 import { mergeConfigWithLayeredContext } from "../src/merge";
@@ -37,12 +38,70 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
+describe("runtime separation", () => {
+  it("blocks nested or aliased native paths before creation", () => {
+    for (const dir of ["a/.git/data", ".AGENTS/work", "data/.claude", "sandbox/node_modules/store"]) {
+      expect(() => projectRuntime(project, dir, home)).toThrow(/protected/);
+      expect(() => userRuntime(home, path.join(project, dir))).toThrow(/protected/);
+    }
+    fs.symlinkSync(home, path.join(project, "alias"), "junction");
+    expect(() => projectRuntime(project, "alias/work", home)).toThrow(/symlink/);
+    expect(userRuntime(home, path.join(home, "personal"))).toBe(path.join(home, "personal"));
+    expect(() => userRuntime(home, "relative")).toThrow(/absolute/);
+  });
+  it("rejects an occupied runtime without enrolling historical files", () => {
+    write(path.join(project, "jue.config.js"), 'module.exports={runtimeDir:".ai",skills:{demo:{prompt:"new"}}}');
+    const original = path.join(project, ".ai/skills/old/SKILL.md");
+    write(original, "keep");
+    invoke(["apply", "--adapter", "codex"], 1);
+    expect(fs.readFileSync(original, "utf8")).toBe("keep");
+    expect(fs.existsSync(path.join(project, ".agents"))).toBe(false);
+  });
+  it("refuses implicit host adapters during frozen generation", () => {
+    invoke(["apply", "--frozen", "--adapter", "claude"], 1);
+    expect(fs.readdirSync(project)).toEqual([]);
+  });
+});
+
 describe("local discovery", () => {
+  it("applies Grok skills with attachments without copying project instructions", () => {
+    write(path.join(project, "AGENTS.md"), "project instructions");
+    write(path.join(project, ".agents/skills/review/SKILL.md"), "---\nname: review\ndescription: Review work\n---\nRead references/check.md");
+    write(path.join(project, ".agents/skills/review/references/check.md"), "marker");
+    invoke(["apply", "--adapter", "grok", "--scope", "user"]);
+    expect(fs.readFileSync(path.join(home, ".agents/skills/review/references/check.md"), "utf8")).toBe("marker");
+    expect(fs.existsSync(path.join(home, "AGENTS.md"))).toBe(false);
+    expect(fs.existsSync(path.join(home, ".codex"))).toBe(false);
+  });
+  it("shares one skill across Grok Build and Codex while preserving native Grok originals", () => {
+    write(path.join(home, ".grok/skills/jue/SKILL.md"), "private");
+    invoke(["apply", "--base-skills", "--adapter", "grok", "--scope", "user"]);
+    const name = path.join(home, ".agents/skills/jue/SKILL.md");
+    const before = fs.statSync(name).mtimeMs;
+    invoke(["apply", "--base-skills", "--adapter", "codex", "--adapter", "grok", "--scope", "user", "--check"]);
+    expect(fs.statSync(name).mtimeMs).toBe(before);
+    expect(fs.readFileSync(path.join(home, ".grok/skills/jue/SKILL.md"), "utf8")).toBe("private");
+    expect(JSON.parse(invoke(["inspect", "--assets", "--adapter", "grok"]))).toMatchObject({
+      active: "grok", skills: [{ name: "jue", sameName: true, locations: ["~/.agents/skills", "~/.grok/skills"] }],
+    });
+  });
+  it("discovers each physical skill root once, excluding legacy and runtime copies", () => {
+    for (const root of [".agents", ".grok", ".claude", ".ai", ".ai-jue/.ai"]) {
+      write(path.join(project, root, "skills/review/SKILL.md"), "PRIVATE");
+    }
+    write(path.join(home, ".gemini/config/skills/review/SKILL.md"), "PRIVATE");
+    const report = discoverAssets(project, home, {});
+    expect(report.skills).toHaveLength(1);
+    expect(report.skills[0].locations.sort()).toEqual([
+      ".agents/skills", ".claude/skills", ".grok/skills", "~/.gemini/config/skills",
+    ]);
+    expect(report.destination).toBe(".agents/skills/");
+  });
   it("distinguishes environment from installation and never evaluates project config", () => {
-    write(path.join(project, "ai.config.js"), 'throw Error("unexpected execution")');
+    write(path.join(project, "jue.config.js"), 'throw Error("unexpected execution")');
     write(path.join(home, ".claude.json"), "PRIVATE");
     write(path.join(home, ".claude/skills/review/SKILL.md"), "PRIVATE");
-    write(path.join(project, ".ai/skills/review/SKILL.md"), "PRIVATE");
+    write(path.join(project, ".agents/skills/review/SKILL.md"), "PRIVATE");
     codex("one", project);
     const report = invoke(["inspect", "--assets", "--adapter", "codex"]);
     expect(report).not.toContain("PRIVATE");
@@ -60,7 +119,7 @@ describe("local discovery", () => {
     write(path.join(project, "nested/.git"), "gitdir: fixture");
     codex("other", project + "-sibling");
     codex("nested", path.join(project, "nested"));
-    expect(inspect()).toMatchObject({ destination: "~/.ai-jue/.ai/skills/", sessions: { scope: "user", candidates: [{ topic: "code-review", sessions: 2 }] } });
+    expect(inspect()).toMatchObject({ destination: "~/.agents/skills/", sessions: { scope: "user", candidates: [{ topic: "code-review", sessions: 2 }] } });
     codex("one", project);
     codex("copy", project, "one");
     expect(inspect().sessions).toMatchObject({ scope: "project", matched: 1, candidates: [] });
@@ -85,8 +144,17 @@ describe("local discovery", () => {
 });
 
 describe("selected skill lifecycle", () => {
+  it("keeps shared files neutral and initializes only explicitly selected targets", () => {
+    write(path.join(project, "AGENTS.md"), "Original instructions");
+    write(path.join(project, ".agents/skills/demo/SKILL.md"), "Original skill");
+    expect(inspect().project).toEqual([]);
+    invoke(["init", "--adapter", "claude", "--dry-run"]);
+    expect(fs.existsSync(path.join(project, "jue.config.js"))).toBe(false);
+    expect(fs.readFileSync(path.join(project, "AGENTS.md"), "utf8")).toBe("Original instructions");
+    expect(fs.readFileSync(path.join(project, ".agents/skills/demo/SKILL.md"), "utf8")).toBe("Original skill");
+  });
   it("isolates starter installation from project configuration and other user files", () => {
-    write(path.join(project, "ai.config.js"), 'throw Error("unexpected execution")');
+    write(path.join(project, "jue.config.js"), 'throw Error("unexpected execution")');
     const unrelated = path.join(home, ".agents/skills/private/SKILL.md");
     write(unrelated, "unchanged");
     const args = ["apply", "--base-skills", "--adapter", "codex", "--scope", "user"];
@@ -95,7 +163,7 @@ describe("selected skill lifecycle", () => {
     invoke(args);
     invoke([...args, "--check"]);
     expect(fs.readFileSync(unrelated, "utf8")).toBe("unchanged");
-    expect(fs.readdirSync(project)).toEqual(["ai.config.js"]);
+    expect(fs.readdirSync(project)).toEqual(["jue.config.js"]);
   }, 30000);
   it("captures a personal source, preserves attachments and refuses partial overwrites", () => {
     const source = path.join(project, ".claude/skills/review");
@@ -103,17 +171,109 @@ describe("selected skill lifecycle", () => {
     write(path.join(source, "references/check.md"), "receipt");
     const capture = ["init", "--from", "claude", "--skill", "review", "--destination", "user"];
     invoke([...capture, "--dry-run"]);
-    const library = path.join(home, ".ai-jue");
+    const library = path.join(home, ".agents");
     expect(fs.existsSync(library)).toBe(false);
     invoke(capture);
-    write(path.join(home, "ai.config.js"), 'throw Error("unexpected parent config")');
-    const args = ["apply", "--skill", "review", "--config", library, "--adapter", "codex"];
+    write(path.join(home, "ai.config.js"), 'throw Error("legacy config executed")');
+    const args = ["apply", "--skill", "review", "--config", home, "--adapter", "codex"];
     invoke(args);
     const dest = path.join(project, ".agents/skills/review/references/check.md");
     expect(fs.readFileSync(dest, "utf8")).toBe("receipt");
     write(dest, "local edits");
     invoke(args, 1);
     expect(fs.readFileSync(dest, "utf8")).toBe("local edits");
+  }, 30000);
+  it("keeps original project instructions outside the managed block and projects them once elsewhere", () => {
+    const file = path.join(project, "AGENTS.md");
+    const original = "Local instructions\r\n";
+    write(file, original);
+    const args = ["apply", "--adapter", "codex"];
+    invoke(args);
+    expect(fs.readFileSync(file, "utf8")).toBe(original);
+    write(path.join(project, "jue.config.js"), 'module.exports={context:{global:"Team instructions"}}');
+    invoke(args);
+    invoke([...args, "--check"]);
+    invoke(["apply", "--adapter", "claude"]);
+    for (const source of [file, path.join(project, "CLAUDE.md")]) {
+      const text = fs.readFileSync(source, "utf8");
+      expect(text.match(/Local instructions/g)).toHaveLength(1);
+      expect(text.match(/Team instructions/g)).toHaveLength(1);
+    }
+    expect(fs.readFileSync(file, "utf8").startsWith(original)).toBe(true);
+  }, 30000);
+  it.each(["codex", "antigravity", "openclaw"])("clears only stale project instructions for %s", adapter => {
+    const file = path.join(project, "AGENTS.md");
+    const before = "Local instructions\r\n\r\n";
+    const after = "\n\nKeep this too.\n";
+    const managed = "<!-- AI-JUE:START -->\nStale\n<!-- AI-JUE:END -->";
+    write(file, before + managed + after);
+    write(path.join(project, "jue.config.js"), "module.exports={}");
+    const args = ["apply", "--adapter", adapter];
+    invoke([...args, "--check"], 3);
+    invoke([...args, "--dry-run"]);
+    expect(fs.readFileSync(file, "utf8")).toBe(before + managed + after);
+    invoke(args);
+    expect(fs.readFileSync(file, "utf8")).toBe(before + after);
+    invoke([...args, "--check"]);
+    write(file, managed);
+    invoke(args);
+    expect(fs.readFileSync(file, "utf8")).toBe("");
+    invoke([...args, "--check"]);
+  }, 30000);
+  it("reuses native files in place, preserving YAML order and binary attachments", () => {
+    const dir = path.join(project, ".agents/skills/audit");
+    const main = path.join(dir, "SKILL.md");
+    const body = "---\ndescription: Check\nname: audit\n---\nVerify.\n";
+    write(main, body);
+    fs.writeFileSync(path.join(dir, "data.bin"), Buffer.from([255, 0, 1]));
+    const before = fs.statSync(main).mtimeMs;
+    invoke(["apply", "--adapter", "codex", "--skill", "audit"]);
+    expect(fs.statSync(main).mtimeMs).toBe(before);
+    expect(fs.readFileSync(main, "utf8")).toBe(body);
+    invoke(["init", "--from", "codex", "--skill", "audit", "--destination", "user"]);
+    expect(fs.readFileSync(path.join(home, ".agents/skills/audit/data.bin"))).toEqual(Buffer.from([255, 0, 1]));
+  });
+  it("updates only authenticated preset projections and rejects forged or locally edited copies", () => {
+    const config = path.join(project, "jue.config.js");
+    write(config, 'module.exports={presets:["sample"], runtimeDir:".state"}');
+    const pkg = path.join(project, "node_modules/jue-preset-sample");
+    write(path.join(pkg, "package.json"), '{"name":"jue-preset-sample","version":"1.0.0"}');
+    const source = path.join(pkg, "skills/demo/SKILL.md");
+    const target = path.join(project, ".agents/skills/demo/SKILL.md");
+    const args = ["apply", "--adapter", "codex"];
+    write(source, "First version");
+    invoke([...args, "--dry-run"]);
+    expect(fs.existsSync(path.join(project, ".state"))).toBe(false);
+    invoke(args);
+    write(source, "Second version");
+    invoke(args);
+    expect(fs.readFileSync(target, "utf8")).toContain("Second version");
+    const original = fs.readFileSync(target);
+    write(target, "Local edit");
+    invoke(args, 1);
+    expect(fs.readFileSync(target, "utf8")).toBe("Local edit");
+    fs.writeFileSync(target, original);
+    const dir = path.join(project, ".state/receipts");
+    const receipt = path.join(dir, fs.readdirSync(dir)[0]);
+    write(receipt, '{"data":"{}","mac":"forged"}');
+    write(source, "Third version");
+    invoke(args, 1);
+    expect(fs.readFileSync(target)).toEqual(original);
+    fs.unlinkSync(receipt);
+    invoke(args, 1);
+    expect(fs.readFileSync(target)).toEqual(original);
+  }, 30000);
+  it("does not adopt identical third-party files or overwrite a native source", () => {
+    const config = path.join(project, "jue.config.js");
+    const target = path.join(project, ".claude/skills/demo/SKILL.md");
+    const original = "---\nname: demo\ndescription: Demo\n---\nOriginal";
+    write(target, original);
+    write(path.join(project, ".agents/skills/demo/SKILL.md"), original);
+    invoke(["apply", "--adapter", "claude"]);
+    expect(fs.existsSync(path.join(project, ".ai-jue"))).toBe(false);
+    write(config, 'module.exports={skills:{demo:{prompt:"Different"}}}');
+    for (const adapter of ["claude", "codex"]) invoke(["apply", "--adapter", adapter], 1);
+    expect(fs.readFileSync(target, "utf8")).toBe(original);
   }, 30000);
   it("overrides a directory body through prompt and preserves its references", () => {
     const original = { skills: { review: { content: "first", references: { "read.md": "one" } } } };

@@ -17,7 +17,7 @@ export function context(scope: "project" | "user"): CapabilityMapping<{ global?:
       return global ? { global } : undefined;
     },
     write(root, value, target, scope) {
-      if (!value?.global) return [];
+      if (value?.global === undefined) return [];
       return managed.write(root, value.global, target, scope);
     },
   };

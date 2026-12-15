@@ -185,20 +185,20 @@ describe('ReadContext contract helpers', () => {
       artifactRoot: '/tmp/read-contract',
       scope: 'project' as const,
       tools: {
-        cursor: { existing: true },
+        example: { existing: true },
         hermes: { cron: ['keep'] },
       },
     };
-    mergeReadToolValues(context, 'cursor', { ignore: ['dist/'] });
+    mergeReadToolValues(context, 'example', { ignore: ['dist/'] });
     expect(context.tools).toEqual({
-      cursor: { existing: true, ignore: ['dist/'] },
+      example: { existing: true, ignore: ['dist/'] },
       hermes: { cron: ['keep'] },
     });
   });
 
   it('does not create an outbox when the caller omitted tools', () => {
     const context = { artifactRoot: '/tmp/read-contract', scope: 'project' as const };
-    expect(() => mergeReadToolValues(context, 'cursor', { ignore: ['dist/'] })).not.toThrow();
+    expect(() => mergeReadToolValues(context, 'example', { ignore: ['dist/'] })).not.toThrow();
     expect(context).not.toHaveProperty('tools');
   });
 });

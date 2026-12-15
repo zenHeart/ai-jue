@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { applyChangesOrThrow, type CanonicalDocument } from "ai-jue-core";
 import claudeExtension from "ai-jue-adapter-claude";
 import codexExtension from "ai-jue-adapter-codex";
-import cursorExtension from "ai-jue-adapter-cursor";
 import openclawExtension from "ai-jue-adapter-openclaw";
 import hermesExtension from "ai-jue-adapter-hermes";
 
@@ -98,25 +97,6 @@ describe("user scope Adapter mappings", () => {
     }, { artifactRoot: home, scope: "user" })).rejects.toThrow(/commands/);
     expect(fs.existsSync(path.join(home, ".codex"))).toBe(false);
     expect(fs.existsSync(path.join(home, ".agents"))).toBe(false);
-  });
-
-  it("writes and reads Cursor user skills and MCP while rejecting project-only rules", async () => {
-    const home = tempHome();
-    const adapter = cursorExtension.adapters[0];
-    const { context: _context, ...cursorCanonical } = canonical();
-    const changes = await adapter.write(cursorCanonical, { artifactRoot: home, scope: "user" });
-    applyChangesOrThrow(home, changes);
-
-    expect(fs.existsSync(path.join(home, ".cursor/skills/demo/references/guide.md"))).toBe(true);
-    expect(fs.existsSync(path.join(home, ".cursor/mcp.json"))).toBe(true);
-    const restored = await adapter.read({ artifactRoot: home, scope: "user" });
-    expect(restored.skills?.demo?.references).toEqual({ "guide.md": "Nested guide\n" });
-    expect(restored.mcp?.servers?.filesystem?.command).toBe("npx");
-
-    await expect(adapter.write({
-      ...canonical(),
-      rules: { style: { content: "Project only" } },
-    }, { artifactRoot: home, scope: "user" })).rejects.toThrow(/rules/);
   });
 
   it("maps OpenClaw user assets into the default workspace", async () => {

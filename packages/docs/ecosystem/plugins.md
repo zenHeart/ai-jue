@@ -2,6 +2,8 @@
 
 日常使用 Codex 或 Claude Code 时，[一次安装](../guide/start-with-a-prompt.md)就能把技能放进 Agent 的个人目录。要把整组资产交给团队安装，先选[预设](./presets.md)，再用适配器把它生成目标 Agent 能读取的插件或包。
 
+[Grok Build](../agents/grok.md) 和 Codex 直接共用 `.agents/skills`。只需安装一次，两个客户端都能读取技能和附件。
+
 ## 按目标选择
 
 下表中间列是供 Jue 使用的 npm 包。右列是该适配器可生成的分发格式，点击 Agent 名称查看安装和验证细节。
@@ -10,7 +12,6 @@
 | --- | --- | --- |
 | [Claude Code](../agents/claude-code.md) | `ai-jue-adapter-claude` | `plugin` · `.claude-plugin/plugin.json` |
 | [Codex](../agents/codex.md) | `ai-jue-adapter-codex` | `plugin` · `.codex-plugin/plugin.json` |
-| [Cursor](../agents/cursor.md) | `ai-jue-adapter-cursor` | `plugin` · `.cursor-plugin/plugin.json` |
 | [Antigravity / Agy](../agents/antigravity.md) | `ai-jue-adapter-antigravity` | `plugin` · `plugin.json` |
 | [Hermes](../agents/hermes.md) | `ai-jue-adapter-hermes` | `skill-plugin` · `plugin.yaml` |
 | [OpenClaw](../agents/openclaw.md) | `ai-jue-adapter-openclaw` | `compatible-bundle` |

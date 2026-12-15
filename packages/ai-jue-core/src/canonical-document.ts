@@ -81,11 +81,11 @@ const CommandSchema = PromptLikeAssetSchema.extend({
   userInvocable: z.boolean().optional(),
 }).superRefine(requireCapabilityBody);
 
+// Preserve target metadata while rejecting ambiguous Windows commands.
 const HookObjectSchema = z.looseObject({
+  scriptWindows: z.never().optional(),
   script: z.string(),
   commandWindows: z.string().optional(),
-  // Compatibility input only. Canonical parsing removes this alias below.
-  scriptWindows: z.string().optional(),
   matcher: z.string().optional(),
   tools: StringListSchema.optional(),
   type: z.string().optional(),
@@ -93,25 +93,12 @@ const HookObjectSchema = z.looseObject({
   timeout: z.number().int().positive().optional(),
 });
 
-const NormalizedHookObjectSchema = HookObjectSchema.transform(({ scriptWindows, ...hook }, ctx) => {
-  if (scriptWindows === undefined) return hook;
-  if (hook.commandWindows !== undefined && hook.commandWindows !== scriptWindows) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['commandWindows'],
-      message: 'commandWindows and scriptWindows must match when both are provided',
-    });
-    return z.NEVER;
-  }
-  return { ...hook, commandWindows: scriptWindows };
-});
-
-export type HookObject = z.infer<typeof NormalizedHookObjectSchema>;
+export type HookObject = z.infer<typeof HookObjectSchema>;
 
 const HookSchema = z.union([
   z.string(),
-  NormalizedHookObjectSchema,
-  z.array(NormalizedHookObjectSchema).min(1),
+  HookObjectSchema,
+  z.array(HookObjectSchema).min(1),
 ]);
 
 const AgentSchema = PromptLikeAssetSchema.extend({
@@ -124,13 +111,7 @@ const ContextSchema = z.looseObject({
   global: z.string().optional(),
 });
 
-/**
- * `CanonicalDocument` is the six atomic Capabilities plus global context —
- * nothing else. It is the only shape Adapters may consume; ProjectConfig-only
- * fields (`presets`, `capabilities` refs, `extends`, `tools`, `language`, the
- * legacy `prompts` bag) never appear on it. It lives in `ai-jue-core` (not
- * the CLI package) because Adapters depend only on `ai-jue-core`.
- */
+/** Only portable capabilities and context cross the Adapter boundary. */
 const canonicalDocumentShape = {
   context: ContextSchema.optional(),
   rules: z.record(z.string(), RuleSchema).optional(),

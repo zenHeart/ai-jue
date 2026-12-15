@@ -11,7 +11,7 @@ titleTemplate: false
 
 <section class="home-section setup vp-doc" id="install" tabindex="-1">
   <p class="eyebrow">First time here?</p>
-  <h2>Paste the prompt in Codex or Claude Code</h2>
+  <h2>Paste the prompt in Codex, Claude Code or Grok Build</h2>
   <p class="section-lead">Even an empty folder works. Your Agent checks the environment, installs Jue and the starter skills, and suggests one asset to reuse.</p>
 
 ```text
@@ -20,7 +20,7 @@ titleTemplate: false
 
   <details id="terminal">
     <summary>Install from a terminal</summary>
-    <p>This sets up Codex. For Claude Code change <code>codex</code> to <code>claude</code>.</p>
+    <p>This sets up Codex. Change <code>codex</code> to <code>claude</code> or <code>grok</code> for your client.</p>
 
 <!-- @include: ./guide/start-with-a-prompt.md#install -->
 
@@ -30,8 +30,8 @@ titleTemplate: false
 <section class="home-section quickstart">
   <div>
     <p class="eyebrow">In a new session</p>
-    <h2>Tell ai-jue what you want to do</h2>
-    <p class="section-lead">Select <code>$ai-jue</code> in Codex or type <code>/ai-jue</code> in Claude Code, then describe your goal.</p>
+    <h2>Tell jue what you want to do</h2>
+    <p class="section-lead">Select <code>$jue</code> in Codex or type <code>/jue</code> in Claude Code, then describe your goal.</p>
     <a class="text-link" href="/en/guide/start-with-a-prompt.html#ask">More requests and checks →</a>
   </div>
   <ol>
@@ -63,7 +63,7 @@ titleTemplate: false
   <div class="adapter-grid">
     <article><span class="adapter-mark brand"><img src="/brands/claude.svg" alt="Claude" /></span><h3>Claude</h3><p>Skills, Agents, Rules, Hooks, and MCP</p></article>
     <article><span class="adapter-mark brand"><img src="/brands/openai.svg" alt="Codex" /></span><h3>Codex</h3><p>AGENTS.md, Skills, Agents, Hooks, and MCP</p></article>
-    <article><span class="adapter-mark">G</span><h3>Grok Build</h3><p>Project skills through the Cursor-compatible layout</p></article>
+    <article><span class="adapter-mark">G</span><h3>Grok Build</h3><p>Share project and user skills with Codex</p></article>
     <article><span class="adapter-mark">O</span><h3>OpenClaw</h3><p>AGENTS.md, Skills, Hooks, and MCP (workspace / compatible-bundle)</p></article>
     <article><span class="adapter-mark">H</span><h3>Hermes</h3><p>MEMORY.md, Skills, and MCP (workspace / skill-plugin)</p></article>
     <article><span class="adapter-mark">A</span><h3>Antigravity / Agy</h3><p>.agents, Rules, Skills, Hooks, and MCP (project / Plugin)</p></article>

@@ -1,13 +1,17 @@
 # Update assets, resolve conflicts and roll back
 
+Ask `/jue` (Codex `$jue`) “Find the source of review, compare edits and show me what the update would change.” Keep a copy of local edits. After resolving conflicts, check the attachment in a new session.
+
 ## Edit the right source
 
 | Change | Edit |
 | --- | --- |
 | Directly converted Claude Code skill | `.claude/skills/`, then use `apply --from claude` again |
-| Captured project checklist | `.ai/skills/review/references/check.md` |
+| Captured project checklist | `.agents/skills/review/references/check.md` |
 | Shared team checklist | [Local preset](./local-preset-development.md) or a published preset upgrade with the dependency lock |
 | Personal skill on several devices | [Compare and publish a personal revision](./cross-device-sync.md) |
+
+<details><summary>Manual update and diagnostics</summary>
 
 ## Preview, then apply
 
@@ -31,3 +35,5 @@ Check the workspace, user scope and same-name copies in a [fresh Agent session](
 ```bash
 npx jue inspect --extension ai-jue-adapter-codex --diagnostics
 ```
+
+</details>

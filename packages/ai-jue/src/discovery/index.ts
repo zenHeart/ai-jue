@@ -7,18 +7,24 @@ import { sessionEvidence } from "./sessions";
 // Shared filenames alone cannot identify the running client.
 const shared = new Set(["AGENTS.md", ".agents", ".agents/skills", "MEMORY.md", "plugin.json"]);
 
-function detect(root: string) {
-  return BUILTIN_ADAPTER_BOOTSTRAP.flatMap(({ packageName, discovery }) => {
+export function hasNativeMarker(root: string, markers: readonly string[]): boolean {
+  return markers.some(marker => !shared.has(marker) && fs.existsSync(path.join(root, marker)));
+}
+
+export function detectAgents(root: string) {
+  const agents = BUILTIN_ADAPTER_BOOTSTRAP.flatMap(({ packageName, discovery }) => {
     const id = packageName.slice("ai-jue-adapter-".length);
     const markers = id === "claude" ? [...discovery, ".claude.json"] : discovery;
-    return markers.some(marker => !shared.has(marker) && fs.existsSync(path.join(root, marker))) ? [id] : [];
+    return hasNativeMarker(root, markers) ? [id] : [];
   });
+  if (fs.existsSync(path.join(root, ".grok"))) agents.push("grok");
+  return agents;
 }
 
 /** Explicit caller identity wins. An installed client in HOME is only a suggestion. */
 export function activeAgent(project: string[], env: NodeJS.ProcessEnv, explicit?: string) {
   if (explicit) {
-    if (!BUILTIN_ADAPTER_BOOTSTRAP.some(entry => entry.packageName === "ai-jue-adapter-" + explicit))
+    if (explicit !== "grok" && !BUILTIN_ADAPTER_BOOTSTRAP.some(entry => entry.packageName === "ai-jue-adapter-" + explicit))
       throw new Error("Unknown built-in Agent.");
     return explicit;
   }
@@ -31,40 +37,62 @@ export function activeAgent(project: string[], env: NodeJS.ProcessEnv, explicit?
 /** Inventory names without evaluating project configuration, loading Adapters or opening skill bodies. */
 export function discoverAssets(cwd: string, home: string, env: NodeJS.ProcessEnv, adapter?: string, sessions = false) {
   const atHome = path.relative(home, cwd) === "";
-  const project = atHome ? [] : detect(cwd);
-  const user = detect(home);
+  const project = atHome ? [] : detectAgents(cwd);
+  const user = detectAgents(home);
   const active = activeAgent(project, env, adapter);
   const compatibility = [...new Set([...project, ...user])].filter(id => id !== active);
   const names = new Map<string, string[]>();
   let partial = false;
-  function list(root: string, relative: string, label: string) {
-    try {
-      const dir = resolvePathWithinRoot(root, relative, { rejectSymlinks: true });
-      if (!fs.existsSync(dir)) return;
-      const handle = fs.opendirSync(dir);
-      try {
-        let remaining = 1024;
-        for (let entry; (entry = handle.readSync());) {
-          if (!remaining--) { partial = true; break; }
-          if (entry.isSymbolicLink()) { partial = true; continue; }
-          if (!entry.isDirectory() || !/^[a-z0-9][a-z0-9_.-]*$/i.test(entry.name)) continue;
-          if (!fs.lstatSync(path.join(dir, entry.name, "SKILL.md"), { throwIfNoEntry: false })?.isFile()) continue;
-          names.set(entry.name, [...(names.get(entry.name) ?? []), label + relative]);
-        }
-      } finally { handle.closeSync(); }
-    } catch { partial = true; }
+  function inventory(root: string, scope: "project" | "user") {
+    // Codex and Antigravity can share a physical root. A categorized layout
+    // may also coexist with a flat layout, so enumerate each directory once.
+    const roots = new Map<string, Set<"flat" | "category">>();
+    for (const { skillRoots } of BUILTIN_ADAPTER_BOOTSTRAP) {
+      for (const layout of skillRoots) {
+        const dir = layout[scope];
+        if (!dir) continue;
+        const modes = roots.get(dir) ?? new Set();
+        modes.add(layout.categorized ? "category" : "flat");
+        roots.set(dir, modes);
+      }
+    }
+    roots.set(".grok/skills", new Set(["flat"]));
+    for (const [dir, modes] of roots) {
+      let remaining = 1024;
+      function list(relative: string, flat: boolean, categorized: boolean) {
+        const absolute = resolvePathWithinRoot(root, relative, { rejectSymlinks: true });
+        if (!fs.existsSync(absolute)) return;
+        const handle = fs.opendirSync(absolute);
+        try {
+          for (let entry; (entry = handle.readSync());) {
+            if (remaining-- <= 0) { partial = true; break; }
+            if (entry.isSymbolicLink()) { partial = true; continue; }
+            if (!entry.isDirectory() || !/^[a-z0-9][a-z0-9_.-]*$/i.test(entry.name)) continue;
+            const main = path.join(absolute, entry.name, "SKILL.md");
+            const stat = fs.lstatSync(main, { throwIfNoEntry: false });
+            if (stat?.isSymbolicLink()) { partial = true; continue; }
+            if (flat && stat?.isFile()) {
+              const location = (scope === "user" ? "~/" : "") + relative;
+              names.set(entry.name, [...(names.get(entry.name) ?? []), location]);
+            } else if (categorized && !stat) {
+              list(relative + "/" + entry.name, true, false);
+            }
+          }
+        } finally { handle.closeSync(); }
+      }
+      try { list(dir, modes.has("flat"), modes.has("category")); }
+      catch { partial = true; }
+    }
   }
-  for (const dir of [".ai/skills", ".agents/skills", ".claude/skills"]) {
-    if (!atHome) list(cwd, dir, "");
-    list(home, dir === ".ai/skills" ? ".ai-jue/" + dir : dir, "~/");
-  }
+  if (!atHome) inventory(cwd, "project");
+  inventory(home, "user");
   const skills = [...names].sort(([a], [b]) => a.localeCompare(b))
     .map(([name, locations]) => ({ name, locations, sameName: locations.length > 1 }));
   const evidence = sessions ? sessionEvidence(cwd, home) : undefined;
   const scope = evidence?.scope ?? (atHome ? "user" : "project");
   return {
     active, project, user, compatibility, skills, partial,
-    destination: scope === "user" ? "~/.ai-jue/.ai/skills/" : ".ai/skills/",
+    destination: scope === "user" ? "~/.agents/skills/" : ".agents/skills/",
     sessions: evidence,
   };
 }

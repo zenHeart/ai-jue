@@ -4,6 +4,10 @@
 
 在同一项目中换 Agent，先验证一个带附件的技能。Jue 会读取来源项目中能识别的资产，预览让你看清这次会写入哪些文件。
 
+在 Claude Code 输入 `/jue`，在 Codex 选择 `$jue`，说“把 Claude 的 review 和附件给 Codex 用，保留原件，先预览”。核对路径、确认写入后，新开 Codex 会话，请 review 读出清单里的标记。
+
+<details><summary>手动复现实例</summary>
+
 ## 1. 选一个技能
 
 推荐 Node.js 22.12+ 和 npm。在有 `package.json` 的项目根目录操作。想复现实例，可以在空目录运行 `npm init -y`，再创建下面两个文件。已有技能时直接用自己的名称与附件。
@@ -47,4 +51,6 @@ npx jue apply --from claude --adapter codex --check
 
 `--check` 返回 0 表示目标文件与预期一致。在该目录启动新的 Codex 会话，输入 `$` 找到项目下的 `review`，选择它并要求读出附件标记。示例的预期回答是 `test marker`。找不到时先核对[工作目录、技能来源与加载状态](./agent-quickstarts.md)。
 
-这条路径由 `--from` 直接指定来源。需要把本地技能与远程预设一起维护时，先[沉淀到 `.ai/`](./migration.md)，再[组合预设](./presets.md)，之后用 `apply --adapter codex` 读取组合结果。
+</details>
+
+直接适配后，继续在 Claude 源目录维护。要把技能交给另一个项目维护，可以[收录为项目原件](./migration.md)。要复用团队维护的技能，参阅[组合预设](./presets.md)。

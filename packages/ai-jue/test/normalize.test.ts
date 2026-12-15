@@ -1,22 +1,12 @@
+import { ConfigSchema } from '../src/config';
+import { mergeConfigWithLayeredContext } from '../src/merge';
 import { describe, it, expect } from 'vitest';
 import { normalizeConfig } from '../src/normalize';
 
 describe('normalizeConfig', () => {
-  it('migrates legacy bundle selectors to explicit provider references', () => {
-    const normalized = normalizeConfig({
-      hooks: { 'command:new': { script: 'echo hook' } },
-      tools: {
-        openclaw: { bundleFormat: 'auto' },
-        other: { bundleFormat: 'cursor' },
-      },
-    } as any);
-
-    expect(normalized.tools?.openclaw).toEqual({
-      bundleAdapter: 'ai-jue-adapter-codex',
-    });
-    expect(normalized.tools?.other).toEqual({
-      bundleAdapter: 'ai-jue-adapter-cursor',
-    });
+  it('leaves provider selection to explicit target settings', () => {
+    const tools = { openclaw: { bundleAdapter: 'ai-jue-adapter-claude' } };
+    expect(normalizeConfig({ tools }).tools).toEqual(tools);
   });
 
   it('normalizes commands/hooks/agents/skills/rules to canonical fields', () => {
@@ -54,14 +44,6 @@ describe('normalizeConfig', () => {
           skills: ['review-skill'],
         },
       },
-      prompts: {
-        gemini: {
-          prompt: 'Gemini-only prompt body',
-        },
-        claude: {
-          content: 'Claude-only prompt body',
-        },
-      },
     } as any);
 
     expect(normalized.rules?.style?.content).toBe('Use strict typing');
@@ -84,9 +66,18 @@ describe('normalizeConfig', () => {
     expect(normalized.agents?.reviewer?.content).toBe('Review prompt');
     expect(normalized.agents?.reviewer?.skills).toEqual(['review-skill']);
     expect(normalized.context?.global).toBe('');
-    expect(normalized.prompts?.gemini?.content).toBe('Gemini-only prompt body');
-    expect(normalized.prompts?.gemini?.prompt).toBe('Gemini-only prompt body');
-    expect(normalized.prompts?.claude?.prompt).toBe('Claude-only prompt body');
-    expect(normalized.prompts?.claude?.content).toBe('Claude-only prompt body');
+  });
+
+  it('rejects a top-level collection without a Canonical capability', () => {
+    expect(() => ConfigSchema.parse({ prompts: { demo: { content: 'Unused' } } })).toThrow(/prompts/);
+  });
+
+  it.each(['skills', 'commands', 'rules', 'agents'])('applies a later %s body without mutating either source', section => {
+    const base = { [section]: { demo: { content: 'first', description: 'keep' } } };
+    const update = { [section]: { demo: { prompt: 'second' } } };
+    const merged = mergeConfigWithLayeredContext(base, update);
+    expect(merged[section].demo).toEqual({ content: 'second', prompt: 'second', description: 'keep' });
+    expect(base[section].demo.content).toBe('first');
+    expect(update[section].demo).not.toHaveProperty('content');
   });
 });

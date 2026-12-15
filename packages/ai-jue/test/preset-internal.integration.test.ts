@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { resolveFinalConfig } from '../src/resolver';
 import claudeExtension from '../../ai-jue-adapter-claude/src/index';
-import cursorExtension from '../../ai-jue-adapter-cursor/src/index';
+import codexExtension from '../../ai-jue-adapter-codex/src/index';
 import { applyExtension } from './helpers/apply-extension';
 
 describe('jue-preset-internal bootstrap integration', () => {
@@ -24,7 +24,7 @@ describe('jue-preset-internal bootstrap integration', () => {
   });
 
   it('loads internal AGENTS, internal commands, and nested base commands', async () => {
-    const config = await resolveFinalConfig({ preset: 'internal', language: 'zh-CN' } as any);
+    const config = await resolveFinalConfig({ presets: ['internal'], language: 'zh-CN' } as any);
 
     expect(config.context?.global).toBeTruthy();
     expect(config.commands?.['repo-governance']?.prompt).toBeTruthy();
@@ -33,11 +33,11 @@ describe('jue-preset-internal bootstrap integration', () => {
   });
 
   it('consumes internal preset across all adapters for self-bootstrap outputs', async () => {
-    const config = await resolveFinalConfig({ preset: 'internal', language: 'zh-CN' } as any);
+    const config = await resolveFinalConfig({ presets: ['internal'], language: 'zh-CN' } as any);
 
     await Promise.all([
       applyExtension(claudeExtension, config, outDir),
-      applyExtension(cursorExtension, config, outDir),
+      applyExtension(codexExtension, config, outDir),
     ]);
 
     expect(fs.existsSync(path.join(outDir, 'CLAUDE.md'))).toBe(true);

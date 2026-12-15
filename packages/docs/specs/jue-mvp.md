@@ -35,7 +35,7 @@ MVP 必须跑通一条真实、可重复验证的闭环：
 
 1. 本地 Preset 包以标准 Preset 身份提供真实能力。
 2. Jue 无损加载 Preset 中的嵌套 skill 资源。
-3. Jue 把 Preset、项目 `.ai/` 和 `ai.config.js` 收敛为同一 canonical model。
+3. Jue 把 Preset、项目 `.agents/` 和 `jue.config.js` 收敛为同一 canonical model。
 4. Claude Code Reference Extension（参考实现扩展：首个 Adapter 集成）能从
    同一能力集生成原生产物，并由 headless Claude Code 的真实读取或执行路径
    确认。
@@ -84,7 +84,7 @@ package.json
 ```
 
 `mcp.json` 使用 canonical `{"servers": {...}}` 结构；它与
-`ai.config.js` 的 `mcp` 字段同构。
+`jue.config.js` 的 `mcp` 字段同构。
 
 Skill 的 `references/`、`scripts/`、`assets/` 下的所有嵌套文件必须保留
 相对路径。Jue 不得因为目录深度而静默丢失能力资源。其他能力类型只有形成

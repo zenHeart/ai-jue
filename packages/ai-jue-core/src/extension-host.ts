@@ -1,3 +1,4 @@
+import { assertSafeRelativePath } from './path-safety';
 import type { ArtifactChange, ArtifactResult, Confirmation } from './artifact-change';
 import type { CanonicalDocument } from './canonical-document';
 import {
@@ -28,8 +29,6 @@ export interface AdapterArtifactMetadata {
 
 /**
  * Minimal self-description consumed by host selection and Artifact resolution.
- * Keeping this optional preserves the external Adapter contract while legacy
- * packages migrate away from host-maintained target tables.
  */
 export interface AdapterMetadata {
   aliases?: readonly string[];
@@ -37,6 +36,10 @@ export interface AdapterMetadata {
   artifacts: readonly AdapterArtifactMetadata[];
   defaultArtifact: string;
   discovery?: readonly string[];
+  /** The project layout reads root AGENTS.md directly, including its unmanaged text. */
+  readsProjectInstructions?: boolean;
+  /** Relative skill roots for metadata-only inventory. Categorized roots nest one extra level. */
+  skillRoots?: Partial<Record<ApplyScope, string>> & { categorized?: boolean };
 }
 
 export interface ArtifactTargetContext {
@@ -176,6 +179,19 @@ function assertAdapterMetadata(value: unknown): asserts value is AdapterMetadata
   }
   assertUniqueStringArray(metadata.aliases, 'aliases');
   assertNonEmptyStringArray(metadata.discovery, 'discovery');
+  if (metadata.readsProjectInstructions !== undefined && typeof metadata.readsProjectInstructions !== 'boolean')
+    throw new Error('Adapter.metadata.readsProjectInstructions must be boolean');
+  if (metadata.skillRoots !== undefined) {
+    const roots = metadata.skillRoots;
+    if (!roots || typeof roots !== 'object' || Array.isArray(roots)) {
+      throw new Error('Adapter.metadata.skillRoots must be an object');
+    }
+    for (const [key, value] of Object.entries(roots)) {
+      if (key === 'categorized' && typeof value === 'boolean') continue;
+      if (key !== 'project' && key !== 'user') throw new Error('Invalid Adapter.metadata.skillRoots field');
+      assertSafeRelativePath(value, 'Adapter.metadata.skillRoots.' + key);
+    }
+  }
   if (!Array.isArray(metadata.artifacts) || metadata.artifacts.length === 0) {
     throw new Error('Adapter.metadata.artifacts must be a non-empty array');
   }

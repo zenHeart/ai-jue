@@ -1,3 +1,5 @@
+import { assertCommitted, lockedPackages } from '../frozen';
+import { ensureUserRuntime } from '../ownership';
 import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
@@ -26,7 +28,6 @@ import {
   loadSkillFromDir,
 } from './builtin-loaders';
 import type {
-  CapabilityLockEntry,
   CapabilitySourceOptions,
   LoadedCapabilities,
 } from './contracts';
@@ -138,6 +139,7 @@ function verifyCachedArchiveIntegrity(
   name: string,
   ref: CapabilityRef,
   destination: string,
+  frozen?: boolean,
 ): void {
   if (ref.integrity === undefined) return;
   const archivePath = findCachedArchive(ref, destination);
@@ -146,7 +148,28 @@ function verifyCachedArchiveIntegrity(
       `Capability "${name}" cached archive is missing; cannot verify integrity`,
     );
   }
-  assertIntegrity(name, ref.integrity, fs.readFileSync(archivePath));
+  const bytes = fs.readFileSync(archivePath);
+  assertIntegrity(name, ref.integrity, bytes);
+  if (!frozen) return;
+
+  // The archive digest authenticates the downloaded bytes, not a mutable extraction.
+  const unpacked = ref.source.startsWith('github:') ? path.join(destination, 'unpacked') : destination;
+  const expected = new Map<string, Buffer>();
+  for (const entry of listTarEntries(bytes)) {
+    if (entry.typeflag === '5') continue;
+    if (entry.typeflag !== '0') throw new Error('Unexpected unpacked entry for ' + name);
+    expected.set(safeChild(unpacked, entry.name), entry.data);
+  }
+  function verify(dir: string): void {
+    for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, item.name);
+      if (item.isDirectory()) verify(file);
+      else if (item.isFile() && expected.get(file)?.equals(fs.readFileSync(file))) expected.delete(file);
+      else throw new Error('Unexpected unpacked content for ' + name);
+    }
+  }
+  verify(fs.realpathSync(unpacked));
+  if (expected.size) throw new Error('Incomplete unpacked content for ' + name);
 }
 
 function resolvePositiveLimit(
@@ -274,8 +297,8 @@ function sha256(value: string | Buffer): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-function sourceType(source: string): CapabilityLockEntry['sourceType'] {
-  return source.slice(0, source.indexOf(':')) as CapabilityLockEntry['sourceType'];
+function sourceType(source: string): string {
+  return source.slice(0, source.indexOf(':'));
 }
 
 export function capabilityCacheDestination(
@@ -339,6 +362,7 @@ const DEFAULT_MAX_UNCOMPRESSED_ARCHIVE_BYTES = 256 * 1024 * 1024;
 interface TarHeaderEntry {
   name: string;
   typeflag: string;
+  data: Buffer;
 }
 
 function parsePaxRecords(data: Buffer): Record<string, string> {
@@ -378,10 +402,10 @@ function parseTarSize(header: Buffer): number {
  * valid UTF-8 filenames (inserting `\350...` backslashes), which would either
  * break legitimate UTF-8 Skills or obscure literal backslash path traversal.
  */
-function listTarEntries(archivePath: string): TarHeaderEntry[] {
+function listTarEntries(archive: Buffer): TarHeaderEntry[] {
   let tar: Buffer;
   try {
-    tar = zlib.gunzipSync(fs.readFileSync(archivePath), {
+    tar = zlib.gunzipSync(archive, {
       maxOutputLength: DEFAULT_MAX_UNCOMPRESSED_ARCHIVE_BYTES,
     });
   } catch (error) {
@@ -437,14 +461,14 @@ function listTarEntries(archivePath: string): TarHeaderEntry[] {
     const name = nextPax.path ?? nextLongName ?? defaultName;
     nextLongName = null;
     nextPax = {};
-    entries.push({ name, typeflag });
+    entries.push({ name, typeflag, data });
   }
 
   return entries;
 }
 
 function extractArchive(archivePath: string, destination: string): string {
-  const tarEntries = listTarEntries(archivePath);
+  const tarEntries = listTarEntries(fs.readFileSync(archivePath));
   if (
     tarEntries.length === 0 ||
     tarEntries.some((entry) => !SAFE_ARCHIVE_ENTRY.test(entry.name))
@@ -484,27 +508,6 @@ function extractArchive(archivePath: string, destination: string): string {
   fs.rmSync(destination, { recursive: true, force: true });
   fs.renameSync(tmpDestination, destination);
   return extractedRoot(destination);
-}
-
-/**
- * Legacy version 1 lock identity. Keep this algorithm stable so existing
- * ai-jue.lock files remain valid; symlink rejection happens before hashing.
- */
-function hashDirectory(rootDir: string): string {
-  const hash = crypto.createHash('sha256');
-  const visit = (dir: string): void => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    )) {
-      const absolute = path.join(dir, entry.name);
-      const relative = path.relative(rootDir, absolute).split(path.sep).join('/');
-      hash.update(entry.isDirectory() ? `d:${relative}\0` : `f:${relative}\0`);
-      if (entry.isDirectory()) visit(absolute);
-      if (entry.isFile()) hash.update(fs.readFileSync(absolute));
-    }
-  };
-  visit(rootDir);
-  return hash.digest('hex');
 }
 
 function resolveFile(ref: CapabilityRef, baseDir: string): string {
@@ -683,7 +686,7 @@ function resolveNpm(
   const specifier = ref.source.slice('npm:'.length);
   assertExactNpmSpecifier(specifier);
   if (!options.forceRefresh && isPopulated(cacheDir)) {
-    verifyCachedArchiveIntegrity(name, ref, cacheDir);
+    verifyCachedArchiveIntegrity(name, ref, cacheDir, options.frozen);
     return extractedRoot(cacheDir);
   }
   const packDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-jue-npm-pack-'));
@@ -737,7 +740,7 @@ async function resolveGithub(
   }
   const unpackedDir = path.join(cacheDir, 'unpacked');
   if (!options.forceRefresh && isPopulated(unpackedDir)) {
-    verifyCachedArchiveIntegrity(name, ref, cacheDir);
+    verifyCachedArchiveIntegrity(name, ref, cacheDir, options.frozen);
     return extractedRoot(unpackedDir);
   }
   const revision = ref.ref || 'HEAD';
@@ -799,23 +802,22 @@ async function resolveSource(
       );
     }
   }
-  // `AI_JUE_CACHE_DIR` mirrors `AI_JUE_SOURCE_MIRROR_DIR`: without it, a test
-  // run using an offline mirror (synthetic/stub archives) still extracts
-  // into the real, globally-shared `~/.cache/ai-jue`, keyed only by
-  // sha256(source+ref+path) — a real npm/github locator used by a stubbed
-  // test run would then permanently shadow the real content for every
-  // future real resolution of that same locator on this machine.
-  const cacheRoot =
-    options.cacheDir || process.env.AI_JUE_CACHE_DIR || path.join(os.homedir(), '.cache', 'ai-jue');
-  const destination = capabilityCacheDestination(ref, cacheRoot);
-  const mirrorDir = options.mirrorDir || process.env.AI_JUE_SOURCE_MIRROR_DIR;
-  const mirrorArchive = mirrorDir
-    ? path.join(mirrorDir, `${path.basename(destination)}.tgz`)
-    : '';
-
+  const project = options.baseDir ?? baseDir;
+  if (ref.source.startsWith('file:')) {
+    const dir = resolveFile(ref, baseDir);
+    const selected = ref.path ? safeChild(dir, ref.path) : dir;
+    if (options.frozen) assertCommitted(project, selected);
+    return selected;
+  }
+  if (options.frozen && ref.source.startsWith('github:') && !/^[a-f0-9]{40}$/i.test(ref.ref ?? ''))
+    throw new Error('Frozen resolution requires github sources pinned to a full commit SHA.');
   const installedRoot =
     ref.integrity === undefined ? tryResolveInstalledNpm(ref, baseDir) : null;
   if (installedRoot) {
+    if (options.frozen) {
+      const spec = parseExactNpmSpecifier(ref.source.slice(4))!;
+      (options.checkPackage ?? lockedPackages(project))(baseDir, spec.name, installedRoot);
+    }
     const selected = ref.path ? safeChild(installedRoot, ref.path) : installedRoot;
     if (!fs.existsSync(selected)) {
       throw new Error('Capability source path does not exist');
@@ -823,7 +825,16 @@ async function resolveSource(
     return selected;
   }
 
-  if (options.readOnly && !ref.source.startsWith('file:')) {
+  if (options.frozen && !ref.integrity) throw new Error('Frozen archive requires integrity for ' + name);
+  const cacheRoot =
+    options.cacheDir || safeChild(ensureUserRuntime(os.homedir(), !options.readOnly).root, 'cache');
+  const destination = capabilityCacheDestination(ref, cacheRoot);
+  const mirrorDir = options.mirrorDir || process.env.AI_JUE_SOURCE_MIRROR_DIR;
+  const mirrorArchive = mirrorDir
+    ? path.join(mirrorDir, `${path.basename(destination)}.tgz`)
+    : '';
+
+  if (options.readOnly) {
     if (ref.source.startsWith('npm:') && !ref.source.startsWith('npm:file:')) {
       assertExactNpmSpecifier(ref.source.slice('npm:'.length));
     }
@@ -838,7 +849,7 @@ async function resolveSource(
         'Read-only Capability resolution requires a populated cache; run jue apply first',
       );
     }
-    verifyCachedArchiveIntegrity(name, ref, destination);
+    verifyCachedArchiveIntegrity(name, ref, destination, options.frozen);
     const root = extractedRoot(cachedRoot);
     const selected = ref.path ? safeChild(root, ref.path) : root;
     if (!fs.existsSync(selected)) {
@@ -855,8 +866,6 @@ async function resolveSource(
     }
     root = extractArchive(mirrorArchive, destination);
     writeCachedArchive(`${destination}.tgz`, archiveBytes);
-  } else if (ref.source.startsWith('file:')) {
-    root = resolveFile(ref, baseDir);
   } else if (ref.source.startsWith('npm:')) {
     root = resolveNpm(name, ref, baseDir, destination, options);
   } else {
@@ -937,7 +946,7 @@ export async function loadCapabilityRefs(
   options: CapabilitySourceOptions = {},
 ): Promise<LoadedCapabilities> {
   if (refs === undefined) {
-    return { config: {}, lock: { version: 1, capabilities: {} } };
+    return { config: {} };
   }
   if (!refs || typeof refs !== 'object' || Array.isArray(refs)) {
     throw new Error('ai.capabilities must be an object');
@@ -945,26 +954,24 @@ export async function loadCapabilityRefs(
 
   let config: MergedConfig = {};
   let extensions: Record<string, Record<string, unknown>> | undefined;
-  const capabilities: Record<string, CapabilityLockEntry> = {};
   for (const name of Object.keys(refs as Record<string, unknown>).sort()) {
     const value = (refs as Record<string, unknown>)[name];
     assertCapabilityRef(name, value);
+    if (options.selectedSkills && (value.type !== 'skill' ||
+        (options.selectedSkills.size && !options.selectedSkills.has(name)))) continue;
     const forceRefresh =
       options.forceRefresh instanceof Set
         ? options.forceRefresh.has(name)
         : Boolean(options.forceRefresh);
     const resolved = await resolveSource(name, value, baseDir, { ...options, forceRefresh });
     assertNoSymlinks(resolved);
-    let registration:
-      | { type: string; version: string; owner: string }
-      | undefined;
     if (isExtensionCapabilityType(value.type)) {
       if (!options.registry) {
         throw new Error(
           `Capability type "${value.type}" requires a trusted Extension registry`,
         );
       }
-      const registered = options.registry.identity(value.type);
+      options.registry.identity(value.type);
       const loaded = await options.registry.require(value.type).load({
         name,
         ref: value,
@@ -981,18 +988,10 @@ export async function loadCapabilityRefs(
       extensions[namespace][capabilityName] = previous === undefined
         ? parsed
         : options.registry.merge(value.type, previous, parsed);
-      registration = registered;
     } else {
       const converted = await convertCapability(name, value, resolved, userLanguage);
       config = mergeConfigWithLayeredContext(config, converted);
     }
-    capabilities[name] = {
-      type: value.type,
-      contentHash: hashDirectory(resolved),
-      locatorHash: sha256(`${value.source}\0${value.ref || ''}\0${value.path || ''}`),
-      sourceType: sourceType(value.source),
-      ...(registration ? { registration } : {}),
-    };
   }
-  return { config, ...(extensions ? { extensions } : {}), lock: { version: 1, capabilities } };
+  return { config, ...(extensions ? { extensions } : {}) };
 }

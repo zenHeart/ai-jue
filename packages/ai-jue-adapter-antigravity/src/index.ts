@@ -14,6 +14,8 @@ const antigravityAdapter: Adapter = {
       { id: "project", aliases: ["workspace", "auto"] },
       { id: "plugin", aliases: ["bundle"] },
     ],
+    readsProjectInstructions: true,
+    skillRoots: { project: ".agents/skills", user: ".gemini/config/skills" },
     discovery: [".agents", "AGENTS.md", "plugin.json", ".antigravity-plugin"],
   },
   capabilities: {

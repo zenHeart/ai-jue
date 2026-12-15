@@ -238,7 +238,7 @@ function assertSafeTextValue(value: string, location: string): void {
  * Rejects literal credentials in Canonical documents, native write output,
  * and lock files. The walk covers nested Capability bodies and Skill support
  * files as well as MCP credential-bearing fields, so direct Adapter calls and
- * external `.ai/` repositories enforce the same boundary as CLI writes.
+ * external `.agents/` repositories enforce the same boundary as CLI writes.
  */
 export function assertNoLiteralCredentials(value: unknown, location: string): void {
   const seen = new WeakSet<object>();

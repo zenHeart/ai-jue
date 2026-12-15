@@ -17,13 +17,9 @@ Start with [asset discovery](../../guide/discover-assets.md). Use `--from` for d
 - user installation: `jue apply --adapter claude --scope user`
 - diagnostics: `jue inspect --diagnostics`
 
-## Author commands
+## Author tools
 
-| Namespace | Subcommands |
-| --- | --- |
-| [`jue capability`](capability.md) | `update` |
-| [npm](preset.md) | `ls`, `pack --dry-run` |
-| [`jue extension`](extension.md) | `validate` |
+[Capability](capability.md) · [Preset](preset.md) · [Extension](extension.md)
 
 ## Global options
 

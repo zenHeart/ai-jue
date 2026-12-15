@@ -73,7 +73,7 @@ body:
       label: Acceptance criteria
       description: Commands and checks a later agent can run. Prefer smoke / contract tests.
       placeholder: |
-        - [ ] `jue apply --adapter claude-code --artifact-kind plugin` produces valid plugin layout
+        - [ ] `jue apply --adapter claude --artifact plugin` produces valid plugin layout
         - [ ] `npm run smoke:preset-local -- --entry ai-assets …` passes offline
     validations:
       required: true

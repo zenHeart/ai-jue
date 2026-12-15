@@ -50,7 +50,7 @@ This adapter converts `ai-jue` standardized capabilities into {Tool} native conf
   - `globs` → {Tool's equivalent field}
   - `alwaysApply` → {Tool's equivalent field}
   - `description` → {Tool's equivalent field}
-- **Output Files**: {Output path and format, e.g., `.cursor/rules/*.mdc`}
+- **Output Files**: {Output path and format, e.g., `.claude/skills/*/SKILL.md`}
 - **Note**: This is the modern rule mechanism replacing outdated global instruction files.
 
 ### 3. Commands (Custom Commands)
@@ -111,7 +111,7 @@ npm install ai-jue-adapter-{tool}
 
 ## Usage
 
-Configure in `ai.config.js`:
+Configure in `jue.config.js`:
 
 ```javascript
 module.exports = {

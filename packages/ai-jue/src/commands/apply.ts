@@ -1,3 +1,6 @@
+import { executePrepared } from "../core-apply";
+import { assertCommitted, lockedPackages } from "../frozen";
+import { resolvePackageEntry } from "../package-resolver";
 import { buildDevDependencyInstallArgs, detectPackageManager, packageManagerExecutable, packageManagerSpawnOptions } from "../package-manager";
 import { Arguments, CommandBuilder } from "yargs";
 import path from "path";
@@ -11,9 +14,8 @@ import ora from "ora";
 import { createInterface } from "readline/promises";
 import { logger } from "../logger";
 import { initI18n, t } from "../i18n";
-import { runInitFlow } from "./init";
+import { CONFIG_FILE, ASSET_DIR, sourceRoot, userHome, workspaceRoot } from "../paths";
 import {
-  applyExecutionBatch,
   type ApplyScope,
   type CapabilityRegistry,
   type ExecutionResult,
@@ -43,6 +45,7 @@ import {
   loadAdapterCatalog,
   resolveAdapterAlias,
 } from "../adapter-discovery";
+import { activeAgent, hasNativeMarker } from "../discovery";
 import { BUILTIN_ADAPTER_BOOTSTRAP } from "../builtin-adapter-bootstrap";
 
 export { BUILTIN_AUTO_INSTALL_ADAPTERS, resolveAdapterAlias } from "../adapter-discovery";
@@ -81,11 +84,6 @@ export const builder: CommandBuilder = (yargs) => {
       array: true,
       description: t("commands.apply.adapter_describe"),
     })
-    .option("adpater", {
-      type: "string",
-      array: true,
-      description: "",
-    })
     .option("all", {
       alias: "a",
       type: "boolean",
@@ -101,7 +99,7 @@ export const builder: CommandBuilder = (yargs) => {
     .option("config", {
       type: "string",
       description: t("commands.apply.config_describe", {
-        defaultValue: "Path to ai.config.js or an asset repository directory",
+        defaultValue: "Path to jue.config.js or an asset repository directory",
       }),
     })
     .option("skip-unsupported", {
@@ -127,7 +125,6 @@ export const builder: CommandBuilder = (yargs) => {
       default: false,
     })
     .option("artifact", {
-      alias: "artifact-kind",
       type: "string",
       description: t("commands.apply.artifact_describe"),
     })
@@ -137,21 +134,6 @@ export const builder: CommandBuilder = (yargs) => {
       description: t("commands.apply.scope_describe"),
     });
 };
-
-const CONFIG_SEARCH_PATHS = [
-  "ai.config.js",
-  "ai.config.cjs",
-  "ai.config.json",
-  ".airc.js",
-  ".airc.cjs",
-  ".airc.json",
-  "jue.config.js",
-  "jue.config.cjs",
-  "jue.config.json",
-  ".juerc.js",
-  ".juerc.cjs",
-  ".juerc.json",
-];
 
 export function parseRequestedAdapters(raw: unknown): string[] {
   const list = Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : [];
@@ -191,8 +173,7 @@ function resolveDeclaredPackageName(selection: string, baseDir: string = process
 
 /**
  * Returns the normalized Extension allowlist when `config.extensions` is
- * declared, or `null` when omitted (preserving backward-compatible
- * auto-discovery).
+ * declared, or `null` for automatic discovery when omitted.
  */
 export function getTrustedExtensions(config: MergedConfig): Set<string> | null {
   if (!Array.isArray(config.extensions)) {
@@ -347,73 +328,6 @@ async function promptManualAdapterSelection(
   }
 }
 
-function hasProjectConfig(cwd: string): boolean {
-  if (
-    CONFIG_SEARCH_PATHS.some((fileName) =>
-      fs.existsSync(path.join(cwd, fileName)),
-    )
-  ) {
-    return true;
-  }
-
-  const packageJsonPath = path.join(cwd, "package.json");
-  if (!fs.existsSync(packageJsonPath)) {
-    return false;
-  }
-
-  try {
-    const pkg = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
-    return Boolean(pkg?.ai || pkg?.jue);
-  } catch {
-    return false;
-  }
-}
-
-async function ensureConfigReadyForApply(allowInit: boolean): Promise<boolean> {
-  const cwd = process.cwd();
-  if (hasProjectConfig(cwd)) return true;
-
-  logger.warn(pc.yellow(t("commands.apply.no_config_detected")));
-
-  if (!allowInit) {
-    logger.warn(pc.yellow(t("commands.apply.read_only_requires_config")));
-    return false;
-  }
-
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    logger.warn(pc.yellow(t("commands.apply.no_config_non_interactive")));
-    return false;
-  }
-
-  const rl = createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-
-  try {
-    const answer = await rl.question(`${t("commands.apply.ask_init_before_apply")} `);
-    if (answer.trim().toLowerCase() === "n") {
-      logger.warn(pc.yellow(t("commands.apply.init_declined")));
-      return false;
-    }
-  } finally {
-    rl.close();
-  }
-
-  await runInitFlow({
-    promptForAiDir: false,
-    ensurePresetInstalled: true,
-  });
-
-  if (!hasProjectConfig(cwd)) {
-    logger.warn(pc.yellow(t("commands.apply.init_not_completed")));
-    return false;
-  }
-
-  logger.info(pc.green(t("commands.apply.init_completed_continue")));
-  return true;
-}
-
 export interface AdapterInstallRuntime {
   /** Injectable spawnSync hook for tests verifying auto-install guards. */
   spawnSync?: typeof spawnSync;
@@ -494,10 +408,10 @@ export async function ensureAdaptersInstalled(
   return ready;
 }
 
-function canResolveAdapter(adapterName: string): boolean {
+function canResolveAdapter(adapterName: string, baseDir = process.cwd()): boolean {
   const packageName = adapterPackageName(adapterName);
   const localPackageJson = path.join(
-    path.resolve(process.cwd(), packageName),
+    path.resolve(baseDir, packageName),
     "package.json",
   );
   if (fs.existsSync(localPackageJson)) {
@@ -505,7 +419,7 @@ function canResolveAdapter(adapterName: string): boolean {
   }
   try {
     require.resolve(packageName, {
-      paths: [process.cwd(), __dirname],
+      paths: [baseDir, __dirname],
     });
     return true;
   } catch {
@@ -514,8 +428,7 @@ function canResolveAdapter(adapterName: string): boolean {
 }
 
 function parseCliArtifact(argv: Arguments): string | undefined {
-  const typed = argv as Arguments<{ artifact?: string; "artifact-kind"?: string }>;
-  const raw = typed.artifact ?? typed["artifact-kind"];
+  const raw = argv.artifact;
   if (typeof raw !== "string") return undefined;
   const trimmed = raw.trim();
   return trimmed.length > 0 ? trimmed : undefined;
@@ -605,13 +518,7 @@ async function runTransactionalAdapterList(
     return process.exitCode;
   }
 
-  const results: ExecutionResult[] = applyExecutionBatch(
-    prepared.map(({ artifactRoot, changes, scope }) => ({
-      root: artifactRoot,
-      changes,
-      options: { expectedScope: scope },
-    })),
-  );
+  const results: ExecutionResult[] = executePrepared(prepared);
 
   let exitCode = 0;
   for (let index = 0; index < prepared.length; index += 1) {
@@ -655,7 +562,7 @@ export async function runAdapterList(
   );
   const readyAdapters = await ensureAdaptersInstalled(
     trustedAdapters,
-    !coreOptions.dryRun && !coreOptions.check,
+    !coreOptions.frozen && !coreOptions.dryRun && !coreOptions.check,
     runtime,
   );
   if (readyAdapters.length === 0) {
@@ -695,11 +602,13 @@ export async function runAdapterList(
 async function runAdapters(
   config: MergedConfig,
   outputDir: string,
-  options: RunCoreAdapterOptions & { all: boolean; requestedAdapters: string[] },
+  options: RunCoreAdapterOptions & { frozen: boolean; all: boolean; requestedAdapters: string[] },
   runtime: AdapterInstallRuntime = {},
   registry?: CapabilityRegistry,
 ): Promise<number> {
   const coreOptions: RunCoreAdapterOptions = {
+    ownership: options.ownership,
+    frozen: options.frozen,
     dryRun: options.dryRun,
     check: options.check,
     artifactKind: options.artifactKind,
@@ -709,11 +618,11 @@ async function runAdapters(
     skipUnsupported: options.skipUnsupported,
     registry,
   };
-  const allowInstall = !options.dryRun && !options.check;
+  const allowInstall = !options.frozen && !options.dryRun && !options.check;
   const warnedUntrusted = new Set<string>();
   const spinner = ora(t("commands.apply.finding_adapters")).start();
   const cwd = options.baseDir ?? process.cwd();
-  const discoveredPackages = await findAdapterPackageNames(cwd);
+  const discoveredPackages = options.frozen ? [] : await findAdapterPackageNames(cwd);
   const declaredExtensions = Array.isArray(config.extensions)
     ? config.extensions
         .filter((entry): entry is string => typeof entry === "string")
@@ -735,9 +644,10 @@ async function runAdapters(
   const configuredPackages = Object.entries(config.targets ?? {})
     .filter(([, selection]) => selection?.enabled !== false)
     .map(([name]) => adapterPackageName(resolveAdapterAlias(name, cwd)));
-  const requestedPackages = options.requestedAdapters.map((selection) =>
-    adapterPackageName(resolveAdapterAlias(selection, cwd)),
-  );
+  const current = !options.all && !options.requestedAdapters.length && !configuredPackages.length
+    && options.scope !== "user" ? activeAgent([], process.env) : undefined;
+  const requested = current ? [current] : options.requestedAdapters;
+  const requestedPackages = requested.map((selection) => adapterPackageName(resolveAdapterAlias(selection, cwd)));
   const candidatePackages = declaredSelectors ?? [
     ...new Set([
       ...configuredPackages,
@@ -745,7 +655,7 @@ async function runAdapters(
       ...(options.all ? discoveredPackages : []),
     ]),
   ];
-  const resolveCheck = runtime.canResolve ?? canResolveAdapter;
+  const resolveCheck = runtime.canResolve ?? (name => canResolveAdapter(name, cwd));
   const catalog = loadAdapterCatalog(
     candidatePackages.filter((packageName) => resolveCheck(packageName)),
     cwd,
@@ -760,7 +670,7 @@ async function runAdapters(
   }
   const resolveSelection = (selection: string): string =>
     catalog.resolve(selection) ?? resolveAdapterAlias(selection, cwd);
-  const requestedAdapters = [...new Set(options.requestedAdapters.map(resolveSelection))];
+  const requestedAdapters = [...new Set(requested.map(resolveSelection))];
   const availableAdapters = filterTrustedAdapters(
     catalog.selections(),
     config,
@@ -769,12 +679,10 @@ async function runAdapters(
   const loadedPackages = catalog.packageNames();
   const bootstrapCandidates = BUILTIN_ADAPTER_BOOTSTRAP
     .filter((entry) => !declaredPackageNames || declaredPackageNames.includes(entry.packageName))
-    .filter((entry) => entry.discovery.some((relativePath) =>
-      fs.existsSync(path.join(cwd, relativePath)),
-    ))
+    .filter((entry) => hasNativeMarker(outputDir, entry.discovery))
     .map((entry) => entry.packageName)
     .filter((packageName) => !loadedPackages.includes(packageName));
-  const detectedAdapters = [...new Set([...catalog.detect(cwd), ...bootstrapCandidates])];
+  const detectedAdapters = [...new Set([...catalog.detect(outputDir), ...bootstrapCandidates])];
   const fallbackCandidates = declaredPackages
     ? [...new Set([
         ...availableAdapters,
@@ -989,7 +897,7 @@ async function runAdapters(
   const runnableAdapters = await ensureAdaptersInstalled(
     targetAdapters,
     allowInstall,
-    runtime,
+    { ...runtime, canResolve: resolveCheck },
   );
   if (runnableAdapters.length === 0) {
     spinner.fail(pc.red(t("commands.apply.no_adapter_selected")));
@@ -1039,6 +947,7 @@ async function runAdapters(
 export interface ApplyRuntime extends AdapterInstallRuntime {
   /** Empty-home render used to preview only the enrolled skill bundles. */
   personalSkillsOnly?: boolean;
+  renderNames?: string[];
   /** Isolated user root injection for tests; CLI production uses os.homedir(). */
   userHome?: string;
 }
@@ -1056,85 +965,56 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
     typeof (argv as Arguments<{ lang?: string }>).lang === "string"
       ? String((argv as Arguments<{ lang?: string }>).lang).trim()
       : "";
-  const typoAdapters = parseRequestedAdapters(
-    (argv as Arguments<{ adpater?: string[] }>).adpater,
-  );
-  if (typoAdapters.length > 0) {
-    logger.warn(pc.yellow(t("commands.apply.adapter_typo_option")));
-  }
   const requestedAdapters = parseRequestedAdapters(
     (argv as Arguments<{ adapter?: string[] }>).adapter,
   );
-  const mergedRequestedAdapters = [...new Set([...requestedAdapters, ...typoAdapters])];
   const from = typeof (argv as Arguments<{ from?: string }>).from === "string"
     ? String((argv as Arguments<{ from?: string }>).from).trim()
     : "";
   const configLocation = typeof (argv as Arguments<{ config?: string }>).config === "string"
     ? String((argv as Arguments<{ config?: string }>).config).trim()
     : "";
-  const resolvedConfigLocation = configLocation ? path.resolve(configLocation) : "";
-  const configRoot = resolvedConfigLocation
-    ? fs.existsSync(resolvedConfigLocation) && fs.statSync(resolvedConfigLocation).isDirectory()
-      ? resolvedConfigLocation
-      : path.dirname(resolvedConfigLocation)
-    : process.cwd();
+  const home = userHome(runtime.userHome);
+  const workspace = workspaceRoot(process.cwd(), home);
+  const configRoot = sourceRoot(configLocation, workspace);
   const applyOptions = {
+    frozen: Boolean(argv.frozen),
     all: Boolean((argv as Arguments<{ all?: boolean }>).all),
-    requestedAdapters: mergedRequestedAdapters,
+    requestedAdapters: requestedAdapters,
     dryRun: Boolean((argv as Arguments<{ "dry-run"?: boolean }>)["dry-run"]),
     check: Boolean((argv as Arguments<{ check?: boolean }>).check),
     artifactKind: parseCliArtifact(argv),
-    scope: (argv as Arguments<{ scope?: ApplyScope }>).scope,
-    userHome: runtime.userHome,
+    scope: (argv as Arguments<{ scope?: ApplyScope }>).scope ?? (workspace === home ? "user" as const : undefined),
+    userHome: runtime.userHome ?? home,
     baseDir: configRoot,
     skipUnsupported: Boolean((argv as Arguments<{ "skip-unsupported"?: boolean }>)["skip-unsupported"]),
   };
 
   const starter = Boolean(argv["base-skills"]);
-  const selection = starter || Array.isArray(argv.skill);
+  // Grok reads shared skills natively. Never project Codex settings into a Grok project.
+  const grokOnly = requestedAdapters.length === 1 && requestedAdapters[0] === "grok";
+  const selection = starter || Array.isArray(argv.skill) || grokOnly;
   if (selection && (applyOptions.all || argv.watch || from || applyOptions.artifactKind || applyOptions.skipUnsupported))
     throw new Error("Select skills separately from --all, --watch, --from, --artifact and --skip-unsupported.");
   if (selection) {
     const { targetName } = await import("../personal-sync/skills");
-    if (mergedRequestedAdapters.length !== 1) throw new Error("Select --adapter codex or --adapter claude.");
-    targetName(mergedRequestedAdapters[0].replace(/^ai-jue-adapter-/, ""));
+    const targets = new Set(requestedAdapters.map(name => targetName(name.replace(/^ai-jue-adapter-/, ""))));
+    if (targets.size !== 1) throw new Error("Select one skill Adapter.");
+    applyOptions.requestedAdapters = [...targets].map(name => resolveAdapterAlias(name));
   }
 
   const runApply = async (): Promise<number> => {
     logger.info(pc.bold(pc.blue(t("commands.apply.running"))));
     const readOnly = applyOptions.dryRun || applyOptions.check;
-    if (!selection && !from && !configLocation) {
-      const configReady = await ensureConfigReadyForApply(!readOnly);
-      if (!configReady) {
-        process.exitCode = 1;
-        return 1;
-      }
-    }
-
-    const configEntries = [
-      "ai.config.js",
-      "ai.config.cjs",
-      "jue.config.js",
-      "jue.config.cjs",
-      ".airc.js",
-      ".airc.cjs",
-      ".juerc.js",
-      ".juerc.cjs",
-    ];
-    for (const entry of configEntries) {
-      try {
-        const configPath = path.join(process.cwd(), entry);
-        delete require.cache[require.resolve(configPath)];
-      } catch (e) {
-        // Ignore if file not found or not cached
-      }
-    }
-
     try {
-      // A directory of captured skills must not inherit executable config from a parent.
-      const directorySource = !configLocation || (selection && fs.statSync(resolvedConfigLocation).isDirectory());
-      const config: MergedConfig = starter || (selection && directorySource && !hasProjectConfig(configRoot))
-        ? {} : await loadConfig(configLocation || undefined);
+      const frozen = applyOptions.frozen;
+      if (frozen && fs.existsSync(path.join(configRoot, CONFIG_FILE)))
+        assertCommitted(configRoot, path.join(configRoot, CONFIG_FILE));
+      const config: MergedConfig = starter ? {} : await loadConfig(configRoot);
+      const ownership = runtime.personalSkillsOnly ? undefined : {
+        home, runtimeDir: configRoot === workspace ? config.runtimeDir : undefined,
+        source: starter ? "jue-preset-base" : from ? workspace + "#" + from : configRoot,
+      };
       if (runtimeLang) {
         config.language = runtimeLang;
       } else if (!process.env.AI_JUE_LANG && config.language) {
@@ -1142,7 +1022,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       }
       logger.debug(pc.dim(t("commands.apply.loaded_config")));
 
-      const frozen = Boolean((argv as Arguments<{ frozen?: boolean }>).frozen);
+
       let finalConfig: MergedConfig;
       let registry: CapabilityRegistry | undefined;
       const names = Array.isArray(argv.skill)
@@ -1163,7 +1043,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         );
         const tools: Record<string, Record<string, unknown>> = {};
         const canonical = await sourceAdapter.read({
-          artifactRoot: process.cwd(),
+          artifactRoot: workspace,
           scope: "project",
           tools,
         });
@@ -1178,21 +1058,32 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           language: runtimeLang || config.language,
         } as MergedConfig;
       } else {
+        const checkPackage = frozen ? lockedPackages(configRoot) : undefined;
+        if (checkPackage) {
+          if (!config.extensions?.length)
+            throw new Error("Declare the required npm packages in extensions before running --frozen.");
+          for (const entry of config.extensions) {
+            const name = adapterPackageName(resolveAdapterAlias(entry, configRoot));
+            const installed = resolvePackageEntry(name, [configRoot]);
+            const resolved = resolveExtensionPackage(name, configRoot);
+            if (installed.packageDir !== resolved.packageDir)
+              throw new Error("Frozen Extension must resolve to the installed package: " + name);
+            checkPackage(configRoot, name, installed.packageDir);
+          }
+        }
+        registry = loadCapabilityRegistry(config.extensions ?? [], configRoot);
         finalConfig = await resolveFinalConfig(config, {
-          frozen,
-          selectedSkills: names,
-          persistLock: !selection && !readOnly && !frozen,
+          frozen, checkPackage,
+          selectedSkills: runtime.renderNames ? new Set(runtime.renderNames) : names ?? (grokOnly ? new Set<string>() : undefined),
+          home,
           readOnly,
           configRoot,
           baseDir: configRoot,
-          registry: loadCapabilityRegistry(
-            Array.isArray(config.extensions) ? config.extensions : [],
-            configRoot,
-          ),
+          registry,
         });
       }
       if (selection) {
-        const [target] = mergedRequestedAdapters;
+        const [target] = applyOptions.requestedAdapters;
         if (!filterEnabledAdapters([target], finalConfig).length) throw new Error("Selected Adapter is disabled.");
         const skills: NonNullable<MergedConfig["skills"]> = {};
         for (const name of names ?? Object.keys(finalConfig.skills ?? {})) {
@@ -1201,23 +1092,27 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           skills[name] = skill;
         }
         if (!Object.keys(skills).length) throw new Error("No skills selected.");
-        return await runAdapterList([target], { skills, extensions: finalConfig.extensions }, process.cwd(), {
-          ...applyOptions, baseDir: starter ? __dirname : process.cwd(), scope: applyOptions.scope ?? "project",
+        return await runAdapterList([target], { skills, extensions: finalConfig.extensions }, workspace, {
+          ...applyOptions, ownership, baseDir: starter ? __dirname : configRoot, scope: applyOptions.scope ?? "project",
           artifactKind: "project", selectedSkills: true,
-        }, starter ? { ...runtime, canResolve: name => Boolean(require.resolve(name, { paths: [__dirname] })) } : runtime);
+        }, { ...runtime, canResolve: runtime.canResolve ?? (name => canResolveAdapter(name, starter ? __dirname : configRoot)) });
       }
-      registry = loadCapabilityRegistry(
+      registry ??= loadCapabilityRegistry(
         Array.isArray(finalConfig.extensions) ? finalConfig.extensions : [],
         configRoot,
       );
 
+      if (runtime.renderNames?.length && finalConfig.skills) {
+        const wanted = new Set(runtime.renderNames);
+        finalConfig.skills = Object.fromEntries(Object.entries(finalConfig.skills).filter(([id]) => wanted.has(id)));
+      }
       const executionConfig = runtime.personalSkillsOnly
         ? { skills: finalConfig.skills, targets: finalConfig.targets, language: finalConfig.language, extensions: finalConfig.extensions }
         : finalConfig;
       const exitCode = await runAdapters(
         executionConfig,
-        process.cwd(),
-        applyOptions,
+        workspace,
+        { ...applyOptions, ownership },
         runtime,
         registry,
       );
@@ -1241,36 +1136,30 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
   if (argv.watch) {
     logger.info(pc.cyan(t("commands.apply.watch_start")));
 
-    const watchPaths = [
-      path.join(process.cwd(), "ai.config.js"),
-      path.join(process.cwd(), "ai.config.cjs"),
-      path.join(process.cwd(), "ai.config.json"),
-      path.join(process.cwd(), ".airc.js"),
-      path.join(process.cwd(), ".airc.cjs"),
-      path.join(process.cwd(), ".airc.json"),
-      path.join(process.cwd(), "jue.config.js"),
-      path.join(process.cwd(), "jue.config.cjs"),
-      path.join(process.cwd(), "jue.config.json"),
-      path.join(process.cwd(), ".juerc.js"),
-      path.join(process.cwd(), ".juerc.cjs"),
-      path.join(process.cwd(), ".juerc.json"),
-      path.join(process.cwd(), "AGENTS.md"),
-      path.join(process.cwd(), ".ai"),
-      path.join(process.cwd(), ".jue"),
-    ];
+    const watchPaths = [CONFIG_FILE, "AGENTS.md", ASSET_DIR].map(file => path.join(configRoot, file));
 
     const watcher = chokidar.watch(watchPaths, {
       persistent: true,
       ignoreInitial: true,
+      followSymlinks: false,
     });
 
+    // Coalesce edits made during a run into one more pass instead of losing them.
     let isUpdating = false;
+    let queued = false;
     const debouncedApply = async () => {
+      queued = true;
       if (isUpdating) return;
       isUpdating = true;
-      logger.info(pc.yellow(t("commands.apply.watch_update")));
-      await runApply();
-      isUpdating = false;
+      try {
+        while (queued) {
+          queued = false;
+          logger.info(pc.yellow(t("commands.apply.watch_update")));
+          await runApply();
+        }
+      } finally {
+        isUpdating = false;
+      }
     };
 
     watcher.on("change", debouncedApply);

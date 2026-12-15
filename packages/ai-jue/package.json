@@ -1,14 +1,12 @@
 {
   "name": "ai-jue",
-  "version": "2.7.0",
+  "version": "3.0.0",
   "description": "The AI coding capability management framework.",
   "bin": {
-    "jue": "dist/cli.js",
-    "ai-jue": "dist/cli.js",
-    "ai-jue-cli": "dist/cli.js"
+    "jue": "dist/cli.js"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 0",
+    "test": "npm --prefix ../.. test -- packages/ai-jue/test",
     "build": "tsc"
   },
   "keywords": [],
@@ -16,7 +14,7 @@
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-    "ai-jue-core": "^2.3.1",
+    "ai-jue-core": "^3.0.0",
     "chokidar": "^4.0.3",
     "cosmiconfig": "^9.0.0",
     "enquirer": "^2.4.1",

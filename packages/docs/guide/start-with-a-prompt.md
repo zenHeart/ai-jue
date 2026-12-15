@@ -1,18 +1,20 @@
 # 一句话装好 Jue
 
-> 适用于 Jue 2.7.0 与基础预设 1.4.0。只想在一个项目中使用时，参阅[项目入门](./getting-started.md)。
+> 从旧版升级到 3.0 前，先备份原件并停用原同步任务。只想在一个项目中使用时，参阅[项目入门](./getting-started.md)。
 
-打开 Codex 或 Claude Code，在任意目录粘贴下面整段。你可以从空目录开始，无需先建项目或登录 GitHub。
+打开 Codex、Claude Code 或 Grok Build，在任意目录粘贴下面整段。你可以从空目录开始，无需先建项目或登录 GitHub。
 
 ```text
 <!-- @include: ./setup.txt -->
 ```
 
-脚本复用已有 Node.js 和 npm，缺失时从 Node.js 官网下载并校验用户专用运行时。命令安装在 `~/.ai-jue/bin`，Codex 和 Claude Code 分别使用 `~/.agents/skills` 和 `~/.claude/skills`。重复运行会跳过相同技能，保留有差异的文件供比较。
+脚本复用已有 Node.js 和 npm，缺失时从 Node.js 官网下载并校验用户专用运行时。命令安装在 `~/.ai-jue/bin`，Codex 和 Grok Build 共用 `~/.agents/skills`，Claude Code 使用 `~/.claude/skills`。重复运行会跳过相同技能，保留有差异的文件供比较。
 
-## 以后只用 ai-jue {#ask}
+## 以后只用 jue {#ask}
 
-新开会话，在 Codex 选择 `$ai-jue`，在 Claude Code 输入 `/ai-jue`。接着用自己的话说目标。下面每一句都可以单独使用。
+新开会话，在 Codex 选择 `$jue`，在 Claude Code 输入 `/jue`。接着用自己的话说目标。下面每一句都可以单独使用。
+
+在 Grok Build 直接说“使用 jue 技能”。在本机用 `grok inspect --json` 核对实际加载的位置，对外只分享验证结论。
 
 | 我想做的事 | 直接说 | 先核对什么 |
 | --- | --- | --- |
@@ -27,7 +29,7 @@
 
 ## 终端安装 {#terminal}
 
-想直接操作时，选系统并复制一段。示例给 Codex 安装，Claude Code 用户把 `codex` 改为 `claude`。macOS 和 Linux 需要 Bash、curl 和 tar。Windows 按本机 PowerShell 执行策略运行。可先查看 [Bash 脚本](https://jue.zenheart.site/install.sh)或 [PowerShell 脚本](https://jue.zenheart.site/install.ps1)。
+想直接操作时，选系统并复制一段。示例给 Codex 安装，按客户端把 `codex` 改为 `claude` 或 `grok`。macOS 和 Linux 需要 Bash、curl 和 tar。Windows 按本机 PowerShell 执行策略运行。可先查看 [Bash 脚本](https://jue.zenheart.site/install.sh)或 [PowerShell 脚本](https://jue.zenheart.site/install.ps1)。
 
 <!-- #region install -->
 ::: code-group
@@ -50,6 +52,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 已有 npm 项目可以只安装基础预设，预览后去掉 `--dry-run`。
 
 ```bash
-npm install -D jue-preset-base@1.4.0
+npm install -D jue-preset-base@3.0.0
 npx jue apply --base-skills --adapter codex --dry-run
 ```

@@ -78,7 +78,6 @@ Built-in Adapter rules:
 - Claude Code accepts `project` and `plugin`. An unmarked project-scope directory
   keeps the Plugin fallback; user scope accepts project reads only.
 - Codex accepts `project` and `plugin`; explicit selection wins over layout markers.
-- Cursor accepts `project` and `plugin`; project-private settings enter `tools.cursor`.
 - Hermes accepts `workspace`, `skill-plugin`, and the `plugin` alias. Workspace reads
   return `tools.hermes.cron`; skill-plugin reads flat Skills and their support files.
 - OpenClaw accepts `workspace`, `compatible-bundle`, and existing Plugin/Bundle
@@ -102,8 +101,6 @@ fixture and returns non-empty target-private data in successful results.
 - Callers that omit `artifactKind` keep existing detection and defaults.
 - Callers that omit `tools` keep receiving Canonical read results.
 - Claude Code's unmarked project-directory Plugin fallback is unchanged.
-- Cursor private settings could not survive the closed Canonical result; callers
-  can now provide `tools.cursor` to receive them.
 - Hermes and OpenClaw now fail explicitly for Artifacts they cannot read instead of
   risking a misleading read.
 
@@ -111,7 +108,6 @@ fixture and returns non-empty target-private data in successful results.
 
 - All five built-in Adapters regress explicit Artifact precedence and invalid values.
 - Claude Code keeps the unmarked Plugin fallback and rejects user-scope Plugin reads.
-- Cursor private settings enter the caller container and stay outside Canonical.
 - Hermes skill-plugin reads flat Skills and support files without workspace cron.
 - OpenClaw compatible-bundle reads fail explicitly; explicit workspace wins.
 - Extension fixture containers remain isolated and expose non-empty private results.

@@ -24,7 +24,7 @@ Agent profile.
 | --- | --- | --- | --- | --- |
 | [Claude Code](claude-code.md) | Implemented | Implemented | Implemented | Implemented |
 | [Codex](codex.md) | Implemented | Implemented | Implemented | Implemented |
-| [Cursor layout (`cursor`)](cursor.md) | Implemented | Implemented | Implemented | Implemented |
+| [Grok Build (`grok`)](grok.md) | Partial | Partial | Partial | Unverified |
 | [OpenClaw](openclaw.md) | Implemented | Implemented | Implemented | Implemented |
 | [Hermes](hermes.md) | Implemented | Implemented | Implemented | Implemented |
 | [Antigravity / Agy](antigravity.md) | Implemented | Implemented | Implemented | Implemented |

@@ -1,10 +1,10 @@
 # Turn a project skill into a team preset
 
-When two projects maintain the same skill, move the shared content to a regular npm package. Keep project-specific fields and attachments in each project’s `.ai/`.
+When two projects maintain the same skill, move the shared content to a regular npm package. Put project-specific overrides in `jue.config.js`. Keep independently named originals in `.agents/`.
 
 ## 1. Start with one directory
 
-Copy reviewed instructions and supporting files from `.ai/skills/review/` to a sibling `team/` directory. Check relative paths and remove personal paths, credentials and project-specific data.
+Copy reviewed instructions and supporting files from `.agents/skills/review/` to a sibling `team/` directory. Check relative paths and remove personal paths, credentials and project-specific data.
 
 ```text
 team/

@@ -38,7 +38,7 @@ The MVP must complete one real and repeatably verifiable loop:
 
 1. A local Preset package provides real capabilities as a standard Preset.
 2. Jue loads nested skill resources from the Preset without loss.
-3. Jue converges the Preset, project `.ai/`, and `ai.config.js` into one
+3. Jue converges the Preset, project `.agents/`, and `jue.config.js` into one
    Canonical Model.
 4. The Claude Code Reference Extension (a reference-implementation extension:
    the first Adapter integration) generates native output and headless
@@ -91,7 +91,7 @@ package.json
 ```
 
 `mcp.json` uses the Canonical `{"servers": {...}}` shape. It is isomorphic to
-the `mcp` field in `ai.config.js`.
+the `mcp` field in `jue.config.js`.
 
 All nested files under a Skill's `references/`, `scripts/`, and `assets/` must
 preserve their relative paths. Jue must not silently lose capability resources

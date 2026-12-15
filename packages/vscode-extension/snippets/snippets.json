@@ -1,16 +1,16 @@
 {
-    "ai.config.js Template": {
-        "prefix": "ai-config",
+    "jue.config.js Template": {
+        "prefix": "jue-config",
         "body": [
             "module.exports = {",
-            "  preset: '${1:base}',",
+            "  presets: ['${1:base}'],",
             "  language: '${2:zh-CN}',",
-            "  prompts: {",
-            "    ${3:claude}: '${4:Your prompt here}'",
+            "  skills: {",
+            "    ${3:review}: { prompt: '${4:Your prompt here}' }",
             "  }",
             "};"
         ],
-        "description": "Basic ai.config.js template"
+        "description": "Basic jue.config.js template"
     },
     "MCP Server Config": {
         "prefix": "ai-mcp",

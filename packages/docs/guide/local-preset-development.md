@@ -7,7 +7,7 @@ npm install -D ai-jue ai-jue-adapter-codex ../team
 npm ls jue-preset-team
 ```
 
-npm 默认将外部本地目录链接到 `node_modules/jue-preset-team`。在干净的 CommonJS 项目中创建 `ai.config.js`。已有配置时，只把 `"team"` 加到预设列表并允许 Codex 适配器。
+npm 默认将外部本地目录链接到 `node_modules/jue-preset-team`。在干净的 CommonJS 项目中创建 `jue.config.js`。已有配置时，只把 `"team"` 加到预设列表并允许 Codex 适配器。
 
 ```js
 module.exports = {

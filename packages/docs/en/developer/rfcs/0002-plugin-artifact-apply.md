@@ -21,7 +21,7 @@ installable surface, Compatible bundle:
 | OpenClaw surface | Meaning | Jue stance |
 | --- | --- | --- |
 | Workspace | In-project skills/hooks/AGENTS | Implemented |
-| **Compatible bundle** | Install Claude/Codex/Cursor layouts | **Reuse existing plugin writers — no new tree** |
+| **Compatible bundle** | Install Claude/Codex layouts | **Reuse existing plugin writers — no new tree** |
 | Native plugin | `openclaw.plugin.json` + in-process TS | Out of scope for Canonical packs |
 
 Hermes “plugin” is a different product:
@@ -55,7 +55,7 @@ Hermes “plugin” is a different product:
 
 ```bash
 openclaw plugins install ./my-bundle
-openclaw plugins list          # Format: bundle; Bundle format: claude|codex|cursor
+openclaw plugins list          # Format: bundle; Bundle format: claude|codex
 openclaw plugins inspect <id>
 ```
 
@@ -63,7 +63,6 @@ openclaw plugins inspect <id>
 | --- | --- | --- |
 | Codex | `.codex-plugin/plugin.json` | skills; hooks (`HOOK.md`+handler); MCP |
 | Claude | `.claude-plugin/plugin.json` or default layout | skills; `commands/` as skill roots; MCP; agents/hooks.json detect-only |
-| Cursor | `.cursor-plugin/plugin.json` | skills; commands as skills; much detect-only |
 
 Bundles intentionally do **not** load arbitrary in-process modules — ideal for
 Jue content packs.
@@ -115,7 +114,7 @@ See decision.
    (only Codex-style hook packs execute; Claude `hooks.json` is detect-only).
 3. `tools.openclaw.bundleAdapter` selects the Extension package that produces
    the compatible Bundle. `tools.openclaw.bundleFormat: "claude" | "codex" |
-   "cursor" | "auto"` is migrated to `bundleAdapter` during generic config
+   "auto"` is migrated to `bundleAdapter` during generic config
    normalization. `auto` selects a provider according to whether hooks are
    present.
 4. No duplicated layout code. Call the selected Extension Adapter.
@@ -208,7 +207,6 @@ Keep the string `compatible-bundle` (already in Guides) with the frozen meaning
 
 1. OpenClaw CLI availability across CI; the contract uses install+inspect when present and returns structured `unconfirmed` evidence when absent.
 2. Whether Hermes skill-plugin should add real `hermes plugins install/list` headless evidence.
-3. Cursor is an explicit `bundleAdapter` provider third base; normalized `auto` never selects it.
 
 ## Implementation slices
 

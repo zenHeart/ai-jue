@@ -5,7 +5,6 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { resolveFinalConfig } from '../src/resolver';
 import claudeExtension from '../../ai-jue-adapter-claude/src/index';
-import cursorExtension from '../../ai-jue-adapter-cursor/src/index';
 import codexExtension from '../../ai-jue-adapter-codex/src/index';
 import { applyExtension } from './helpers/apply-extension';
 
@@ -19,12 +18,7 @@ const CORE_COMMANDS = [
   'doc',
 ];
 
-const ASSET_SKILLS = [
-  'ai-jue',
-  'jue-extract',
-  'jue-sync-local',
-  'jue-sync-remote',
-];
+const ASSET_SKILLS = ['jue'];
 
 describe('jue-preset-base integration', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-jue-base-integration-'));
@@ -43,7 +37,7 @@ describe('jue-preset-base integration', () => {
   });
 
   it('loads AGENTS and required command assets from base preset', async () => {
-    const config = await resolveFinalConfig({ preset: 'base', language: 'en' } as any);
+    const config = await resolveFinalConfig({ presets: ['base'], language: 'en' } as any);
 
     expect(config.context?.global).toBeTruthy();
     for (const command of CORE_COMMANDS) {
@@ -53,17 +47,24 @@ describe('jue-preset-base integration', () => {
   });
 
   it('loads every user-facing skill in both supported languages', async () => {
-    const english = await resolveFinalConfig({ preset: 'base', language: 'en' } as any);
-    const chinese = await resolveFinalConfig({ preset: 'base', language: 'zh' } as any);
+    const english = await resolveFinalConfig({ presets: ['base'], language: 'en' } as any);
+    const chinese = await resolveFinalConfig({ presets: ['base'], language: 'zh' } as any);
 
+    expect(Object.keys(english.skills ?? {})).toEqual(ASSET_SKILLS);
+    for (const locale of [english, chinese]) {
+      const skill = locale.skills?.jue;
+      const links = [...(skill?.content ?? '').matchAll(/references\/([a-z.]+\.md)/g)];
+      expect(links).toHaveLength(3);
+      for (const [, ref] of links) expect(skill?.references?.[ref]).toBeTruthy();
+    }
     for (const name of ASSET_SKILLS) {
       expect(english.skills?.[name]?.name).toBe(name);
       expect(english.skills?.[name]?.content).not.toMatch(/[一-鿿]/);
       expect(chinese.skills?.[name]?.name).toBe(name);
       expect(chinese.skills?.[name]?.content).toMatch(/[一-鿿]/);
     }
-    expect(english.skills?.['ai-jue']?.content).toContain('ai-jue collaboration workflow');
-    expect(chinese.skills?.['ai-jue']?.content).toContain('ai-jue 协作工作流');
+    expect(english.skills?.['jue']?.content).toContain('Jue collaboration workflow');
+    expect(chinese.skills?.['jue']?.content).toContain('Jue 协作工作流');
   });
 
   it('includes both skill locales in the npm tarball', () => {
@@ -85,12 +86,11 @@ describe('jue-preset-base integration', () => {
     ));
   });
 
-  it('writes every user-facing skill for Claude, Cursor, and Codex', async () => {
-    const config = await resolveFinalConfig({ preset: 'base', language: 'en' } as any);
+  it('writes every user-facing skill for Claude and Codex with shared Grok skills', async () => {
+    const config = await resolveFinalConfig({ presets: ['base'], language: 'en' } as any);
 
     await Promise.all([
       applyExtension(claudeExtension, config, outDir),
-      applyExtension(cursorExtension, config, outDir),
       applyExtension(codexExtension, config, outDir),
     ]);
 
@@ -99,7 +99,6 @@ describe('jue-preset-base integration', () => {
     for (const name of ASSET_SKILLS) {
       const skillPaths = [
         path.join(outDir, '.claude', 'skills', name, 'SKILL.md'),
-        path.join(outDir, '.cursor', 'skills', name, 'SKILL.md'),
         path.join(outDir, '.agents', 'skills', name, 'SKILL.md'),
       ];
       for (const skillPath of skillPaths) {

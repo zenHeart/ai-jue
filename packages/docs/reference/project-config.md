@@ -1,103 +1,33 @@
-# 项目配置 Reference
+# 项目配置
 
-> [!NOTE]
-> `targets.<adapter>` 的 `artifact`、`enabled` 与 `scope` 参与 apply 选择流程。
-> `scope` 只包含 `project | user`；CLI `--scope` 优先于 target 配置，默认
-> `project`。Adapter 必须显式声明支持 `user` 才能获得用户目录写入权限。
-
-推荐的项目配置文件是根目录 `ai.config.js`（同时也通过 `cosmiconfig` 支持多种常见配置文件名，见下方「配置发现与错误」）。它选择 Preset、Extension 和 Target，并
-提供项目最高优先级覆盖；Preset 包的 `package.json#ai` 是另一种容器，见
-[Preset Manifest](preset-manifest.md)。
+`jue.config.js` 可按需创建。默认工作区是 Git 工作树根，Git 之外取当前目录。`--config` 选择其他来源目录或其中的配置文件，写入范围仍为获准的工作区或个人目录。加载前先审阅 JavaScript。ES 模块项目使用 `export default`。
 
 ```js
-export default {
+module.exports = {
   presets: ["base", "team"],
-  capabilities: {},
-  extensions: ["ai-jue-adapter-openclaw"],
-  targets: {
-    claude: { artifact: "project", scope: "user" },
-    codex: { artifact: "auto", scope: "project" }
-  },
-  context: { global: "Project-specific constraints." },
-  skills: {},
-  agents: {},
-  commands: {},
-  rules: {},
-  hooks: {},
-  mcp: { servers: {} },
-  tools: { codex: {}, openclaw: {} },
-  language: "zh"
-};
+  extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
+  skills: { review: { prompt: "Check tests. Read references/team.md." } }
+}
 ```
 
-## 顶层字段
+每个预设先读递归依赖，再按声明顺序组合 `presets`。接着读取显式 `capabilities`、项目 `.agents/` 原创资产、根 `AGENTS.md` 用户正文，最后应用 `jue.config.js` 内联字段。对象按键合并，标量和数组取后者，通用指令按序追加。内联正文覆盖会保留继承的附件。独立来源同名且内容不同，先选择维护位置。
 
-| 字段 | 类型 | 默认值 | 含义 |
-| --- | --- | --- | --- |
-| `presets` | `string[]` | 可解析时使用 `base`，显式数组至少一项 | 有序 Preset 引用 |
-| `capabilities` | `Record<string, CapabilityRef>` | `{}` | 外部 Capability 叶子 |
-| `extensions` | `string[]` | 未声明（自动发现） | 显式信任的 Extension 白名单；声明后仅加载列出的包 |
-| `targets` | `Record<string, TargetSelection>` | `{}` | 目标与 Artifact 选择 |
-| `context.global` | `string` | `""` | 项目最高优先级上下文 |
-| `skills` | `Record<string, Skill>` | `{}` | 内联 skill 覆盖 |
-| `agents` | `Record<string, Agent>` | `{}` | 内联 agent 覆盖 |
-| `commands` | `Record<string, Command>` | `{}` | 内联 command 覆盖 |
-| `rules` | `Record<string, Rule>` | `{}` | 内联 rule 覆盖 |
-| `hooks` | `Record<string, Hook>` | `{}` | 内联 hook 覆盖 |
-| `mcp.servers` | `Record<string, McpServer>` | `{}` | MCP server |
-| `tools` | `Record<string, unknown>` | `{}` | target-specific settings |
-| `language` | `"zh" \| "en"` | `"en"` | 生成内容语言 |
+当目标直接读取同一份根 `AGENTS.md` 时，用户正文保留在原位，管理区只写预设和内联指令。移除最后一项指令来源后，下一次完整应用会移除管理区，逐字保留区外正文。其他目标接收组合后的指令。
 
-未知字段失败。
+## 作用域与本机数据
 
-## `TargetSelection`
+- `extensions` 列出信任的包。`targets` 按适配器指定 `enabled`、`artifact`、`scope` 和 `onUnsupported`。`--scope` 优先于目标声明。`tools` 放目标专属配置，`language` 选择生成内容语言。
+- `runtimeDir` 指定项目内相对路径，默认 `.ai-jue`。`JUE_HOME` 指定个人绝对路径，默认 `~/.ai-jue`。请选择分离的空目录，排除在 Git 和发布包之外。
+- 原创技能维护在 `.agents/skills/<id>/`。生成副本依靠本机记录识别。已有文件等价时保留原归属。本机修改需先比较。
 
-| 字段 | 类型 | 默认值 | 规则 |
-| --- | --- | --- | --- |
-| `enabled` | `boolean` | `true` | `false` 时跳过自动发现与 `--all`；显式 `--adapter` 仍按用户选择执行 |
-| `artifact` | `string \| "auto"` | `"auto"` | 必须由 Adapter 声明 |
-| `scope` | `"project" \| "user"` | `"project"` | 选择项目或用户 Artifact 根；Adapter 不支持时在写入前失败 |
-| `onUnsupported` | `"error" \| "skip"` | `"error"` | `skip` 时剥离该目标不支持的能力子集并继续；CLI `--skip-unsupported` 可临时覆盖 |
+[Preset](preset-manifest.md) · [Capability](../specs/capability-source.md) · [CLI](cli/workflow.md)
 
-`auto` 选择 Adapter 的稳定默认 Artifact。非默认 Artifact 通过 `artifact` 或
-`--artifact` 显式选择；该选择进入 Artifact 转换环境，不进入 Canonical DSL。
+## 项目中的 Git 排除
 
-配置发现根与 Artifact 根彼此独立。`scope: "user"` 仍从当前项目加载 Preset、
-Capability 和 lock，但 Core 将获授权 Artifact 根解析为用户家目录。Plugin、
-compatible-bundle 与 skill-plugin 不能和 user scope 组合。
+项目运行目录通过内部 `.gitignore` 排除。在有独立 `.git` 目录的普通工作树里，写入生成技能后，Jue 只将本次管理的文件路径追加到本机 Git 排除文件，保留已有规则。关联工作树共用 Git 元数据，需自行核对排除规则。
 
-## Extension 加载
+用 `jue inspect --diagnostics` 检查受跟踪的运行记录和被忽略的共享文件。根据列出的路径区分生成副本与原创资产。提交前核对 `git status --ignored`。
 
-安装依赖不等于信任。配置中声明 `extensions` 即启用信任白名单（支持包名或内置短别名）：
-只有 `extensions` 显式列出的 Extension/Adapter 包才允许加载可执行入口，未列出的已安装包会在
-发现阶段跳过并给出可见告警，显式通过 `--adapter` 请求未列入白名单的包时退出 `1`。
-未声明 `extensions` 时，保持对已安装 Adapter 的自动发现。Extension 请求的实际副作用由
-`apply` 在执行前逐项展示和授权。
+## Grok Build 共享技能
 
-## 合并顺序
-
-低到高（与 `packages/ai-jue/src/resolver.ts` 实际解析顺序一致）：
-
-1. `presets` 按数组顺序递归展开；
-2. 项目本地资产目录 `.ai/`（若 `.ai/` 不存在则兼容回退 `.jue/`）；
-3. 根 `AGENTS.md`（去除托管块后的用户内容，合并进 `context.global`）；
-4. `extends` 声明的本地扩展文件；
-5. 项目 `capabilities` 外部引用；
-6. 项目配置文件中的内联 Canonical 字段；
-7. 将 `tools.<target>` 作为当前目标的独立 Adapter 配置。
-
-`context.global` 分层追加。结构化能力按 ID 合并，普通对象按键递归合并，标量和数组使用后面的值。`tools.<target>` 单独传给目标适配器。
-
-## 配置发现与错误
-
-Core 通过 `cosmiconfig("ai")` 从当前工作目录起按以下优先级搜索项目配置：
-
-`ai.config.{js,cjs,json}` → `.airc.{js,cjs,json}` → `jue.config.{js,cjs,json}` →
-`.juerc.{js,cjs,json}` → `package.json#ai`。
-
-`jue apply --config <path>` 与 `jue inspect --config <path>` 可显式指向配置文件或
-资产仓库目录。Preset、`.ai/`、Capability 与 lock 从该配置根解析，Artifact 仍写入
-当前项目或 `--scope user` 的用户根。
-
-配置校验失败、未知字段、重复 ID、无效 Target、Extension API 不兼容均退出 `1`，
-且不得部分执行 `apply`。
+安装基础技能、按名称复用技能和个人同步时可选 `--adapter grok`。使用已安装的 Codex Adapter 生成一份共享的 Agent Skills 文件，分别在各客户端检查发现结果。Grok 专用目录中已有同名技能时先比较两份内容。

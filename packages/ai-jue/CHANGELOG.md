@@ -1,3 +1,7 @@
+## [3.0.0] (2026-12-15)
+
+- Breaking change. Use jue.config.js, shared .agents/skills and a separate .ai-jue runtime. Back up existing assets and stop old schedules before upgrading. Grok Build shares skills with Codex.
+
 ## [2.7.0] (2026-12-15)
 
 - Keep scheduled updates bound to the user profile that enabled them.

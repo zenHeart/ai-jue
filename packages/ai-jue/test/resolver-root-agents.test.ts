@@ -74,7 +74,7 @@ describe('resolveFinalConfig root AGENTS.md auto injection', () => {
     }
   });
 
-  it('defaults to base preset when no preset configured but jue-preset-base is installed', async () => {
+  it('does not opt a project into an installed Preset', async () => {
     const originalCwd = process.cwd();
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-jue-default-preset-'));
 
@@ -84,7 +84,7 @@ describe('resolveFinalConfig root AGENTS.md auto injection', () => {
         language: 'en',
       } as any);
       const globalContext = String(config.context?.global || '');
-      expect(globalContext).toContain('Agentic SDLC Meta-Rules (English Version)');
+      expect(globalContext).toBe('');
     } finally {
       process.chdir(originalCwd);
       fs.rmSync(tempDir, { recursive: true, force: true });
@@ -94,14 +94,14 @@ describe('resolveFinalConfig root AGENTS.md auto injection', () => {
   it('layers AGENTS context in stable priority order', async () => {
     const originalCwd = process.cwd();
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-jue-layered-agents-'));
-    fs.mkdirSync(path.join(tempDir, '.ai'), { recursive: true });
-    fs.writeFileSync(path.join(tempDir, '.ai', 'AGENTS.md'), 'Local AI Agents');
+    fs.mkdirSync(path.join(tempDir, '.agents'), { recursive: true });
+    fs.writeFileSync(path.join(tempDir, '.agents', 'AGENTS.md'), 'Local AI Agents');
     fs.writeFileSync(path.join(tempDir, 'AGENTS.md'), 'Root Agents');
 
     try {
       process.chdir(tempDir);
       const config = await resolveFinalConfig({
-        preset: 'internal',
+        presets: ['internal'],
         language: 'en',
         context: {
           global: 'Config Agents',
@@ -111,17 +111,14 @@ describe('resolveFinalConfig root AGENTS.md auto injection', () => {
       const globalContext = String(config.context?.global || '');
       expect(globalContext).toContain('Agentic SDLC Meta-Rules (English Version)');
       expect(globalContext).toContain('ai-jue Internal Governance');
-      expect(globalContext).toContain('Local AI Agents');
+      expect(globalContext).not.toContain('Local AI Agents');
       expect(globalContext).toContain('Root Agents');
-      expect(globalContext).toContain('Config Agents');
+      expect(globalContext.match(/Config Agents/g)).toHaveLength(1);
 
       expect(globalContext.indexOf('Agentic SDLC Meta-Rules (English Version)')).toBeLessThan(
         globalContext.indexOf('ai-jue Internal Governance'),
       );
       expect(globalContext.indexOf('ai-jue Internal Governance')).toBeLessThan(
-        globalContext.indexOf('Local AI Agents'),
-      );
-      expect(globalContext.indexOf('Local AI Agents')).toBeLessThan(
         globalContext.indexOf('Root Agents'),
       );
       expect(globalContext.indexOf('Root Agents')).toBeLessThan(

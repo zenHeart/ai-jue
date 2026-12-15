@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import * as glob from "glob";
+import { hasNativeMarker } from "./discovery";
 import type { Adapter } from "ai-jue-core";
 import {
   assertExtensionPackageCompatible,
@@ -12,7 +13,6 @@ import {
 export const BUILTIN_AUTO_INSTALL_ADAPTERS: ReadonlySet<string> = new Set([
   "ai-jue-adapter-claude",
   "ai-jue-adapter-codex",
-  "ai-jue-adapter-cursor",
   "ai-jue-adapter-hermes",
   "ai-jue-adapter-openclaw",
   "ai-jue-adapter-antigravity",
@@ -147,11 +147,7 @@ export class AdapterCatalog {
   detect(cwd: string): string[] {
     return this.entries.flatMap((entry) =>
       entry.adapters
-        .filter((adapter) =>
-          (adapter.metadata?.discovery ?? []).some((relativePath) =>
-            fs.existsSync(path.join(cwd, relativePath)),
-          ),
-        )
+        .filter((adapter) => hasNativeMarker(cwd, adapter.metadata?.discovery ?? []))
         .map((adapter) =>
           selectionFor(preferredSelector(entry), adapter, entry.adapters.length),
         ),
@@ -234,13 +230,6 @@ function packageCandidates(selection: string): string[] {
   return [`ai-jue-adapter-${packageName.toLowerCase()}`];
 }
 
-/** Single documented compatibility alias; delete when the legacy spelling retires. */
-function legacyBuiltinAlias(packageName: string): string | undefined {
-  return packageName.toLowerCase() === "claude-code"
-    ? "ai-jue-adapter-claude"
-    : undefined;
-}
-
 /**
  * Resolves package names and conventional short names without importing an
  * Extension. Metadata aliases are resolved later against a trusted catalog.
@@ -251,8 +240,6 @@ export function resolveAdapterAlias(name: string, baseDir: string = process.cwd(
   const separator = trimmed.indexOf("#");
   const packageName = separator > 0 ? trimmed.slice(0, separator) : trimmed;
   const adapterSuffix = separator > 0 ? trimmed.slice(separator) : "";
-  const legacyAlias = legacyBuiltinAlias(packageName);
-  if (legacyAlias) return `${legacyAlias}${adapterSuffix}`;
   const candidate = packageCandidates(packageName).find((entry) =>
     canResolvePackage(entry, baseDir) || BUILTIN_AUTO_INSTALL_ADAPTERS.has(entry),
   );

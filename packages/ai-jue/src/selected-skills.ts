@@ -1,42 +1,55 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import type { Adapter, CanonicalDocument, WriteContext } from "ai-jue-core";
-import { filesAt, hashes, equal, safe } from "./personal-sync/skills";
+import type { Adapter, ArtifactChange, CanonicalDocument, WriteContext } from "ai-jue-core";
+import { ownership, type OwnershipOptions } from "./ownership";
+import { safe, skillName } from "./personal-sync/skills";
 
-/**
- * Directory mappings reconcile a whole collection. Render against an empty
- * root so siblings never enter the plan, then compare each complete bundle.
- * Core still checks preconditions and applies all new files atomically.
- */
-export async function planSelectedSkills(adapter: Adapter, doc: CanonicalDocument, context: WriteContext) {
-  const stage = fs.mkdtempSync(path.join(os.tmpdir(), "jue-selected-"));
-  try {
-    const changes = await adapter.write(doc, { ...context, artifactRoot: stage });
-    const pending = [];
-    const remaining = new Set(changes);
-    for (const id of Object.keys(doc.skills ?? {})) {
-      const mains = changes.filter(item => item.path.endsWith("/" + id + "/SKILL.md"));
-      if (mains.length !== 1) throw new Error("Expected one SKILL.md for " + id);
-      const dir = path.posix.dirname(mains[0].path);
-      const expected: Record<string, string> = Object.create(null);
-      const bundle = changes.filter(item => item.path.startsWith(dir + "/"));
-      for (const item of bundle) {
-        const file = item.path.slice(dir.length + 1);
-        safe(context.artifactRoot, item.path);
-        if (item.kind !== "create" || item.ownership !== "full" || item.scope !== context.scope ||
-            !item.afterHash || expected[file] || !remaining.delete(item))
-          throw new Error("Unexpected Adapter output for " + id);
-        expected[file] = item.afterHash;
-      }
-      const existing = filesAt(context.artifactRoot, dir);
-      if (!existing.size) pending.push(...bundle);
-      else if (!equal(hashes(existing), expected))
-        throw new Error("Skill conflict at " + dir + ". Compare the body and attachments before merging or renaming.");
-    }
-    if (remaining.size) throw new Error("Adapter produced files outside the selected skills.");
-    return pending;
-  } finally {
-    fs.rmSync(stage, { recursive: true, force: true });
+/** Verify the complete bundle, including extra files which an Adapter need not emit.
+ * Changes and their authenticated receipts go into the same Core transaction. */
+export function planSkillReceipts(
+  adapter: Adapter, doc: CanonicalDocument, context: WriteContext,
+  changes: ArtifactChange[], options: OwnershipOptions, preview: boolean, selected: boolean,
+) {
+  const layout = adapter.metadata?.skillRoots;
+  const root = layout?.[context.scope];
+  if (!root || layout.categorized || !["project", "workspace"].includes(context.artifactKind ?? "project")) {
+    if (selected) throw new Error("Expected a flat skill directory for " + adapter.id);
+    return;
   }
+  const groups = new Map<string, ArtifactChange[]>();
+  for (const name of Object.keys(doc.skills ?? {})) groups.set(skillName(name), []);
+  for (const change of changes) {
+    if (!change.path.startsWith(root + "/")) {
+      if (selected) throw new Error("Unexpected selected skill output: " + change.path);
+      continue;
+    }
+    const id = skillName(change.path.slice(root.length + 1).split("/")[0]);
+    if (change.scope !== context.scope || change.ownership !== "full" || (selected && !groups.has(id)))
+      throw new Error("Unexpected skill output: " + change.path);
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id)!.push(change);
+  }
+  if (!groups.size) return;
+  const store = ownership(context.artifactRoot, context.scope, options);
+  const receipts: ArtifactChange[] = [];
+  const generated: string[] = [];
+  for (const [name, items] of groups) {
+    const dir = root + "/" + name;
+    const expected = new Set(["SKILL.md"]);
+    const skill = doc.skills?.[name];
+    if (skill) {
+      for (const key of ["references", "scripts", "assets", "files"] as const) {
+        for (const file of Object.keys(skill[key] ?? {})) {
+          const relative = key === "files" ? file : key + "/" + file;
+          safe(context.artifactRoot, dir + "/" + relative);
+          if (expected.has(relative)) throw new Error("Duplicate skill file: " + relative);
+          expected.add(relative);
+        }
+      }
+    }
+    const receipt = store.plan(dir, items, preview, skill ? expected : undefined);
+    if (receipt) {
+      receipts.push(receipt);
+      if (context.scope === "project") generated.push(...items.map(change => change.path));
+    }
+  }
+  return receipts.length ? { generated, root: store.runtime, changes: receipts, options: { expectedScope: context.scope } } : undefined;
 }

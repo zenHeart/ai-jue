@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const assert = require("node:assert/strict");
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jue-personal-smoke-"));
+const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "jue-personal-smoke-")));
 const cli = path.resolve(__dirname, "../packages/ai-jue/dist/cli.js");
 const source = path.join(tmp, "source"),
   remote = path.join(tmp, "assets.git");
@@ -21,6 +21,7 @@ function get(root, name) {
 }
 const env = {
   ...process.env,
+  JUE_HOME: undefined,
   GIT_CONFIG_COUNT: "2",
   GIT_CONFIG_KEY_0: "core.autocrlf",
   GIT_CONFIG_VALUE_0: "false",
@@ -56,10 +57,66 @@ function run(home, args, success = true, cwd = work) {
     );
   return output;
 }
+// Intercept registration only. The installed receiver, lock, signed state, Git
+// transfer and both target directories are real. Never install a host job in CI.
+function checkScheduledReceive(home, receiver) {
+  const registration = path.join(tmp, "registration.json");
+  const hook = path.join(tmp, "scheduler.cjs");
+  put(tmp, "scheduler.cjs", `
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const scheduler = require(${JSON.stringify(path.join(path.dirname(receiver), "schedule.js"))});
+    scheduler.schedule = (enable, receiver, stateDir, job) => {
+      const user = os.userInfo();
+      const identity = Buffer.from(JSON.stringify([user.uid, user.username])).toString("base64url");
+      fs.writeFileSync(${JSON.stringify(registration)}, JSON.stringify([receiver, os.homedir(), path.dirname(stateDir), identity, job]));
+    };
+  `);
+  function toggle(mode) {
+    execFileSync(process.execPath, ["--require", hook, cli, "apply", "--sync", "--automatic", mode],
+      { cwd: work, env: { ...env, HOME: home, USERPROFILE: home }, stdio: "pipe" });
+    return JSON.parse(fs.readFileSync(registration, "utf8"));
+  }
+  const registrationArgs = toggle("on");
+  const activate = args => spawnSync(process.execPath, args, {
+    cwd: work, env: { ...env, HOME: a, USERPROFILE: a }, encoding: "utf8", timeout: 30000,
+  });
+  assert.equal(registrationArgs[0], receiver);
+  const file = "skills/review/references/check.md";
+  const marker = require("node:crypto").randomUUID();
+  put(source, ".agents/" + file, marker);
+  git("add", ".");
+  git("commit", "-m", "scheduled reference");
+  git("push", "origin", "main");
+  // A live owner releases the registration lock while the receiver waits.
+  const lock = path.join(home, ".ai-jue/sync/active");
+  const owner = path.join(lock, process.pid + "-a");
+  fs.mkdirSync(lock);
+  fs.writeFileSync(owner, "");
+  const release = require("node:child_process").spawn(process.execPath, [
+    "-e", "setTimeout(() => {const fs=require('fs');fs.unlinkSync(process.argv[1]);fs.rmdirSync(process.argv[2])}, 1000)",
+    owner, lock,
+  ], { stdio: "ignore" });
+  const result = activate(registrationArgs);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(release.pid);
+  for (const root of [".agents/", ".claude/"]) assert.equal(get(home, root + file), marker);
+  assert.notEqual(get(a, ".agents/" + file), marker);
+  const wrongAccount = [...registrationArgs];
+  wrongAccount[3] = Buffer.from("other-account").toString("base64url");
+  assert.match(activate(wrongAccount).stderr, /account or runtime mismatch/);
+  assert.deepEqual(toggle("off"), registrationArgs);
+  assert.match(activate(registrationArgs).stderr, /disabled or this job has expired/);
+  const replacement = toggle("on");
+  assert.notDeepEqual(replacement, registrationArgs);
+  assert.match(activate(registrationArgs).stderr, /disabled or this job has expired/);
+  assert.deepEqual(toggle("off"), replacement);
+  console.log("Simulated registration: receiver waited for the lock, updated both references and rejected expired jobs.");
+}
+
 const doc = (body) =>
   "---\nname: review\ndescription: Review fixture\n---\n" + body + "\n";
 const skill = ".claude/skills/review/SKILL.md",
-  canonical = ".ai/skills/review/SKILL.md";
+  canonical = ".agents/skills/review/SKILL.md";
 try {
   for (const dir of [source, a, b, work]) fs.mkdirSync(dir);
   git("init", "-b", "main");
@@ -80,7 +137,7 @@ try {
         version: "1.0.0",
         main: "index.js",
         ...(name.startsWith("ai-jue-adapter")
-          ? { peerDependencies: { "ai-jue-core": "^2.3.0" } }
+          ? { peerDependencies: { "ai-jue-core": "^3.0.0" } }
           : {}),
       }),
     );
@@ -97,7 +154,7 @@ try {
   put(
     source,
     "vendor/core/package.json",
-    JSON.stringify({ name: "ai-jue-core", version: "2.3.0" }),
+    JSON.stringify({ name: "ai-jue-core", version: "3.0.0" }),
   );
   put(
     source,
@@ -124,11 +181,11 @@ try {
   );
   put(
     source,
-    "ai.config.js",
-    'module.exports={preset:"neutral",extensions:["ai-jue-adapter-claude","ai-jue-adapter-codex"],targets:{claude:{artifact:"project"},codex:{artifact:"project"}}};',
+    "jue.config.js",
+    'module.exports={presets:["neutral"],extensions:["ai-jue-adapter-claude","ai-jue-adapter-codex"],targets:{claude:{artifact:"project"},codex:{artifact:"project"}}};',
   );
   put(source, canonical, doc("version one"));
-  put(source, ".ai/skills/review/references/check.md", "test marker");
+  put(source, ".agents/skills/review/references/check.md", "test marker");
   git("add", ".");
   git("commit", "-m", "initial");
   git("push", "origin", "main");
@@ -160,6 +217,8 @@ try {
       "claude",
       "--adapter",
       "codex",
+      "--adapter",
+      "grok",
     ]);
     assert.match(
       run(home, ["apply", "--sync", "--dry-run"], false),
@@ -168,6 +227,12 @@ try {
     run(home, ["apply", "--sync", "--trust-revision", first, "--dry-run"]);
     assert.equal(fs.existsSync(path.join(home, skill)), home === a);
     run(home, ["apply", "--sync", "--trust-revision", first]);
+    if (home === a) {
+      const state = JSON.parse(run(home, ["inspect", "--sync"]));
+      assert.ok(!state.managed.includes("claude/review"), "must not claim pre-existing copy");
+      run(home, ["apply", "--sync", "--trust-revision", first, "--accept-remote", "claude/review"]);
+    }
+    assert.deepEqual(JSON.parse(run(home, ["inspect", "--sync"])).targets, ["claude", "codex"]);
     assert.match(get(home, skill), /version one/);
     assert.equal(
       get(home, ".agents/skills/review/references/check.md"),
@@ -180,14 +245,20 @@ try {
   // directory that enabled sync. Only the bound profile may receive the update.
   const receiver = path.join(path.dirname(cli), "personal-sync/receive.js");
   const inherited = { ...env, HOME: a, USERPROFILE: a };
-  const other = get(a, ".ai-jue/sync/device.json");
+  const bindingFile = ".ai-jue/sync/device.json";
+  const other = get(a, bindingFile);
+  const envelope = JSON.parse(other);
+  envelope.data += " ";
+  put(a, bindingFile, JSON.stringify(envelope));
+  assert.match(run(a, ["apply", "--sync"], false), /Untrusted device state/);
+  put(a, bindingFile, other);
   assert.notEqual(spawnSync(process.execPath, [receiver], { env: inherited }).status, 0);
   const receipt = spawnSync(process.execPath, [receiver, b], {
     cwd: work, env: inherited, encoding: "utf8",
   });
-  assert.equal(receipt.status, 0, receipt.stderr);
+  assert.notEqual(receipt.status, 0);
   assert.equal(get(a, ".ai-jue/sync/device.json"), other);
-  assert.match(receipt.stdout, /"files":\[\]/);
+  assert.match(receipt.stderr, /mismatch/);
   if (process.argv.includes("--timeout")) {
     const checkout = path.join(b, ".ai-jue/sync/checkout");
     put(b, "stall.cjs", "setInterval(() => {}, 1000)");
@@ -207,6 +278,7 @@ try {
     assert.match(get(b, skill), /version one/);
     git("-C", checkout, "config", "--unset", "remote.origin.uploadpack");
     assert.match(run(b, ["apply", "--sync"]), /"files":\[\]/);
+    assert.match(JSON.parse(run(b, ["inspect", "--sync"])).status, /^Current/);
   }
   if (process.argv.includes("--native"))
     execFileSync(
@@ -215,7 +287,7 @@ try {
       { cwd: work, env: { ...env, HOME: b, USERPROFILE: b }, stdio: "inherit" },
     );
   // Exercise the same commands as a second, configured project receiving a user skill.
-  fs.rmSync(path.join(project, ".ai/skills/review"), { recursive: true });
+  fs.rmSync(path.join(project, ".agents/skills/review"), { recursive: true });
   const capture = [
     "init",
     "--from",
@@ -235,11 +307,13 @@ try {
   );
   assert.match(get(b, skill), /version one/);
   put(a, skill, doc("version two"));
-  assert.match(run(a, ["apply", "--sync"]), /"pending":\["claude\/review"\]/);
+  assert.match(run(a, ["apply", "--sync"]), /"files":\[\]/);
   run(a, ["apply", "--sync", "--publish", "claude/review"]);
   put(b, skill, doc("offline edit"));
   assert.match(run(b, ["apply", "--sync"], false), /Conflict: claude\/review/);
   assert.match(get(b, skill), /offline edit/);
+  assert.match(get(b, canonical), /version two/);
+  assert.match(run(b, ["apply", "--sync"], false), /Conflict: claude\/review/);
   const comparison = JSON.parse(
     run(b, ["apply", "--sync", "--compare", "claude/review"]),
   );
@@ -272,11 +346,11 @@ try {
     work,
   );
   assert.deepEqual(
-    fs.readFileSync(path.join(work, ".ai/skills/collected/assets/data.bin")),
+    fs.readFileSync(path.join(work, ".agents/skills/collected/assets/data.bin")),
     Buffer.from([0, 255, 0]),
   );
-  assert.ok(!fs.existsSync(path.join(work, ".ai/skills/private")));
-  put(work, ".ai/skills/collected/assets/extra.txt", "owned by the asset repo");
+  assert.ok(!fs.existsSync(path.join(work, ".agents/skills/private")));
+  put(work, ".agents/skills/collected/assets/extra.txt", "owned by the asset repo");
   const collect = [
     "init",
     "--from",
@@ -287,13 +361,14 @@ try {
     "collected",
   ];
   const preview = JSON.parse(run(a, [...collect, "--dry-run"], true, work));
-  assert.ok(preview.conflicts.includes("skills/collected/assets/extra.txt"));
+  assert.ok(preview.conflicts.includes(".agents/skills/collected/assets/extra.txt"));
   run(a, collect, false, work);
   assert.equal(
-    get(work, ".ai/skills/collected/assets/extra.txt"),
+    get(work, ".agents/skills/collected/assets/extra.txt"),
     "owned by the asset repo",
   );
   git("pull", "--ff-only", "origin", "main");
+  checkScheduledReceive(b, receiver);
   put(
     source,
     canonical,
@@ -311,7 +386,7 @@ try {
   );
   assert.ok(!get(b, skill).includes("allowed-tools"));
   put(source, canonical, doc("version one"));
-  put(source, ".ai/skills/review/scripts/check.js", "// requires review\n");
+  put(source, ".agents/skills/review/scripts/check.js", "// requires review\n");
   git("add", ".");
   git("commit", "-m", "script");
   git("push", "origin", "main");
@@ -341,20 +416,70 @@ try {
   );
   put(
     source,
-    "ai.config.js",
-    'module.exports={preset:"neutral",extensions:["ai-jue-adapter-claude","ai-jue-adapter-codex"],capabilities:{external:{source:"file:./vendor/external",type:"skill"}}};',
+    "jue.config.js",
+    'module.exports={presets:["neutral"],extensions:["ai-jue-adapter-claude","ai-jue-adapter-codex"],capabilities:{external:{source:"file:./vendor/external",type:"skill"}}};',
   );
-  put(source, "vendor/external/SKILL.md", doc("requires a lock"));
+  put(source, "vendor/external/SKILL.md", doc("committed input").replace("name: review", "name: external"));
   git("add", ".");
-  git("commit", "-m", "unlocked source");
+  git("commit", "-m", "tracked source");
   git("push", "origin", "main");
-  const invalid = git("rev-parse", "HEAD");
-  assert.match(
-    run(b, ["apply", "--sync", "--trust-revision", invalid], false),
-    /Frozen skill generation failed/,
-  );
+  run(b, ["apply", "--sync", "--trust-revision", git("rev-parse", "HEAD")]);
+  assert.match(get(b, ".claude/skills/external/SKILL.md"), /committed input/);
+  git("rm", "-r", ".agents/skills/review");
+  git("commit", "-m", "remove upstream skill");
+  git("push", "origin", "main");
+  assert.match(run(b, ["apply", "--sync", "--trust-revision", git("rev-parse", "HEAD"),
+    "--accept-remote", "claude/review"], false), /Local copy preserved/);
   assert.match(get(b, skill), /version one/);
-  assert.ok(!fs.existsSync(path.join(b, ".claude/skills/external/SKILL.md")));
+  run(b, ["apply", "--sync", "--trust-revision", git("rev-parse", "HEAD")]);
+  assert.match(get(b, skill), /version one/);
+  assert.ok(!JSON.parse(run(b, ["inspect", "--sync"])).managed.includes("claude/review"));
+  if (process.argv.includes("--scale")) {
+    // One active target tree with 100 enrolled skills and 900 unrelated originals.
+    for (let i = 1; i < 100; i++)
+      put(source, ".agents/skills/sample-" + i + "/SKILL.md", "Item " + i);
+    for (let i = 0; i < 900; i++)
+      put(b, ".agents/skills/local-" + i + "/SKILL.md", "Local " + i);
+    git("add", ".");
+    git("commit", "-m", "scale fixture");
+    git("push", "origin", "main");
+    run(b, ["apply", "--sync", "--trust-revision", git("rev-parse", "HEAD")]);
+    const state = JSON.parse(run(b, ["inspect", "--sync"]));
+    assert.equal(state.managed.filter(key => key.startsWith("codex/")).length, 100);
+    // Instrument the Node filesystem methods only in the two isolated receive processes.
+    const probe = path.join(tmp, "reads.cjs");
+    const log = path.join(tmp, "reads.log");
+    put(tmp, "reads.cjs", String.raw`
+      const fs = require("node:fs"), path = require("node:path");
+      for (const [api, key] of [[fs, "readFileSync"], [fs, "readFile"], [fs.promises, "readFile"]]) {
+        const original = api[key];
+        api[key] = function(file, ...args) {
+          if (typeof file === "string") {
+            const name = path.relative(${JSON.stringify(b)}, file).split(path.sep).join("/");
+            if (name.startsWith(".agents/skills/") || name.startsWith(".claude/skills/"))
+              fs.appendFileSync(${JSON.stringify(log)}, name + "\n");
+          }
+          return original.call(this, file, ...args);
+        };
+      }
+    `);
+    function reads() {
+      fs.writeFileSync(log, "");
+      env.NODE_OPTIONS = '--require="' + probe.replaceAll("\\", "/") + '"';
+      try { run(b, ["apply", "--sync"]); }
+      finally { delete env.NODE_OPTIONS; }
+      return [...new Set(fs.readFileSync(log, "utf8").split("\n").filter(Boolean))].sort();
+    }
+    assert.deepEqual(reads(), []);
+    put(source, ".agents/skills/sample-1/references/check.md", "incremental");
+    git("add", ".");
+    git("commit", "-m", "one attachment");
+    git("push", "origin", "main");
+    assert.deepEqual(reads(), [".agents/skills/sample-1/SKILL.md", ".agents/skills/sample-1/references/check.md",
+      ".claude/skills/sample-1/SKILL.md", ".claude/skills/sample-1/references/check.md"]);
+    assert.equal(get(b, ".agents/skills/sample-1/references/check.md"), "incremental");
+    console.log("1,000 Codex skills, 100 managed. No-op read 0 targets. One update read only its two projections.");
+  }
   run(b, ["apply", "--sync", "--disconnect"]);
   assert.match(run(b, ["inspect", "--sync"]), /disconnected/);
   assert.match(get(b, skill), /version one/);

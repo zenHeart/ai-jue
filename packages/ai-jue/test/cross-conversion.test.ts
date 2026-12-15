@@ -6,28 +6,25 @@ import { afterEach, describe, expect, it } from "vitest";
 import { applyChangesOrThrow, type Adapter, type CanonicalDocument } from "ai-jue-core";
 import claudeExtension from "../../ai-jue-adapter-claude/src/index";
 import codexExtension from "../../ai-jue-adapter-codex/src/index";
-import cursorExtension from "../../ai-jue-adapter-cursor/src/index";
 import hermesExtension from "../../ai-jue-adapter-hermes/src/index";
 import openclawExtension from "../../ai-jue-adapter-openclaw/src/index";
 
 const claudeAdapter = claudeExtension.adapters[0];
 const codexAdapter = codexExtension.adapters[0];
-const cursorAdapter = cursorExtension.adapters[0];
 const hermesAdapter = hermesExtension.adapters[0];
 const openclawAdapter = openclawExtension.adapters[0];
 
-type CoreTargetName = "claude" | "codex" | "cursor";
+type CoreTargetName = "claude" | "codex";
 
 const CORE_ADAPTERS: Record<CoreTargetName, Adapter> = {
   claude: claudeAdapter,
   codex: codexAdapter,
-  cursor: cursorAdapter,
 };
 
 /**
  * Portable Canonical fixture covering every atomic Capability plus global
- * context. Claude and Cursor project all six capabilities; Codex projects
- * the three-target common subset (`context`, `skills`, `agents`, `hooks`).
+ * context. Claude and Codex share
+ * the common subset (`context`, `skills`, `agents`, `hooks`).
  */
 const PORTABLE_CANONICAL: CanonicalDocument = {
   context: {
@@ -103,7 +100,6 @@ const PRIVATE_SENTINELS = [
   "statusLine",
   "permissions",
   "temperature",
-  "private-cursor-dist",
   "approval_policy",
   "sandbox_mode",
 ];
@@ -137,25 +133,6 @@ async function writeWithPrivateSettings(
     return;
   }
 
-  if (target === "cursor") {
-    fs.writeFileSync(path.join(dir, "AGENTS.md"), "PRIVATE_UNMANAGED_PROSE_CURSOR\n", "utf8");
-    const changes = await cursorAdapter.write(canonical, {
-      artifactRoot: dir,
-      scope: "project",
-      toolsConfig: {
-        temperature: 0.3,
-        ignore: ["private-cursor-dist/"],
-      },
-    });
-    applyChangesOrThrow(dir, changes);
-    const settings = JSON.parse(
-      fs.readFileSync(path.join(dir, ".cursor", "settings.json"), "utf8"),
-    );
-    expect(settings.temperature).toBe(0.3);
-    expect(fs.existsSync(path.join(dir, ".cursorignore"))).toBe(true);
-    return;
-  }
-
   // Codex: seed private TOML settings and unmanaged prose in AGENTS.md.
   fs.writeFileSync(path.join(dir, "AGENTS.md"), "PRIVATE_UNMANAGED_PROSE_CODEX\n", "utf8");
   fs.mkdirSync(path.join(dir, ".codex"), { recursive: true });
@@ -174,7 +151,7 @@ async function writeWithPrivateSettings(
 /**
  * Normalizes target-default metadata that carries identical semantics across
  * Adapters (such as implicit vs explicit `name === key` on agents/commands and
- * Cursor's default `type: "stdio"` on command-based MCP servers) without hiding
+ * the default `type: "stdio"` on command-based MCP servers) without hiding
  * any key drift or semantic divergence.
  */
 function normalizePortableProjection(
@@ -253,12 +230,9 @@ describe("cross-adapter conversion regressions (A.write -> A.read -> B.write -> 
   }
 
   const corePairs: Array<{ from: CoreTargetName; to: CoreTargetName; fullSix: boolean }> = [
+    { from: "claude", to: "claude", fullSix: true },
     { from: "codex", to: "claude", fullSix: false },
-    { from: "claude", to: "cursor", fullSix: true },
-    { from: "cursor", to: "claude", fullSix: true },
     { from: "claude", to: "codex", fullSix: false },
-    { from: "cursor", to: "codex", fullSix: false },
-    { from: "codex", to: "cursor", fullSix: false },
   ];
 
   it.each(corePairs)(
@@ -389,10 +363,10 @@ describe("cross-adapter conversion regressions (A.write -> A.read -> B.write -> 
     });
   });
 
-  it("converts flat skills through Hermes without introducing a general/ key prefix (Claude -> Hermes -> Cursor)", async () => {
+  it("converts flat skills through Hermes without introducing a general/ key prefix (Claude -> Hermes -> Codex)", async () => {
     const dirClaude = freshDir("claude-hermes-src");
     const dirHermes = freshDir("hermes-mid");
-    const dirCursor = freshDir("cursor-hermes-dst");
+    const dirCodex = freshDir("codex-hermes-dst");
 
     applyChangesOrThrow(
       dirClaude,
@@ -415,10 +389,10 @@ describe("cross-adapter conversion regressions (A.write -> A.read -> B.write -> 
     expect(canonical2.skills?.review).toEqual(canonical1.skills?.review);
 
     applyChangesOrThrow(
-      dirCursor,
-      await cursorAdapter.write(canonical2, { artifactRoot: dirCursor, scope: "project" }),
+      dirCodex,
+      await codexAdapter.write(canonical2, { artifactRoot: dirCodex, scope: "project" }),
     );
-    const canonical3 = await cursorAdapter.read({ artifactRoot: dirCursor, scope: "project" });
+    const canonical3 = await codexAdapter.read({ artifactRoot: dirCodex, scope: "project" });
     expect(Object.keys(canonical3.skills ?? {})).toEqual(["review"]);
     expect(canonical3.skills?.review).toEqual(canonical1.skills?.review);
     expect(canonical3.context?.global).toBe(canonical1.context?.global);

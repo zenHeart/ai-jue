@@ -1,113 +1,33 @@
-# Project Configuration Reference
+# Project configuration
 
-> [!NOTE]
-> `targets.<adapter>` `artifact`, `enabled`, and `scope` values participate in
-> apply selection. `scope` is exactly `project | user`; CLI `--scope` wins over
-> target configuration, and the default is `project`. An Adapter must
-> explicitly declare `user` support before it can write under the user home.
-
-The recommended project configuration file is root `ai.config.js` (several
-additional config filenames are also discovered via `cosmiconfig`; see
-"Discovery and errors" below). It selects Presets, Extensions, and Targets and
-supplies highest-priority project overrides. Preset `package.json#ai` is a
-different container; see [Preset Manifest](preset-manifest.md).
+`jue.config.js` is optional. The default workspace is the Git worktree root, or the current directory outside Git. Use `--config` to select another source directory or its configuration file. The destination remains the authorized workspace or user home. Review JavaScript before loading it. Use `export default` in ES modules.
 
 ```js
-export default {
+module.exports = {
   presets: ["base", "team"],
-  capabilities: {},
-  extensions: ["ai-jue-adapter-openclaw"],
-  targets: {
-    claude: { artifact: "project", scope: "user" },
-    codex: { artifact: "auto", scope: "project" }
-  },
-  context: { global: "Project-specific constraints." },
-  skills: {},
-  agents: {},
-  commands: {},
-  rules: {},
-  hooks: {},
-  mcp: { servers: {} },
-  tools: { codex: {}, openclaw: {} },
-  language: "en"
-};
+  extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
+  skills: { review: { prompt: "Check tests. Read references/team.md." } }
+}
 ```
 
-## Top-level fields
+Jue expands nested dependencies before each preset, then processes `presets` in order, explicit `capabilities`, original project assets in `.agents/`, user text in the root `AGENTS.md` and inline fields in `jue.config.js`. Objects merge by key, later arrays and scalars win, and global instructions append. An inline body keeps inherited attachments. Different independent copies with the same ID require a source decision.
 
-| Field | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `presets` | `string[]` | `base` if resolvable, explicit arrays require at least one item | Ordered Preset references |
-| `capabilities` | `Record<string, CapabilityRef>` | `{}` | External leaf Capabilities |
-| `extensions` | `string[]` | unset (auto-discovery) | Explicit Extension trust allowlist; when declared, only listed packages load |
-| `targets` | `Record<string, TargetSelection>` | `{}` | Targets and Artifact choices |
-| `context.global` | `string` | `""` | Highest-priority project context |
-| `skills` | `Record<string, Skill>` | `{}` | Inline skill overrides |
-| `agents` | `Record<string, Agent>` | `{}` | Inline agent overrides |
-| `commands` | `Record<string, Command>` | `{}` | Inline command overrides |
-| `rules` | `Record<string, Rule>` | `{}` | Inline rule overrides |
-| `hooks` | `Record<string, Hook>` | `{}` | Inline hook overrides |
-| `mcp.servers` | `Record<string, McpServer>` | `{}` | MCP servers |
-| `tools` | `Record<string, unknown>` | `{}` | target-specific settings |
-| `language` | `"zh" \| "en"` | `"en"` | Generated-content language |
+When the target reads the same root `AGENTS.md`, Jue preserves user text in place. Only preset and inline instructions go in the managed block. After you remove the last instruction source, the next full apply removes the managed block and preserves every byte outside it. Other targets receive the combined instructions.
 
-Unknown fields fail.
+## Scope and local data
 
-## `TargetSelection`
+- `extensions` lists trusted packages. `targets` selects `enabled`, `artifact`, `scope` and `onUnsupported` per Adapter. `--scope` overrides the target. Use `tools` for private target settings and `language` for generated content.
+- `runtimeDir` is a relative project path, default `.ai-jue`. `JUE_HOME` is an absolute personal path, default `~/.ai-jue`. Choose separate empty directories. Keep both out of version control and packages.
+- Maintain original skills under `.agents/skills/<id>/`. Generated files use local receipts. A matching existing file retains its owner. Preserve unresolved local edits.
 
-| Field | Type | Default | Rule |
-| --- | --- | --- | --- |
-| `enabled` | `boolean` | `true` | `false` skips auto-discovery and `--all`; an explicit `--adapter` remains an explicit user selection |
-| `artifact` | `string \| "auto"` | `"auto"` | Declared by the Adapter |
-| `scope` | `"project" \| "user"` | `"project"` | Select the project or user Artifact root; fail before writing when unsupported by the Adapter |
-| `onUnsupported` | `"error" \| "skip"` | `"error"` | `skip` removes the target's unsupported Capability subset and continues; CLI `--skip-unsupported` overrides it for one run |
+[Preset](preset-manifest.md) · [Capability](../specs/capability-source.md) · [CLI](cli/workflow.md)
 
-`auto` selects the Adapter's stable default Artifact. Select a non-default
-Artifact explicitly through `artifact` or `--artifact`; the selection stays in
-the Artifact conversion environment and never enters Canonical DSL.
+## Local Git exclusions
 
-Config discovery and Artifact roots are independent. `scope: "user"` still
-loads Presets, Capabilities, and the lock from the current project, while Core
-authorizes the user home as the Artifact root. Plugin, compatible-bundle, and
-skill-plugin kinds cannot be combined with user scope.
+A project runtime contains its own `.gitignore`. In an ordinary worktree with a dedicated `.git` directory, Jue appends only the managed skill file paths to the local Git exclude file after writing the skill. Existing rules stay intact. Linked worktrees share Git metadata, so check their exclusion rules separately.
 
-## Extension loading
+Use `jue inspect --diagnostics` to find tracked runtime records and ignored shared files. Review the paths to distinguish generated copies from originals. Check `git status --ignored` before committing.
 
-Installing a dependency is not trust. Declaring `extensions` enables the trust
-allowlist (accepting package names or built-in short aliases): only Extension
-and Adapter packages explicitly listed in `extensions` can load executable
-entrypoints; unlisted installed packages are skipped with a visible warning
-during discovery, and explicitly requesting an unlisted package via `--adapter`
-exits `1`. When `extensions` is omitted, Jue discovers installed Adapters
-automatically. `apply` shows and authorizes every actual side effect before
-execution.
+## Shared skills in Grok Build
 
-## Merge order
-
-Lowest to highest priority (matching `packages/ai-jue/src/resolver.ts`):
-
-1. `presets` expanded recursively in array order;
-2. Project local asset directory `.ai/` (falling back to `.jue/` when `.ai/` does not exist);
-3. Root `AGENTS.md` (user content outside managed blocks, merged into `context.global`);
-4. Local files declared in `extends`;
-5. Project external `capabilities` references;
-6. Inline Canonical fields in the project config file;
-7. `tools.<target>` passed separately as current-target Adapter configuration.
-
-`context.global` appends across layers. Structured capabilities merge by ID. Objects merge recursively by key, later arrays and scalars win. `tools.<target>` goes to the target adapter separately.
-
-## Discovery and errors
-
-Core discovers project configuration from `<cwd>` via `cosmiconfig("ai")` in
-this search order:
-
-`ai.config.{js,cjs,json}` -> `.airc.{js,cjs,json}` ->
-`jue.config.{js,cjs,json}` -> `.juerc.{js,cjs,json}` -> `package.json#ai`.
-
-`jue apply --config <path>` and `jue inspect --config <path>` accept a config file
-or asset-repository directory. Presets, `.ai/`, Capabilities, and the lock resolve
-from that configuration root; Artifacts still write to the current project or the
-user root selected by `--scope user`.
-
-Schema validation failure, unknown fields, duplicate IDs, invalid Targets, or
-incompatible Extension APIs exit `1` and prevent partial apply.
+Use `--adapter grok` for starter skills, selected skills and personal sync. The installed Codex Adapter writes the shared Agent Skills format once. Verify discovery in each client separately. For an existing Grok-specific skill compare the two copies before enabling it.

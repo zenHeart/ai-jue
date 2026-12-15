@@ -1,11 +1,12 @@
 # jue-preset-base Specification
 
 > Status: Draft
-> Version: 1.4.0
+> Version: 3.0.0
 
 ## 1. Positioning
 
-`jue-preset-base` provides four bilingual skills for discovering, capturing, composing, adapting and sharing assets. The npm package includes dependencies on the CLI and the Claude Code and Codex Adapters.
+`jue-preset-base` provides one bilingual skill, `jue`, for discovering, capturing, composing, adapting and sharing assets. The npm package includes dependencies on the CLI and the Claude Code and Codex Adapters.
+
 ## 2. Canonical structure
 
 ```text
@@ -14,8 +15,9 @@ packages/jue-preset-base/
 ├── AGENTS.en.md
 ├── commands/<command-id>/prompt.md
 ├── commands/<command-id>/prompt.en.md
-├── skills/<skill-id>/SKILL.md
-├── skills/<skill-id>/SKILL.en.md
+├── skills/jue/SKILL.md
+├── skills/jue/SKILL.en.md
+├── skills/jue/references/
 └── package.json
 ```
 
@@ -43,17 +45,9 @@ verification, and reviewable delivery.
 
 Storage IDs are Canonical command IDs.
 
-### 3.3 Asset-operation Skills
+### 3.3 One public skill
 
-| Skill | Outcome |
-| --- | --- |
-| `ai-jue` | Select a workflow for the active Agent and asset scope |
-| `jue-extract` | Review recurring topics and capture sanitized project or personal skills |
-| `jue-sync-local` | Preview, apply, and verify across Agents, projects, or user scope |
-| `jue-sync-remote` | Privacy checks, Git synchronization, and frozen restore on a new device |
-
-Skills orchestrate user interaction and verification. ai-jue CLI and Adapters
-own conversion and writes.
+`skills/jue/SKILL.md` and its English variant route requests to extract, reuse and sync instructions in `references/`. Each workflow requires a preview, an appropriate grant and fresh-session verification.
 
 ### 3.4 Extension commands
 

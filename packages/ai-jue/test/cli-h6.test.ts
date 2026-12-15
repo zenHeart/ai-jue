@@ -26,12 +26,13 @@ function runBuiltCli(args: string[], cwd: string) {
     encoding: "utf8",
     env: {
       ...process.env,
+      HOME: cwd, USERPROFILE: cwd,
       AI_JUE_LANG: "en",
     },
   });
 }
 
-describe("CLI H6 hardening: banner, strict parsing, init templates, default language, create-preset validation", () => {
+describe("CLI H6 hardening: banner, strict parsing, init templates, default language", () => {
   const originalCwd = process.cwd();
   const tempDirs: string[] = [];
 
@@ -58,24 +59,25 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       expect(res.stdout.trim()).toBe(PKG_VERSION);
     });
 
-    it("emits pure parseable JSON on stdout for `jue check --json` without banner pollution", () => {
+    it("emits pure parseable JSON on stdout for `jue inspect --assets` without banner pollution", () => {
       const dir = makeTempDir("jue-h6-check-json-");
       fs.writeFileSync(
-        path.join(dir, "ai.config.js"),
+        path.join(dir, "jue.config.js"),
         'module.exports = { context: { global: "No presets" } };\n',
       );
 
-      const res = runBuiltCli(["check", "--json"], dir);
+      const res = runBuiltCli(["inspect", "--assets"], dir);
 
       expect(res.status).toBe(0);
       expect(res.stdout).not.toMatch(/locize|i18next/i);
       expect(() => JSON.parse(res.stdout)).not.toThrow();
-      expect(JSON.parse(res.stdout)).toEqual({ presets: [] });
+      expect(JSON.parse(res.stdout)).toMatchObject({ skills: [] });
     });
   });
 
   describe("2. yargs strict mode across top-level and nested subcommands", () => {
     it.each([
+      ["misspelled adapter", ["apply", "--adpater", "codex"]],
       ["unknown option on apply", ["apply", "--target", "codex"]],
       ["unknown top-level command", ["preset", "create", "demo"]],
       ["unknown option on init", ["init", "--unknown-flag"]],
@@ -94,29 +96,24 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       expect(res.stderr).toMatch(/unknown argument/i);
     });
 
-    it("preserves registered compatibility alias --adpater on apply", () => {
-      const dir = makeTempDir("jue-h6-adpater-");
-      fs.writeFileSync(
-        path.join(dir, "ai.config.js"),
-        'module.exports = { context: { global: "Compat test" } };\n',
-      );
+    it.each(["list", "check", "validate", "format", "capability", "extension", "create-preset"])(
+      "rejects removed command %s without writing", command => {
+        const dir = makeTempDir("jue-removed-");
+        const res = runBuiltCli([command], dir);
+        expect(res.status).not.toBe(0);
+        expect(fs.readdirSync(dir)).toEqual([]);
+      },
+    );
 
-      const res = runBuiltCli(["apply", "--adpater", "codex", "--dry-run"], dir);
-
-      expect(res.status).toBe(0);
-      expect(res.stderr).not.toMatch(/unknown argument/i);
-      expect(res.stderr).toMatch(/--adpater/i);
-    });
-
-    it("accepts --artifact-kind alias and global --lang flag under strict mode", () => {
+    it("accepts --artifact and global --lang flag under strict mode", () => {
       const dir = makeTempDir("jue-h6-valid-flags-");
       fs.writeFileSync(
-        path.join(dir, "ai.config.js"),
+        path.join(dir, "jue.config.js"),
         'module.exports = { context: { global: "Flag test" } };\n',
       );
 
       const res = runBuiltCli(
-        ["apply", "--adapter", "codex", "--artifact-kind", "project", "--dry-run", "--lang", "en"],
+        ["apply", "--adapter", "codex", "--artifact", "project", "--dry-run", "--lang", "en"],
         dir,
       );
 
@@ -126,7 +123,7 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
   });
 
   describe("3. init config template alignment (ESM & CJS, schema valid, no broken @type)", () => {
-    it("generates a CJS ai.config.js template that loads cleanly and passes ConfigSchema", async () => {
+    it("generates a CJS jue.config.js template that loads cleanly and passes ConfigSchema", async () => {
       const dir = makeTempDir("jue-h6-init-cjs-");
       const content = renderConfigTemplate("base", false);
 
@@ -137,7 +134,7 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       expect(content).toContain('presets: ["base"]');
       expect(content).toContain('language: "en"');
 
-      fs.writeFileSync(path.join(dir, "ai.config.js"), content);
+      fs.writeFileSync(path.join(dir, "jue.config.js"), content);
       process.chdir(dir);
 
       const loaded = await loadConfig();
@@ -148,7 +145,7 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       expect(parsed.agents).toEqual({});
     });
 
-    it("generates an ESM ai.config.js template for type=module projects that loads cleanly and passes ConfigSchema", async () => {
+    it("generates an ESM jue.config.js template for type=module projects that loads cleanly and passes ConfigSchema", async () => {
       const dir = makeTempDir("jue-h6-init-esm-");
       fs.writeFileSync(
         path.join(dir, "package.json"),
@@ -163,7 +160,7 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       expect(content).toContain('presets: ["my-team"]');
       expect(content).toContain('language: "en"');
 
-      fs.writeFileSync(path.join(dir, "ai.config.js"), content);
+      fs.writeFileSync(path.join(dir, "jue.config.js"), content);
       process.chdir(dir);
 
       const loaded = await loadConfig();
@@ -220,18 +217,4 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
     });
   });
 
-  describe("5. create-preset CLI rejects unsafe names", () => {
-    it("exits non-zero and creates nothing when given a path traversal name via CLI", () => {
-      const parentDir = makeTempDir("jue-h6-create-preset-");
-      const workDir = path.join(parentDir, "workspace");
-      fs.mkdirSync(workDir, { recursive: true });
-
-      const res = runBuiltCli(["create-preset", "../escaped"], workDir);
-
-      expect(res.status).toBe(1);
-      expect(res.stderr).toMatch(/invalid preset name/i);
-      expect(fs.readdirSync(workDir)).toEqual([]);
-      expect(fs.readdirSync(parentDir)).toEqual(["workspace"]);
-    });
-  });
 });

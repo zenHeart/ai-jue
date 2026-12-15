@@ -20,7 +20,7 @@ OpenClaw 官方文档（2026-08 核验）还定义了独立可安装表面 Compa
 | OpenClaw 表面 | 是什么 | 与 Jue 的关系 |
 | --- | --- | --- |
 | Workspace | 项目内 skills/hooks/AGENTS | Adapter 已实现 |
-| **Compatible bundle** | 安装 Claude / Codex / Cursor 布局，映射为 OpenClaw 能力 | **应用 Claude/Codex 已有 plugin 产物，零新布局** |
+| **Compatible bundle** | 安装 Claude / Codex 布局，映射为 OpenClaw 能力 | **应用 Claude/Codex 已有 plugin 产物，零新布局** |
 | Native plugin | `openclaw.plugin.json` + 进程内 TS 运行时 | 超出 Canonical 能力包；**本 RFC 非目标** |
 
 Hermes 的「plugin」是另一套产品语义：
@@ -54,7 +54,7 @@ Hermes 的「plugin」是另一套产品语义：
 
 ```bash
 openclaw plugins install ./my-bundle
-openclaw plugins list          # Format: bundle；Bundle format: claude|codex|cursor
+openclaw plugins list          # Format: bundle；Bundle format: claude|codex
 openclaw plugins inspect <id>
 ```
 
@@ -64,7 +64,6 @@ openclaw plugins inspect <id>
 | --- | --- | --- |
 | Codex | `.codex-plugin/plugin.json` | skills；hooks（仅 `HOOK.md`+`handler.ts|js`）；MCP |
 | Claude | `.claude-plugin/plugin.json` 或无 manifest 默认布局 | skills；`commands/`→当 skill 根；MCP；settings/LSP；**agents / hooks.json 仅 detect** |
-| Cursor | `.cursor-plugin/plugin.json` | skills；commands→skills；其余多 detect-only |
 
 安全边界：bundle **不**加载任意 in-process 模块；比 native plugin 更窄——这正适合
 Jue 从 Canonical 导出的内容包。
@@ -114,7 +113,7 @@ Jue 从 Canonical 导出的内容包。
 1. **默认 bundle 基底：`claude`**（ai-assets 以 skills/commands 为主；Claude `commands/`→OpenClaw skill 根）。
 2. 当 Canonical **含 hooks** 且需要 OpenClaw **可执行** hooks 时，改用 **`codex`** 基底（官方：仅 Codex 式 `HOOK.md`+handler 可执行；Claude `hooks/hooks.json` 为 detect-only）。
 3. 选择来源：`tools.openclaw.bundleAdapter` 指定生成兼容 Bundle 的 Extension 包。
-   旧配置中的 `tools.openclaw.bundleFormat: "claude" | "codex" | "cursor" | "auto"`
+   旧配置中的 `tools.openclaw.bundleFormat: "claude" | "codex" | "auto"`
    在通用配置规范化阶段迁移为 `bundleAdapter`，`auto` 根据 hooks 选择 provider。
 4. Adapter 代码路径：OpenClaw `write` 在 `compatible-bundle` 分支调用已选 Extension
    的 Adapter，禁止复制粘贴第二套目录逻辑。fallback 可在 Adapter metadata 与 Artifact
@@ -231,7 +230,6 @@ export default {
 1. OpenClaw CLI 是否在所有 CI 环境提供；当前合同为 CLI 可用时 install+inspect，
    CLI 缺席时返回结构化 `unconfirmed`。
 2. Hermes skill-plugin 是否增加真实 `hermes plugins install/list` headless 证据。
-3. Cursor 仅作为显式 `bundleAdapter` provider 的第三基底；规范化后的 `auto` 不选 Cursor。
 
 ## 实施切片
 

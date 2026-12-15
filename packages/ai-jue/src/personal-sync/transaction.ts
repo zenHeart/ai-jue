@@ -1,7 +1,6 @@
-import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
-import { randomUUID } from "node:crypto";
+import { readDeviceState, writeDeviceState } from "../ownership";
 import { hashArtifactContent, type ArtifactChange } from "ai-jue-core";
 import { installFiles, safe } from "./skills";
 
@@ -64,34 +63,33 @@ export function transact<T>(
     forward: changes,
     reverse: reverseChanges(changes),
   };
-  const tmp = path.join(dir, randomUUID() + ".tmp");
-  fs.writeFileSync(tmp, JSON.stringify(receipt), { mode: 0o600 });
-  fs.renameSync(tmp, path.join(dir, "pending.json"));
+  writeDeviceState(safe(dir, "pending.json"), receipt);
   recover(dir, save);
 }
 export function recover<T>(dir: string, save: (state: T) => void): void {
-  const file = path.join(dir, "pending.json");
+  const file = safe(dir, "pending.json");
   if (!fs.existsSync(file)) return;
-  const receipt: Receipt<T> = JSON.parse(fs.readFileSync(file, "utf8"));
+  const receipt: Receipt<T> = readDeviceState<Receipt<T>>(file);
   installFiles(os.homedir(), pendingChanges(receipt.forward));
   if (pendingChanges(receipt.forward).length)
     throw new Error("Skill readback failed.");
   save(receipt.after);
-  fs.renameSync(file, path.join(dir, "backup.json"));
+  writeDeviceState(safe(dir, "backup.json"), receipt);
+  fs.unlinkSync(file);
 }
 /** Undo restores the asset baseline. Scheduling belongs to the current device. */
-export function undo<T extends { automatic: boolean }>(
+export function undo<T extends { job?: string }>(
   dir: string,
   current: T,
   save: (state: T) => void,
 ): void {
-  const file = path.join(dir, "backup.json");
+  const file = safe(dir, "backup.json");
   if (!fs.existsSync(file)) throw new Error("No local receive backup.");
-  const previous: Receipt<T> = JSON.parse(fs.readFileSync(file, "utf8"));
+  const previous: Receipt<T> = readDeviceState<Receipt<T>>(file);
   transact(
     dir,
     current,
-    { ...previous.before, automatic: current.automatic },
+    { ...previous.before, job: current.job },
     pendingChanges(previous.reverse),
     save,
   );

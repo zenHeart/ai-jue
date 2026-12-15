@@ -32,16 +32,16 @@ afterEach(() => {
 describe("runProjectLinkDiagnostics", () => {
   it("returns RFC-0004 findings for a degraded checkout file", () => {
     const root = tempDir();
-    fs.mkdirSync(path.join(root, ".cursor", "skills"), { recursive: true });
+    fs.mkdirSync(path.join(root, ".grok", "skills"), { recursive: true });
     fs.writeFileSync(
-      path.join(root, ".cursor", "skills", "demo"),
+      path.join(root, ".grok", "skills", "demo"),
       "../../.agents/skills/demo",
     );
 
     expect(runProjectLinkDiagnostics(root)).toEqual([
       expect.objectContaining({
         code: "symlink-checkout-degraded",
-        path: ".cursor/skills/demo",
+        path: ".grok/skills/demo",
       }),
     ]);
   });
@@ -70,6 +70,7 @@ describe("runExtensionDiagnostics", () => {
             { id: "project", aliases: ["workspace", "auto"] },
             { id: "plugin", aliases: ["bundle", "compatible-bundle"] },
           ],
+          skillRoots: { project: ".claude/skills", user: ".claude/skills" },
           discovery: [".claude", "CLAUDE.md"],
         },
       },
@@ -137,7 +138,7 @@ describe("runExtensionDiagnostics", () => {
     const config = {
       presets: ["team"],
       targets: { openclaw: { artifact: "compatible-bundle" } },
-      tools: { openclaw: { bundleAdapter: "ai-jue-adapter-cursor" } },
+      tools: { openclaw: { bundleAdapter: "ai-jue-adapter-claude" } },
     } as any;
     const diagnostics = await runExtensionDiagnostics(OPENCLAW_ADAPTER, {
       applyCheck: {
@@ -158,14 +159,14 @@ describe("runExtensionDiagnostics", () => {
 
   it("resolves relative bundle Adapters from the diagnostics cwd", async () => {
     const root = tempDir();
-    const cursorPackage = path.join(process.cwd(), "packages", "ai-jue-adapter-cursor");
+    const claudePackage = path.join(process.cwd(), "packages", "ai-jue-adapter-claude");
     const config = {
       presets: ["team"],
       targets: { openclaw: { artifact: "compatible-bundle" } },
       tools: { openclaw: { bundleAdapter: "./" } },
     } as any;
     const diagnostics = await runExtensionDiagnostics(OPENCLAW_ADAPTER, {
-      cwd: cursorPackage,
+      cwd: claudePackage,
       applyCheck: {
         canonical: { commands: { demo: { content: "Demo command" } } } as any,
         config,
@@ -230,7 +231,7 @@ describe("inspect handler configuration failures", () => {
     const importSignal = "__JUE_INSPECT_CONFIG_GUARD_IMPORTED__";
     const secret = "fake-secret-value-test-fixture";
     fs.writeFileSync(
-      path.join(root, "ai.config.cjs"),
+      path.join(root, "jue.config.js"),
       `module.exports = () => { throw new Error(${JSON.stringify(secret)}); };\n`,
     );
     fs.writeFileSync(
@@ -239,7 +240,7 @@ describe("inspect handler configuration failures", () => {
         name: "jue-extension-config-guard",
         version: "1.0.0",
         main: "index.js",
-        peerDependencies: { "ai-jue-core": "^2.0.0" },
+        peerDependencies: { "ai-jue-core": "^3.0.0" },
       }),
     );
     fs.writeFileSync(
@@ -258,6 +259,6 @@ describe("inspect handler configuration failures", () => {
     expect(process.exitCode).toBe(1);
     expect(errors.join("\n")).not.toContain(secret);
     expect((globalThis as { __JUE_INSPECT_CONFIG_GUARD_IMPORTED__?: unknown }).__JUE_INSPECT_CONFIG_GUARD_IMPORTED__).toBeUndefined();
-    expect(fs.readdirSync(root)).toEqual(["ai.config.cjs"]);
+    expect(fs.readdirSync(root)).toEqual(["jue.config.js"]);
   });
 });

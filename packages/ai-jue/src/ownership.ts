@@ -1,0 +1,142 @@
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { createHmac, randomBytes } from "node:crypto";
+import { hashArtifactContent, type ApplyScope, type ArtifactChange } from "ai-jue-core";
+import { projectRuntime, userRuntime } from "./paths";
+import { equal, filesAt, hashes, safe, type Fingerprints } from "./personal-sync/skills";
+
+interface Receipt {
+  source: string;
+  files: Fingerprints;
+}
+
+/** A project may contain committed state. Only this user's private runtime can
+ * authenticate the exact worktree, receipt path and bytes previously written. */
+function signature(key: string, file: string, data: string): string {
+  return createHmac("sha256", key).update(file).update("\0").update(data).digest("hex");
+}
+
+function initialized(root: string, marker: string, expected?: string): string | undefined {
+  const file = safe(root, marker);
+  if (fs.existsSync(file)) {
+    const value = fs.readFileSync(file, "utf8").trim();
+    if (/^[a-f0-9]{64}$/.test(value) && (!expected || value === expected)) return value;
+    throw new Error("Untrusted runtime binding. Choose an empty runtime directory.");
+  }
+  if (fs.existsSync(root) && fs.readdirSync(root).length)
+    throw new Error("Runtime directory is already occupied. Choose an empty directory.");
+}
+
+/** A read-only operation never enrolls a runtime or creates a signing key. */
+export function ensureUserRuntime(home = os.homedir(), create = false) {
+  const root = userRuntime(home);
+  let key = initialized(root, "device.key");
+  if (!key && create) {
+    fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+    key = randomBytes(32).toString("hex");
+    fs.writeFileSync(safe(root, "device.key"), key, { mode: 0o600, flag: "wx" });
+  }
+  return { root, key };
+}
+
+/** Bind local authorization to the device, user home, purpose and runtime path.
+ * A copied checkpoint must never authorize recovery into a different home. */
+function stateSignature(file: string, data: string): string {
+  const home = os.homedir();
+  const { key } = ensureUserRuntime(home);
+  if (!key) throw new Error("Missing device key. Review the local runtime.");
+  return signature(key, home + "\0" + file, data);
+}
+
+export function writeDeviceState(file: string, value: unknown): void {
+  const data = JSON.stringify(value);
+  const content = JSON.stringify({ data, mac: stateSignature(file, data) });
+  const tmp = file + "." + randomBytes(16).toString("hex");
+  fs.writeFileSync(tmp, content, { mode: 0o600, flag: "wx" });
+  try {
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
+export function readDeviceState<T>(file: string): T {
+  const { data, mac } = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (typeof data !== "string" || mac !== stateSignature(file, data))
+    throw new Error("Untrusted device state. Review the local runtime before continuing.");
+  return JSON.parse(data);
+}
+
+export interface OwnershipOptions {
+  home: string;
+  runtimeDir?: string;
+  source: string;
+}
+
+/** Keep receipts per physical skill so overlapping Adapters share one baseline. */
+export function ownership(root: string, scope: ApplyScope, options: OwnershipOptions) {
+  const user = userRuntime(options.home);
+  const runtime = scope === "user" ? user : projectRuntime(root, options.runtimeDir, options.home);
+  const receiptPath = (dir: string) => safe(runtime, "receipts/" + hashArtifactContent(dir) + ".json");
+  function keyFor(create: boolean) {
+    const { key } = ensureUserRuntime(options.home, create);
+    if (scope === "project") {
+      const file = safe(runtime, "project");
+      const token = key && signature(key, file, root);
+      const existing = initialized(runtime, "project", token);
+      if (existing && !key) throw new Error("Missing device key. Review this project runtime.");
+      if (!existing && token && create) {
+        fs.mkdirSync(runtime, { recursive: true, mode: 0o700 });
+        fs.writeFileSync(file, token, { mode: 0o600, flag: "wx" });
+        fs.writeFileSync(safe(runtime, ".gitignore"), "*\n", { flag: "wx" });
+      }
+    }
+    return key;
+  }
+  function read(dir: string): Receipt | undefined {
+    const file = receiptPath(dir);
+    if (!fs.existsSync(file)) return;
+    const key = keyFor(false);
+    const { data, mac } = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (!key || typeof data !== "string" || signature(key, file, data) !== mac)
+      throw new Error("Untrusted skill baseline for " + dir);
+    return JSON.parse(data);
+  }
+  function generated(dir: string, verify = false): boolean {
+    const receipt = read(dir);
+    if (receipt && verify && !equal(receipt.files, hashes(filesAt(root, dir))))
+      throw new Error("Generated skill changed locally: " + dir);
+    return Boolean(receipt);
+  }
+  function plan(dir: string, changes: ArtifactChange[], preview: boolean, expected?: Set<string>): ArtifactChange | undefined {
+    const prior = read(dir);
+    const files = hashes(filesAt(root, dir));
+    const complete = () => !expected || (Object.keys(files).length === expected.size &&
+      [...expected].every(name => Object.prototype.hasOwnProperty.call(files, name)));
+    if (!prior && !changes.length && complete()) return;
+    if (prior ? !equal(files, prior.files) || prior.source !== options.source : Object.keys(files).length)
+      throw new Error("Skill conflict at " + dir + ". Compare local edits, attachments and source before updating.");
+
+    for (const change of changes) {
+      const file = change.path.slice(dir.length + 1);
+      if (!change.afterHash || (files[file] ?? null) !== change.beforeHash)
+        throw new Error("Skill changed during planning: " + change.path);
+      files[file] = change.afterHash;
+    }
+    if (!complete()) throw new Error("Skill conflict at " + dir + ". Compare the complete attachment list.");
+    if (!changes.length) return;
+    const key = keyFor(!preview);
+    if (preview || !key) return;
+    const file = receiptPath(dir);
+    const data = JSON.stringify({ source: options.source, files });
+    const content = JSON.stringify({ data, mac: signature(key, file, data) });
+    return {
+      path: path.relative(runtime, file), scope, target: "jue", ownership: "full",
+      kind: prior ? "update" : "create", content, risk: "low", requiresApproval: false,
+      atomicState: "planned", afterHash: hashArtifactContent(content),
+      beforeHash: prior ? hashArtifactContent(fs.readFileSync(file)) : null,
+    };
+  }
+  return { runtime, generated, plan };
+}

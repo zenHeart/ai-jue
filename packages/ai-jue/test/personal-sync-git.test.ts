@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { git, transfer } from "../src/personal-sync/git";
 
 it("terminates a stalled Git transport and permits a subsequent fetch", async () => {
@@ -61,3 +61,21 @@ it("terminates a stalled Git transport and permits a subsequent fetch", async ()
     fs.rmSync(cwd, { recursive: true, force: true });
   }
 }, 15000);
+
+it("gives the initial clone extra time without extending background fetch or publish", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue clone "));
+  const timeout = vi.spyOn(globalThis, "setTimeout");
+  try {
+    git(root, "init", "--bare", "remote");
+    await transfer(root, "clone", ["remote", "checkout"]);
+    expect(timeout).toHaveBeenCalledWith(expect.any(Function), 300_000);
+    for (const operation of ["fetch", "push"] as const) {
+      timeout.mockClear();
+      await expect(transfer(root, operation, ["--invalid-option"])).rejects.toThrow("failed");
+      expect(timeout).toHaveBeenCalledWith(expect.any(Function), 60_000);
+    }
+  } finally {
+    timeout.mockRestore();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

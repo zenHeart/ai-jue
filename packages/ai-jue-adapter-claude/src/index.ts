@@ -14,6 +14,7 @@ const claudeCodeAdapter: Adapter = {
       { id: "project", aliases: ["workspace", "auto"] },
       { id: "plugin", aliases: ["bundle", "compatible-bundle"] },
     ],
+    skillRoots: { project: ".claude/skills", user: ".claude/skills" },
     discovery: [".claude", "CLAUDE.md"],
   },
   supportedScopes: ["project", "user"],

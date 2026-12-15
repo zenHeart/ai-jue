@@ -68,23 +68,6 @@ function tempDir(): string {
   return dir;
 }
 
-function legacyHashDirectory(rootDir: string): string {
-  const hash = crypto.createHash('sha256');
-  const visit = (dir: string): void => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    )) {
-      const absolute = path.join(dir, entry.name);
-      const relative = path.relative(rootDir, absolute).split(path.sep).join('/');
-      hash.update(entry.isDirectory() ? `d:${relative}\0` : `f:${relative}\0`);
-      if (entry.isDirectory()) visit(absolute);
-      if (entry.isFile()) hash.update(fs.readFileSync(absolute));
-    }
-  };
-  visit(rootDir);
-  return hash.digest('hex');
-}
-
 function writeSkill(root: string, body = 'Use the neutral workflow.'): Buffer {
   fs.mkdirSync(path.join(root, 'references', 'nested'), { recursive: true });
   fs.mkdirSync(path.join(root, 'assets'), { recursive: true });
@@ -144,10 +127,7 @@ describe('Capability Source', () => {
       'guides/usage.md': 'Nested root sidecar',
       'search.md': 'Root sidecar',
     });
-    expect(JSON.stringify(result.lock)).not.toContain(root);
-    expect(result.lock.capabilities['neutral-skill'].contentHash).toBe(
-      legacyHashDirectory(skillDir),
-    );
+    expect(JSON.stringify(result)).not.toContain(root);
   });
 
   it('rejects nested symlinks that escape the selected Capability source', async () => {
@@ -213,7 +193,7 @@ describe('Capability Source', () => {
     )).rejects.toThrow(/symlink/);
   });
 
-  it('records only redacted source metadata and hashes in the lock', async () => {
+  it('keeps source paths out of the resolved configuration', async () => {
     const root = tempDir();
     const skillDir = path.join(root, 'capabilities', 'neutral-skill');
     writeSkill(skillDir);
@@ -230,15 +210,8 @@ describe('Capability Source', () => {
       { cacheDir: path.join(root, 'cache') },
     );
 
-    expect(result.lock.capabilities['neutral-skill']).toMatchObject({
-      type: 'skill',
-      sourceType: 'file',
-    });
-    expect(result.lock.capabilities['neutral-skill']).not.toHaveProperty('source');
-    expect(result.lock.capabilities['neutral-skill']).not.toHaveProperty('path');
-    expect(result.lock.capabilities['neutral-skill']).not.toHaveProperty('ref');
     // Must still not leak the resolved absolute filesystem path.
-    expect(JSON.stringify(result.lock)).not.toContain(root);
+    expect(JSON.stringify(result)).not.toContain(root);
   });
 
   it('loads npm: from a local tarball without executing package code', async () => {
@@ -286,7 +259,7 @@ describe('Capability Source', () => {
     });
   }, 30_000);
 
-  it('resolves github: with a local mock archive and deterministic lock', async () => {
+  it('resolves github: with an integrity-checked archive on two cold starts', async () => {
     const root = tempDir();
     const archiveRoot = path.join(root, 'archive', 'neutral-repo-main', 'skill');
     writeSkill(archiveRoot);
@@ -307,7 +280,8 @@ describe('Capability Source', () => {
     const refs = {
       'neutral-skill': {
         source: 'github:example/neutral-repo',
-        ref: 'v1.0.0',
+        ref: 'a'.repeat(40),
+        integrity: sri(archive),
         path: 'skill',
         type: 'skill',
       },
@@ -324,8 +298,18 @@ describe('Capability Source', () => {
       frozen: true,
     });
 
-    expect(first.lock).toEqual(second.lock);
+    expect(first.config).toEqual(second.config);
     expect(first.config.skills?.['neutral-skill']).toBeDefined();
+    const cacheDir = path.join(root, 'cache-a');
+    const dest = capabilityCacheDestination(refs['neutral-skill'], cacheDir);
+    const extracted = path.join(dest, 'unpacked/neutral-repo-main/skill');
+    for (const name of ['extra.md', 'SKILL.md']) {
+      const file = path.join(extracted, name);
+      fs.writeFileSync(file, 'local drift');
+      await expect(loadCapabilityRefs(refs, root, undefined, { cacheDir, frozen: true, readOnly: true }))
+        .rejects.toThrow(/unpacked/);
+      fs.unlinkSync(file);
+    }
   }, 30_000);
 
   it.each([
@@ -749,7 +733,7 @@ describe('Capability Source', () => {
     expect(Object.keys(result.config.rules ?? {})).toEqual(['neutral']);
   });
 
-  it('honors AI_JUE_CACHE_DIR when options.cacheDir is not supplied, so an offline-mirror smoke test cannot leak stub content into the real ~/.cache/ai-jue', async () => {
+  it('keeps default archive caches in the explicitly selected user runtime', async () => {
     const root = tempDir();
     const archiveRoot = path.join(root, 'archive', 'neutral-repo-main', 'skill');
     writeSkill(archiveRoot);
@@ -767,9 +751,9 @@ describe('Capability Source', () => {
         status: 200,
         headers: { 'content-type': 'application/gzip' },
       });
-    const envCacheDir = path.join(root, 'env-cache');
-    const previousEnv = process.env.AI_JUE_CACHE_DIR;
-    process.env.AI_JUE_CACHE_DIR = envCacheDir;
+    const envCacheDir = path.join(fs.realpathSync(root), 'env-cache');
+    const previousEnv = process.env.JUE_HOME;
+    process.env.JUE_HOME = envCacheDir;
 
     try {
       const result = await loadCapabilityRefs(
@@ -783,20 +767,15 @@ describe('Capability Source', () => {
         },
         root,
         undefined,
-        // No `cacheDir` here — this is the default-resolution path a real
-        // `jue apply`/`jue capability update` invocation takes, exactly the
-        // path that used to always fall back to `~/.cache/ai-jue` even when
-        // `AI_JUE_SOURCE_MIRROR_DIR` pointed resolution at synthetic stub
-        // content.
         { fetch: mockFetch as typeof fetch },
       );
 
       expect(result.config.skills?.['neutral-skill']).toBeDefined();
       expect(fs.existsSync(envCacheDir)).toBe(true);
-      expect(fs.readdirSync(path.join(envCacheDir, 'github')).length).toBeGreaterThan(0);
+      expect(fs.readdirSync(path.join(envCacheDir, 'cache', 'github')).length).toBeGreaterThan(0);
     } finally {
-      if (previousEnv === undefined) delete process.env.AI_JUE_CACHE_DIR;
-      else process.env.AI_JUE_CACHE_DIR = previousEnv;
+      if (previousEnv === undefined) delete process.env.JUE_HOME;
+      else process.env.JUE_HOME = previousEnv;
     }
   }, 30_000);
 

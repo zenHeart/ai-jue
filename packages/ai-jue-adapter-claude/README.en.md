@@ -92,7 +92,7 @@ npm install ai-jue-adapter-claude
 
 ## Usage
 
-Configure in `ai.config.js`:
+Configure in `jue.config.js`:
 
 ```javascript
 module.exports = {

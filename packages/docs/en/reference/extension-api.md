@@ -14,10 +14,7 @@ members of the returned Adapter. An Extension may contain multiple Adapters.
 Users select a target by Adapter identity, and Core resolves target context,
 Artifact changes, and confirmation per Adapter.
 
-The current implementation supports multi-Adapter Extensions. `apply`,
-`inspect --diagnostics`, and `extension validate` select a target with
-`package#adapterId` or an Adapter metadata alias. A single-Adapter Extension
-continues to use the package-only selection form.
+For a multi-Adapter package, select an `apply` target by `package#adapterId` or Adapter metadata alias. A single-Adapter package accepts its package name. For diagnostics and fixtures, use `inspect --extension <package> --adapter <id>`.
 
 Module import performs no file write, network access, process execution, or
 global mutation. npm `peerDependencies` declares the consumer-compatible
@@ -29,7 +26,7 @@ The Host resolves Extensions with Node's project-local-first order and validates
 the package name, version, resolved path, and `ai-jue-core` peer range before
 importing the entrypoint. A missing, invalid, or Host-incompatible range fails
 closed; the Host neither falls back to another Adapter copy nor rewrites
-dependencies. `apply`, `extension validate`, and `inspect --diagnostics` use
+dependencies. `apply`, `inspect --extension <package> --fixtures <dir>`, and `inspect --diagnostics` use
 the same resolution result.
 
 ## `defineExtension`
@@ -68,6 +65,8 @@ An Extension with neither Adapters nor Capabilities fails validation.
 
 ## `Adapter`
 
+Declare relative paths in `metadata.skillRoots`. Use `categorized` for a single category layer. Set `readsProjectInstructions` when a project consumes the root `AGENTS.md` directly. The host keeps the original instructions outside the managed block.
+
 ```ts
 interface Adapter {
   id: string;
@@ -92,6 +91,8 @@ interface AdapterMetadata {
   artifacts: readonly { id: string; aliases?: readonly string[] }[];
   defaultArtifact: string;
   discovery?: readonly string[];
+  readsProjectInstructions?: boolean;
+  skillRoots?: Partial<Record<"project" | "user", string>> & { categorized?: boolean };
 }
 
 interface ArtifactTargetContext {

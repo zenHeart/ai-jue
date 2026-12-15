@@ -36,26 +36,17 @@ export function shortAdapterName(adapterName: string): string {
     : adapterName;
 }
 
-/** Normalize legacy config aliases while metadata is being adopted. */
-function normalizeAdapterKey(shortName: string): string {
-  if (shortName === "claude-code" || shortName === "claude") return "claude";
-  return shortName;
-}
-
 /** Config/tools key for a package name or canonical Adapter id. */
 export function adapterConfigKey(adapterName: string, metadata?: AdapterMetadata): string {
-  return metadata?.configKey ?? normalizeAdapterKey(shortAdapterName(adapterName));
+  return metadata?.configKey ?? shortAdapterName(adapterName);
 }
 
 function metadataKeys(adapterName: string, metadata?: AdapterMetadata): string[] {
   const short = shortAdapterName(adapterName);
-  const legacyKey = normalizeAdapterKey(short);
   return [...new Set([
     metadata?.configKey,
     ...(metadata?.aliases ?? []),
     short,
-    legacyKey,
-    ...(legacyKey === "claude" ? ["claude-code"] : []),
     adapterName,
   ].filter((value): value is string => Boolean(value && value.trim())))];
 }
@@ -65,7 +56,7 @@ export interface ResolveArtifactKindInput {
   adapterName: string;
   /** Self-description supplied by the loaded Adapter when available. */
   metadata?: AdapterMetadata;
-  /** CLI --artifact / --artifact-kind, if any. */
+  /** CLI --artifact, if any. */
   cliArtifact?: string | null;
   /** Merged project config (may include targets). */
   config?: {
@@ -119,9 +110,7 @@ export function isTargetEnabled(
 export function resolveArtifactKind(input: ResolveArtifactKindInput): string {
   const short = shortAdapterName(input.adapterName);
   const metadataArtifacts = input.metadata?.artifacts;
-  // Legacy third-party Adapters may omit metadata. They retain a generic
-  // project-only contract; target-specific defaults and aliases live solely
-  // in each Adapter's metadata.
+  // Core supplies the project default. Target aliases belong to Adapter metadata.
   const implemented = metadataArtifacts?.map(({ id }) => id) ?? ["project"];
   const aliases = metadataArtifacts
     ? Object.fromEntries(metadataArtifacts.flatMap((artifact) =>
@@ -213,7 +202,7 @@ export function resolvePluginManifest(
     (typeof config?.preset === "string" && config.preset) ||
     undefined;
   if (!presetName) {
-    if (normalizeAdapterKey(adapterShort) === "codex") {
+    if (adapterShort === "codex") {
       return {
         name: "jue-plugin",
         version: "0.1.0",
@@ -265,29 +254,17 @@ function withoutVariables(
   return rest;
 }
 
-/**
- * Plugin identity for one apply/inspect write. Cursor identity and
- * `variables` only reach an explicit Cursor plugin or an OpenClaw
- * an explicit Cursor bundle provider. Claude/Codex paths never inherit them.
- */
 export function resolveApplyPluginManifest(
   config: Record<string, unknown> | null | undefined,
   adapterShort: string,
   artifactKind: string,
-  providerConfigKey?: string,
 ): PluginManifestIdentity | undefined {
   if (!["plugin", "compatible-bundle", "skill-plugin"].includes(artifactKind)) {
     return undefined;
   }
-  const key = normalizeAdapterKey(adapterShort);
+  const key = adapterShort;
   if (key === "antigravity") {
     return withoutVariables(resolvePluginManifest(config, key) ?? resolvePluginManifest({}, "codex"));
-  }
-  if (key === "cursor") {
-    return resolvePluginManifest(config, "cursor");
-  }
-  if (key === "openclaw" && providerConfigKey === "cursor") {
-    return resolvePluginManifest(config, "cursor") ?? resolvePluginManifest(config, "openclaw");
   }
   return withoutVariables(resolveBundlePluginManifest(config, adapterShort));
 }

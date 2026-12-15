@@ -4,7 +4,6 @@ import path from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import claudeExtension from "ai-jue-adapter-claude";
 import codexExtension from "ai-jue-adapter-codex";
-import cursorExtension from "ai-jue-adapter-cursor";
 import hermesExtension from "ai-jue-adapter-hermes";
 import openclawExtension from "ai-jue-adapter-openclaw";
 import antigravityExtension from "ai-jue-adapter-antigravity";
@@ -42,7 +41,7 @@ function writeAdapterPackage(
       name,
       version: "1.0.0",
       main: "index.js",
-      peerDependencies: { "ai-jue-core": "^2.0.0" },
+      peerDependencies: { "ai-jue-core": "^3.0.0" },
     }),
   );
   const capabilities = {
@@ -126,7 +125,7 @@ describe("Adapter metadata discovery", () => {
     const root = tempRoot("jue-adapter-auto-discover-");
     writeAdapterPackage(root);
     fs.mkdirSync(path.join(root, ".thirdparty"));
-    fs.writeFileSync(path.join(root, "ai.config.cjs"), "module.exports = {};\n");
+    fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports = {};\n");
     const originalCwd = process.cwd();
     process.chdir(root);
     try {
@@ -145,7 +144,6 @@ describe("Adapter metadata discovery", () => {
     const extensions = [
       ["ai-jue-adapter-claude", claudeExtension],
       ["ai-jue-adapter-codex", codexExtension],
-      ["ai-jue-adapter-cursor", cursorExtension],
       ["ai-jue-adapter-hermes", hermesExtension],
       ["ai-jue-adapter-openclaw", openclawExtension],
       ["ai-jue-adapter-antigravity", antigravityExtension],
@@ -154,6 +152,7 @@ describe("Adapter metadata discovery", () => {
       extension.adapters.map((adapter) => ({
         packageName,
         discovery: adapter.metadata?.discovery ?? [],
+        skillRoots: adapter.metadata?.skillRoots ? [adapter.metadata.skillRoots] : [],
       })),
     );
     expect(BUILTIN_ADAPTER_BOOTSTRAP).toEqual(expected);
@@ -169,7 +168,7 @@ describe("Adapter metadata discovery", () => {
       evilEntry,
       `globalThis.__jueUnselectedAdapterLoaded = true;\n${fs.readFileSync(evilEntry, "utf8")}`,
     );
-    fs.writeFileSync(path.join(root, "ai.config.cjs"), "module.exports = {};\n");
+    fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports = {};\n");
     const originalCwd = process.cwd();
     (globalThis as any).__jueUnselectedAdapterLoaded = false;
     process.chdir(root);
@@ -199,7 +198,7 @@ describe("Adapter metadata discovery", () => {
         name: "vendor-capabilities",
         version: "1.0.0",
         main: "index.js",
-        peerDependencies: { "ai-jue-core": "^2.0.0" },
+        peerDependencies: { "ai-jue-core": "^3.0.0" },
       }),
     );
     fs.writeFileSync(
@@ -216,7 +215,7 @@ describe("Adapter metadata discovery", () => {
       };\n`,
     );
     fs.writeFileSync(
-      path.join(root, "ai.config.cjs"),
+      path.join(root, "jue.config.js"),
       `module.exports = { extensions: [${JSON.stringify(multi)}, "vendor-capabilities"] };\n`,
     );
     const originalCwd = process.cwd();
@@ -251,7 +250,7 @@ describe("Adapter metadata discovery", () => {
     fs.rmSync(path.join(root, "node_modules", "vendor-local"), { recursive: true, force: true });
     writeAdapterPackage(root, { name: "vendor-local", id: "shadow", aliases: ["shadow"] });
     fs.writeFileSync(
-      path.join(root, "ai.config.cjs"),
+      path.join(root, "jue.config.js"),
       'module.exports = { extensions: ["./local-ext"], targets: { "vendor-local#local-secondary": { enabled: false } } };\n',
     );
     const originalCwd = process.cwd();
@@ -279,7 +278,7 @@ describe("Adapter metadata discovery", () => {
     await initI18n("en");
     const root = tempRoot("jue-adapter-bootstrap-install-");
     fs.mkdirSync(path.join(root, ".claude"));
-    fs.writeFileSync(path.join(root, "ai.config.cjs"), "module.exports = {};\n");
+    fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports = {};\n");
     const originalCwd = process.cwd();
     let installed = false;
     process.chdir(root);
@@ -309,7 +308,7 @@ describe("Adapter metadata discovery", () => {
     const root = tempRoot("jue-adapter-package-disabled-");
     const packageName = writeAdapterPackage(root, { secondAdapter: true });
     fs.writeFileSync(
-      path.join(root, "ai.config.cjs"),
+      path.join(root, "jue.config.js"),
       `module.exports = { targets: { ${JSON.stringify(packageName)}: { enabled: false } } };\n`,
     );
     const originalCwd = process.cwd();
@@ -336,7 +335,7 @@ describe("Adapter metadata discovery", () => {
     const root = tempRoot("jue-adapter-selection-disabled-");
     const packageName = writeAdapterPackage(root, { secondAdapter: true });
     fs.writeFileSync(
-      path.join(root, "ai.config.cjs"),
+      path.join(root, "jue.config.js"),
       `module.exports = { targets: { ${JSON.stringify(`${packageName}#third-party-secondary`)}: { enabled: false } } };\n`,
     );
     const originalCwd = process.cwd();
@@ -359,13 +358,13 @@ describe("Adapter metadata discovery", () => {
     }
   });
 
-  it("keeps legacy short-name resolution narrow and deterministic", () => {
+  it("keeps conventional short-name resolution narrow and deterministic", () => {
     const root = tempRoot("jue-adapter-alias-narrow-");
     writeAdapterPackage(root, { name: "ai-jue-adapter-foo", id: "foo", aliases: [] });
     writeAdapterPackage(root, { name: "ai-jue-adapter-claude-code", id: "conflict", aliases: [] });
     expect(resolveAdapterAlias("foo-bar", root)).toBe("foo-bar");
     expect(resolveAdapterAlias("foo-code", root)).toBe("foo-code");
-    expect(resolveAdapterAlias("claude-code", root)).toBe("ai-jue-adapter-claude");
+    expect(resolveAdapterAlias("claude-code", root)).toBe("ai-jue-adapter-claude-code");
 
     const exactPackage = path.join(root, "node_modules", "claude");
     fs.mkdirSync(exactPackage, { recursive: true });
@@ -375,13 +374,12 @@ describe("Adapter metadata discovery", () => {
         name: "claude",
         version: "1.0.0",
         main: "index.js",
-        peerDependencies: { "ai-jue-core": "^2.0.0" },
+        peerDependencies: { "ai-jue-core": "^3.0.0" },
       }),
     );
     fs.writeFileSync(path.join(exactPackage, "index.js"), "module.exports = {};\n");
     expect(resolveAdapterAlias("claude", root)).toBe("ai-jue-adapter-claude");
-    expect(resolveAdapterAlias("claude-code")).toBe("ai-jue-adapter-claude");
+    expect(resolveAdapterAlias("claude-code")).toBe("claude-code");
     expect(resolveAdapterAlias("Claude")).toBe("ai-jue-adapter-claude");
-    expect(resolveAdapterAlias("ai-jue-adapter-cursor")).toBe("ai-jue-adapter-cursor");
   });
 });

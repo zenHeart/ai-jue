@@ -75,8 +75,7 @@ making the boundary finer-grained than Jue's six atomic Capability types.
 | Confirm | `claude plugin validate <path> [--strict]`; headless `system/init` (see §3) |
 
 Hook objects may provide both `script` and `commandWindows`. Windows writes prefer
-`commandWindows`, and `jue validate` warns when a POSIX inline environment assignment
-needs a Windows branch.
+`commandWindows`. Verify each command in its target shell.
 
 ## 3. Conversion boundary
 

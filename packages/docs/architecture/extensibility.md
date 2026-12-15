@@ -26,7 +26,7 @@ Agent 是适配目标的身份。Adapter 是目标与语义之间的转换边界
 ### 2.1 Core 只提供机制
 
 Core 负责 Canonical 数据校验、扩展注册、Artifact 差异、授权、原子执行、回滚和
-确认结果。Core 不知道 Claude、Cursor、Codex 或任何其他 Agent 的名称、目录、CLI
+确认结果。Core 不知道 Claude、Codex 或任何其他 Agent 的名称、目录、CLI
 命令和 Plugin 规则。
 
 ### 2.2 Adapter 自描述
@@ -62,7 +62,7 @@ jue-preset-internal
         ↓
 commands / rules / skills / hooks / agents
         ↓
-ai.config.js + Canonical DSL
+jue.config.js + Canonical DSL
         ↓
 Extension / Adapter
         ↓
@@ -82,7 +82,7 @@ Jue 项目的开发 Artifact
 | Adapter 创建 | `jue-preset-internal/skills/adapter-creator` | 约束能力映射、Artifact 生成、往返和原生确认设计 |
 | Adapter 合同测试 | `ai-jue-core/testkit` | 复用等价性、幂等、字段保留、安全和差异结构测试 |
 | Artifact 执行 | `ai-jue-core` 的 `ArtifactChange` 与 Core executor | 统一授权、路径边界、原子写入和回滚 |
-| Extension 校验 | `jue extension validate` | 校验 npm Extension 元数据、加载安全和真实 fixture |
+| Extension 校验 | `jue inspect --extension` | 校验 npm Extension 元数据、加载安全和真实 fixture |
 | 预览与 CI | `jue apply --dry-run`、`jue apply --check` | 在写入前查看差异，在 CI 中验证漂移和确认状态 |
 | 规范同步 | `jue-preset-internal` 的治理规则与文档合同 | 让 README、Architecture、Reference、Spec 和实现状态保持同源 |
 

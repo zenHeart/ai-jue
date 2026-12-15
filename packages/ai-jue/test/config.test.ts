@@ -63,21 +63,21 @@ describe('loadConfig', () => {
     it('should fail closed when a configuration function throws without echoing its message', async () => {
         const cause = new Error('config function failed with fake-secret-value-test-fixture');
         searchMock.mockResolvedValue({
-            filepath: '/project/ai.config.cjs',
+            filepath: '/project/jue.config.js',
             config: () => { throw cause; },
         });
 
         const error = await captureConfigError(loadConfig());
         expect(error.cause).toBe(cause);
         expect(error.message).toContain('Unable to evaluate configuration');
-        expect(error.message).toContain('/project/ai.config.cjs');
+        expect(error.message).toContain('/project/jue.config.js');
         expect(error.message).not.toContain('fake-secret-value-test-fixture');
     });
 
     it('should fail closed when an async configuration function rejects', async () => {
         const cause = new Error('async config failed');
         searchMock.mockResolvedValue({
-            filepath: '/project/ai.config.cjs',
+            filepath: '/project/jue.config.js',
             config: async () => { throw cause; },
         });
 
@@ -89,7 +89,7 @@ describe('loadConfig', () => {
     it('should return validated config if valid', async () => {
         searchMock.mockResolvedValue({
             config: {
-                preset: 'base',
+                presets: ['base'],
                 mcp: {
                     servers: {
                         local: {
@@ -110,7 +110,7 @@ describe('loadConfig', () => {
         });
         const config = await loadConfig();
         expect(config).toEqual({
-            preset: 'base',
+            presets: ['base'],
             mcp: {
                 servers: {
                     local: {
@@ -159,7 +159,7 @@ describe('loadConfig', () => {
     it('should fail fast on unknown top-level capability fields', async () => {
         searchMock.mockResolvedValue({
             config: {
-                preset: 'base',
+                presets: ['base'],
                 bugbot: {
                     enabled: true
                 }

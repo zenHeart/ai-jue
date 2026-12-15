@@ -4,6 +4,8 @@ RFCs record proposals that change public contracts, Canonical, Adapter, or
 Extension mechanisms. Local implementation detail and ordinary tasks do not
 require an RFC.
 
+Use the [architecture principles](../../architecture/principles.md) to review the user journey, existing mechanisms, ownership, recovery and evidence of actual use.
+
 ## Status
 
 | Status | Meaning |
@@ -28,6 +30,7 @@ require an RFC.
 | [RFC-0007: Hermes Cron Capability boundary](0007-hermes-cron-capability.md) | Accepted | Hermes jobs remain in `tools.hermes.cron` and are written by the workspace Adapter to `cron/jobs.json` |
 | [RFC-0008: Extension-owned Capability Registry](0008-extension-owned-capability-registry.md) | Implemented | Namespaced Capabilities use one immutable registry and the shared Canonical DSL, schema, loader, merge, and lock pipeline |
 | [RFC-0009: Adapter Read contract](0009-adapter-read-contract.md) | Implemented | Explicit Artifact selection wins; target-private read values return through a caller-owned container |
+| [RFC-0010 · Jue 3.0 shared assets and local runtime state](0010-shared-assets-and-runtime.md) | Implementing | Per-asset authorization, scoped state, cross-device rebuilds and one clean cutover |
 
 New RFCs include context, goals/non-goals, alternatives, decision, contract,
 security, compatibility/migration, acceptance, and open questions. Accepted

@@ -11,7 +11,7 @@ titleTemplate: false
 
 <section class="home-section setup vp-doc" id="install" tabindex="-1">
   <p class="eyebrow">第一次使用</p>
-  <h2>把提示词粘贴到 Codex 或 Claude Code</h2>
+  <h2>把提示词粘贴到 Codex、Claude Code 或 Grok Build</h2>
   <p class="section-lead">从空目录也可以开始。Agent 会检查环境，安装 Jue 和基础技能，并推荐一项可以复用的资产。</p>
 
 ```text
@@ -20,7 +20,7 @@ titleTemplate: false
 
   <details id="terminal">
     <summary>用终端安装</summary>
-    <p>默认给 Codex 安装。使用 Claude Code 时把 <code>codex</code> 换成 <code>claude</code>。</p>
+    <p>默认给 Codex 安装。按客户端把 <code>codex</code> 换成 <code>claude</code> 或 <code>grok</code>。</p>
 
 <!-- @include: ./guide/start-with-a-prompt.md#install -->
 
@@ -30,8 +30,8 @@ titleTemplate: false
 <section class="home-section quickstart">
   <div>
     <p class="eyebrow">新会话中</p>
-    <h2>只要告诉 ai-jue 你想做什么</h2>
-    <p class="section-lead">在 Codex 选择 <code>$ai-jue</code>，或在 Claude Code 输入 <code>/ai-jue</code>，接着说出目标。</p>
+    <h2>只要告诉 jue 你想做什么</h2>
+    <p class="section-lead">在 Codex 选择 <code>$jue</code>，或在 Claude Code 输入 <code>/jue</code>，接着说出目标。</p>
     <a class="text-link" href="/guide/start-with-a-prompt.html#ask">查看更多说法和验证方法 →</a>
   </div>
   <ol>
@@ -63,7 +63,7 @@ titleTemplate: false
   <div class="adapter-grid">
     <article><span class="adapter-mark brand"><img src="/brands/claude.svg" alt="Claude" /></span><h3>Claude</h3><p>Skills、Agents、Rules、Hooks 与 MCP</p></article>
     <article><span class="adapter-mark brand"><img src="/brands/openai.svg" alt="Codex" /></span><h3>Codex</h3><p>AGENTS.md、Skills、Agents、Hooks 与 MCP</p></article>
-    <article><span class="adapter-mark">G</span><h3>Grok Build</h3><p>通过 cursor 兼容布局加载项目技能</p></article>
+    <article><span class="adapter-mark">G</span><h3>Grok Build</h3><p>与 Codex 共享项目和用户技能</p></article>
     <article><span class="adapter-mark">O</span><h3>OpenClaw</h3><p>AGENTS.md、Skills、Hooks 与 MCP（workspace / compatible-bundle）</p></article>
     <article><span class="adapter-mark">H</span><h3>Hermes</h3><p>MEMORY.md、Skills 与 MCP（workspace / skill-plugin）</p></article>
     <article><span class="adapter-mark">A</span><h3>Antigravity / Agy</h3><p>.agents、Rules、Skills、Hooks 与 MCP（project / Plugin）</p></article>

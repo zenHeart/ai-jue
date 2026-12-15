@@ -17,21 +17,26 @@ function assertNoUnsafeMergeKeys(value: unknown): void {
   }
 }
 
-/** Deep merges `source` into `target` (recursive, mutates and returns `target`). */
-export function deepMerge(target: any, source: any): any {
+/** Copy only changed object branches. Validating once at the boundary avoids
+ * repeatedly traversing every descendant at each level of a nested merge. */
+function mergeObjects(target: Record<string, unknown>, source: Record<string, unknown>) {
+  const result = { ...target };
+  for (const [key, value] of Object.entries(source)) {
+    const previous = target[key];
+    result[key] = isJsonObject(previous) && isJsonObject(value)
+      ? mergeObjects(previous, value)
+      : value;
+  }
+  return result;
+}
+
+export function deepMerge(target: unknown, source: unknown): Record<string, any> {
   if (!isJsonObject(target) || !isJsonObject(source)) {
     throw new Error('JSON merge inputs must be objects');
   }
   assertNoUnsafeMergeKeys(target);
   assertNoUnsafeMergeKeys(source);
-  for (const key of Object.keys(source)) {
-    if (isJsonObject(source[key]) && isJsonObject(target[key])) {
-      target[key] = deepMerge(target[key], source[key]);
-    } else {
-      target[key] = source[key];
-    }
-  }
-  return target;
+  return mergeObjects(target, source);
 }
 
 export const AI_JUE_START_TAG = '<!-- AI-JUE:START -->';
@@ -139,7 +144,7 @@ export function computeMergedJson(existingContent: any | undefined, content: any
       throw new Error('Existing JSON content must be an object');
     }
     assertNoUnsafeMergeKeys(existingContent);
-    return deepMerge(JSON.parse(JSON.stringify(existingContent)), content);
+    return mergeObjects(existingContent, content);
 }
 
 /**

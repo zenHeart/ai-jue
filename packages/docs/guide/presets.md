@@ -1,51 +1,34 @@
-# 组合 npm 预设、本地预设和项目资产
+# 给团队清单加一条项目检查
 
-团队共享通用检查清单，每个项目还有自己的要求。把共享内容组织成一组可安装的资产，称为预设（Preset）。Jue 按同一套[目录和字段约定](../reference/preset-manifest.md)读取发布包与本地包，项目在 `.ai/` 维护差异。
+告诉 `/jue`“使用团队的 review 技能，为这个项目加一条测试检查，保留团队清单”。
 
-## 给已有技能加上团队清单 {#compose}
+## 用独立项目试一次 {#compose}
 
-接着[项目提取示例](./migration.md)。项目已有 `.ai/skills/review/`，其中的 `references/check.md` 包含 `test marker`。在项目旁创建 `team/`，按下表写入四个文件。
+在[团队包](./creating-a-preset.md)旁准备空 npm 项目。团队技能名为 `review`，在 `skills/review/references/team.md` 中写入 `team marker`。团队版本留在预设包，项目差异写进 `jue.config.js`。
 
-| `../team/` 下的文件 | 内容 |
-| --- | --- |
-| `package.json` | `{"name":"jue-preset-team","version":"1.0.0","private":true}` |
-| `skills/review/SKILL.md` | 复制项目的技能文件，将正文改为 `Team review` |
-| `skills/review/references/check.md` | `team default` |
-| `skills/review/references/team.md` | `team marker` |
-
-回到项目目录，安装 npm 发布的 `base` 和本地的 `team`。
+<details><summary>手动安装两个预设并预览结果</summary>
 
 ```bash
 npm install -D jue-preset-base ../team
 ```
 
-在已有 `ai.config.js` 中把 `presets` 改为 `["base", "team"]`，保留其他配置。最小 CommonJS 示例见下方。ES 模块项目使用 `export default`。
-
 ```js
 module.exports = {
   presets: ["base", "team"],
   extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
-  targets: { codex: { artifact: "project" } }
+  skills: { review: { prompt: "Check tests. Read references/team.md." } }
 }
 ```
 
 ```bash
-npx jue apply --adapter codex --dry-run
-npx jue apply --adapter codex
-npx jue apply --adapter codex --check
+npx jue apply --skill review --adapter codex --dry-run
+npx jue apply --skill review --adapter codex
+npx jue apply --skill review --adapter codex --check
 ```
 
-## 哪份内容会生效？
+</details>
 
-Jue 依次读取 `base`、`team` 和项目 `.ai/`。检查 `.agents/skills/review/`，同一个技能只生成一个目录。
-
-| 文件 | 应该看到 | 原因 |
-| --- | --- | --- |
-| `SKILL.md` | `Read references/check.md…` | 同名技能的项目正文优先 |
-| `references/check.md` | `test marker` | 同一路径采用项目附件 |
-| `references/team.md` | `team marker` | 团队独有的附件保留 |
-
-改一次 `../team/skills/review/references/team.md`，再次预览。使用 npm 默认本地链接时，预览只需更新这一个附件。需要单独引用一个远程技能时，见[配置与优先级](./configuration-guide.md)。
+新开会话，让 review 说出项目检查和团队附件中的文字。修改本地链接包中的团队附件，再次预览应只更新这一个文件。
 
 ## 空项目直接用官方预设 {#install-base}
 
@@ -59,4 +42,4 @@ npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```
 
-新开 Claude Code 会话，输入 `/ai-jue`，说“只预览这个项目有哪些技能能给 Codex 用”。见[预设目录](../ecosystem/presets.md)和[加载验证](./agent-quickstarts.md#four-skills)。
+新开 Claude Code 会话，输入 `/jue`，说“只预览这个项目有哪些技能能给 Codex 用”。见[预设目录](../ecosystem/presets.md)和[加载验证](./agent-quickstarts.md#jue-skill)。

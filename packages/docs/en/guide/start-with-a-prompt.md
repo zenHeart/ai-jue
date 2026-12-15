@@ -1,18 +1,20 @@
 # Set up Jue with one prompt
 
-> For Jue 2.7.0 and base preset 1.4.0. For a single project, follow the [project guide](./getting-started.md).
+> Before upgrading to 3.0, back up originals and stop existing sync jobs. For a single project, follow the [project guide](./getting-started.md).
 
-Open Codex or Claude Code in any folder and paste the entire prompt. You can start with an empty directory and no GitHub account.
+Open Codex, Claude Code or Grok Build in any folder and paste the entire prompt. You can start with an empty directory and no GitHub account.
 
 ```text
 <!-- @include: ./setup.txt -->
 ```
 
-The script reuses compatible Node.js and npm or downloads and verifies a private runtime from Node.js. Jue lives in `~/.ai-jue/bin`. Codex and Claude Code use `~/.agents/skills` and `~/.claude/skills` respectively. Reruns skip identical skills and preserve differences for comparison.
+The script reuses compatible Node.js and npm or downloads and verifies a private runtime from Node.js. Jue lives in `~/.ai-jue/bin`. Codex and Grok Build share `~/.agents/skills`. Claude Code uses `~/.claude/skills`. Reruns skip identical skills and preserve differences for comparison.
 
 ## Use one skill for everyday tasks {#ask}
 
-Open a fresh session. Select `$ai-jue` in Codex or type `/ai-jue` in Claude Code. Follow it with a request in your own words. Each example works independently.
+Open a fresh session. Select `$jue` in Codex or type `/jue` in Claude Code. Follow it with a request in your own words. Each example works independently.
+
+In Grok Build ask it to use the `jue` skill. Run `grok inspect --json` locally to check which copy it found. Share only the result of the check.
 
 | Task | What to say | What to check first |
 | --- | --- | --- |
@@ -27,7 +29,7 @@ After reusing a skill, open Codex in a second project. Select `review` and ask i
 
 ## Install from a terminal {#terminal}
 
-Choose your system and copy one block. For Claude Code replace `codex` with `claude`. macOS and Linux use Bash, curl and tar. Follow local execution policy in Windows PowerShell. Inspect the [Bash installer](https://jue.zenheart.site/install.sh) or [PowerShell installer](https://jue.zenheart.site/install.ps1) first.
+Choose your system and copy one block. Replace `codex` with `claude` or `grok` for your client. macOS and Linux use Bash, curl and tar. Follow local execution policy in Windows PowerShell. Inspect the [Bash installer](https://jue.zenheart.site/install.sh) or [PowerShell installer](https://jue.zenheart.site/install.ps1) first.
 
 <!-- #region install -->
 ::: code-group
@@ -50,6 +52,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 In an existing npm project install the base preset alone. Review the plan and remove `--dry-run` to apply.
 
 ```bash
-npm install -D jue-preset-base@1.4.0
+npm install -D jue-preset-base@3.0.0
 npx jue apply --base-skills --adapter codex --dry-run
 ```

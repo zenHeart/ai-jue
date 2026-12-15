@@ -28,15 +28,7 @@ export async function createRepository(
       JSON.stringify(value, null, 2) + "\n",
     );
   try {
-    fs.mkdirSync(path.join(root, "preset"));
-    write("preset/package.json", {
-      name: "jue-preset-personal",
-      version: "1.0.0",
-      private: true,
-    });
-    const dependencies: Record<string, string> = {
-      "jue-preset-personal": "file:./preset",
-    };
+    const dependencies: Record<string, string> = {};
     for (const target of targets) {
       const name = "ai-jue-adapter-" + target;
       dependencies[name] = String(
@@ -49,8 +41,7 @@ export async function createRepository(
       private: true,
       dependencies,
     });
-    write("ai.config.json", {
-      preset: "personal",
+    const config = {
       extensions: targets.map((target) => "ai-jue-adapter-" + target),
       targets: Object.fromEntries(
         targets.map((target) => [
@@ -58,8 +49,9 @@ export async function createRepository(
           { artifact: "project", scope: "user" },
         ]),
       ),
-    });
-    fs.writeFileSync(path.join(root, ".gitignore"), "node_modules/\n");
+    };
+    fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports = " + JSON.stringify(config, null, 2) + ";\n");
+    fs.writeFileSync(path.join(root, ".gitignore"), "node_modules/\n/.ai-jue/\n");
     if (from) await capture(os.homedir(), from, names, root, false);
     const install = spawnSync(
       packageManagerExecutable("npm"),

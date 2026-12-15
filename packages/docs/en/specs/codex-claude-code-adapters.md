@@ -23,7 +23,7 @@ This specification covers two Targets in a fixed implementation order:
 1. Claude Code is the first Reference Extension.
 2. Codex reuses the same skeleton and contract tests after the Scale Gate.
 
-Cursor, Gemini, Copilot and future runtimes remain compatible, but extending or
+Gemini, Copilot and future runtimes remain compatible, but extending or
 redesigning them is out of scope.
 
 The user model remains:
@@ -210,7 +210,7 @@ generates:
 - Codex MCP/config output
 - Claude Code skill, agent, rule, hook and MCP output
 
-Existing Cursor/Gemini/Copilot assertions MUST continue to pass.
+Existing Gemini/Copilot assertions MUST continue to pass.
 
 ### 6.3 Local Preset smoke
 
@@ -243,7 +243,7 @@ be weakened merely to obtain green output.
 
 - OpenClaw, Hermes, Pi Agent or any other new Adapter
 - Renaming Canonical concepts
-- Redesigning existing Cursor/Gemini/Copilot output
+- Redesigning existing Gemini/Copilot output
 - Publishing packages, uploading private assets, committing, pushing or releasing
 - Accessing a real private Preset repository through a remote GitHub URL
 - Writing secrets or user-global Codex/Claude configuration
@@ -267,6 +267,6 @@ confirmation):
 - build: 8 tasks passed
 - package consistency: all packages passed
 - isolated local packed-install smoke: passed for Codex and Claude Code
-- generated runtimes: Codex, Claude Code, Cursor, Gemini and Copilot
+- generated runtimes: Codex, Claude Code, Gemini and Copilot
 - production dependency audit: 0 vulnerabilities
 - `git diff --check`: passed

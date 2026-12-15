@@ -55,7 +55,7 @@ export async function write(canonical: CanonicalDocument, writeContext: WriteCon
     TARGET,
     scope,
   );
-  if (artifactKind !== "plugin" && canonical.context?.global) {
+  if (artifactKind !== "plugin" && canonical.context?.global !== undefined) {
     changes.push(...context(scope).write(writeContext.artifactRoot, canonical.context, TARGET, scope));
   }
   if (artifactKind === "plugin") {

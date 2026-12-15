@@ -1,51 +1,34 @@
-# Combine npm presets, local presets and project assets
+# Combine a team checklist with project instructions
 
-Your team shares a checklist, and each project adds its own checks. A preset packages related assets for reuse. Published and local packages share the same [directory and field schema](../reference/preset-manifest.md). Keep project differences in `.ai/`.
+Tell `/jue` “Use our team review skill. Add a test check for this project and keep the original checklist.”
 
-## Add a team checklist to an existing skill {#compose}
+## Try it in a fresh project {#compose}
 
-Continue from [project capture](./migration.md). The project has `.ai/skills/review/` and its `references/check.md` contains `test marker`. Create a sibling directory named `team/` with these four files.
+Use the [team package](./creating-a-preset.md) next to an empty npm project. Set the skill name to `review` and put `team marker` in `skills/review/references/team.md`. Leave the team copy in its package. Store the project change in `jue.config.js`.
 
-| File under `../team/` | Contents |
-| --- | --- |
-| `package.json` | `{"name":"jue-preset-team","version":"1.0.0","private":true}` |
-| `skills/review/SKILL.md` | Copy the project skill and change its body to `Team review` |
-| `skills/review/references/check.md` | `team default` |
-| `skills/review/references/team.md` | `team marker` |
-
-Back in the project, install `base` from npm and `team` from disk.
+<details><summary>Install the two presets and preview the result</summary>
 
 ```bash
 npm install -D jue-preset-base ../team
 ```
 
-Set `presets` to `["base", "team"]` in `ai.config.js` and keep your other settings. Here is a minimal CommonJS example. Use `export default` in an ES module project.
-
 ```js
 module.exports = {
   presets: ["base", "team"],
   extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
-  targets: { codex: { artifact: "project" } }
+  skills: { review: { prompt: "Check tests. Read references/team.md." } }
 }
 ```
 
 ```bash
-npx jue apply --adapter codex --dry-run
-npx jue apply --adapter codex
-npx jue apply --adapter codex --check
+npx jue apply --skill review --adapter codex --dry-run
+npx jue apply --skill review --adapter codex
+npx jue apply --skill review --adapter codex --check
 ```
 
-## Which version wins?
+</details>
 
-Jue reads `base`, `team` and then the project’s `.ai/`. Look under `.agents/skills/review/`. There is one directory for the skill.
-
-| File | Expected result | Why |
-| --- | --- | --- |
-| `SKILL.md` | `Read references/check.md…` | Project body wins for the same skill ID |
-| `references/check.md` | `test marker` | Project file wins at the same path |
-| `references/team.md` | `team marker` | Team-only attachment survives |
-
-Edit `../team/skills/review/references/team.md` and preview again. With npm’s default local link, only that attachment needs updating. To reference a single remote skill, see [configuration and precedence](./configuration-guide.md).
+Open a fresh session. Ask review for its project check and the line from its team attachment. Edit that attachment in the linked package. The next preview should change only that file.
 
 ## Start an empty project with the official preset {#install-base}
 
@@ -59,4 +42,4 @@ npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```
 
-Open a new Claude Code session and type `/ai-jue` followed by “Preview which skills I could use in Codex.” See the [preset catalog](../ecosystem/presets.md) and [discovery checks](./agent-quickstarts.md#four-skills).
+Open a new Claude Code session and type `/jue` followed by “Preview which skills I could use in Codex.” See the [preset catalog](../ecosystem/presets.md) and [discovery checks](./agent-quickstarts.md#jue-skill).

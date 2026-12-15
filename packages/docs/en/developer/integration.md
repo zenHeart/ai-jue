@@ -1,6 +1,6 @@
 # Reuse assets in scaffolding and CI
 
-Include the [tested configuration](../guide/presets.md), `.ai/`, `package.json` and lockfiles in a template. Test preset, attachment and adapter resolution from a clean install. Bundle local directory dependencies with the template or replace them with installable packages.
+Include the [tested configuration](../guide/presets.md), `.agents/`, `package.json` and lockfiles in a template. Test preset, attachment and adapter resolution from a clean install. Bundle local directory dependencies with the template or replace them with installable packages.
 
 ## Project setup
 

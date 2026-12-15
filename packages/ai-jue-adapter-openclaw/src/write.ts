@@ -79,7 +79,7 @@ async function writeWorkspace(
     writeContext.scope,
   );
 
-  if (canonical.context?.global) {
+  if (canonical.context?.global !== undefined) {
     changes.push(
       ...context().write(root, { global: canonical.context.global }, TARGET),
     );

@@ -220,7 +220,7 @@ failure does not skip later Adapters, and the aggregate result is non-zero.
 
 ## Open questions
 
-- Codex, Cursor, OpenClaw, and Hermes now have user mappings verified against
+- Codex, OpenClaw, and Hermes now have user mappings verified against
   official documentation and isolated-directory tests; each Adapter declares only
   the implemented capability subset.
 - Native roots outside home require a separately approved authorization model.

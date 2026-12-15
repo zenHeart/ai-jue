@@ -6,7 +6,6 @@ const packages = [
   'ai-jue',
   'ai-jue-core',
   'ai-jue-adapter-claude',
-  'ai-jue-adapter-cursor',
   'jue-preset-base',
   'jue-preset-internal'
 ];

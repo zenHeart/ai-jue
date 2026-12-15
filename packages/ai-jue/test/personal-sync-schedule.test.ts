@@ -35,8 +35,10 @@ it.each(["darwin", "win32", "linux"] as const)(
           xml = fs.readFileSync(args[args.indexOf("/XML") + 1], "utf16le");
         return "";
       });
-      schedule(true, cli, home);
+      const job = "12345678-aaaa-bbbb-cccc-123456789abc";
+      schedule(true, cli, home, job);
       if (platform === "win32") {
+        expect(xml).toContain(job);
         expect(xml).toContain("PT15M");
         expect(xml).toContain("<Priority>5</Priority>");
         expect(xml).toContain("<ExecutionTimeLimit>PT10M</ExecutionTimeLimit>");
@@ -62,6 +64,7 @@ it.each(["darwin", "win32", "linux"] as const)(
             ? "<integer>900</integer>"
             : "OnUnitActiveSec=15min",
         );
+        expect(text).toContain(job);
         expect(text).toContain("receive.js");
         // systemd quotes backslashes when this fixture runs on Windows.
         const homeArg = platform === "darwin"
@@ -69,7 +72,8 @@ it.each(["darwin", "win32", "linux"] as const)(
           : JSON.stringify(home);
         expect(text).toContain(homeArg);
       }
-      schedule(false, cli, home);
+      expect(command.mock.calls.flat(2).join(" ")).toContain(job);
+      schedule(false, cli, home, job);
       expect(command.mock.calls.flat(2)).toContain(
         platform === "darwin"
           ? "bootout"
@@ -77,6 +81,18 @@ it.each(["darwin", "win32", "linux"] as const)(
             ? "/Delete"
             : "disable",
       );
+      // Failed verification must unwind only this attempt, including native registration.
+      const verify = platform === "darwin" ? "print" : platform === "win32" ? "/Query" : "is-active";
+      const remove = platform === "darwin" ? "bootout" : platform === "win32" ? "/Delete" : "disable";
+      command.mockClear();
+      command.mockImplementation((program: string, args: string[]) => {
+        if (program === "whoami") return '"user","S-1-5-21-1234"';
+        if (args.includes(verify)) throw new Error("not active");
+        return "";
+      });
+      expect(() => schedule(true, cli, home, job)).toThrow("not active");
+      expect(command.mock.calls.flat(2)).toContain(remove);
+      expect(fs.readdirSync(home, { recursive: true }).some(file => String(file).includes(job))).toBe(false);
     } finally {
       fs.rmSync(home, { recursive: true, force: true });
     }

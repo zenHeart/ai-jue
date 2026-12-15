@@ -14,9 +14,9 @@ function createPoisonedConfigDir(): { dir: string; marker: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-cli-lazy-config-"));
   const marker = path.join(dir, "config-executed.marker");
   fs.writeFileSync(
-    path.join(dir, "ai.config.js"),
+    path.join(dir, "jue.config.js"),
     `require("fs").writeFileSync(${JSON.stringify(marker)}, "EXECUTED");\n` +
-      `throw new Error("ai.config.js must not be loaded during --help or --version");\n`,
+      `throw new Error("jue.config.js must not be loaded during --help or --version");\n`,
   );
   return { dir, marker };
 }
@@ -39,7 +39,7 @@ describe("CLI lazy config loading (H3)", () => {
     }
   });
 
-  it("does not load or execute ai.config.js on --help (in-process)", async () => {
+  it("does not load or execute jue.config.js on --help (in-process)", async () => {
     const { dir, marker } = createPoisonedConfigDir();
     tempDirs.push(dir);
     process.chdir(dir);
@@ -56,7 +56,7 @@ describe("CLI lazy config loading (H3)", () => {
     expect(output.join("\n")).toContain("inspect");
   });
 
-  it("does not load or execute ai.config.js on --version (in-process)", async () => {
+  it("does not load or execute jue.config.js on --version (in-process)", async () => {
     const { dir, marker } = createPoisonedConfigDir();
     tempDirs.push(dir);
     process.chdir(dir);
@@ -73,7 +73,7 @@ describe("CLI lazy config loading (H3)", () => {
   });
 
   it.each(["--help", "--version"] as const)(
-    "built dist/cli.js %s succeeds without executing a throwing ai.config.js",
+    "built dist/cli.js %s succeeds without executing a throwing jue.config.js",
     (flag) => {
       if (!fs.existsSync(CLI_DIST)) {
         throw new Error(`Expected built CLI at ${CLI_DIST}; run npm run build first.`);

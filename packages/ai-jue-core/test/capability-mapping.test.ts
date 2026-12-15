@@ -307,7 +307,15 @@ describe('directoryPerItem', () => {
     });
   });
 
-  it('emits delete for a renamed item directory and leaves unrecognized human dirs', () => {
+  it('does not parse an unrelated skill or rewrite equivalent frontmatter', () => {
+    const root = tempDir();
+    for (const name of ['review', 'other']) fs.mkdirSync(path.join(root, 'skills', name), { recursive: true });
+    fs.writeFileSync(path.join(root, 'skills', 'other', 'SKILL.md'), '---\nbroken: [\n---\n');
+    fs.writeFileSync(path.join(root, 'skills', 'review', 'SKILL.md'), '---\ndescription: Check\nname: review\n---\nVerify.\n');
+    expect(mapping.write(root, { review: { name: 'review', description: 'Check', content: 'Verify.' } }, 'neutral-agent')).toEqual([]);
+  });
+
+  it('preserves undeclared skill directories regardless of their layout', () => {
     const root = tempDir();
     const v1 = mapping.write(root, { 'old-name': { content: 'Do the thing.' } }, 'neutral-agent');
     applyChangesOrThrow(root, v1);
@@ -316,12 +324,11 @@ describe('directoryPerItem', () => {
 
     const v2 = mapping.write(root, { 'new-name': { content: 'Do the thing.' } }, 'neutral-agent');
     const deletes = v2.filter((change) => change.kind === 'delete');
-    expect(deletes.map((change) => change.path)).toEqual(['skills/old-name']);
-    expect(deletes[0].beforeHash).toBeTruthy();
+    expect(deletes).toEqual([]);
     applyChangesOrThrow(root, v2);
 
     expect(fs.existsSync(path.join(root, 'skills', 'new-name', 'SKILL.md'))).toBe(true);
-    expect(fs.existsSync(path.join(root, 'skills', 'old-name'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'skills', 'old-name'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'skills', 'human-made', 'notes.txt'))).toBe(true);
   });
 

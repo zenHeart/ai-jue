@@ -1,3 +1,7 @@
+## [3.0.0] (2026-12-15)
+
+- Breaking change. Use the 3.0 Canonical DSL and declare skill locations through Adapter metadata.
+
 ## [2.3.1] (2026-12-15)
 
 - Supply missing skill names and descriptions after composition for CLI and library callers.

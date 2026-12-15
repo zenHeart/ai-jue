@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import * as yaml from 'js-yaml';
 
 export interface SplitFrontmatter {
@@ -63,4 +64,11 @@ export function parseFrontmatter(raw: string): ParsedFrontmatter {
     body,
     attributes: parsed as Record<string, unknown>,
   };
+}
+
+/** Compare parsed metadata and the body as read by the skill mapping. Attachments stay byte-exact. */
+export function equivalentMarkdown(left: string, right: string): boolean {
+  const a = parseFrontmatter(left);
+  const b = parseFrontmatter(right);
+  return a.body.trim() === b.body.trim() && isDeepStrictEqual(a.attributes, b.attributes);
 }

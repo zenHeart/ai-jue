@@ -14,6 +14,8 @@ const openclawAdapter: Adapter = {
       { id: "workspace", aliases: ["project", "auto"] },
       { id: "compatible-bundle", aliases: ["plugin", "bundle"] },
     ],
+    readsProjectInstructions: true,
+    skillRoots: { project: "skills", user: ".openclaw/workspace/skills" },
     discovery: ["openclaw.json"],
   },
   capabilities: {

@@ -22,7 +22,7 @@
 1. Claude Code 作为首个 Reference Extension；
 2. Codex 在 Scale Gate 后复用同一骨架与合同测试。
 
-Cursor、Gemini、Copilot 和未来运行时保持兼容，但扩展或重设计它们不在本规范
+Gemini、Copilot 和未来运行时保持兼容，但扩展或重设计它们不在本规范
 范围内。
 
 用户模型保持不变：
@@ -196,7 +196,7 @@ jue apply --adapter codex --adapter claude-code
 - Codex MCP/config 输出
 - Claude Code Skill、Agent、Rule、Hook 与 MCP 输出
 
-现有 Cursor/Gemini/Copilot 断言必须继续通过。
+现有 Gemini/Copilot 断言必须继续通过。
 
 ### 6.3 本地 Preset smoke
 
@@ -228,7 +228,7 @@ git diff --check
 
 - OpenClaw、Hermes、Pi Agent 或任何其他新 Adapter
 - 重命名 Canonical 概念
-- 重设计现有 Cursor/Gemini/Copilot 输出
+- 重设计现有 Gemini/Copilot 输出
 - 发布包、上传私有资产、提交、推送或 release
 - 通过远程 GitHub URL 访问真实私有 Preset 仓库
 - 写入密钥或用户全局 Codex/Claude 配置
@@ -251,6 +251,6 @@ git diff --check
 - 构建：8 项任务通过
 - 包一致性：全部包通过
 - 隔离的本地打包安装 smoke：Codex 与 Claude Code 通过
-- 生成运行时：Codex、Claude Code、Cursor、Gemini、Copilot
+- 生成运行时：Codex、Claude Code、Gemini、Copilot
 - 生产依赖审计：0 个漏洞
 - `git diff --check`：通过

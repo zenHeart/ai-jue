@@ -46,7 +46,9 @@ export function transfer(
   cwd: string,
   operation: "fetch" | "clone" | "push",
   args: string[],
-  timeoutMs = 60_000,
+  // A cold clone transfers full history and can exceed a polling interval's
+  // transport budget even when authentication and subsequent fetches are fast.
+  timeoutMs = operation === "clone" ? 300_000 : 60_000,
 ): Promise<void> {
   const windows = process.platform === "win32";
   return new Promise((resolve, reject) => {

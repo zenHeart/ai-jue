@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -177,7 +178,7 @@ describe("runAdapterList per-adapter isolation", () => {
           name,
           version: "1.0.0",
           main: "index.js",
-          peerDependencies: { "ai-jue-core": "^2.0.0" },
+          peerDependencies: { "ai-jue-core": "^3.0.0" },
         }),
       );
       fs.writeFileSync(
@@ -245,7 +246,7 @@ describe("runAdapterList per-adapter isolation", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-trust-boundary-"));
     const originalCwd = process.cwd();
     fs.writeFileSync(
-      path.join(root, "ai.config.cjs"),
+      path.join(root, "jue.config.js"),
       "module.exports = {};\n",
     );
     try {
@@ -263,7 +264,7 @@ describe("runAdapterList per-adapter isolation", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-invalid-config-"));
     const secret = "fake-secret-value-test-fixture";
     fs.writeFileSync(
-      path.join(root, "ai.config.cjs"),
+      path.join(root, "jue.config.js"),
       `module.exports = () => { throw new Error(${JSON.stringify(secret)}); };\n`,
     );
     const originalCwd = process.cwd();
@@ -279,7 +280,7 @@ describe("runAdapterList per-adapter isolation", () => {
       expect(process.exitCode).toBe(1);
       expect(spawnMock).not.toHaveBeenCalled();
       expect(errors.join("\n")).not.toContain(secret);
-      expect(fs.readdirSync(root)).toEqual(["ai.config.cjs"]);
+      expect(fs.readdirSync(root)).toEqual(["jue.config.js"]);
     } finally {
       process.chdir(originalCwd);
       fs.rmSync(root, { recursive: true, force: true });
@@ -289,7 +290,7 @@ describe("runAdapterList per-adapter isolation", () => {
 
   it("preserves the current exit code when watch shuts down", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-watch-exit-"));
-    fs.writeFileSync(path.join(root, "ai.config.cjs"), "module.exports = {};\n");
+    fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports = {};\n");
     const originalCwd = process.cwd();
     const initialSigint = new Set(process.listeners("SIGINT"));
     const initialSigterm = new Set(process.listeners("SIGTERM"));
@@ -387,7 +388,7 @@ describe("runAdapterList per-adapter isolation", () => {
         "---\ndescription: Neutral\n---\nNeutral skill\n",
       );
       fs.writeFileSync(
-        path.join(projectRoot, "ai.config.cjs"),
+        path.join(projectRoot, "jue.config.js"),
         'module.exports={targets:{claude:{scope:"user"}},capabilities:{neutral:{source:"file:./vendor/neutral-skill",type:"skill"}}};\n',
       );
       const lockPath = path.join(projectRoot, "ai-jue.lock");
@@ -435,7 +436,7 @@ describe("runAdapterList per-adapter isolation", () => {
     },
   );
 
-  it("blocks apply --frozen with a non-zero exit code when capability content drifts from ai-jue.lock", async () => {
+  it("blocks apply --frozen with a non-zero exit code when capability content drifts from Git", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-frozen-drift-"));
     const projectRoot = path.join(root, "project");
     const userHome = path.join(root, "home");
@@ -447,13 +448,31 @@ describe("runAdapterList per-adapter isolation", () => {
       "---\ndescription: Neutral\n---\nTrusted skill body\n",
     );
     fs.writeFileSync(
-      path.join(projectRoot, "ai.config.cjs"),
-      'module.exports={capabilities:{neutral:{source:"file:./vendor/neutral-skill",type:"skill"}}};\n',
+      path.join(projectRoot, "jue.config.js"),
+      'module.exports={extensions:["ai-jue-adapter-claude"],capabilities:{neutral:{source:"file:./vendor/neutral-skill",type:"skill"}}};\n',
     );
     const originalCwd = process.cwd();
     process.chdir(projectRoot);
     try {
-      // Initial non-frozen apply writes ai-jue.lock.
+      const git = (...args: string[]) => execFileSync("git", ["-c", "core.hooksPath=" + os.devNull, ...args]);
+      git("init", "-q");
+      const name = "ai-jue-adapter-claude";
+      const manifest = { name, version: "3.0.0", main: "index.js", peerDependencies: { "ai-jue-core": "^3.0.0" } };
+      const rootPackage = { dependencies: { [name]: "file:vendor/adapter" } };
+      const dir = path.join(projectRoot, "vendor/adapter");
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
+      fs.writeFileSync(path.join(dir, "index.js"), "module.exports = require(" + JSON.stringify(require.resolve(name)) + ");");
+      fs.writeFileSync("package.json", JSON.stringify(rootPackage));
+      fs.writeFileSync("package-lock.json", JSON.stringify({lockfileVersion: 3, packages: {
+        "": rootPackage, "vendor/adapter": manifest,
+        ["node_modules/" + name]: {link: true, resolved: "vendor/adapter"},
+      }}));
+      git("add", ".");
+      fs.mkdirSync("node_modules");
+      fs.symlinkSync(dir, path.join("node_modules", name), "junction");
+      git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "initial");
+      fs.writeFileSync(path.join(projectRoot, "ai-jue.lock"), "untouched");
       await handler({ adapter: ["claude"] } as any, { userHome, ...noRealInstallRuntime });
       expect(process.exitCode ?? 0).toBe(0);
       const lockPath = path.join(projectRoot, "ai-jue.lock");
@@ -506,9 +525,9 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
         return { status: 0 } as any;
       });
 
-      expect(BUILTIN_AUTO_INSTALL_ADAPTERS.has("ai-jue-adapter-cursor")).toBe(true);
+      expect(BUILTIN_AUTO_INSTALL_ADAPTERS.has("ai-jue-adapter-codex")).toBe(true);
       const ready = await ensureAdaptersInstalled(
-        ["ai-jue-adapter-cursor"],
+        ["ai-jue-adapter-codex"],
         true,
         {
           spawnSync: spawnMock as any,
@@ -516,11 +535,11 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
         },
       );
 
-      expect(ready).toEqual(["ai-jue-adapter-cursor"]);
+      expect(ready).toEqual(["ai-jue-adapter-codex"]);
       expect(spawnMock).toHaveBeenCalledTimes(1);
       expect(spawnMock).toHaveBeenCalledWith(
         "npm",
-        ["install", "-D", "--ignore-scripts", "ai-jue-adapter-cursor"],
+        ["install", "-D", "--ignore-scripts", "ai-jue-adapter-codex"],
         expect.objectContaining({ cwd: fs.realpathSync(root) }),
       );
     } finally {
@@ -651,7 +670,7 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
         name: "ai-jue-adapter-unlisted",
         version: "1.0.0",
         main: "index.js",
-        peerDependencies: { "ai-jue-core": "^2.0.0" },
+        peerDependencies: { "ai-jue-core": "^3.0.0" },
       }),
     );
     fs.writeFileSync(
@@ -660,8 +679,8 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
         `module.exports.default = { adapters: [{ id: "unlisted", capabilities: { rules: "supported", commands: "supported", skills: "supported", agents: "supported", hooks: "supported", mcp: "supported" }, read: async () => ({}), write: async () => [], confirm: async () => ({ target: "unlisted", status: "unconfirmed" }) }] };\n`,
     );
     fs.writeFileSync(
-      path.join(root, "ai.config.cjs"),
-      `module.exports = { extensions: ["ai-jue-adapter-cursor"], context: { global: "Trusted only" } };\n`,
+      path.join(root, "jue.config.js"),
+      `module.exports = { extensions: ["ai-jue-adapter-codex"], context: { global: "Trusted only" } };\n`,
     );
 
     const warnings: string[] = [];
@@ -675,7 +694,7 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
 
       expect(process.exitCode).toBe(0);
       expect(fs.existsSync(marker)).toBe(false);
-      // Listed adapter (cursor) wrote AGENTS.md, while unlisted adapters (e.g. claude / unlisted) were skipped.
+      // Listed adapter (codex) wrote AGENTS.md, while unlisted adapters (e.g. claude / unlisted) were skipped.
       expect(fs.existsSync(path.join(root, "AGENTS.md"))).toBe(true);
       expect(fs.existsSync(path.join(root, "CLAUDE.md"))).toBe(false);
       expect(
@@ -703,7 +722,7 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
     try {
       const exitCode = await runAdapterList(
         ["ai-jue-adapter-claude"],
-        { extensions: ["ai-jue-adapter-cursor"] } as MergedConfig,
+        { extensions: ["ai-jue-adapter-codex"] } as MergedConfig,
         root,
         {},
         { spawnSync: spawnMock as any },

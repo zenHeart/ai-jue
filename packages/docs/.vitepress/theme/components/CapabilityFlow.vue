@@ -166,7 +166,8 @@ onBeforeUnmount(() => {
 .canonical-stack {
   position: absolute;
   z-index: 1;
-  top: 20%;
+  top: 50%;
+  transform: translateY(-50%);
   left: 0;
   width: 42%;
   height: 55%;
@@ -208,7 +209,7 @@ onBeforeUnmount(() => {
   width: 66%;
   height: 43%;
   place-items: center;
-  inset: 28% auto auto 10%;
+  inset: 28.5% auto auto 10%;
   background: #111617;
   border-color: rgba(220, 230, 223, 0.5);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
@@ -244,7 +245,8 @@ onBeforeUnmount(() => {
 .agent-list {
   position: absolute;
   z-index: 3;
-  top: 4%;
+  top: 50%;
+  transform: translateY(-50%);
   right: 4%;
   display: grid;
   width: 28.5%;
@@ -324,6 +326,7 @@ onBeforeUnmount(() => {
 
   .canonical-stack {
     top: 10%;
+    transform: none;
     left: 25%;
     width: 50%;
     height: 45%;
@@ -335,6 +338,7 @@ onBeforeUnmount(() => {
 
   .agent-list {
     top: auto;
+    transform: none;
     right: 5%;
     bottom: 0;
     width: 90%;
