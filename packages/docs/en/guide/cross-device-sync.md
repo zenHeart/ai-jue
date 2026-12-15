@@ -1,5 +1,7 @@
 # Reuse a personal skill on another device
 
+With the [user installer](./start-with-a-prompt.md), ask `ai-jue` to “check this device before receiving my skills.” Preview with `jue init --sync-tools git --dry-run` for receiving or `jue init --sync-tools github --dry-run` for GitHub creation and publishing. Remove `--dry-run` to install missing packages with your package manager. Sign in via `gh auth login --web` when needed. Skip the global npm installation below if the installer is already in use.
+
 On device A, [promote project skills to user scope](./user-scope-and-reuse.md) and choose what to publish. Bind device B to the same private Git repository and read the same attachment in a new session. To share with B’s team, [capture the skill in the project](./user-scope-and-reuse.md#capture).
 
 ## Personal skill sync
@@ -33,12 +35,12 @@ With the ai-jue extension installed from this repository, in the VS Code command
 | Undo the last local write | Disable automatic receive, then run `jue apply --sync --undo` |
 | Disconnect | `jue apply --sync --disconnect` keeps the installed skills |
 
-Personal sync supports Claude Code and Codex user skills, including attachments. Repeat `--adapter` and `--skill` when binding to select the device scope. Changes to configuration, scripts or dependencies require review of the new commit. Background receive checks every 15 minutes in the user login environment. Offline devices retain their installed version. Diagnostics report the applied Git commit in `version` and local edits in `pending`. Verify native loading in a fresh Agent session.
+Personal sync supports Claude Code and Codex user skills, including attachments. Repeat `--adapter` and `--skill` when binding to select the device scope. Changes to configuration, scripts or dependencies require review of the new commit. Every 15 minutes while you are signed in, Jue checks for updates in the user profile you selected when enabling automatic receive. Offline devices retain their installed version. Diagnostics report the applied Git commit in `version` and local edits in `pending`. Verify native loading in a fresh Agent session.
 
 The first preview stops at the trust prompt. Replace `COMMIT` with the full hash after checking the repository, including its configuration and dependencies. The trusted preview executes the repository configuration and lists planned writes. Publish only reviewed skill folders and attachments. After publishing, run `jue apply --sync` on each device, including the sender.
 
-- **Project to user** — In a configured project, preview `jue apply --adapter claude --scope user --dry-run`. Review all writes and deletions before removing `--dry-run`. Publish the selected user skill to share it with another device.
-- **User to project** — In the destination project, run `jue init --from claude --scope user --skill review --dry-run`, review conflicts and repeat without `--dry-run`. Preview `jue apply --adapter claude --scope project --dry-run` and apply. The user copy stays installed.
+- **Project to user** — In a configured project, preview `jue apply --skill review --adapter claude --scope user --dry-run`. Review all writes and deletions before removing `--dry-run`. Publish the selected user skill to share it with another device.
+- **User to project** — In the destination project, run `jue init --from claude --scope user --skill review --dry-run`, review conflicts and repeat without `--dry-run`. Preview `jue apply --skill review --adapter claude --scope project --dry-run` and apply. The user copy stays installed.
 - **Duplicates and conflicts** — Identical files stay unchanged. Compare edits to the same skill and merge manually before publishing. Accepting the incoming version replaces the entire selected skill.
 - **Background receive** — Plain skill Markdown and Markdown references can arrive unattended. Review other changes by commit. Jue starts terminating a stalled Git transfer after 60 seconds. Cleanup time depends on system load. A failed fetch preserves installed files. Check `status` and `lastApplied` with `jue inspect --sync --diagnostics`, verify non-interactive Git access, then retry or wait for the next interval. After moving the CLI, turn automatic updates off and on to refresh its path.
 

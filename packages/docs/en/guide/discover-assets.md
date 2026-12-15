@@ -1,6 +1,23 @@
 # Find assets worth reusing
 
+[Install Jue](./start-with-a-prompt.md) for `--assets` and `--sessions`.
+
 Pick a skill with a result you can recognize. For example, `review` reads a project checklist that should survive a change of Agent. Note its name, directory and a harmless detail from an attachment.
+
+## Let your current Agent look for leads
+
+In a project with the updated base preset, ask `ai-jue` to “turn repeated checks in this project into a skill for Claude Code and preview it first.” Use the first command for files alone and the second when you want to mine local history.
+
+```bash
+jue inspect --assets
+jue inspect --assets --sessions
+```
+
+Use `--adapter codex` to identify the current Agent explicitly. The CLI lists project and home markers and skill names. The skill offers compatibility with other detected Agents. Home writes and remote publication need separate approval.
+
+Session analysis runs locally on request. Codex and Claude Code records are matched by working directory against this project and its subdirectories. With no project match, Jue looks for personal sessions started in the home directory. Other projects and unattributed records are excluded. Results contain scope, counts, predefined topics and potential skill matches. Each client contributes at most 64 files, limited to the first 64 KiB each. `partial` indicates incomplete results.
+
+Repeated topics are leads. Your Agent drafts a skill from verified steps. The suggested sources are `.ai/skills/` for project work and `~/.ai-jue/.ai/skills/` for personal work. Review the instructions and attachments before saving them. Raw conversations stay local.
 
 ## Locate the source
 

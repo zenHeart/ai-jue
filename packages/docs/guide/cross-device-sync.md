@@ -1,5 +1,7 @@
 # 在第二台设备复用个人技能
 
+使用[用户级安装器](./start-with-a-prompt.md)后对 `ai-jue` 说“帮我接收另一台电脑的技能，先检查环境”。接收用 `jue init --sync-tools git --dry-run`，在 GitHub 建仓或发布用 `jue init --sync-tools github --dry-run`。确认后去掉 `--dry-run`，通过本机包管理器补齐工具。需要登录时执行 `gh auth login --web`。已用安装器的用户可跳过下文的全局 npm 安装。
+
 在设备 A [把项目技能提升到用户目录](./user-scope-and-reuse.md)，选择要发布的技能。设备 B 绑定同一私有 Git 仓，在新会话里读回相同附件。需要让 B 的同事也能复用时，再[收录到项目](./user-scope-and-reuse.md#capture)。
 
 ## 个人技能同步
@@ -33,12 +35,12 @@ jue inspect --sync --diagnostics
 | 撤销本机上一次写入 | 关闭自动接收，再运行 `jue apply --sync --undo` |
 | 退出本设备 | `jue apply --sync --disconnect`，已安装技能保留 |
 
-个人同步支持 Claude Code 和 Codex 用户级 Skills，包括附件。绑定时可重复使用 `--adapter` 和 `--skill` 选择本机范围。配置、脚本和依赖变化需要审阅新提交。后台在用户登录环境每 15 分钟检查，离线期间继续使用已安装版本。诊断中的 `version` 表示本机已应用的 Git 提交，`pending` 列出本机编辑；Agent 的实际加载在新会话验证。
+个人同步支持 Claude Code 和 Codex 用户级 Skills，包括附件。绑定时可重复使用 `--adapter` 和 `--skill` 选择本机范围。配置、脚本和依赖变化需要审阅新提交。后台在用户登录期间每 15 分钟检查启用自动接收时绑定的用户目录，离线期间继续使用已安装版本。诊断中的 `version` 表示本机已应用的 Git 提交，`pending` 列出本机编辑；Agent 的实际加载在新会话验证。
 
 首次预览在请求信任时停止。审阅仓库配置和依赖后，把 `COMMIT` 换成完整提交号。带授权的预览会执行仓库配置并列出计划写入的文件。发布前检查整个技能目录及附件。发布后在发送端和接收端分别运行 `jue apply --sync`。
 
-- **项目晋升到用户**。在已有配置的项目运行 `jue apply --adapter claude --scope user --dry-run`，核对全部写入和删除项，再去掉 `--dry-run` 应用。选择用户技能发布后，另一台设备即可接收。
-- **用户技能落到项目**。在目标项目运行 `jue init --from claude --scope user --skill review --dry-run`，核对冲突后去掉 `--dry-run` 收录。再用 `jue apply --adapter claude --scope project --dry-run` 预览，确认后应用。用户副本保留。
+- **项目晋升到用户**。在已有配置的项目运行 `jue apply --skill review --adapter claude --scope user --dry-run`，核对全部写入和删除项，再去掉 `--dry-run` 应用。选择用户技能发布后，另一台设备即可接收。
+- **用户技能落到项目**。在目标项目运行 `jue init --from claude --scope user --skill review --dry-run`，核对冲突后去掉 `--dry-run` 收录。再用 `jue apply --skill review --adapter claude --scope project --dry-run` 预览，确认后应用。用户副本保留。
 - **去重与合并**。内容一致的文件保持不变。同一技能两端都有改动时，先比较差异，再手工合并并发布。采用远端版本会替换整个选中技能。
 - **后台接收**。普通技能 Markdown 和 Markdown 引用文件可自动接收，其他变化需审阅提交。Git 传输超过 60 秒时开始终止进程，清理耗时取决于系统负载。拉取失败时保留已安装内容。用 `jue inspect --sync --diagnostics` 查看 `status` 和 `lastApplied`，检查 Git 能否免交互访问仓库，然后手动重试或等待下一轮。移动 CLI 后，关闭再开启自动更新以刷新路径。
 

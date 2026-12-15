@@ -1,9 +1,55 @@
----
-layout: page
-search: false
-head:
-  - [meta, { name: robots, content: noindex }]
-  - [meta, { http-equiv: refresh, content: "0; url=./discover-assets.html" }]
----
+# 一句话装好 Jue
 
-[打开新页面](./discover-assets.md)
+> 适用于 Jue 2.7.0 与基础预设 1.4.0。只想在一个项目中使用时，参阅[项目入门](./getting-started.md)。
+
+打开 Codex 或 Claude Code，在任意目录粘贴下面整段。你可以从空目录开始，无需先建项目或登录 GitHub。
+
+```text
+<!-- @include: ./setup.txt -->
+```
+
+脚本复用已有 Node.js 和 npm，缺失时从 Node.js 官网下载并校验用户专用运行时。命令安装在 `~/.ai-jue/bin`，Codex 和 Claude Code 分别使用 `~/.agents/skills` 和 `~/.claude/skills`。重复运行会跳过相同技能，保留有差异的文件供比较。
+
+## 以后只用 ai-jue {#ask}
+
+新开会话，在 Codex 选择 `$ai-jue`，在 Claude Code 输入 `/ai-jue`。接着用自己的话说目标。下面每一句都可以单独使用。
+
+| 我想做的事 | 直接说 | 先核对什么 |
+| --- | --- | --- |
+| [发现](./discover-assets.md) | 看看这个项目里哪些技能值得复用，只推荐一个。 | 来源、用途和附件 |
+| [提取](./discover-assets.md) | 从这个项目的本地会话提炼重复检查，只给我脱敏草稿。 | 依据和验证方法 |
+| [沉淀](./migration.md) | 把 Claude Code 的 review 连同清单收进项目，同名先比较。 | 要新增的文件和差异 |
+| [复用](./user-scope-and-reuse.md) | 让我的 Codex 在每个项目都能用 review，先预览。 | 用户目录和附件 |
+| [组合](./presets.md) | 在团队预设上加一条项目检查，保留原来的清单。 | 项目正文和团队附件 |
+| [同步](./cross-device-sync.md) | 把 review 带到另一台电脑，先告诉我会分享哪些文件。 | 私有仓、版本和接收范围 |
+
+例如，复用完成后在另一个项目新开 Codex 会话，选中 `review`，让它读出清单里的一行无敏感信息的文字。用原文件核对结果。需要排查时再看[基础预设包含的技能](../ecosystem/presets.md)和[加载路径](./agent-quickstarts.md)。
+
+## 终端安装 {#terminal}
+
+想直接操作时，选系统并复制一段。示例给 Codex 安装，Claude Code 用户把 `codex` 改为 `claude`。macOS 和 Linux 需要 Bash、curl 和 tar。Windows 按本机 PowerShell 执行策略运行。可先查看 [Bash 脚本](https://jue.zenheart.site/install.sh)或 [PowerShell 脚本](https://jue.zenheart.site/install.ps1)。
+
+<!-- #region install -->
+::: code-group
+
+```bash [macOS / Linux]
+( set -e; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -fsSL https://jue.zenheart.site/install.sh -o "$f"; bash "$f" codex zh )
+```
+
+```powershell [Windows PowerShell]
+$file = Join-Path $env:TEMP ("jue-" + [guid]::NewGuid() + ".ps1")
+Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFile $file -ErrorAction Stop
+& $file -Agent codex -Lang zh
+```
+
+:::
+<!-- #endregion install -->
+
+## 只在一个项目用
+
+已有 npm 项目可以只安装基础预设，预览后去掉 `--dry-run`。
+
+```bash
+npm install -D jue-preset-base@1.4.0
+npx jue apply --base-skills --adapter codex --dry-run
+```

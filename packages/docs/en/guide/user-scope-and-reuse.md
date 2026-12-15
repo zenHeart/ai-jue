@@ -1,5 +1,16 @@
 # Reuse skills between projects and user directories
 
+## Take one skill with you
+
+With the [user installer](./start-with-a-prompt.md), preview capturing a project skill, remove `--dry-run` to save it, then preview its use in Codex across projects. Approve each write separately. Repeat the second command with `--check` to verify the files.
+
+```bash
+jue init --from claude --skill review --dry-run
+jue apply --skill review --adapter codex --scope user --dry-run
+```
+
+Add `--destination user` to the first command for a personal source at `~/.ai-jue/.ai/skills/`. Then add `--config "$HOME/.ai-jue"` to the second. For project-only use, omit `--scope user`. Differing files require review. The following full configuration workflow is for projects managed as a whole.
+
 Use project scope for skills that travel with a repository. Use user scope for personal skills across projects. To reuse assets in just one other project, [point it at the source directory](./configuration-guide.md) and leave your user directory alone.
 
 ## Promote project content on this machine

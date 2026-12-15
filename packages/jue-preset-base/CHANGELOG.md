@@ -1,3 +1,8 @@
+## [1.4.0] (2026-12-15)
+
+- Install the CLI and both Claude Code and Codex Adapters with the base preset.
+- Route local discovery, selective capture, cross-Agent reuse and personal sync through four bilingual skills.
+
 ## [1.3.2] (2026-12-15)
 
 - Document the four included skills, team preset composition and native discovery checks.

@@ -6,6 +6,21 @@ English · [简体中文](https://github.com/zenHeart/ai-jue/blob/main/packages/
 
 Find skills, rules and MCP settings across projects and personal directories. Capture them in one maintainable source, compose local and published npm presets with a shared schema, and generate native files for each Agent.
 
+## First time? Start with a prompt
+
+Paste this into Codex or Claude Code, even in an empty folder.
+
+```text
+Install Jue and its starter skills for my user account and the current Agent. Identify the OS and whether this is Codex or Claude Code. Download and inspect the matching installer.
+On macOS or Linux use https://jue.zenheart.site/install.sh with codex or claude and en. On Windows use https://jue.zenheart.site/install.ps1 with -Agent codex or -Agent claude and -Lang en.
+Install missing user-level Node.js and npm and add jue to PATH. Preserve project files and other skills. Show same-name differences first. Verify jue --version and all four skills in a fresh terminal or via the user installation path.
+Return here, run jue inspect --assets and suggest one reusable skill and a check. If none fits, ask for a demonstration. Ask before reading history, adding another Agent, installing system tools, publishing or enabling background sync.
+```
+
+Open a fresh session. Select `$ai-jue` in Codex or `/ai-jue` in Claude Code and ask “Find one skill worth reusing and show me a preview.”
+
+[Terminal install](https://jue.zenheart.site/en/guide/start-with-a-prompt.html#terminal) · [Everyday requests](https://jue.zenheart.site/en/guide/start-with-a-prompt.html#ask) · [Presets](https://jue.zenheart.site/en/ecosystem/presets.html) · [Plugins](https://jue.zenheart.site/en/ecosystem/plugins.html)
+
 ## Use a Claude Code skill directly in Codex
 
 Use Node.js 22.12+ and npm in a project with `package.json` and `.claude/skills/review/`. Starting from scratch? [Create a skill with an attachment](https://jue.zenheart.site/en/guide/getting-started.html).

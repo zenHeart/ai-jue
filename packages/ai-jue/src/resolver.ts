@@ -127,7 +127,7 @@ export async function resolveFinalConfig(
     } else if (userConfig.preset) {
       presets = [userConfig.preset];
     } else {
-      if (canResolvePackageManifest('jue-preset-base', [__dirname])) {
+      if (canResolvePackageManifest('jue-preset-base', [configRoot, __dirname])) {
         presets = ['base'];
       }
     }
@@ -153,15 +153,15 @@ export async function resolveFinalConfig(
     const localJueDir = path.join(configRoot, '.jue');
 
     if (fs.existsSync(localAiDir)) {
-      const localAssets = await loadAssetsFromDir(localAiDir, contentLanguage);
+      const localAssets = await loadAssetsFromDir(localAiDir, contentLanguage, sourceOptions.selectedSkills);
       finalConfig = mergeConfigWithLayeredContext(finalConfig, localAssets);
     } else if (fs.existsSync(localJueDir)) {
-      const localAssets = await loadAssetsFromDir(localJueDir, contentLanguage);
+      const localAssets = await loadAssetsFromDir(localJueDir, contentLanguage, sourceOptions.selectedSkills);
       finalConfig = mergeConfigWithLayeredContext(finalConfig, localAssets);
     }
     
     const rootAgentsFile = path.join(configRoot, 'AGENTS.md');
-    if (fs.existsSync(rootAgentsFile)) {
+    if (!sourceOptions.selectedSkills && fs.existsSync(rootAgentsFile)) {
         const rawContent = await fs.promises.readFile(rootAgentsFile, 'utf8');
         const userContent = stripManagedBlock(rawContent);
         if (userContent) {

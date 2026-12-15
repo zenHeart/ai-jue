@@ -1,5 +1,16 @@
 # 在项目与用户目录间复用技能
 
+## 只带走一个技能
+
+使用[用户级安装器](./start-with-a-prompt.md)后，先预览收录项目技能，确认后去掉 `--dry-run` 保存。再预览给 Codex 跨项目使用，确认后写入，最后把 `--dry-run` 换成 `--check` 核对文件。
+
+```bash
+jue init --from claude --skill review --dry-run
+jue apply --skill review --adapter codex --scope user --dry-run
+```
+
+第一条加 `--destination user` 可把来源保存到 `~/.ai-jue/.ai/skills/`，随后第二条加 `--config "$HOME/.ai-jue"`。只给当前项目用时去掉 `--scope user`。同名差异需要先审查。下方整套配置流程适用于整体管理的项目。
+
 同事要随仓库拿到技能，选择项目范围。自己在多个项目都要用，选择用户范围。只在另一个项目使用一次，可以从那里[指定来源目录](./configuration-guide.md)，保持个人目录不变。
 
 ## 从项目提升到本机用户目录

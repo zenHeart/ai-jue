@@ -9,54 +9,57 @@ titleTemplate: false
 
 <div class="jue-home">
 
-<section class="home-section split-section">
-  <div>
-    <p class="eyebrow">发现已有资产</p>
-    <h2>换到 Codex，带上用惯的 Claude Code 技能。</h2>
-    <p class="section-lead">先看项目里有哪些技能、规则和附件值得保留。安装两端的适配器，预览 Codex 将收到的文件，再决定写入哪些目标。</p>
-    <a class="text-link" href="/guide/discover-assets">从项目和用户目录查找 →</a>
-  </div>
-  <div class="code-window">
-    <div class="code-window-bar"><span></span><span></span><span></span></div>
-    <pre role="region" aria-label="发现已有资产" tabindex="0"><code>npx jue apply --from claude --adapter codex --dry-run
-npx jue apply --from claude --adapter codex
-npx jue apply --from claude --adapter codex --check</code></pre>
-  </div>
-</section>
+<section class="home-section setup vp-doc" id="install" tabindex="-1">
+  <p class="eyebrow">第一次使用</p>
+  <h2>把提示词粘贴到 Codex 或 Claude Code</h2>
+  <p class="section-lead">从空目录也可以开始。Agent 会检查环境，安装 Jue 和基础技能，并推荐一项可以复用的资产。</p>
 
-<section class="home-section split-section">
-  <div>
-    <p class="eyebrow">一次沉淀，多处复用</p>
-    <h2>团队共享清单，项目保留自己的要求。</h2>
-    <p class="section-lead">把技能沉淀到 .ai/。通用预设从 npm 安装，团队预设从本地目录加载。两者遵循同一套约定。项目可以覆盖技能正文，同时沿用团队附件。</p>
-    <a class="text-link" href="/guide/presets">查看同名技能如何合并 →</a>
-  </div>
-  <div class="code-window">
-    <div class="code-window-bar"><span></span><span></span><span></span></div>
-    <pre role="region" aria-label="一次沉淀，多处复用" tabindex="0"><code>npm install -D jue-preset-base ../team
-// ai.config.js
-module.exports = {
-  presets: ["base", "team"]
-}</code></pre>
-  </div>
+```text
+<!-- @include: ./guide/setup.txt -->
+```
+
+  <details id="terminal">
+    <summary>用终端安装</summary>
+    <p>默认给 Codex 安装。使用 Claude Code 时把 <code>codex</code> 换成 <code>claude</code>。</p>
+
+<!-- @include: ./guide/start-with-a-prompt.md#install -->
+
+  </details>
 </section>
 
 <section class="home-section quickstart">
   <div>
-    <p class="eyebrow">继续复用</p>
-    <h2>下一次更新，改哪一份？</h2>
+    <p class="eyebrow">新会话中</p>
+    <h2>只要告诉 ai-jue 你想做什么</h2>
+    <p class="section-lead">在 Codex 选择 <code>$ai-jue</code>，或在 Claude Code 输入 <code>/ai-jue</code>，接着说出目标。</p>
+    <a class="text-link" href="/guide/start-with-a-prompt.html#ask">查看更多说法和验证方法 →</a>
   </div>
   <ol>
-    <li><span>01</span><div><strong>随项目维护</strong><code>.ai/skills/review/</code><a class="text-link" href="/guide/migration">沉淀项目资产 →</a></div></li>
-    <li><span>02</span><div><strong>我在多个项目都用</strong><code>--scope user</code><a class="text-link" href="/guide/user-scope-and-reuse">选择用户或项目目录 →</a></div></li>
-    <li><span>03</span><div><strong>换电脑继续用</strong><code>jue apply --sync</code><a class="text-link" href="/guide/cross-device-sync">同步个人技能和附件 →</a></div></li>
+    <li><span>01</span><div><strong>发现与提取</strong><a href="/guide/discover-assets.html">找出这个项目里反复用到的检查，先给我看草稿。 →</a></div></li>
+    <li><span>02</span><div><strong>沉淀与复用</strong><a href="/guide/user-scope-and-reuse.html">把 Claude Code 的 review 和附件存到项目，也给 Codex 用。 →</a></div></li>
+    <li><span>03</span><div><strong>跨设备同步</strong><a href="/guide/cross-device-sync.html">把 review 带到另一台电脑，先列出会分享的文件。 →</a></div></li>
   </ol>
+</section>
+
+<section class="home-section split-section">
+  <div>
+    <p class="eyebrow">生态 · 预设</p>
+    <h2>组合团队清单和项目要求</h2>
+    <p class="section-lead">从 npm 安装基础预设，叠加本地团队预设。项目可以改写技能正文，沿用团队附件。</p>
+    <a class="text-link" href="/ecosystem/presets.html">查看预设 →</a>
+  </div>
+  <div>
+    <p class="eyebrow">生态 · 插件</p>
+    <h2>把技能交给不同的 Agent</h2>
+    <p class="section-lead">选择适配器，把同一份资产生成为项目文件、插件或可分发的包。</p>
+    <a class="text-link" href="/ecosystem/plugins.html">查看插件与适配器 →</a>
+  </div>
 </section>
 
 <section class="home-section">
   <p class="eyebrow">验证结果</p>
   <h2>新会话能找到技能、读到附件吗？</h2>
-  <a class="text-link" href="/guide/agent-quickstarts">按 Agent 核对加载路径 →</a>
+  <a class="text-link" href="/guide/agent-quickstarts.html">按 Agent 核对加载路径 →</a>
   <div class="adapter-grid">
     <article><span class="adapter-mark brand"><img src="/brands/claude.svg" alt="Claude" /></span><h3>Claude</h3><p>Skills、Agents、Rules、Hooks 与 MCP</p></article>
     <article><span class="adapter-mark brand"><img src="/brands/openai.svg" alt="Codex" /></span><h3>Codex</h3><p>AGENTS.md、Skills、Agents、Hooks 与 MCP</p></article>

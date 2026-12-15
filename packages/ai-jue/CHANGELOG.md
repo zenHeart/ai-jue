@@ -1,3 +1,10 @@
+## [2.7.0] (2026-12-15)
+
+- Keep scheduled updates bound to the user profile that enabled them.
+- Preview starter skills, inventory local assets and optionally aggregate recurring session topics.
+- Select individual project or personal skills, preserving unrelated files and reporting conflicts.
+- Resolve skill body overrides across prompt and content and avoid duplicate attachment reads.
+
 ## [2.6.1] (2026-12-15)
 
 - Document direct skill reuse, asset discovery, project capture and preset composition in both languages.

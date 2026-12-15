@@ -1,5 +1,7 @@
 # 核心工作流
 
+[Jue 2.7.0](../../guide/start-with-a-prompt.md)提供按名称收录、安装和发现。`init --from claude --skill NAME` 默认读取项目，`--scope user` 改为读取用户技能，`--destination user` 把来源保存到个人目录。`apply --base-skills --adapter codex --scope user` 安装基础预设中的技能。`init --sync-tools git|github` 准备缺失的同步依赖。用 `--dry-run` 预览。
+
 ## `jue init`
 
 `jue init` 交互式创建最小 `ai.config.js`，并按项目模块格式生成 `export default`
@@ -19,6 +21,8 @@ jue init --from cursor --adapter codex --dry-run
 项目预览报告文件数与冲突。对 Claude Code 和 Codex，`jue init --from claude --scope user --dry-run` 列出用户技能名称，追加 `--skill review` 预览该技能的文件与冲突。
 
 ## `jue apply`
+
+`jue apply --skill NAME --adapter codex --dry-run` 仅规划选中的技能和附件，重复 `--skill` 可选多个。显式选择 Claude Code 或 Codex，默认范围是项目。遇到不同内容的既有文件先比较，再人工合并。
 
 `apply --from claude --adapter codex` 直接转换来源资产。要加载预设和 `.ai/`，使用 `apply --adapter codex`。
 
@@ -81,6 +85,8 @@ Adapter 声明为 `unsupported` 的非空能力，或 user scope 与 Plugin 类 
 `targets.<adapter>.onUnsupported: "skip"` 只跳过静态不支持能力，其余错误仍失败。
 
 ## `jue inspect`
+
+`jue inspect --assets [--adapter codex] [--sessions]` 只读返回本地资产清单，选填当前 Agent 和会话分析。详见[发现资产](../../guide/discover-assets.md)。
 
 只读解释 Jue 解析到的事实：
 

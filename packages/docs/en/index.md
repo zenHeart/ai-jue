@@ -9,54 +9,57 @@ titleTemplate: false
 
 <div class="jue-home">
 
-<section class="home-section split-section">
-  <div>
-    <p class="eyebrow">Find existing assets</p>
-    <h2>Take your Claude Code skill to Codex.</h2>
-    <p class="section-lead">Find the skills, rules and references you rely on. Install the two adapters and preview the files Codex will receive before writing.</p>
-    <a class="text-link" href="/en/guide/discover-assets">Look in project and user directories →</a>
-  </div>
-  <div class="code-window">
-    <div class="code-window-bar"><span></span><span></span><span></span></div>
-    <pre role="region" aria-label="Find existing assets" tabindex="0"><code>npx jue apply --from claude --adapter codex --dry-run
-npx jue apply --from claude --adapter codex
-npx jue apply --from claude --adapter codex --check</code></pre>
-  </div>
-</section>
+<section class="home-section setup vp-doc" id="install" tabindex="-1">
+  <p class="eyebrow">First time here?</p>
+  <h2>Paste the prompt in Codex or Claude Code</h2>
+  <p class="section-lead">Even an empty folder works. Your Agent checks the environment, installs Jue and the starter skills, and suggests one asset to reuse.</p>
 
-<section class="home-section split-section">
-  <div>
-    <p class="eyebrow">One source for several Agents</p>
-    <h2>Share the team checklist. Keep project details local.</h2>
-    <p class="section-lead">Capture skills in .ai/. Install a published preset from npm and a team preset from disk. Both use the same schema. Override the skill instructions in your project and keep the shared attachment.</p>
-    <a class="text-link" href="/en/guide/presets">See how overlapping skills merge →</a>
-  </div>
-  <div class="code-window">
-    <div class="code-window-bar"><span></span><span></span><span></span></div>
-    <pre role="region" aria-label="One source for several Agents" tabindex="0"><code>npm install -D jue-preset-base ../team
-// ai.config.js
-module.exports = {
-  presets: ["base", "team"]
-}</code></pre>
-  </div>
+```text
+<!-- @include: ./guide/setup.txt -->
+```
+
+  <details id="terminal">
+    <summary>Install from a terminal</summary>
+    <p>This sets up Codex. For Claude Code change <code>codex</code> to <code>claude</code>.</p>
+
+<!-- @include: ./guide/start-with-a-prompt.md#install -->
+
+  </details>
 </section>
 
 <section class="home-section quickstart">
   <div>
-    <p class="eyebrow">Reuse your assets</p>
-    <h2>Where should the next edit go?</h2>
+    <p class="eyebrow">In a new session</p>
+    <h2>Tell ai-jue what you want to do</h2>
+    <p class="section-lead">Select <code>$ai-jue</code> in Codex or type <code>/ai-jue</code> in Claude Code, then describe your goal.</p>
+    <a class="text-link" href="/en/guide/start-with-a-prompt.html#ask">More requests and checks →</a>
   </div>
   <ol>
-    <li><span>01</span><div><strong>Keep it in the project</strong><code>.ai/skills/review/</code><a class="text-link" href="/en/guide/migration">Capture project assets →</a></div></li>
-    <li><span>02</span><div><strong>Use it across projects</strong><code>--scope user</code><a class="text-link" href="/en/guide/user-scope-and-reuse">Choose user or project scope →</a></div></li>
-    <li><span>03</span><div><strong>Use a second device</strong><code>jue apply --sync</code><a class="text-link" href="/en/guide/cross-device-sync">Sync personal skills and references →</a></div></li>
+    <li><span>01</span><div><strong>Discover and extract</strong><a href="/en/guide/discover-assets.html">Find recurring checks in this project and show me a draft. →</a></div></li>
+    <li><span>02</span><div><strong>Capture and reuse</strong><a href="/en/guide/user-scope-and-reuse.html">Save Claude Code’s review skill and files here for Codex too. →</a></div></li>
+    <li><span>03</span><div><strong>Sync devices</strong><a href="/en/guide/cross-device-sync.html">Take review to my other computer. Show me what would be shared first. →</a></div></li>
   </ol>
+</section>
+
+<section class="home-section split-section">
+  <div>
+    <p class="eyebrow">Ecosystem · Presets</p>
+    <h2>Combine team and project checks</h2>
+    <p class="section-lead">Combine the npm starter with a local team preset. Edit the project instructions and keep the shared attachments.</p>
+    <a class="text-link" href="/en/ecosystem/presets.html">Browse presets →</a>
+  </div>
+  <div>
+    <p class="eyebrow">Ecosystem · Plugins</p>
+    <h2>Package skills for other Agents</h2>
+    <p class="section-lead">Choose an adapter to generate project files, plugins or bundles from the same source.</p>
+    <a class="text-link" href="/en/ecosystem/plugins.html">Browse plugins and adapters →</a>
+  </div>
 </section>
 
 <section class="home-section">
   <p class="eyebrow">Verify the result</p>
   <h2>Can a new session find the skill and read its files?</h2>
-  <a class="text-link" href="/en/guide/agent-quickstarts">Check discovery by Agent →</a>
+  <a class="text-link" href="/en/guide/agent-quickstarts.html">Check discovery by Agent →</a>
   <div class="adapter-grid">
     <article><span class="adapter-mark brand"><img src="/brands/claude.svg" alt="Claude" /></span><h3>Claude</h3><p>Skills, Agents, Rules, Hooks, and MCP</p></article>
     <article><span class="adapter-mark brand"><img src="/brands/openai.svg" alt="Codex" /></span><h3>Codex</h3><p>AGENTS.md, Skills, Agents, Hooks, and MCP</p></article>

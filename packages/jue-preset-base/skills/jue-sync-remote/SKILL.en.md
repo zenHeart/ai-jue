@@ -7,6 +7,12 @@ description: Synchronizes reusable AI assets to a personal or team Git repositor
 
 You manage Git synchronization and new-device restore for reusable assets. ai-jue CLI and Adapters still own conversion, writes, and confirmation.
 
+## Personal skill sharing
+
+Before receiving, run `jue init --sync-tools git --dry-run`. For GitHub creation or publication use `github` instead of `git`. If tools are missing, explain the exact package change and run without `--dry-run` when authorized. Verify again in a new shell. For GitHub check `gh auth status --hostname github.com` privately and let the user complete `gh auth login --web` when needed. Never request tokens in chat.
+
+Check `jue inspect --sync`. Prepare the reviewed user skill with `jue-sync-local`. For a new private GitHub repository obtain authorization before `jue init --create-private OWNER/ASSETS --adapter claude codex --from claude --skill review`. On a second device bind with `jue init --sync-repo https://github.com/OWNER/ASSETS.git --adapter codex`. For an existing binding preview `jue apply --sync --publish claude/review --dry-run` before publishing. Verify an attachment in a fresh session on both devices. Use frozen restore for full preset repositories.
+
 ## Boundaries
 
 - Keep credentials, sessions, caches, `node_modules/`, build outputs, and Agent user-level state out of the asset repository.

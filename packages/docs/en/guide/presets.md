@@ -52,11 +52,11 @@ Edit `../team/skills/review/references/team.md` and preview again. With npm’s 
 In a separate empty project with `package.json`, try Claude Code. Review the preview before writing.
 
 ```bash
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude
+npm install -D jue-preset-base
 npx jue init --adapter claude --yes
 npx jue apply --adapter claude --dry-run
 npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```
 
-Start a fresh Claude Code session and type `/jue-` to find `jue-extract` for capture, `jue-sync-local` for local reuse and `jue-sync-remote` for device sync. The fourth skill, `ai-jue`, assists development. The package also contains nine coding commands. See [native checks by Agent](./agent-quickstarts.md#four-skills).
+Open a new Claude Code session and type `/ai-jue` followed by “Preview which skills I could use in Codex.” See the [preset catalog](../ecosystem/presets.md) and [discovery checks](./agent-quickstarts.md#four-skills).

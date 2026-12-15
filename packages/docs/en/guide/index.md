@@ -1,5 +1,7 @@
 # What would you like to reuse?
 
+[Copy the setup prompt](./start-with-a-prompt.md). In a fresh session select `$ai-jue` in Codex or `/ai-jue` in Claude Code, then [say what you need](./start-with-a-prompt.md#ask).
+
 | What you have | Where to start | What to look for |
 | --- | --- | --- |
 | A project used by several Agents | [Find reusable assets](./discover-assets.md) | Identify the source, destination and attachments |

@@ -1,5 +1,7 @@
 # Core Workflow
 
+[Jue 2.7.0](../../guide/start-with-a-prompt.md) adds selective capture, installation and discovery. `init --from claude --skill NAME` reads project skills by default. Use `--scope user` for personal input and `--destination user` to write personal sources. `apply --base-skills --adapter codex --scope user` installs the starter skills from the installed base preset. `init --sync-tools git|github` prepares missing sync dependencies. Preview with `--dry-run`.
+
 ## `jue init`
 
 `jue init` creates a minimal `ai.config.js` interactively and writes either
@@ -21,6 +23,8 @@ jue init --from cursor --adapter codex --dry-run
 Project previews report counts and conflicts. For Claude Code and Codex, `jue init --from claude --scope user --dry-run` lists user skill names. Add `--skill review` to preview that skill’s files and conflicts.
 
 ## `jue apply`
+
+`jue apply --skill NAME --adapter codex --dry-run` plans only the named skill and attachments. Repeat `--skill` for several. Select Claude Code or Codex explicitly. Project scope is the default. Compare and reconcile differing existing files before retrying.
 
 `apply --from claude --adapter codex` converts source assets directly. Use `apply --adapter codex` to load presets and `.ai/`.
 
@@ -90,6 +94,8 @@ Explicit `--skip-unsupported` or `targets.<adapter>.onUnsupported: "skip"` skips
 only static unsupported Capabilities; all other errors still fail.
 
 ## `jue inspect`
+
+`jue inspect --assets [--adapter codex] [--sessions]` returns a read-only local inventory with optional Agent selection and session analysis. See [discovery](../../guide/discover-assets.md).
 
 ```bash
 jue inspect [--extension <id>] [--adapter <id>] [--config <path>] [--diagnostics]

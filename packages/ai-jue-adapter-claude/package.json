@@ -14,10 +14,10 @@
     "build": "tsc"
   },
   "devDependencies": {
-    "ai-jue-core": "^2.3.0"
+    "ai-jue-core": "^2.3.1"
   },
   "peerDependencies": {
-    "ai-jue-core": "^2.3.0"
+    "ai-jue-core": "^2.3.1"
   },
   "author": "AI-Jue Team",
   "license": "MIT",

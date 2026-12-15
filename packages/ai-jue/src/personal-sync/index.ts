@@ -46,7 +46,7 @@ interface Binding {
   status: string;
 }
 const data = () => path.join(os.homedir(), ".ai-jue", "sync");
-const cli = path.resolve(__dirname, "../cli.js");
+const receiver = path.join(__dirname, "receive.js");
 const cache = () => path.join(data(), "checkout");
 const statePath = () => path.join(data(), "device.json");
 function load(): Binding {
@@ -456,7 +456,7 @@ export async function sync(argv: Arguments): Promise<void> {
             "Receive a reviewed revision before enabling automatic updates.",
           );
         const enable = !argv.disconnect && argv.automatic === "on";
-        if (enable !== state.automatic) schedule(enable, cli, data());
+        if (enable !== state.automatic) schedule(enable, receiver, data());
         state.automatic = enable;
         save(state);
         if (argv.disconnect) {
