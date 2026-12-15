@@ -63,7 +63,11 @@ it.each(["darwin", "win32", "linux"] as const)(
             : "OnUnitActiveSec=15min",
         );
         expect(text).toContain("receive.js");
-        expect(text).toContain(platform === "darwin" ? "<string>" + home + "</string>" : '"' + home + '"');
+        // systemd quotes backslashes when this fixture runs on Windows.
+        const homeArg = platform === "darwin"
+          ? "<string>" + home.replace(/&/g, "&amp;") + "</string>"
+          : JSON.stringify(home);
+        expect(text).toContain(homeArg);
       }
       schedule(false, cli, home);
       expect(command.mock.calls.flat(2)).toContain(
