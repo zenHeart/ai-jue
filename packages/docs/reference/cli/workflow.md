@@ -12,11 +12,15 @@
 
 ```bash
 jue init
-jue init --from claude --yes
+jue init --from claude --dry-run --yes
 jue init --from cursor --adapter codex --dry-run
 ```
 
+项目预览报告文件数与冲突。对 Claude Code 和 Codex，`jue init --from claude --scope user --dry-run` 列出用户技能名称，追加 `--skill review` 预览该技能的文件与冲突。
+
 ## `jue apply`
+
+`apply --from claude --adapter codex` 直接转换来源资产。要加载预设和 `.ai/`，使用 `apply --adapter codex`。
 
 把 Canonical DSL 收敛为目标 Agent Artifact：
 

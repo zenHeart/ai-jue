@@ -1,12 +1,6 @@
 # CLI Reference
 
-The CLI exposes user tasks, not internal conversion stages. Most users need:
-
-```bash
-jue init
-jue apply --all
-jue apply --adapter claude --scope user
-```
+Start with [asset discovery](../../guide/discover-assets.md). Use `--from` for direct conversion and project configuration for preset composition.
 
 ## Core commands
 
@@ -14,7 +8,7 @@ jue apply --adapter claude --scope user
 | --- | --- | --- |
 | [`jue init`](workflow.md#jue-init) | Create minimal project config | Write config |
 | [`jue apply`](workflow.md#jue-apply) | Diff and produce Artifacts | Write changes |
-| [`jue inspect`](workflow.md#jue-inspect) | Explain Presets, Capabilities, Adapters, and Artifacts | None |
+| [`jue inspect`](workflow.md#jue-inspect) | Check skill links, adapter readiness or sync status | Read only |
 
 `apply` performs validation, comparison, and writing:
 
@@ -28,12 +22,8 @@ jue apply --adapter claude --scope user
 | Namespace | Subcommands |
 | --- | --- |
 | [`jue capability`](capability.md) | `update` |
-| [`jue preset`](preset.md) | Planned: `create`, `validate`, `pack` |
+| [npm](preset.md) | `ls`, `pack --dry-run` |
 | [`jue extension`](extension.md) | `validate` |
-
-Resource queries use `jue list [presets|prompts|skills|all]` (list Preset,
-prompt, and skill inventories) and `jue inspect --extension <id>` (Extension
-diagnostics).
 
 ## Global options
 
@@ -49,7 +39,7 @@ diagnostics).
 | `0` | Success, or `--check` found no required change |
 | `1` | Config validation failure, internal error, or apply rollback |
 | `2` | Unsupported Artifact kind or scope |
-| `3` | Drift, ownership, or write conflict |
+| `3` | Pending changes, drift, ownership, or write conflict |
 | `4` | Required action not approved |
 
 See [implementation status](../../developer/implementation-status.md) for gaps

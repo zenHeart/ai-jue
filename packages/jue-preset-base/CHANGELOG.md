@@ -1,3 +1,7 @@
+## [1.3.2] (2026-12-15)
+
+- Document the four included skills, team preset composition and native discovery checks.
+
 ## [1.3.1] (2026-12-15)
 
 - Guide bound devices through personal skill previews, conflict resolution and explicit publication.

@@ -1,93 +1,33 @@
-# Project Configuration Guide
+# Choose sources and precedence
 
-Most projects need only Presets, Extensions, and a target Artifact. The config
-entry is always `ai.config.js`; ESM projects use `export default`, and other
-projects use `module.exports`.
+Decide whether you want a collection, a single capability, or project-specific content.
 
-```js
-export default {
-  presets: ["base", "team"],
-  extensions: [
-    "ai-jue-adapter-claude",
-    "ai-jue-adapter-codex",
-  ],
-  targets: {
-    claude: { artifact: "project" },
-    codex: { artifact: "project" },
-    openclaw: { artifact: "workspace" },
-    hermes: { artifact: "workspace" },
-  },
-};
-```
+| Need | Where to declare it |
+| --- | --- |
+| A team collection | Install a published package or directory with npm, then list it in `presets` in `ai.config.js` |
+| One external skill | Use a `file:`, `npm:` or `github:` reference in `capabilities`. See [source formats and pinning](../specs/capability-source.md) |
+| Project-specific content | `.ai/` files or inline fields |
+| Trusted adapters | `extensions` lists allowed packages. Omission enables discovery of installed adapters |
+| Destination | `targets` selects artifact and scope. `tools` holds Agent-specific settings |
 
-Every `targets` entry should appear in `extensions` or resolve through installed
-Adapter auto-discovery. See [Project Configuration Reference](../reference/project-config.md)
-for the complete field contract.
+## When names overlap
 
-## 1. When to add configuration
+In the [composition example](./presets.md#compose), `team` can override matching fields from `base`. Project `.ai/` wins over both. The full order, lowest first, is below.
 
-- Reuse a capability collection: `presets`.
-- Reference one shared or third-party capability: `capabilities`.
-- Explicitly trust and load an Extension: `extensions`.
-- Select targets and Artifacts: `targets.<target>.artifact`.
-- Select project or user scope: `targets.<target>.scope`.
-- Set the unsupported-capability policy: `targets.<target>.onUnsupported`.
-- Keep target-private configuration: `tools.<target>`.
-- Set the highest-priority project capabilities: inline Canonical fields.
+1. Expand `presets` in array order. Read each preset’s dependencies before its own content.
+2. Load `.ai/` and user-maintained context from the root `AGENTS.md`.
+3. Load local files in `extends`.
+4. Resolve project `capabilities`.
+5. Apply inline project fields.
 
-Every `presets` and `extensions` entry is an npm package name. Its source is
-determined by the consuming project's `package.json` dependency. Installation
-does not grant execution permission; `extensions` is the explicit trust boundary.
+Objects merge recursively by key. Later arrays and scalars win. `context.global` appends across layers. List presets explicitly. Omitting `presets` tries to resolve `base`, and an explicit array requires at least one entry. See [project configuration](../reference/project-config.md).
 
-## 2. Automatic Artifact selection
+## Separate source and destination
 
-`artifact: "auto"` uses the Adapter's stable default Artifact. Select Plugin,
-compatible-bundle, skill-plugin, or another non-default shape explicitly with
-`artifact` or `--artifact`.
+Run these in the destination project. Replace `../project` with the source project containing installed dependencies. Jue resolves configuration, presets and `.ai/` there and writes Claude Code files here.
 
 ```bash
-npx jue apply --adapter codex --artifact plugin --dry-run
+npx jue apply --config ../project --adapter claude --dry-run
+npx jue apply --config ../project --adapter claude
+npx jue apply --config ../project --adapter claude --check
 ```
-
-Automatic selection never performs an implicit install, enable, update, reload,
-or user-level write.
-
-## 3. External asset repository
-
-`--config` accepts a config file or asset-repository directory:
-
-```bash
-npx jue apply --config /path/to/asset-repo --adapter codex --dry-run
-npx jue inspect --config /path/to/asset-repo --extension ai-jue-adapter-codex --diagnostics
-```
-
-Presets, `.ai/`, Capabilities, and the lock resolve from the configuration root.
-Artifacts still write to the current project or the user root selected by
-`--scope user`.
-
-## 4. Multi-target tolerance
-
-The default is `onUnsupported: "error"`. To skip statically unsupported
-capabilities explicitly:
-
-```js
-export default {
-  targets: {
-    hermes: { artifact: "workspace", onUnsupported: "skip" },
-  },
-};
-```
-
-CLI `--skip-unsupported` enables the same policy for one run. Skipped capability
-names and counts appear as structured warnings; all other errors still fail.
-
-## 5. Verify
-
-```bash
-npx jue apply --all --dry-run
-npx jue apply --all --check
-npx jue apply --all
-```
-
-Every degraded, unsupported, or blocked result must be visible before writing.
-See [Cross-Agent Migration](migration.md).

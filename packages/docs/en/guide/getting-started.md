@@ -1,99 +1,48 @@
-# Quick Start: Adapt Existing Assets to a New Agent
+# Use a Claude Code skill directly in Codex
 
-This page starts from a real project: extract existing Claude Code assets into a
-Canonical source, then generate Codex-native configuration. You only need to
-review the preview; no internal model knowledge is required.
+Switch Agents in one project and verify a skill with an attachment. Jue reads recognized assets in the source project. The preview shows exactly which files would change.
 
-> Just want to finish a development task? [Copy a Prompt](./start-with-a-prompt.md),
-> no installation required.
+## 1. Choose a skill
 
-**Check your source first.** Pick a rule in `.claude/rules/` or a skill in `.claude/skills/` that you can recognize in Codex. If your Claude Code project only has a root `CLAUDE.md`, the published Claude adapter (2.3.0) identifies project layout by its `.claude/` directory. Create that empty directory, then preview again. Continue when the preview reports at least one file. A new project without assets can [start with the official workflows](./presets.md#install-base).
+Use Node.js 22.12+ and npm from a project root with `package.json`. To reproduce the example, run `npm init -y` in an empty directory and create the two files below. For an existing skill, substitute its name and attachment.
 
-## 1. Install
+`.claude/skills/review/SKILL.md`
 
-From the project root, install Jue, the base Preset, and the source and target
-Adapters:
-
-```bash
-npm install -D ai-jue jue-preset-base ai-jue-adapter-claude ai-jue-adapter-codex
+```md
+---
+name: review
+description: Read the project checklist
+---
+Read references/check.md and return the marker.
 ```
 
-## 2. Extract existing assets
+`.claude/skills/review/references/check.md`
 
-Preview first. `--dry-run` writes no config, `.ai/`, or target files:
-
-```bash
-npx jue init --from claude --dry-run --yes
+```text
+test marker
 ```
 
-The preview lists sources, files that will be written to `.ai/`, conflicts, and
-exclusions. After confirmation, write them:
+## 2. Preview the destination
 
 ```bash
-npx jue init --from claude --yes
+npm install -D ai-jue ai-jue-adapter-claude ai-jue-adapter-codex
+npx jue apply --from claude --adapter codex --dry-run
 ```
 
-This creates a minimal `ai.config.js` and `.ai/`. ESM projects use
-`export default`; other projects use `module.exports`. Existing config is never
-overwritten.
+In the clean example, expect just these two files. In an existing project review the full list, especially scripts, hooks and MCP settings.
 
-## 3. Adapt to the target Agent
+```text
+.agents/skills/review/SKILL.md
+.agents/skills/review/references/check.md
+```
 
-Preview the files Codex will create or modify:
+## 3. Apply and verify in a fresh session
 
 ```bash
-npx jue apply --adapter codex --dry-run
+npx jue apply --from claude --adapter codex
+npx jue apply --from claude --adapter codex --check
 ```
 
-After reviewing the diff, apply and verify it:
+Exit code 0 from `--check` means the files match. Start a fresh Codex session here, type `$`, choose the project’s `review` and ask for the attachment marker. Expect `test marker` in this example. If it is missing, [check the workspace, skill path and loading state](./agent-quickstarts.md).
 
-```bash
-npx jue apply --adapter codex
-npx jue apply --adapter codex --check
-npx jue inspect --diagnostics
-```
-
-`--dry-run` and `--check` are read-only. A real `apply` writes Artifacts
-atomically and invokes the Adapter's native confirmation path. Finally, ask
-Codex to read one generated Skill or rule and confirm it can discover it.
-
-## 4. Apply to multiple Agents
-
-Install the other Adapters and add them to `extensions` and `targets` in the
-config:
-
-```bash
-npm install -D ai-jue-adapter-cursor ai-jue-adapter-openclaw
-npx jue apply --all --dry-run
-npx jue apply --all
-```
-
-A capability statically declared unsupported by one target fails the whole run
-by default. After reviewing the impact, skip it explicitly:
-
-```bash
-npx jue apply --all --skip-unsupported
-```
-
-Skipped capability names and counts appear as structured warnings; all other
-errors still fail.
-
-## 5. Apply from a personal asset repository
-
-Assets can live outside the current project. `--config` accepts a config file or
-asset-repository directory:
-
-```bash
-npx jue apply --config /path/to/asset-repo --adapter codex --dry-run
-npx jue apply --config /path/to/asset-repo --adapter codex
-```
-
-Presets, `.ai/`, Capabilities, and the lock resolve from the asset repository.
-Artifacts still write to the current project.
-
-## Next
-
-- [Promote to user scope and reuse across projects](./user-scope-and-reuse.md)
-- [Sync across devices and restore on a new machine](./cross-device-sync.md)
-- [Official Presets and built-in asset-operation Skills](./presets.md)
-- [Zero-install Prompt experience](./start-with-a-prompt.md)
+Here `--from` selects the source directly. To maintain local skills alongside published presets, [capture them in `.ai/`](./migration.md), [compose presets](./presets.md), then use `apply --adapter codex` to read the combined result.

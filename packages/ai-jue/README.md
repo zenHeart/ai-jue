@@ -1,34 +1,38 @@
 # ai-jue
 
-> The AI coding capability management framework.
+**Define once. Adapt everywhere.**
 
-Part of the [ai-jue](https://github.com/zenHeart/ai-jue) monorepo.
+[English](https://github.com/zenHeart/ai-jue/blob/main/packages/ai-jue/README.en.md) · 简体中文
 
-## Installation
+找到散落在项目和个人目录里的技能、规则和 MCP 配置，把它们沉淀为一份可维护的来源。按同一套约定组合本地与 npm 预设，再生成不同 Agent 能读取的原生文件。
+
+## 把 Claude Code 技能直接用到 Codex
+
+推荐 Node.js 22.12+ 和 npm。在有 `package.json` 和 `.claude/skills/review/` 的项目中运行。没有现成技能时，先[创建一个带附件的示例](https://jue.zenheart.site/guide/getting-started.html)。
 
 ```bash
-npm install ai-jue
+npm install -D ai-jue ai-jue-adapter-claude ai-jue-adapter-codex
+npx jue apply --from claude --adapter codex --dry-run
 ```
 
-## Sync personal skills
+核对预览中的全部文件。示例应有 `.agents/skills/review/SKILL.md` 和 `references/check.md`。
 
-Install the CLI with `npm install -g ai-jue`. Connect a trusted private asset repository once per device.
-
-```sh
-jue init --sync-repo https://github.com/OWNER/ASSETS.git --adapter claude
-jue apply --sync --dry-run
+```bash
+npx jue apply --from claude --adapter codex
+npx jue apply --from claude --adapter codex --check
 ```
 
-Review the requested commit before loading repository configuration. Replace `COMMIT` with its full ID.
+`--check` 返回 0 表示文件一致。在此项目新开 Codex 会话，用 `$` 找到 `review`，调用技能读出附件标记。
 
-```sh
-jue apply --sync --trust-revision COMMIT --dry-run
-jue apply --sync --trust-revision COMMIT
-jue apply --sync
-```
+## 接下来想做什么？
 
-See the [sync guide](https://github.com/zenHeart/ai-jue/blob/main/packages/docs/en/guide/cross-device-sync.md) for creating a repository, choosing skills, enabling background receive and resolving conflicts.
+| 我的场景 | 操作 |
+| --- | --- |
+| 不知道项目里有哪些资产 | [查找项目文件和个人技能](https://jue.zenheart.site/guide/discover-assets.html) |
+| 需要多人维护同一份技能 | [提取到 `.ai/`](https://jue.zenheart.site/guide/migration.html) |
+| 团队和项目有同名技能 | [组合预设并核对覆盖结果](https://jue.zenheart.site/guide/presets.html) |
+| 多个项目共用或取回一个技能 | [选择用户或项目目录](https://jue.zenheart.site/guide/user-scope-and-reuse.html) |
+| 换一台电脑 | [用私有 Git 仓同步个人技能](https://jue.zenheart.site/guide/cross-device-sync.html) |
+| 目标中找不到技能 | [核对 Agent 实际加载](https://jue.zenheart.site/guide/agent-quickstarts.html) |
 
-## License
-
-MIT
+[GitHub](https://github.com/zenHeart/ai-jue) · [MIT](https://github.com/zenHeart/ai-jue/blob/main/LICENSE)

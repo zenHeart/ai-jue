@@ -1,43 +1,14 @@
-# What is Jue?
+# Why Jue?
 
-Jue turns rules, commands, skills, and configuration scattered across Agents into
-one reusable asset source, then adapts it to Claude Code, Codex, Grok Build, OpenClaw,
-or Hermes. You maintain one source; Jue validates, converts, and generates
-target-native files.
+You keep a project checklist in a Claude Code skill. Switching to Codex leaves you with a second copy. Your team maintains a shared checklist in another repository. When one changes, which copy should you edit, and which projects should follow?
 
-## Three real scenarios
+Jue lets you choose one source to maintain, combine shared and project content, and generate native files for each Agent. A skill can travel with its instructions, scripts and references. See [Agent support](../agents/) for context, rules, subagents, commands, hooks and MCP settings.
 
-1. **Adapt to a new Agent:** extract assets from an existing `.claude/` directory
-   and generate Codex configuration.
-2. **Promote to user scope:** write the same assets into multiple Agents' user
-   directories for reuse across projects.
-3. **Restore on another device:** commit sources and lock data to Git, then rebuild
-   with `--frozen` on a new machine.
+## How one skill travels
 
-```text
-Existing Agent assets / .ai / Preset
-              ↓
-             Jue
-              ↓
-   Target-Agent native Artifacts
-```
+1. [Discover](./discover-assets.md) · Locate a project or personal skill and preview the destination files.
+2. [Capture](./migration.md) · Keep long-lived assets in `.ai/` for review alongside code. For a quick trial, [convert directly](./getting-started.md).
+3. [Compose](./presets.md) · Package related assets as a preset. Local directories and published npm packages share a schema, so projects can supply just their differences.
+4. [Verify](./agent-quickstarts.md) · An adapter translates between Jue’s shared format and one Agent’s native files. Check the diff, then verify the skill and its references in the target session.
 
-## Where to start
-
-- Finish a task directly: [copy a Prompt](./start-with-a-prompt.md), no install.
-- Adapt existing project assets: [Quick Start](./getting-started.md).
-- Reuse across projects: [User Scope and Cross-Project Reuse](./user-scope-and-reuse.md).
-- Move to another device: [Cross-Device Sync](./cross-device-sync.md).
-- Install built-in workflows: [Official Presets](./presets.md).
-
-## Minimal concepts
-
-- **Capability:** one reusable ability, such as a Skill, Rule, or MCP server.
-- **Preset:** a versionable, composable, distributable capability collection.
-- **Adapter:** the boundary that converts unified capabilities to one Agent's
-  native format.
-- **Artifact:** the configuration, Plugin, Bundle, or directory a target Agent
-  consumes.
-
-See the [Glossary](../reference/glossary.md) and [Jue MVP](../specs/jue-mvp.md) for
-the complete contracts.
+[Sync the shared source](./cross-device-sync.md) to use it on another machine. Keep credentials, sessions and machine-specific settings local.

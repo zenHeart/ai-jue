@@ -3,33 +3,31 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 
 const zhGuideSidebar = [
   {
-    text: "选择起点",
+    text: "找到起点",
     items: [
-      { text: "我想完成什么？", link: "/guide/" },
-      { text: "用一段提示词完成任务", link: "/guide/start-with-a-prompt" },
-      { text: "给新项目装一套工作流", link: "/guide/presets" },
-      { text: "把现有资产迁到另一个 Agent", link: "/guide/getting-started" },
-      { text: "按 Agent 查路径和验证方法", link: "/guide/agent-quickstarts" },
+      { text: "我想复用什么？", link: "/guide/" },
+      { text: "发现已有资产", link: "/guide/discover-assets" },
+      { text: "把 Claude Code 技能用于 Codex", link: "/guide/getting-started" },
+      { text: "为什么用 Jue", link: "/guide/what-is-ai-jue" },
+    ],
+  },
+  {
+    text: "沉淀与组合",
+    items: [
+      { text: "沉淀到项目", link: "/guide/migration" },
+      { text: "组合本地与 npm 预设", link: "/guide/presets" },
+      { text: "选择来源与覆盖顺序", link: "/guide/configuration-guide" },
+      { text: "创建团队预设", link: "/guide/creating-a-preset" },
+      { text: "本地验证预设", link: "/guide/local-preset-development" },
     ],
   },
   {
     text: "复用与维护",
     items: [
-      { text: "在多个项目中使用同一技能", link: "/guide/user-scope-and-reuse" },
-      { text: "在新设备恢复", link: "/guide/cross-device-sync" },
-      { text: "跨 Agent 迁移", link: "/guide/migration" },
-      { text: "日常更新与检查", link: "/guide/daily-workflows" },
-      { text: "配置指南", link: "/guide/configuration-guide" },
-      { text: "了解 ai-jue", link: "/guide/what-is-ai-jue" },
-    ],
-  },
-  {
-    text: "创建与集成",
-    items: [
-      { text: "创建预设", link: "/guide/creating-a-preset" },
-      { text: "本地开发 Preset", link: "/guide/local-preset-development" },
-      { text: "扩展 Jue", link: "/guide/extensions" },
-      { text: "与脚手架集成", link: "/guide/integration" },
+      { text: "验证 Agent 加载", link: "/guide/agent-quickstarts" },
+      { text: "跨项目复用技能", link: "/guide/user-scope-and-reuse" },
+      { text: "跨设备同步", link: "/guide/cross-device-sync" },
+      { text: "更新、冲突与回退", link: "/guide/daily-workflows" },
     ],
   },
 ];
@@ -104,6 +102,8 @@ const zhDeveloperSidebar = [
     text: "Developer",
     items: [
       { text: "总览", link: "/developer/" },
+      { text: "扩展 Jue", link: "/developer/extensions" },
+      { text: "脚手架与 CI", link: "/developer/integration" },
       { text: "文档事实源", link: "/developer/documentation-contract" },
       { text: "实现状态", link: "/developer/implementation-status" },
       { text: "Roadmap", link: "/developer/roadmap" },
@@ -156,36 +156,31 @@ const zhDeveloperSidebar = [
 
 const enGuideSidebar = [
   {
-    text: "Choose a starting point",
+    text: "Get started",
     items: [
-      { text: "What do you want to do?", link: "/en/guide/" },
-      { text: "Finish a task with one prompt", link: "/en/guide/start-with-a-prompt" },
-      { text: "Set up workflows in a new project", link: "/en/guide/presets" },
-      { text: "Take existing assets to another Agent", link: "/en/guide/getting-started" },
-      { text: "Find paths and checks for your Agent", link: "/en/guide/agent-quickstarts" },
+      { text: "What can I reuse?", link: "/en/guide/" },
+      { text: "Find existing assets", link: "/en/guide/discover-assets" },
+      { text: "Use a Claude Code skill in Codex", link: "/en/guide/getting-started" },
+      { text: "Why Jue", link: "/en/guide/what-is-ai-jue" },
+    ],
+  },
+  {
+    text: "Capture and compose",
+    items: [
+      { text: "Capture project assets", link: "/en/guide/migration" },
+      { text: "Combine local and npm presets", link: "/en/guide/presets" },
+      { text: "Sources and precedence", link: "/en/guide/configuration-guide" },
+      { text: "Create a team preset", link: "/en/guide/creating-a-preset" },
+      { text: "Test a local preset", link: "/en/guide/local-preset-development" },
     ],
   },
   {
     text: "Reuse and maintain",
     items: [
-      { text: "Use a skill across projects", link: "/en/guide/user-scope-and-reuse" },
-      { text: "Restore on a new device", link: "/en/guide/cross-device-sync" },
-      { text: "Cross-Agent migration", link: "/en/guide/migration" },
-      { text: "Daily updates and checks", link: "/en/guide/daily-workflows" },
-      { text: "Configuration guide", link: "/en/guide/configuration-guide" },
-      { text: "About ai-jue", link: "/en/guide/what-is-ai-jue" },
-    ],
-  },
-  {
-    text: "Create and Integrate",
-    items: [
-      { text: "Creating a Preset", link: "/en/guide/creating-a-preset" },
-      {
-        text: "Developing a Preset Locally",
-        link: "/en/guide/local-preset-development",
-      },
-      { text: "Extending Jue", link: "/en/guide/extensions" },
-      { text: "Integration Guide", link: "/en/guide/integration" },
+      { text: "Verify native discovery", link: "/en/guide/agent-quickstarts" },
+      { text: "Reuse across projects", link: "/en/guide/user-scope-and-reuse" },
+      { text: "Sync across devices", link: "/en/guide/cross-device-sync" },
+      { text: "Updates, conflicts and rollback", link: "/en/guide/daily-workflows" },
     ],
   },
 ];
@@ -263,6 +258,8 @@ const enDeveloperSidebar = [
     text: "Developer",
     items: [
       { text: "Overview", link: "/en/developer/" },
+      { text: "Extend Jue", link: "/en/developer/extensions" },
+      { text: "Scaffolding and CI", link: "/en/developer/integration" },
       {
         text: "Documentation Contract",
         link: "/en/developer/documentation-contract",
@@ -324,7 +321,7 @@ export default withMermaid(
   defineConfig({
     title: "Jue",
     titleTemplate: ":title · Jue",
-    description: "AI capability standardization and Agent adapter platform",
+    description: "Find and capture existing assets, combine local and npm presets, and reuse skills, rules and MCP settings across Agents.",
     lang: "zh-CN",
     sitemap: {
       hostname: "https://jue.zenheart.site",
@@ -334,7 +331,7 @@ export default withMermaid(
       ["meta", { property: "og:type", content: "website" }],
       ["meta", { property: "og:site_name", content: "Jue" }],
       ["meta", { property: "og:title", content: "Jue — Define once. Adapt everywhere." }],
-      ["meta", { property: "og:description", content: "Standardize AI capabilities and adapt them to every Agent." }],
+      ["meta", { property: "og:description", content: "Find and capture existing assets, combine local and npm presets, and reuse skills, rules and MCP settings across Agents." }],
       ["meta", { property: "og:image", content: "https://jue.zenheart.site/og.png" }],
       ["meta", { name: "twitter:card", content: "summary_large_image" }],
       ["meta", { name: "twitter:image", content: "https://jue.zenheart.site/og.png" }],
@@ -343,7 +340,7 @@ export default withMermaid(
       root: {
         label: "简体中文",
         lang: "zh",
-        description: "AI 能力标准化与 Agent 适配层",
+        description: "发现并沉淀已有资产，组合本地与 npm 预设，跨 Agent 复用技能、规则和 MCP 配置。",
         themeConfig: {
           nav: [
             { text: "首页", link: "/" },
@@ -365,7 +362,7 @@ export default withMermaid(
       en: {
         label: "English",
         lang: "en",
-        description: "AI capability standardization and Agent adaptation",
+        description: "Find and capture existing assets, combine local and npm presets, and reuse skills, rules and MCP settings across Agents.",
         link: "/en/",
         themeConfig: {
           nav: [

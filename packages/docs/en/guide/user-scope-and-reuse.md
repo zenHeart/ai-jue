@@ -1,94 +1,44 @@
-# User Scope and Cross-Project Reuse
+# Reuse skills between projects and user directories
 
-Write the same Canonical assets into each Agent's native user directory to reuse
-them across projects. This page explains the source, targets, scope, and
-verification.
+Use project scope for skills that travel with a repository. Use user scope for personal skills across projects. To reuse assets in just one other project, [point it at the source directory](./configuration-guide.md) and leave your user directory alone.
 
-## 1. Confirm source and targets
+## Promote project content on this machine
 
-The source can be the current project or an external asset repository:
-
-```bash
-npx jue apply --config /path/to/asset-repo --adapter claude --scope user --dry-run
-```
-
-`--config` accepts a config file or directory. Presets, `.ai/`, Capabilities,
-and the lock resolve from that root; Artifacts write to the selected Agent's user
-root.
-
-For one target, name the Adapter explicitly:
+Preview from the [configured source project](./migration.md). `--scope user` changes the destination for the full target configuration. Review creates, updates and deletions, including other skills, commands, hooks and personal settings. Prepare a separate, smaller source first if you want only a subset.
 
 ```bash
 npx jue apply --adapter claude --scope user --dry-run
 ```
 
-`--scope user` overrides `targets.<adapter>.scope`; the default remains
-`project`. User scope requires an explicit `--adapter`, `--all`, or `targets`
-selection. Project footprints are not user-home authorization. Start with one
-Adapter, confirm its paths and capability subset, then expand the selection.
-
-## 2. Support matrix
-
-| Adapter | User-scope capabilities |
-| --- | --- |
-| Claude Code | Declared capabilities including context, Skills, and MCP |
-| Codex | context, Skills, MCP |
-| Cursor layout (`cursor`) | Skills, MCP |
-| OpenClaw | context, Skills, and hooks in the default user workspace |
-| Hermes | memories, Skills, MCP, cron |
-| Antigravity / Agy | `~/.gemini/config/` · Skills, Rules, Agents, Hooks, MCP |
-
-Each Adapter declares only its implemented subset. See the
-[Agent support profiles](../agents/) for paths and limits. Plugin,
-compatible-bundle, and skill-plugin cannot be combined with user scope.
-
-## 3. Preview and apply
-
-Show what the target will create, update, preserve, and skip:
-
-```bash
-npx jue apply --adapter claude --scope user --dry-run
-```
-
-After confirmation, apply:
+After approval, apply and check. Start a new session in another project, confirm the skill comes from `~/.claude/skills/review/` and read `references/check.md`.
 
 ```bash
 npx jue apply --adapter claude --scope user
-```
-
-If a target statically declares a capability unsupported, the default is
-failure. Add `--skip-unsupported` only when needed, and explain the skipped
-capability names and counts. This option filters only Canonical capabilities
-marked `unsupported`. It does not bypass scope, Artifact-kind, extension-trust,
-or native-confirmation errors.
-
-The Codex, Cursor-layout, OpenClaw, and Hermes Adapters write only their declared user-scope subsets.
-Preview each target before accepting a degraded or skipped capability:
-
-```bash
-npx jue apply --adapter codex --scope user --skip-unsupported --dry-run
-npx jue apply --adapter cursor --scope user --skip-unsupported --dry-run
-npx jue apply --adapter openclaw --scope user --skip-unsupported --dry-run
-npx jue apply --adapter hermes --scope user --skip-unsupported --dry-run
-```
-
-## 4. Verify
-
-```bash
 npx jue apply --adapter claude --scope user --check
-npx jue inspect --diagnostics
 ```
 
-If `--check` is nonzero, stop and explain pending changes, drift, unauthorized
-actions, or unsupported capabilities. Finally, ask each target Agent to read one
-generated Skill or rule and confirm it can discover it.
+## Capture one user skill in a project {#capture}
 
-OpenClaw user scope writes to `~/.openclaw/workspace/`. Hermes user scope writes
-to `~/.hermes/`. Project scope writes the workspace Artifact under the current
-project root. Use `jue init --from claude --scope user --dry-run` to list personal skills and `--skill <name>` to collect one. Codex supports the same flow.
+Install the CLI and source adapter in the destination project. List your personal skills and choose one by name. This works for Claude Code and Codex.
 
-## Difference from cross-device restore
+```bash
+npm install -D ai-jue ai-jue-adapter-claude
+npx jue init --from claude --scope user --dry-run
+npx jue init --from claude --scope user --skill review --dry-run
+```
 
-- This page writes assets into the current device's user directories; it does not
-  perform Git synchronization.
-- See [Cross-Device Sync](./cross-device-sync.md) for sources, locks, and restore.
+Review `files` and `conflicts`. Compare and resolve differing files before capture. The project receives `.ai/skills/review/` and the personal copy stays in place.
+
+```bash
+npx jue init --from claude --scope user --skill review
+```
+
+In a configured project, preview below. For a new project, initialize using the [official preset example](./presets.md#install-base) and review all included assets.
+
+```bash
+npx jue apply --adapter claude --scope project --dry-run
+npx jue apply --adapter claude --scope project
+npx jue apply --adapter claude --scope project --check
+```
+
+Open a fresh project session and check which copy the Agent finds. For another device, [choose which personal skill to publish](./cross-device-sync.md).

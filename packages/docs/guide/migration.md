@@ -1,67 +1,34 @@
-# 跨 Agent 迁移
+# 把项目资产沉淀到 .ai/
 
-本页适合已有 Agent 配置的项目。目标是把可移植内容抽离为 Canonical 来源，再生成
-目标 Agent 的原生产物；全过程先预览、后写入。
+[直接适配](./getting-started.md)适合试用。要让多个 Agent 跟随同一份修改，可以把来源提取到 `.ai/`。这个目录按技能、规则等类型存放项目内容，便于和代码一起审查。
 
-## 1. 从现有 Agent 抽离
+## 1. 检查提取范围
 
-以 Claude Code 为例：
+沿用入门项目，在根目录运行以下命令。`base` 是默认预设，提前安装可以在锁文件中核对版本。
 
 ```bash
+npm install -D jue-preset-base
 npx jue init --from claude --dry-run --yes
-npx jue init --from claude --yes
-npx jue inspect --diagnostics
 ```
 
-预览会列出来源、`.ai/` 目标、冲突和排除项。凭据、会话、缓存、绝对路径和 Agent
-私有状态不得进入可复用资产。无法安全清理的内容排除，并说明原因。
+项目提取覆盖来源适配器识别的全部内容。示例技能和附件对应两个文件。遇到冲突时先比较来源与 `.ai/`，手工合并需要的差异。只想选取一个用户技能时，走[个人技能收录](./user-scope-and-reuse.md#capture)。
 
-## 2. 适配到新 Agent
-
-安装目标 Adapter，加入配置后预览：
+## 2. 保存来源
 
 ```bash
-npm install -D ai-jue-adapter-codex
+npx jue init --from claude --adapter codex --yes
+```
+
+检查 `.ai/skills/review/SKILL.md` 和 `references/check.md`。首次初始化还会创建 `ai.config.js`。已有配置会保留，核对其中的 `presets`、`extensions` 和 `targets`。审查敏感内容后，把来源、配置、依赖声明和锁文件一起纳入版本控制。
+
+## 3. 从共同来源生成
+
+```bash
 npx jue apply --adapter codex --dry-run
 npx jue apply --adapter codex
 npx jue apply --adapter codex --check
 ```
 
-也可以直接从来源 Adapter 读取并转换，无需预先创建配置：
+此时读取配置和 `.ai/`。沿用默认 `base` 时，预览还会列出四个预设技能、`AGENTS.md` 和 `.codex/hooks.json`。Codex 对九个命令提示降级，核对[支持范围](../agents/codex.md)后再决定是否应用。
 
-```bash
-npx jue apply --from claude --adapter codex --dry-run
-npx jue apply --from claude --adapter codex
-```
-
-`--from` 不能与 `--frozen` 组合。
-
-## 3. 处理能力差异
-
-不同 Adapter 的支持范围见[Agent 支持画像](../agents/)。预览必须说明每项能力是
-可移植、已转换、降级、不支持还是被阻塞。
-
-默认遇到静态 `unsupported` 能力时整次执行失败。确认影响后显式跳过：
-
-```bash
-npx jue apply --all --skip-unsupported
-```
-
-被跳过的能力名称和数量会打印为结构化告警；其他错误仍失败。也可以用
-`targets.<adapter>.onUnsupported: "skip"` 为单个目标设置默认策略。
-
-## 4. 迁移边界
-
-- 公共内容进入 `.ai/`、Preset 或项目配置。
-- 目标私有内容保留在 `tools.<target>`，不伪装成通用 Capability。
-- 运行时代码、权限和专属配置只保留、降级或阻塞，不能直接跨 Agent 执行。
-- 同名冲突在写入前展示，不静默覆盖。
-
-## 5. 完成标准
-
-1. Canonical 校验通过；
-2. 预览中的写入与实际结果一致；
-3. 没有未解释的降级或丢失；
-4. 目标 Agent 能解析生成的 Artifact；
-5. 原生读取或确认路径能看到预期能力；
-6. 未泄露凭据、个人信息或用户级状态。
+以后修改 `.ai/skills/review/`，再为各目标预览和生成。保留原始文件到[新会话验证](./agent-quickstarts.md)结束。需要引入团队默认值时，接着[组合预设](./presets.md)。

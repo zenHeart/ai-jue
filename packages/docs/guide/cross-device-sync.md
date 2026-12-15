@@ -1,7 +1,6 @@
-# 跨设备同步与新机恢复
+# 在第二台设备复用个人技能
 
-跨设备同步的是可复用来源和锁定信息，不是 Agent 的运行时状态。把资产仓库纳入
-版本控制，在新设备上用 `--frozen` 校验后重新生成目标文件。
+在设备 A [把项目技能提升到用户目录](./user-scope-and-reuse.md)，选择要发布的技能。设备 B 绑定同一私有 Git 仓，在新会话里读回相同附件。需要让 B 的同事也能复用时，再[收录到项目](./user-scope-and-reuse.md#capture)。
 
 ## 个人技能同步
 
@@ -43,7 +42,11 @@ jue inspect --sync --diagnostics
 - **去重与合并**。内容一致的文件保持不变。同一技能两端都有改动时，先比较差异，再手工合并并发布。采用远端版本会替换整个选中技能。
 - **后台接收**。普通技能 Markdown 和 Markdown 引用文件可自动接收，其他变化需审阅提交。Git 传输超过 60 秒时开始终止进程，清理耗时取决于系统负载。拉取失败时保留已安装内容。用 `jue inspect --sync --diagnostics` 查看 `status` 和 `lastApplied`，检查 Git 能否免交互访问仓库，然后手动重试或等待下一轮。移动 CLI 后，关闭再开启自动更新以刷新路径。
 
-## 1. 建立个人资产仓库
+## 连同配置和预设一起恢复
+
+需要恢复完整项目时，按下列步骤从受信任的仓库重建。先检查本地预设路径在新设备是否可解析。
+
+### 1. 建立个人资产仓库
 
 至少纳入这些文件：
 
@@ -56,7 +59,7 @@ jue inspect --sync --diagnostics
 排除 `node_modules/`、构建产物、缓存、会话、密钥、内部路径和 Agent 用户级状态。
 MCP 凭据使用运行时环境注入，不写入资产仓库。
 
-## 2. 推送前检查
+### 2. 推送前检查
 
 在资产仓库中运行：
 
@@ -70,7 +73,7 @@ npx jue apply --adapter claude --scope user --dry-run --frozen
 如果仓库没有隐私脚本，执行只读凭据、绝对路径和内部域名检查，并明确说明未运行
 仓库隐私门禁。向用户展示变更、排除项和验证结果，得到确认后才提交或推送。
 
-## 3. 在新设备恢复
+### 3. 在新设备恢复
 
 先确认仓库和目标目录。已有克隆时，在用户确认后更新：
 
@@ -92,7 +95,7 @@ npx jue apply --all --dry-run --frozen
 
 `--frozen` 失败时停止，报告 lock 或 Capability 不一致，不自动更新 lock。
 
-## 4. 应用到项目或用户空间
+### 4. 应用到项目或用户空间
 
 项目级：
 
@@ -103,16 +106,16 @@ npx jue apply --all --frozen
 用户级：
 
 ```bash
+npx jue apply --adapter claude --scope user --dry-run --frozen
 npx jue apply --adapter claude --scope user --frozen
 ```
 
 等待目标原生确认。`unconfirmed` 表示缺少原生确认路径；`failed` 必须作为失败报告。
 
-## 5. 验证
+### 5. 验证
 
 ```bash
 npx jue apply --all --check --frozen
-npx jue inspect --diagnostics
 ```
 
 用户空间：

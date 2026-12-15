@@ -34,7 +34,7 @@ export default {
 
 | 字段 | 类型 | 默认值 | 含义 |
 | --- | --- | --- | --- |
-| `presets` | `string[]` | `[]` | 有序 Preset 引用 |
+| `presets` | `string[]` | 可解析时使用 `base`，显式数组至少一项 | 有序 Preset 引用 |
 | `capabilities` | `Record<string, CapabilityRef>` | `{}` | 外部 Capability 叶子 |
 | `extensions` | `string[]` | 未声明（自动发现） | 显式信任的 Extension 白名单；声明后仅加载列出的包 |
 | `targets` | `Record<string, TargetSelection>` | `{}` | 目标与 Artifact 选择 |
@@ -86,9 +86,7 @@ compatible-bundle 与 skill-plugin 不能和 user scope 组合。
 6. 项目配置文件中的内联 Canonical 字段；
 7. 将 `tools.<target>` 作为当前目标的独立 Adapter 配置。
 
-`context.global` 分层追加；结构化能力按 ID 深合并；类型冲突失败；每次覆盖记录
-provenance。Target、Extension、Artifact 选择和 `tools.<target>` 不进入
-Canonical DSL。
+`context.global` 分层追加。结构化能力按 ID 合并，普通对象按键递归合并，标量和数组使用后面的值。`tools.<target>` 单独传给目标适配器。
 
 ## 配置发现与错误
 

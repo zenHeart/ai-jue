@@ -1,68 +1,32 @@
 # jue-preset-base
 
-> A scenario-first ai-jue Preset: copy a Prompt to start, then install it into a project when you need persistent workflows.
+[简体中文](https://github.com/zenHeart/ai-jue/blob/main/packages/jue-preset-base/README.md) · English
 
-Part of the [ai-jue](https://github.com/zenHeart/ai-jue) monorepo.
+The official preset bundles four bilingual skills and nine coding commands for reuse. To convert existing assets directly, start with [the cross-Agent quickstart](https://jue.zenheart.site/en/guide/getting-started.html).
 
-**English** | [简体中文](README.md)
+## Use it in a new project
 
-## Copy this Prompt
-
-Open the project directory in a coding Agent that can read project files, copy the text below, and replace the bracketed task:
-
-```text
-You are my engineering collaborator. Read the current project, restate my goal, then give me a minimal plan, affected scope, and verification approach. After I confirm the direction, implement in small steps, preserve existing behavior, and report only tests, builds, and unverified items that actually ran.
-
-My task is: [describe the task]
-```
-
-Common scenarios:
-
-- **Implement a feature:** ask for affected files and a verification plan first.
-- **Fix a defect:** require reproduction, root-cause analysis, and a regression test.
-- **Review code:** require severity-ranked findings with file, line, and evidence.
-- **Understand a project:** ask for a trace from user request through data flow.
-
-See [Start with a Prompt](https://github.com/zenHeart/ai-jue/blob/main/packages/docs/en/guide/start-with-a-prompt.md) for complete examples.
-
-## Project-level setup
-
-Install the Preset when every project session should start with the same workflow:
+From a project with `package.json`, preview the Claude Code files and review them before applying.
 
 ```bash
 npm install -D ai-jue jue-preset-base ai-jue-adapter-claude
+npx jue init --adapter claude --yes
+npx jue apply --adapter claude --dry-run
+npx jue apply --adapter claude
+npx jue apply --adapter claude --check
 ```
 
-```js
-// ai.config.js
-module.exports = {
-  presets: ['base'],
-  extensions: ['ai-jue-adapter-claude'],
-  targets: {
-    claude: { artifact: 'project' }
-  }
-}
-```
+Type `/jue-` or `/ai-jue` in a fresh Claude Code session to find these skills.
 
-```bash
-npx jue apply
-```
+| Skill | Use |
+| --- | --- |
+| `jue-extract` | [Capture project skills and rules](https://jue.zenheart.site/en/guide/migration.html) |
+| `jue-sync-local` | [Reuse across projects and Agents](https://jue.zenheart.site/en/guide/user-scope-and-reuse.html) |
+| `jue-sync-remote` | [Restore on a new device](https://jue.zenheart.site/en/guide/cross-device-sync.html) |
+| `ai-jue` | Development collaboration |
 
-## Included capabilities
+Included commands · `impl`, `fix`, `review`, `refactor`, `explain`, `test`, `doc`, `optimize`, `security`.
 
-- `ai-jue` Skill: one collaboration workflow from intent to verified delivery.
-- `jue-extract` Skill: inventory, redact, and extract existing Agent assets into `.ai/`.
-- `jue-sync-local` Skill: preview, apply, and verify across Agents, projects, or user scope.
-- `jue-sync-remote` Skill: privacy checks, Git synchronization, and frozen restore on a new device.
-- Nine high-frequency commands: `impl`, `fix`, `review`, `refactor`, `explain`, `test`, `doc`, `optimize`, and `security`.
-- Content defaults to English. Set `language: 'zh'` in the project configuration to use Chinese.
-
-## Bilingual convention
-
-- Keep `AGENTS.md` and `AGENTS.en.md` semantically aligned.
-- Commands use `prompt.md` and `prompt.en.md`.
-- Skills use `SKILL.md` and `SKILL.en.md`.
-
-## License
+With a team preset installed, set `presets: ["base", "team"]` in `ai.config.js`. See [the composition example](https://jue.zenheart.site/en/guide/presets.html) · [verify discovery](https://jue.zenheart.site/en/guide/agent-quickstarts.html)
 
 [MIT](https://github.com/zenHeart/ai-jue/blob/main/LICENSE)

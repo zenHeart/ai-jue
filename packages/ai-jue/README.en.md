@@ -1,87 +1,38 @@
 # ai-jue
 
-<div align="center">
+**Define once. Adapt everywhere.**
 
-**One engineering entry for AI tooling, with reusable collaboration assets**
+English · [简体中文](https://github.com/zenHeart/ai-jue/blob/main/packages/ai-jue/README.md)
 
-[![NPM version](https://img.shields.io/npm/v/ai-jue.svg?style=flat)](https://www.npmjs.com/package/ai-jue)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+Find skills, rules and MCP settings across projects and personal directories. Capture them in one maintainable source, compose local and published npm presets with a shared schema, and generate native files for each Agent.
 
-[English](README.en.md) | [简体中文](README.md)
+## Use a Claude Code skill directly in Codex
 
-</div>
-
-## Positioning
-
-`ai-jue` addresses two core problems:
-
-1. Configuration fragmentation across AI tools.
-2. Experience fragmentation of prompts/skills/rules.
-
-## Minimal Usage
+Use Node.js 22.12+ and npm in a project with `package.json` and `.claude/skills/review/`. Starting from scratch? [Create a skill with an attachment](https://jue.zenheart.site/en/guide/getting-started.html).
 
 ```bash
-npm install -D ai-jue jue-preset-base
-npx jue apply
+npm install -D ai-jue ai-jue-adapter-claude ai-jue-adapter-codex
+npx jue apply --from claude --adapter codex --dry-run
 ```
 
-Typical outputs:
-
-- `CLAUDE.md`
-- `.cursor/rules/*.mdc`
-- `.gemini/settings.json`
-- `.github/copilot-instructions.md`
-- `AGENTS.md` (Cursor native entry)
-
-## Directory & Concepts (Minimal Knowledge Principle)
-
-- Root `AGENTS.md`: auto-injected as global context when present
-- `AGENTS.md`: global system context
-- `skills/`: skill assets
-- `commands/`: command assets
-- `rules/`: rule assets
-- `agents/`: agent assets (canonical term)
-- `hooks/`: hook assets
-- `tools/<tool>/`: tool-private config escape hatch
-- `.ai/`: local asset workspace
-- `ai.config.js`: unified config entry
-
-## Preset Nesting
-
-- A preset can declare dependent presets via `ai.presets` (or `jue.presets`) in its own `package.json`.
-- Load order is dependencies first, then the current preset; current preset overrides on conflicts.
-- Example: `internal` depends on `base`, so users can keep `preset: "internal"` only.
-- `AGENTS.md` uses layered append semantics (not replacement): dependency presets -> current preset -> `.ai/AGENTS.md` -> root `AGENTS.md` -> `ai.config.js context.global`.
-
-## CLI Commands
+Review every planned file. The example produces `.agents/skills/review/SKILL.md` and its `references/check.md`.
 
 ```bash
-npx jue init
-npx jue apply                                    # Auto-detect from .cursor/.gemini/.claude/.github footprints
-npx jue apply --adapter cursor --adapter gemini # Run only selected adapters
-npx jue apply -a                                 # Run all discovered adapters (same as --all)
-npx jue apply --lang zh                          # Runtime language override (same as AI_JUE_LANG=zh)
-npx jue apply --watch
-npx jue list
-npx jue check
-npx jue validate
-npx jue create-preset <name>
+npx jue apply --from claude --adapter codex
+npx jue apply --from claude --adapter codex --check
 ```
 
-## Adapter Selection Rules for `apply`
+Exit 0 from `--check` means the files match. In a fresh Codex session here, type `$` to find `review` and invoke it to read the attachment marker.
 
-- `jue apply`: auto-detect adapters from tool footprints in the current project
-- If no footprint is detected, it enters interactive adapter selection
-- `jue apply --adapter ...`: run only explicitly selected adapters
-- `jue apply -a` / `jue apply --all`: run all discovered adapters
-- If no adapter is passed and no footprint is detected, it will not run all adapters implicitly; it prompts for explicit selection
+## What next?
 
-## First-Run Initialization UX
+| Scenario | Action |
+| --- | --- |
+| Unsure what is reusable | [Find project files and personal skills](https://jue.zenheart.site/en/guide/discover-assets.html) |
+| Share maintenance | [Capture assets in `.ai/`](https://jue.zenheart.site/en/guide/migration.html) |
+| Overlapping skills | [Compose presets and verify overrides](https://jue.zenheart.site/en/guide/presets.html) |
+| Reuse across projects or import one skill | [Choose user or project scope](https://jue.zenheart.site/en/guide/user-scope-and-reuse.html) |
+| Switch computers | [Sync personal skills through a private Git repository](https://jue.zenheart.site/en/guide/cross-device-sync.html) |
+| A skill is missing | [Check native discovery](https://jue.zenheart.site/en/guide/agent-quickstarts.html) |
 
-- On first run in a new project, if no `ai/jue` config file is detected, `jue apply` starts an initialization guide first.
-- After initialization, apply continues automatically to reduce first-time setup friction.
-- This guided flow does not create an empty `.ai` scaffold by default; `.ai` is created later only when progressive asset customization is needed.
-
-## License
-
-[MIT](LICENSE)
+[GitHub](https://github.com/zenHeart/ai-jue) · [MIT](https://github.com/zenHeart/ai-jue/blob/main/LICENSE)
