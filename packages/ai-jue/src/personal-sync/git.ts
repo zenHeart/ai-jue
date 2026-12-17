@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
+import { gitExecutable } from "../git-executable";
 
 const options = [
   "-c",
@@ -26,7 +27,7 @@ function failure(operation: string): Error {
 /** Local Git reads use a separate output channel. Never include Git stderr or URLs in device status. */
 export function git(cwd: string, ...args: string[]): string {
   try {
-    return execFileSync("git", [...options, ...args], {
+    return execFileSync(gitExecutable(), [...options, ...args], {
       cwd,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
@@ -52,7 +53,7 @@ export function transfer(
 ): Promise<void> {
   const windows = process.platform === "win32";
   return new Promise((resolve, reject) => {
-    const child = spawn("git", [...options, operation, ...args], {
+    const child = spawn(gitExecutable(), [...options, operation, ...args], {
       cwd,
       env: environment(),
       stdio: "ignore",

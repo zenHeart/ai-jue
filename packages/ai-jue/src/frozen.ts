@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import { ASSET_DIR, CONFIG_FILE } from './paths';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { gitExecutable } from './git-executable';
 import { resolvePathWithinRoot, stripManagedBlock } from 'ai-jue-core';
 import { readPackageManifest } from './package-resolver';
 
 function git(root: string, ...args: string[]): string {
-  return execFileSync('git', ['--literal-pathspecs', ...args], {
+  return execFileSync(gitExecutable(), ['--literal-pathspecs', ...args], {
     cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 15_000,
   });
 }

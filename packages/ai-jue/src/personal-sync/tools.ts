@@ -1,10 +1,12 @@
 import { spawnSync } from "node:child_process";
+import { gitExecutable } from "../git-executable";
 
 type Tool = "git" | "gh";
 type Command = [string, ...string[]];
 
 function available(name: string) {
-  return spawnSync(name, ["--version"], { stdio: "ignore", windowsHide: true, timeout: 8000 }).status === 0;
+  const executable = name === "git" ? gitExecutable() : name;
+  return spawnSync(executable, ["--version"], { stdio: "ignore", windowsHide: true, timeout: 8000 }).status === 0;
 }
 
 /** Use a known package ID and an existing package manager. Never elevate or automate sign-in. */
