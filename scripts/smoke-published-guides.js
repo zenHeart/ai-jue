@@ -42,7 +42,7 @@ const env = {
   USERPROFILE: home,
   npm_config_registry: "https://registry.npmjs.org",
   npm_config_userconfig: path.join(home, ".npmrc"),
-  npm_config_cache: process.env.npm_config_cache || path.join(home, ".npm"),
+  npm_config_cache: path.join(home, ".npm"),
 };
 
 function install(...dependencies) {
