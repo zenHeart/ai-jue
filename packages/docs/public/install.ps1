@@ -63,7 +63,8 @@ try {
       [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
       Invoke-WebRequest -UseBasicParsing -Uri 'https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip' -OutFile $zip -TimeoutSec 180
       if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366') { throw 'Node.js checksum mismatch' }
-      Expand-Archive -LiteralPath $zip -DestinationPath $tmp
+      Add-Type -AssemblyName System.IO.Compression.FileSystem
+      [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp)
       Move-Item -LiteralPath (Join-Path $tmp 'node-v22.24.0-win-x64') -Destination (Join-Path $root 'runtime')
     }
   }
