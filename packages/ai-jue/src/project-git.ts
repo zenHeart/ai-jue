@@ -1,11 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { gitExecutable } from "./git-executable";
 import { resolvePathWithinRoot } from "ai-jue-core";
 import { ASSET_DIR, DEFAULT_RUNTIME } from "./paths";
 
 function git(root: string, ...args: string[]): string {
-  return execFileSync("git", ["-c", "core.fsmonitor=false", ...args], {
+  return execFileSync(gitExecutable(), ["-c", "core.fsmonitor=false", ...args], {
     cwd: root, encoding: "utf8", timeout: 15_000, stdio: "pipe",
   });
 }
