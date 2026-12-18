@@ -7,7 +7,7 @@
 ## 复制给 Codex、Claude Code 或 Grok Build
 
 ```text
-请为当前用户安装 Jue 和当前 Codex、Claude Code 或 Grok Build 的 jue 技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 npm 均提供 3.0.0 时继续。
+请为当前用户安装 Jue 和当前 Codex、Claude Code 或 Grok Build 的 jue 技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 npm 均提供 3.0.1 时继续。
 macOS 或 Linux 用 https://jue.zenheart.site/install.sh，传入 codex、claude 或 grok 和 zh。Windows 用 https://jue.zenheart.site/install.ps1，传入 -Agent codex、-Agent claude 或 -Agent grok 和 -Lang zh。
 允许补齐用户级 Node.js、npm 并将 jue 加入 PATH。保留项目文件和已有技能，同名差异先展示。用新终端或用户安装路径验证 jue --version 和 jue 技能的三个参考文件组。
 回到当前目录运行 jue inspect --assets，推荐一项能复用的技能和验证方法。没有候选就请我示范一次。读取历史、安装到其他 Agent、安装系统工具、发布或开启后台同步前先问我。

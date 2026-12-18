@@ -240,9 +240,14 @@ describe("documentation contract", () => {
       }
       expect(guides).toContain(`/${prefix}guide/start-with-a-prompt`);
       const start = read("guide/start-with-a-prompt.md");
+      const version = JSON.parse(readRepoFile("packages", "jue-preset-base", "package.json")).version;
+      expect(read("guide/setup.txt")).toContain(version);
+      expect(start).toContain("jue-preset-base@" + version);
       for (const installer of ["install.sh", "install.ps1"]) {
         expect(start).toContain("https://jue.zenheart.site/" + installer);
-        expect(readRepoFile("packages", "docs", "public", installer)).toContain("jue-preset-base@" + JSON.parse(readRepoFile("packages", "jue-preset-base", "package.json")).version);
+        const script = readRepoFile("packages", "docs", "public", installer);
+        expect(script).toContain("jue-preset-base@" + version);
+        expect(script.replaceAll("\\", "/")).toContain("runtime/" + version);
       }
       const prompt = read("guide/setup.txt").trim();
       expect(start).toContain("@include: ./setup.txt");
