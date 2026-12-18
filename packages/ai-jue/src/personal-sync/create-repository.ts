@@ -7,6 +7,7 @@ import {
   packageManagerSpawnOptions,
 } from "../package-manager";
 import { resolvePackageEntry } from "../package-resolver";
+import { gitExecutable } from "../git-executable";
 import { capture, type Target } from "./skills";
 
 /** Build and validate the initial asset commit locally before asking GitHub to create the private repository. */
@@ -67,7 +68,7 @@ export async function createRepository(
     if (install.status !== 0)
       throw new Error("Could not lock the initial asset dependencies.");
     const git = (...args: string[]) =>
-      execFileSync("git", ["-c", "core.hooksPath=" + os.devNull, ...args], {
+      execFileSync(gitExecutable(), ["-c", "core.hooksPath=" + os.devNull, ...args], {
         cwd: root,
         stdio: "pipe",
       });
