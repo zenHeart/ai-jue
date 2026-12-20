@@ -251,6 +251,10 @@ describe("documentation contract", () => {
       }
       const prompt = read("guide/setup.txt").trim();
       expect(start).toContain("@include: ./setup.txt");
+      expect(start).toContain("](#terminal)");
+      for (const check of ["jue --version", "jue/SKILL.md", "references/"]) {
+        expect(prompt).toContain(check);
+      }
       expect(prompt).toContain("jue inspect --assets");
       expect(prompt).toContain("https://jue.zenheart.site/install.sh");
       expect(prompt).toContain("https://jue.zenheart.site/install.ps1");

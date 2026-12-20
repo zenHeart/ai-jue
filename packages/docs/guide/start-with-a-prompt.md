@@ -10,6 +10,8 @@
 
 脚本复用已有 Node.js 和 npm，缺失时从 Node.js 官网下载并校验用户专用运行时。命令安装在 `~/.ai-jue/bin`，Codex 和 Grok Build 共用 `~/.agents/skills`，Claude Code 使用 `~/.claude/skills`。重复运行会跳过相同技能，保留有差异的文件供比较。
 
+**终端能显示版本，新会话却找不到技能时**，请允许安装器写入用户技能目录。若当前会话无法申请权限，在自己的终端用同一 Agent 的[安装命令](#terminal)再运行一次。新开会话，请 jue 列出它的 references 目录里的六份文件。
+
 ## 以后只用 jue {#ask}
 
 新开会话，在 Codex 选择 `$jue`，在 Claude Code 输入 `/jue`。接着用自己的话说目标。下面每一句都可以单独使用。
