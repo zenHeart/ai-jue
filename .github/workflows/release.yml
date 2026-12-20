@@ -125,3 +125,18 @@ jobs:
 
       - name: Publish
         run: node .github/scripts/publish-batch.js
+
+  verify-registry:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify installed npm packages against both guides
+        run: node scripts/smoke-published-guides.js

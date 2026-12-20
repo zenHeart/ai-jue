@@ -111,6 +111,13 @@ function countCanonicalCapabilityItems(
   return section ? Object.keys(section).length : 0;
 }
 
+/** Test the source before target comparison so an empty read cannot pass a drift check. */
+export function hasSourceAssets(canonical: CanonicalDocument): boolean {
+  return Boolean(canonical.context?.global?.trim()) ||
+    CANONICAL_CAPABILITY_TYPES.some(key => countCanonicalCapabilityItems(canonical, key) > 0) ||
+    Object.values(canonical.extensions ?? {}).some(values => Object.keys(values).length > 0);
+}
+
 /**
  * Compares non-empty capabilities in the resolved Canonical document against
  * the target Adapter's declared capability matrix so any degraded or

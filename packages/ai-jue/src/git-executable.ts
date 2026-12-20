@@ -8,7 +8,9 @@ export function gitExecutable(
 ): string {
   if (platform !== "win32") return "git";
   const pathValue = env.Path ?? env.PATH ?? "";
-  for (const directory of pathValue.split(path.delimiter).filter(Boolean)) {
+  for (const entry of pathValue.split(path.delimiter)) {
+    const directory = entry.replace(/^"(.*)"$/, "$1");
+    if (!directory) continue;
     const candidate = path.join(directory, "git.exe");
     if (fs.existsSync(candidate)) return candidate;
   }

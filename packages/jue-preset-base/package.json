@@ -31,7 +31,7 @@
   },
   "dependencies": {
     "ai-jue": "^3.0.1",
-    "ai-jue-adapter-claude": "^3.0.0",
+    "ai-jue-adapter-claude": "^3.0.1",
     "ai-jue-adapter-codex": "^3.0.0"
   },
   "main": "index.js"

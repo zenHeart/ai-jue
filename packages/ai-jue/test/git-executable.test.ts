@@ -20,5 +20,7 @@ describe("gitExecutable", () => {
     const executable = path.join(root, "git.exe");
     fs.writeFileSync(executable, "");
     expect(gitExecutable({ Path: root }, "win32")).toBe(executable);
+    const quoted = [path.join(root, "absent"), '"' + root + '"'].join(path.delimiter);
+    expect(gitExecutable({ PATH: quoted }, "win32")).toBe(executable);
   });
 });

@@ -15,7 +15,8 @@ import { resolveAdapterAlias } from "../adapter-discovery";
 import { detectAgents } from "../discovery";
 import { loadAdapterSelection } from "../extension-loader";
 import { ASSET_DIR, CONFIG_FILE, workspaceRoot } from "../paths";
-import { writeCanonicalDocument } from "../canonical-writer";
+import { hasSourceAssets } from "../core-apply";
+import { CanonicalWriteConflictError, writeCanonicalDocument } from "../canonical-writer";
 import type { Adapter } from "ai-jue-core";
 
 import { t } from "../i18n";
@@ -226,10 +227,18 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
   const configPath = path.join(cwd, configFileName);
   let selectedPreset = "base";
 
-  // Resolve an explicit or non-interactive source before writing the configuration.
-  const source = options.from?.trim() || yes
-    ? await resolveSourceAdapter(options.from, cwd, yes)
-    : undefined;
+  // Resolve the source before creating config or offering installs, including auto-detection.
+  const source = await resolveSourceAdapter(options.from, cwd, yes);
+  const canonical = await source?.read({ artifactRoot: cwd, scope: "project" });
+  const hasAssets = canonical && hasSourceAssets(canonical);
+  if (options.from?.trim() && !hasAssets) {
+    throw new Error(t("common.empty_source", { source: options.from }));
+  }
+  if (canonical && hasAssets && !dryRun) {
+    // The writer checks again after any interactive prompts.
+    const { conflicts } = writeCanonicalDocument(canonical, cwd, { dryRun: true });
+    if (conflicts.length) throw new CanonicalWriteConflictError(conflicts);
+  }
 
   const existingConfig = fs.existsSync(configPath);
 
@@ -252,7 +261,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
     if (dryRun) {
       logger.info(t("commands.init.config_preview"));
     } else {
-      fs.writeFileSync(configPath, content);
+      fs.writeFileSync(configPath, content, { flag: "wx" });
       logger.success(t("commands.init.created_config"));
     }
   }
@@ -293,13 +302,17 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
     }
   }
 
-  const resolvedSource = yes || source ? source : await resolveSourceAdapter(undefined, cwd, false);
-  if (resolvedSource) {
-    const canonical = await resolvedSource.read({ artifactRoot: cwd, scope: "project" });
+  if (source && canonical) {
+    if (!hasAssets) {
+      logger.warn(t("common.empty_source", { source: source.id }));
+      return;
+    }
     const result = writeCanonicalDocument(canonical, cwd, { dryRun });
     if (dryRun) {
       logger.info(t("commands.init.extract_preview", { count: result.files.length }));
       for (const file of result.files) logger.info(JSON.stringify(file.path));
+    } else if (!result.written.length) {
+      logger.info(t("commands.init.unchanged", { count: result.unchanged.length }));
     } else {
       logger.success(t("commands.init.extracted", { count: result.written.length }));
     }
@@ -308,7 +321,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
     }
   }
 
-  if (!resolvedSource && promptForAssetDir && !dryRun) {
+  if (!source && promptForAssetDir && !dryRun) {
     const assetDir = path.join(cwd, ASSET_DIR);
     if (!fs.existsSync(assetDir)) {
       const answer = yes ? "n" : await askQuestion(t("commands.init.ask_create_dir"));
@@ -321,7 +334,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
     } else {
       logger.info(t("commands.init.dir_exists"));
     }
-  } else if (!resolvedSource) {
+  } else if (!source) {
     logger.info(t("commands.init.skip_create_dir_auto"));
   }
 }

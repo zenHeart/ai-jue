@@ -43,6 +43,14 @@ of a large real asset repository.
 
 ## Candidate archives
 
+With dependencies and build outputs already present, check source reads and initial capture offline from the repository root. Cover an empty source, a standalone `CLAUDE.md` and a conflicting `AGENTS.md` in fresh projects.
+
+```bash
+node node_modules/vitest/vitest.mjs run packages/ai-jue/test/contextual-assets.test.ts packages/ai-jue-adapter-claude/test/read.test.ts -t 'explicit whole-project sources|Claude Code Adapter read'
+```
+
+Compare `release-note.md` with the runtime packages affected by the change. If a fix requires both the CLI and Claude adapter, check both release versions, minimum versions in the base preset, editor extension pins and the lockfile. Verify the original text in the target with candidate archives and again with registry packages.
+
 Run these commands at the repository root. The guide test packs five workspaces, installs the archives into a temporary project and rebuilds it with npm. Both languages must contain the same steps. Sync uses local Git and two isolated homes to exercise recovery after a timeout and measure reads.
 
 ```bash
@@ -59,7 +67,7 @@ With Codex and Claude Code installed, add `--native` to check the skill lists in
 
 ## Registry packages and three devices
 
-1. Verify npm versions, digests and provenance. Run `node scripts/smoke-published-guides.js` and record downloaded versions.
+1. After upload, a separate release job runs `node scripts/smoke-published-guides.js` to install five pinned npm packages and verify the installed versions and bilingual walkthrough. If it fails, check registry availability and logs before retrying the verification job. Verify digests and provenance separately.
 2. Follow the homepage prompt twice in isolated macOS, Windows and Linux accounts. Check discovery from a different directory. Record Windows native shell and restricted tools separately.
 3. Promote a project skill to user scope. Publish only authorized assets. Receive on another device and capture into a project. Check name collisions, differing attachments and local edits.
 4. Enable native scheduling on all devices. Publish a new attachment with a random marker. Wait for automatic receipt. Invoke the skill in fresh Codex and Claude Code sessions and require six exact responses.

@@ -36,7 +36,11 @@ npx jue init --from claude --dry-run --yes
 npx jue apply --from claude --adapter codex --dry-run
 ```
 
-The first preview reports extraction counts and conflicts. The second lists pending Codex changes. An up-to-date target can have zero changes.
+The first preview lists files to capture and conflicts. The second lists pending Codex changes. If the project only has a root `CLAUDE.md`, look for `AGENTS.md` in the preview. After writing, check a sentence from the original in the target file. Keep project instructions and `@file` imports inside the project. If a path escapes the project, save only the shareable content in a project file and update the reference. If a plugin manifest or root plugin components are present, check the selected source in the preview first.
+
+Give `--from` one source name, such as `--from claude`. If the project already has a different `AGENTS.md` on first capture, compare both sets of instructions and keep the content you need. Resolve the conflict, then repeat the capture to create `jue.config.js`.
+
+When you explicitly select a whole project with `--from`, an empty source stops the command with exit code `1`. Run `jue inspect --assets` at the project root and check the source and file contents before retrying. If the files already match, repeated capture reports that they are up to date and direct conversion with `--check` returns `0`.
 
 ## Pick one personal skill
 

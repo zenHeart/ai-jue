@@ -4,6 +4,8 @@ const resources = {
   en: {
     translation: {
       common: {
+        invalid_source: "Provide one source name, for example --from claude.",
+        empty_source: "No project assets found for {{source}}. Run jue inspect --assets at the project root and check the source files.",
         error: "Error: {{message}}",
         warning: "Warning: {{message}}",
         success: "Success: {{message}}",
@@ -131,7 +133,8 @@ const resources = {
           invalid_source_selection: "Invalid source Adapter selection.",
           extracting: "Extracting Canonical assets from {{source}}...",
           extract_preview: "Canonical write preview: {{count}} file(s).",
-          extracted: "Extracted {{count}} Canonical file(s) into .agents/.",
+          extracted: "Captured {{count}} project file(s).",
+          unchanged: "All source files already match the project ({{count}}).",
           extract_conflicts: "Canonical write conflicts: {{paths}}",
           config_preview: "jue.config.js preview generated; no files were written.",
           skip_install_auto: "Preset {{packageName}} is not installed; non-interactive init skipped installation.",
@@ -186,6 +189,8 @@ const resources = {
         error: "错误: {{message}}",
         warning: "警告: {{message}}",
         success: "成功: {{message}}",
+        invalid_source: "请指定一个来源，例如 --from claude。",
+        empty_source: "未找到 {{source}} 可读取的项目资产。请在项目根目录运行 jue inspect --assets 并核对来源文件。",
         lang_describe: "运行时语言覆盖（如 en、zh）",
       },
       commands: {
@@ -303,7 +308,8 @@ const resources = {
           invalid_source_selection: "无效的来源 Adapter 选择。",
           extracting: "正在从 {{source}} 抽离 Canonical 资产...",
           extract_preview: "Canonical 写入预览：{{count}} 个文件。",
-          extracted: "已抽离 {{count}} 个 Canonical 文件到 .agents/。",
+          extracted: "已收录 {{count}} 个项目文件。",
+          unchanged: "全部 {{count}} 个来源文件均与项目一致。",
           extract_conflicts: "Canonical 写入冲突：{{paths}}",
           config_preview: "已生成 jue.config.js 预览，未写入任何文件。",
           skip_install_auto: "预设 {{packageName}} 未安装；非交互 init 已跳过安装。",

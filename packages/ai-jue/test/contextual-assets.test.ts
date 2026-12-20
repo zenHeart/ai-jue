@@ -14,13 +14,13 @@ function write(name: string, body: string) {
   fs.mkdirSync(path.dirname(name), { recursive: true });
   fs.writeFileSync(name, body);
 }
-function invoke(args: string[], expected = 0) {
+function invoke(args: string[], expected = 0, includeWarnings = false) {
   const result = spawnSync(process.execPath, [cli, ...args], {
     cwd: project, encoding: "utf8", timeout: 15000,
     env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, HOME: home, USERPROFILE: home, AI_JUE_DISABLE_AUTO_INSTALL: "1" },
   });
   expect(result.status, result.stdout + result.stderr).toBe(expected);
-  return result.stdout;
+  return expected === 0 && !includeWarnings ? result.stdout : result.stdout + result.stderr;
 }
 function codex(name: string, cwd: string, id = name) {
   write(path.join(home, ".codex/sessions/2026/12/15", name + ".jsonl"), [
@@ -37,6 +37,85 @@ beforeEach(() => {
   fs.mkdirSync(project);
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
+
+describe("explicit whole-project sources", () => {
+  const init = ["init", "--from", "claude", "--adapter", "codex", "--yes"];
+  const direct = ["apply", "--from", "claude", "--adapter", "codex"];
+  const marker = "Review original instructions.";
+  it.each(["init", "apply"])("rejects missing or ambiguous %s sources before using defaults", command => {
+    const flags = command === "init" ? ["--yes"] : ["--adapter", "codex"];
+    write(path.join(project, "CLAUDE.md"), marker);
+    for (const args of [["--from"], ["--from=  "], ["--from", "claude", "--from", "codex"]]) {
+      expect(invoke([command, ...args, ...flags], 1)).toContain("--from claude");
+      expect(fs.readdirSync(project)).toEqual(["CLAUDE.md"]);
+    }
+  }, 30000);
+  it.each([
+    ["named", init],
+    ["detected", ["init", "--yes"]],
+  ] as const)("leaves no config or partial capture after a first-run conflict (%s)", (_, args) => {
+    const target = path.join(project, "AGENTS.md");
+    write(target, "Original project instructions");
+    write(path.join(project, "CLAUDE.md"), marker);
+    write(path.join(project, ".claude/rules/check.md"), "Check the diff.");
+    expect(invoke([...args, "--dry-run"], 0, true)).toContain("conflicts: AGENTS.md");
+    expect(fs.existsSync(path.join(project, "jue.config.js"))).toBe(false);
+    expect(invoke([...args], 1)).toContain("AGENTS.md");
+    expect(fs.readFileSync(target, "utf8")).toBe("Original project instructions");
+    expect(fs.existsSync(path.join(project, "jue.config.js"))).toBe(false);
+    expect(fs.existsSync(path.join(project, ".agents"))).toBe(false);
+    write(target, marker);
+    invoke([...args]);
+    expect(fs.existsSync(path.join(project, "jue.config.js"))).toBe(true);
+    expect(fs.readFileSync(path.join(project, ".agents/rules/check.md"), "utf8")).toContain("Check the diff.");
+  }, 30000);
+  it.skipIf(process.platform === "win32")("preserves a dangling config link on first capture", () => {
+    const config = path.join(project, "jue.config.js");
+    const outside = path.join(home, "missing.js");
+    fs.symlinkSync(outside, config);
+    write(path.join(project, "CLAUDE.md"), marker);
+    expect(invoke(init, 1)).toContain("jue.config.js");
+    expect(fs.readlinkSync(config)).toBe(outside);
+    expect(fs.existsSync(outside)).toBe(false);
+    expect(fs.existsSync(path.join(project, "AGENTS.md"))).toBe(false);
+  });
+  it("checks actual content before reporting convergence", () => {
+    write(path.join(project, "CLAUDE.md"), marker);
+    expect(invoke([...direct, "--dry-run"])).toContain("AGENTS.md");
+    invoke([...direct, "--check"], 3);
+    expect(fs.readdirSync(project)).toEqual(["CLAUDE.md"]);
+    invoke(direct);
+    expect(fs.readFileSync(path.join(project, "AGENTS.md"), "utf8")).toContain(marker);
+    invoke([...direct, "--check"]);
+    expect(fs.readFileSync(path.join(project, "CLAUDE.md"), "utf8")).toBe(marker);
+  }, 30000);
+  it("distinguishes identical files from an empty source and preserves project edits", () => {
+    write(path.join(project, "CLAUDE.md"), marker);
+    expect(invoke([...init, "--dry-run"])).toContain("AGENTS.md");
+    expect(fs.readdirSync(project)).toEqual(["CLAUDE.md"]);
+    invoke(init);
+    const target = path.join(project, "AGENTS.md");
+    expect(fs.readFileSync(target, "utf8")).toBe(marker);
+    expect(invoke(init)).toContain("already match");
+    write(target, "Local notes");
+    invoke(init, 1);
+    expect(fs.readFileSync(target, "utf8")).toBe("Local notes");
+  }, 30000);
+  it("rejects explicitly empty reads before config or target writes and allows plain init", () => {
+    for (const args of [init, [...init, "--dry-run"], direct, [...direct, "--check"], [...direct, "--dry-run"]]) {
+      const error = invoke(args, 1);
+      expect(error).toContain("jue inspect --assets");
+      expect(error).not.toContain("at runInitFlow");
+    }
+    expect(fs.readdirSync(project)).toEqual([]);
+    write(path.join(project, "CLAUDE.md"), "   ");
+    expect(invoke([...init, "--lang", "zh"], 1)).toContain("未找到");
+    expect(fs.readdirSync(project)).toEqual(["CLAUDE.md"]);
+    fs.unlinkSync(path.join(project, "CLAUDE.md"));
+    invoke(["init", "--yes"]);
+    expect(fs.existsSync(path.join(project, "jue.config.js"))).toBe(true);
+  }, 30000);
+});
 
 describe("runtime separation", () => {
   it("blocks nested or aliased native paths before creation", () => {

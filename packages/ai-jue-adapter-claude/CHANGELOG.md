@@ -1,3 +1,7 @@
+## [3.0.1] (2026-12-20)
+
+- Read standalone CLAUDE.md instructions and keep project file imports inside the project.
+
 ## [3.0.0] (2026-12-15)
 
 - Breaking change. Use Core 3 and expose Claude Code skill locations for project and user discovery.
