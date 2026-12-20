@@ -22,11 +22,13 @@ export type ReadContext = CoreReadContext;
 export async function read(readContext: ReadContext): Promise<CanonicalDocument> {
   const root = readContext.artifactRoot;
   const scope = readContext.scope;
+  const detected = readContext.artifactKind === undefined && scope !== "user"
+    ? detectArtifactKind(root) : undefined;
   const artifactKind = resolveReadArtifactKind(
     readContext.artifactKind,
     ["project", "plugin"] as const,
-    () => scope === "user" ? "project" : detectArtifactKind(root) ?? "plugin",
-    "project",
+    () => scope === "user" ? "project" : detected,
+    "plugin",
   );
   if (scope === "user" && artifactKind !== "project") {
     throw new Error("Claude Code user scope supports only project reads");
@@ -44,7 +46,11 @@ export async function read(readContext: ReadContext): Promise<CanonicalDocument>
     root,
   );
 
-  const global = artifactKind === "project" ? context(scope).read(root) : undefined;
+  // Root components identify a manifest-less Plugin. MCP is shared by both
+  // layouts, so it must not hide a standalone CLAUDE.md in a project.
+  const standalone = readContext.artifactKind === undefined && !detected &&
+    Object.keys(canonical).every(key => key === "mcp");
+  const global = artifactKind === "project" || standalone ? context(scope).read(root) : undefined;
 
   return toCanonicalDocument({
     context: global !== undefined ? { global } : undefined,

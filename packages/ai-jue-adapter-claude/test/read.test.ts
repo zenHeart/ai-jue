@@ -146,6 +146,51 @@ describe("Claude Code Adapter read() — explicit Artifact kind", () => {
     for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
   });
 
+  it("reads standalone project instructions and respects explicit Plugin reads", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-claude-context-"));
+    roots.push(root);
+    fs.writeFileSync(path.join(root, "CLAUDE.md"), "@guide.md");
+    fs.writeFileSync(path.join(root, "guide.md"), "Root only");
+    fs.mkdirSync(path.join(root, "skills"));
+    const input = { scope: "project" as const, artifactRoot: root };
+    expect((await read(input)).context?.global).toBe("Root only");
+    expect((await read({ ...input, artifactKind: "plugin" })).context).toBeUndefined();
+    fs.writeFileSync(path.join(root, ".mcp.json"), '{"mcpServers":{"demo":{"command":"demo"}}}');
+    expect(await read(input)).toMatchObject({ context: { global: "Root only" }, mcp: { servers: { demo: { command: "demo" } } } });
+  });
+
+  it("rejects imports that would copy unrelated files into a project", async () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), "jue-claude-boundary-"));
+    roots.push(parent);
+    const root = path.join(parent, "project");
+    fs.mkdirSync(root);
+    fs.writeFileSync(path.join(parent, "outside.md"), "Unrelated notes");
+    fs.writeFileSync(path.join(root, "CLAUDE.md"), "@notes.md");
+    fs.writeFileSync(path.join(root, "notes.md"), "@../outside.md");
+    await expect(read({ scope: "project", artifactRoot: root })).rejects.toThrow(/path-escape/);
+  });
+
+  it("rejects project instructions linked outside the source", async () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), "jue-claude-link-"));
+    roots.push(parent);
+    const root = path.join(parent, "project");
+    fs.mkdirSync(root);
+    fs.writeFileSync(path.join(parent, "outside.md"), "Unrelated notes");
+    fs.symlinkSync(parent, path.join(root, "linked"), "junction");
+    fs.writeFileSync(path.join(root, "CLAUDE.md"), "@linked/outside.md");
+    await expect(read({ scope: "project", artifactRoot: root })).rejects.toThrow(/symlink-escape/);
+  });
+
+  it.each(["plugin", "plugin-auto-discovered"])("keeps %s components separate from author notes", async (kind) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-claude-plugin-"));
+    roots.push(root);
+    fs.cpSync(fixture(kind), root, { recursive: true });
+    fs.writeFileSync(path.join(root, "CLAUDE.md"), "Author notes");
+    const result = await read({ scope: "project", artifactRoot: root });
+    expect(result.context).toBeUndefined();
+    expect(Object.keys(result.skills ?? {})).toHaveLength(1);
+  });
+
   function mixedRoot(): string {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-claude-read-kind-"));
     roots.push(root);

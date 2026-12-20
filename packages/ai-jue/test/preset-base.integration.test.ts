@@ -71,7 +71,7 @@ describe('jue-preset-base integration', () => {
     const baseDir = path.join(process.cwd(), 'packages', 'jue-preset-base');
     const result = spawnSync(
       'npm',
-      ['pack', '--dry-run', '--ignore-scripts', '--json'],
+      ['pack', '--dry-run', '--ignore-scripts', '--json', '--cache', path.join(outDir, 'npm-cache')],
       { cwd: baseDir, encoding: 'utf8' },
     );
 

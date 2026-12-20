@@ -2,7 +2,7 @@
   "name": "ai-jue-vscode",
   "displayName": "ai-jue",
   "description": "VS Code extension for ai-jue configuration management",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "ai-jue",
   "engines": {
     "vscode": "^1.80.0"
@@ -70,8 +70,8 @@
   },
   "private": true,
   "dependencies": {
-    "ai-jue": "3.0.0",
-    "ai-jue-adapter-claude": "3.0.0",
+    "ai-jue": "3.0.1",
+    "ai-jue-adapter-claude": "3.0.1",
     "ai-jue-adapter-codex": "3.0.0"
   }
 }

@@ -1,14 +1,9 @@
-# Jue 3.0.0
+# Jue 3.0.1
 
-Breaking change. Back up original assets and local edits, stop existing schedules, and use a fresh runtime before following the 3.0 setup guide.
+Capture project instructions from a standalone CLAUDE.md and keep imported files inside the project. The CLI checks source selection and reports capture conflicts before creating a configuration. Windows setup, personal sync and frozen checks locate Git explicitly, including quoted PATH entries. The CLI requires semver 7.8.6 or later in the 7.x series.
 
-Maintain original skills in .agents/skills, root instructions in AGENTS.md and ordered presets in jue.config.js. Rebuild from Git and npm with package-lock.json. Back up legacy .ai and .jue assets, ai.config.* and ai-jue.lock separately. Recreate the configuration and bindings explicitly. Use the jue skill in Claude Code, Codex and Grok Build. Grok Build and Codex share .agents/skills. Remove the retired Cursor extension from your configuration before upgrading. Move top-level prompts into named capabilities and use commandWindows for Windows hooks.
+Run the installer again to upgrade from 3.0.0. The base preset requires both the updated CLI and Claude adapter. The private VS Code extension pins the same builds.
 
-- ai-jue-core@v3.0.0
-- ai-jue@v3.0.0
-- ai-jue-adapter-claude@v3.0.0
-- ai-jue-adapter-codex@v3.0.0
-- ai-jue-adapter-antigravity@v3.0.0
-- ai-jue-adapter-openclaw@v3.0.0
-- ai-jue-adapter-hermes@v3.0.0
-- jue-preset-base@v3.0.0
+- ai-jue-adapter-claude@v3.0.1
+- ai-jue@v3.0.1
+- jue-preset-base@v3.0.1

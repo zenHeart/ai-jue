@@ -4,12 +4,9 @@ import path from "path";
 export type ArtifactKind = "project" | "plugin";
 
 /**
- * A project root has a `.claude/` directory; a Plugin root does not (its
- * components live directly at the root instead of under `.claude/`).
- * `--plugin-dir` loads a Plugin whether or not it has its own
- * `.claude-plugin/plugin.json` (manifest-optional auto-discovery, confirmed
- * in JUE-105), so presence of `.claude/` is the one structural signal that
- * reliably tells the two layouts apart.
+ * A .claude directory selects project components. Without a layout marker,
+ * read() distinguishes standalone instructions from a manifest-less Plugin
+ * using the components actually recognized by the mappings.
  */
 export function isProjectLayout(root: string): boolean {
   return fs.existsSync(path.join(root, ".claude"));

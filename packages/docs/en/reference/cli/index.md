@@ -33,7 +33,7 @@ Start with [asset discovery](../../guide/discover-assets.md). Use `--from` for d
 | Code | Meaning |
 | --- | --- |
 | `0` | Success, or `--check` found no required change |
-| `1` | Config validation failure, internal error, or apply rollback |
+| `1` | Empty whole-project `--from` source, config validation failure, internal error, or apply rollback |
 | `2` | Unsupported Artifact kind or scope |
 | `3` | Pending changes, drift, ownership, or write conflict |
 | `4` | Required action not approved |

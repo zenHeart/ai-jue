@@ -42,7 +42,10 @@ const env = {
   USERPROFILE: home,
   npm_config_registry: "https://registry.npmjs.org",
   npm_config_userconfig: path.join(home, ".npmrc"),
-  npm_config_cache: process.env.npm_config_cache || path.join(home, ".npm"),
+  // Offline runs need the caller's pre-populated cache. Online installs start clean.
+  npm_config_cache: process.env.npm_config_offline === "true"
+    ? process.env.npm_config_cache || path.join(os.homedir(), ".npm")
+    : path.join(home, ".npm"),
 };
 
 function install(...dependencies) {
@@ -101,6 +104,13 @@ try {
   }
   install(...dependencies, "../team");
   execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], {cwd: project, env, stdio: "inherit"});
+  for (const name of names) {
+    const installed = JSON.parse(read(path.join(project, "node_modules", name, "package.json")));
+    const expected = JSON.parse(read(path.join(docs, "..", name, "package.json")));
+    assert.equal(installed.name, name);
+    assert.equal(installed.version, expected.version, name);
+    console.log("Verified", name + "@" + installed.version);
+  }
   for (const cwd of [capture, compose, other]) fs.symlinkSync(path.join(project, "node_modules"), path.join(cwd, "node_modules"), "dir");
   const starter = path.join(tmp, "starter");
   const base = JSON.parse(read(path.join(project, "node_modules/jue-preset-base/package.json")));
@@ -143,6 +153,19 @@ try {
   const directProject = path.join(tmp, "direct");
   fs.mkdirSync(directProject);
   fs.symlinkSync(path.join(project, "node_modules"), path.join(directProject, "node_modules"), "dir");
+  // A source with no portable assets must not be mistaken for an up-to-date target.
+  const instructions = path.join(tmp, "instructions");
+  fs.mkdirSync(instructions);
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(instructions, "node_modules"), "dir");
+  const direct = "apply --from claude --adapter codex";
+  jue(null, direct + " --check", instructions, 1);
+  put(path.join(instructions, "CLAUDE.md"), "Standalone project instructions");
+  const capturePreview = jue(discover, "init --from claude --dry-run --yes", instructions);
+  assert.match(capturePreview, /AGENTS\.md/);
+  assert.ok(!fs.existsSync(path.join(instructions, "AGENTS.md")));
+  apply(start, direct, instructions);
+  assert.match(read(path.join(instructions, "AGENTS.md")), /Standalone project instructions/);
+
   const source = path.join(directProject, ".claude/skills/review");
   const target = path.join(directProject, ".agents/skills/review");
   const captured = path.join(capture, ".agents/skills/review");
@@ -153,7 +176,6 @@ try {
   put(path.join(source, "SKILL.md"), skill);
   put(path.join(source, check), marker);
   jue(discover, "init --from claude --dry-run --yes", directProject);
-  const direct = "apply --from claude --adapter codex";
   const preview = jue(start, direct + " --dry-run", directProject);
   for (const file of ["SKILL.md", check]) assert.ok(preview.includes(".agents/skills/review/" + file));
   assert.ok(!fs.existsSync(target));

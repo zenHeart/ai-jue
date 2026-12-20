@@ -1,3 +1,8 @@
+## [3.0.1] (2026-12-20)
+
+- Require CLI and Claude adapter 3.0.1 so projects with a standalone CLAUDE.md can convert their instructions.
+- Install the Windows Git resolution fix with the base preset. Re-run the installer to update an existing 3.0.0 installation.
+
 ## [3.0.0] (2026-12-15)
 
 - Breaking change. Use one jue skill for discovery, capture, composition and personal sync with the 3.0 CLI.

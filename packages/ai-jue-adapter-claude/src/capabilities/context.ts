@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { extractManagedContent, managedMarkdownFile } from "ai-jue-core";
+import { extractManagedContent, managedMarkdownFile, resolvePathWithinRoot } from "ai-jue-core";
 import type { ApplyScope, CapabilityMapping } from "ai-jue-core";
 
 const IMPORT_LINE = /^@(\S+)\s*$/gm;
@@ -12,13 +12,16 @@ const MAX_IMPORT_DEPTH = 5;
  * directive. Caps recursion to avoid a cycle; Claude Code's own docs cap
  * recursive imports similarly.
  */
-function resolveImports(content: string, baseDir: string, depth = 0): string {
+function resolveImports(content: string, baseDir: string, root: string, depth = 0): string {
   if (depth >= MAX_IMPORT_DEPTH) return content;
   return content.replace(IMPORT_LINE, (match, importPath) => {
-    const resolved = path.resolve(baseDir, importPath);
+    // Resolve each hop against the original source, including symlink targets.
+    const relative = path.relative(root, path.resolve(baseDir, importPath));
+    if (!relative) return match;
+    const resolved = resolvePathWithinRoot(root, relative);
     if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return match;
     const imported = fs.readFileSync(resolved, "utf8");
-    return resolveImports(imported, path.dirname(resolved), depth + 1).trim();
+    return resolveImports(imported, path.dirname(resolved), root, depth + 1).trim();
   });
 }
 
@@ -35,12 +38,12 @@ export function context(scope: ApplyScope = "project"): CapabilityMapping<string
   });
   return {
     read(root) {
-      const claudeMdPath =
-        scope === "user" ? path.join(root, ".claude", "CLAUDE.md") : path.join(root, "CLAUDE.md");
+      const sourceRoot = fs.realpathSync(root);
+      const claudeMdPath = resolvePathWithinRoot(sourceRoot, scope === "user" ? ".claude/CLAUDE.md" : "CLAUDE.md");
       if (!fs.existsSync(claudeMdPath)) return undefined;
       const raw = fs.readFileSync(claudeMdPath, "utf8");
       const managedContent = extractManagedContent(raw);
-      return resolveImports(managedContent, path.dirname(claudeMdPath)).trim();
+      return resolveImports(managedContent, path.dirname(claudeMdPath), sourceRoot).trim();
     },
     write: managed.write,
   };

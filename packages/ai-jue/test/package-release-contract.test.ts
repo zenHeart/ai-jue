@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "fs";
 import path from "path";
 import semver from "semver";
@@ -6,6 +7,7 @@ import { describe, expect, it } from "vitest";
 interface PackageManifest {
   name: string;
   version: string;
+  private?: boolean;
   main?: string;
   types?: string;
   bin?: Record<string, string>;
@@ -59,6 +61,40 @@ describe("published package release contract", () => {
           semver.satisfies(local.version, range),
           `${consumer.name} requires ${dependency}@${range}, local release is ${local.version}`,
         ).toBe(true);
+      }
+    }
+  });
+
+  it("keeps workspace versions and internal dependencies in sync with the lockfile", () => {
+    const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8")).packages;
+    for (const directory of [...PUBLISHED_DIRS, "jue-preset-base", "vscode-extension"]) {
+      const item = manifest(directory);
+      const key = `packages/${directory}`;
+      expect(lock[`node_modules/${item.name}`], item.name).toMatchObject({ link: true, resolved: key });
+      expect(lock[key]?.version, item.name).toBe(item.version);
+      for (const field of ["dependencies", "peerDependencies", "devDependencies"] as const) {
+        expect(lock[key]?.[field], `${item.name} ${field}`).toEqual(item[field]);
+      }
+    }
+  });
+
+  it("ships runtime fixes before their preset and pins the editor to local builds", () => {
+    const batch = JSON.parse(execFileSync(process.execPath, [".github/scripts/parse-release-note.js"],
+      { encoding: "utf8" })) as { name: string; version: string }[];
+    const names = batch.map(item => item.name);
+    const base = manifest("jue-preset-base");
+    const editor = manifest("vscode-extension");
+    expect(editor.private).toBe(true);
+    expect(names).not.toContain(editor.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of ["ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex"]) {
+      const version = byName.get(name)!.version;
+      expect(editor.dependencies?.[name], name).toBe(version);
+      const range = base.dependencies?.[name] ?? "";
+      expect(semver.satisfies(version, range), name).toBe(true);
+      if (names.includes(base.name) && names.includes(name)) {
+        expect(names.indexOf(name), name).toBeLessThan(names.indexOf(base.name));
+        expect(semver.minVersion(range)?.version, name).toBe(version);
       }
     }
   });

@@ -25,6 +25,7 @@ import {
   resolveTargetSelection,
 } from "../artifact-kind";
 import {
+  hasSourceAssets,
   prepareCoreAdapter,
   runCoreAdapter,
   runPreparedCoreAdapter,
@@ -1047,6 +1048,9 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           scope: "project",
           tools,
         });
+        if (!hasSourceAssets(canonical) && !Object.keys(tools).length) {
+          throw new Error(t("common.empty_source", { source: from }));
+        }
         const builtinExtensions = BUILTIN_ADAPTER_BOOTSTRAP
           .map((entry) => entry.packageName)
           .filter((packageName) => canResolveAdapter(packageName));

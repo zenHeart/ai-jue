@@ -77,6 +77,7 @@ describe("init command", () => {
     expect(fs.writeFileSync).toHaveBeenCalledWith(
       expect.stringContaining("jue.config.js"),
       expect.stringContaining('presets: ["base"]'),
+      { flag: "wx" },
     );
     const writtenConfigCall = (fs.writeFileSync as any).mock.calls.find(
       ([filePath]: [string]) => filePath.endsWith("jue.config.js"),

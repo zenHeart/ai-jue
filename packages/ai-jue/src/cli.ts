@@ -72,6 +72,9 @@ export async function runCli(
       }),
     })
     .middleware((argv) => {
+      if (argv.from !== undefined && (typeof argv.from !== "string" || !argv.from.trim())) {
+        throw new Error(t("common.invalid_source"));
+      }
       if (argv.verbose) {
         logger.setLevel(LogLevel.DEBUG);
         logger.debug("Verbose mode enabled");
@@ -106,8 +109,8 @@ export async function runCli(
     .strict()
     .help();
 
-  // Sync errors carry recovery instructions consumed by the editor as well as CLI users.
-  if (rawArgv.some(arg => /^--(?:sync|sync-repo|create-private)(?:=|$)/.test(arg))) {
+  // Surface recovery instructions without yargs usage text and internal stack frames.
+  if (rawArgv.some(arg => /^--(?:sync|sync-repo|create-private|from)(?:=|$)/.test(arg))) {
     parser.fail((message, error) => { throw error ?? new Error(message); });
   }
 

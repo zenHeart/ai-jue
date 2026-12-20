@@ -10,6 +10,8 @@ Open Codex, Claude Code or Grok Build in any folder and paste the entire prompt.
 
 The script reuses compatible Node.js and npm or downloads and verifies a private runtime from Node.js. Jue lives in `~/.ai-jue/bin`. Codex and Grok Build share `~/.agents/skills`. Claude Code uses `~/.claude/skills`. Reruns skip identical skills and preserve differences for comparison.
 
+**If the terminal shows a version but the skill is missing**, allow the installer to write to your user skill directory. If the session cannot request access, run the [terminal installer](#terminal) for the same Agent in your own terminal. Start a fresh session and ask jue to list the six files in its references folder.
+
 ## Use one skill for everyday tasks {#ask}
 
 Open a fresh session. Select `$jue` in Codex or type `/jue` in Claude Code. Follow it with a request in your own words. Each example works independently.
@@ -52,6 +54,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 In an existing npm project install the base preset alone. Review the plan and remove `--dry-run` to apply.
 
 ```bash
-npm install -D jue-preset-base@3.0.0
+npm install -D jue-preset-base@3.0.1
 npx jue apply --base-skills --adapter codex --dry-run
 ```

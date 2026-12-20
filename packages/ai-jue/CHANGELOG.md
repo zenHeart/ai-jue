@@ -1,3 +1,8 @@
+## [3.0.1] (2026-12-20)
+
+- Validate explicit sources and check capture conflicts before creating a project configuration. Recognize quoted Windows Git paths.
+- Resolve Git for Windows setup, synchronization and frozen checks even when Node cannot launch the bare command. Require semver 7.8.6 or later in the 7.x series.
+
 ## [3.0.0] (2026-12-15)
 
 - Breaking change. Use jue.config.js, shared .agents/skills and a separate .ai-jue runtime. Back up existing assets and stop old schedules before upgrading. Grok Build shares skills with Codex.
