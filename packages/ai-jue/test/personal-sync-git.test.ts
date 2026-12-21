@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -79,3 +80,27 @@ it("gives the initial clone extra time without extending background fetch or pub
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+it("keeps the full Git object ID separate from the history label", () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "jue history ")));
+  try {
+    git(root, "init", "--object-format=sha256", "-b", "main");
+    const label = "Review skill and attachments";
+    git(root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+      "-c", "commit.gpgSign=false", "commit", "--allow-empty", "-m", label);
+    const revision = git(root, "rev-parse", "HEAD");
+    expect(revision).toHaveLength(64);
+    git(root, "clone", "--bare", ".", "remote.git");
+    const home = path.join(root, "home");
+    fs.mkdirSync(home);
+    const cli = path.resolve(__dirname, "../dist/cli.js");
+    const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], {
+      cwd: home, encoding: "utf8",
+      env: { ...process.env, HOME: home, USERPROFILE: home, JUE_HOME: path.join(home, ".ai-jue") },
+    });
+    run("init", "--sync-repo", path.join(root, "remote.git"), "--adapter", "codex");
+    expect(JSON.parse(run("inspect", "--sync", "--history"))).toEqual([{ revision, label }]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}, 15000);

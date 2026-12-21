@@ -50,6 +50,8 @@ jue inspect --sync --diagnostics
 | 撤销本机上一次写入 | 关闭自动接收，再运行 `jue apply --sync --undo` |
 | 退出本设备 | `jue apply --sync --disconnect`，已安装技能保留 |
 
+从历史列表复制完整的 `revision`。选择包含该技能 `SKILL.md` 的提交，先加 `--dry-run` 核对附件和变更范围。确认后去掉 `--dry-run`，将该技能的历史版本发布为一次新提交。
+
 个人同步支持 Claude Code、Codex、Grok Build 的用户技能及附件。Codex 和 Grok Build 共用一份技能，绑定其中一个即可。比较和处理冲突时共享目录使用 `codex/名称`。绑定时可重复使用 `--adapter` 和 `--skill` 选择本机范围。配置、脚本和依赖变化需要审阅新提交。后台在用户登录期间每 15 分钟检查启用自动接收时绑定的用户目录，离线期间继续使用已安装版本。诊断中的 `version` 表示本机已应用的 Git 提交，`pending` 列出本机编辑；Agent 的实际加载在新会话验证。
 
 首次预览在请求信任时停止。审阅仓库配置和依赖后，把 `COMMIT` 换成完整提交号。带授权的预览会执行仓库配置并列出计划写入的文件。发布前检查整个技能目录及附件。发布后在发送端和接收端分别运行 `jue apply --sync`。

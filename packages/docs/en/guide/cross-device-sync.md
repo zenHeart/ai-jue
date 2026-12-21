@@ -50,6 +50,8 @@ Confirm **Use incoming** to replace the entire selected skill, including its att
 | Undo the last local write | Disable automatic receive, then run `jue apply --sync --undo` |
 | Disconnect | `jue apply --sync --disconnect` keeps the installed skills |
 
+Copy the full `revision` from history. Choose a commit containing the skill’s `SKILL.md` and add `--dry-run` to review the files and attachments. Once you confirm the changes, omit `--dry-run` to publish that version of the skill as a new commit.
+
 Personal sync covers Claude Code, Codex, Grok Build skills with attachments. Codex and Grok Build share one copy. Select either for that directory. Sync comparisons and conflict keys for the shared directory use `codex/NAME`. Repeat `--adapter` and `--skill` when binding to select the device scope. Changes to configuration, scripts or dependencies require review of the new commit. Every 15 minutes while you are signed in, Jue checks for updates in the user profile you selected when enabling automatic receive. Offline devices retain their installed version. Diagnostics report the applied Git commit in `version` and local edits in `pending`. Verify native loading in a fresh Agent session.
 
 The first preview stops at the trust prompt. Replace `COMMIT` with the full hash after checking the repository, including its configuration and dependencies. The trusted preview executes the repository configuration and lists planned writes. Publish only reviewed skill folders and attachments. After publishing, run `jue apply --sync` on each device, including the sender.

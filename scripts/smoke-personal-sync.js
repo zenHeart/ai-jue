@@ -186,6 +186,9 @@ try {
     "jue.config.js",
     'module.exports={presets:["neutral"],extensions:["ai-jue-adapter-claude","ai-jue-adapter-codex"],targets:{claude:{artifact:"project"},codex:{artifact:"project"}}};',
   );
+  git("add", ".");
+  git("commit", "-m", "setup before review");
+  const beforeReview = git("rev-parse", "HEAD");
   put(source, canonical, doc("version one"));
   put(source, ".agents/skills/review/references/check.md", "test marker");
   git("add", ".");
@@ -344,6 +347,14 @@ try {
     comparison.version,
   ]);
   assert.match(get(b, skill), /version two/);
+  // Selecting a commit from before the skill existed must never publish its deletion.
+  const restore = ["apply", "--sync", "--restore", "claude/review", "--revision"];
+  for (const flags of [["--dry-run"], []]) {
+    assert.match(run(b, [...restore, beforeReview, ...flags], false), /does not contain/);
+    assert.equal(git("--git-dir", remote, "rev-parse", "main"), comparison.version);
+    assert.match(get(b, skill), /version two/);
+  }
+  assert.match(run(b, [...restore, first + "a", "--dry-run"], false), /full historical commit ID/);
   run(b, [
     "apply",
     "--sync",
