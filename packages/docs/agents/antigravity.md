@@ -24,7 +24,7 @@ npx jue apply --adapter antigravity
 | hooks | `hooks.json` 中按事件命名的分组 |
 | mcp | `mcp_config.json` 中的 `mcpServers` |
 
-项目配置的自动确认状态为 `unconfirmed`。在 Agy 中打开该工作区，调用刚生成的技能，核对结果。MCP 凭据使用运行时变量引用，例如 `${AGY_TOKEN}`。
+项目和用户配置的自动确认状态均为 `unconfirmed`。在 Antigravity 桌面端重新加载工作区，打开技能菜单，核对名称和描述，再调用技能并检查附件中的示例内容。用户级技能还应在另一个空项目中可见。MCP 凭据使用运行时变量引用，例如 `${AGY_TOKEN}`。
 
 ## 生成插件并在 Agy 中安装
 
@@ -51,7 +51,7 @@ git init
 ../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin --dry-run
 ```
 
-确认后再写入。适配器会在隔离的 HOME 中校验插件。安装插件会更新你的个人 Agy 配置。
+确认后再写入。适配器在临时用户目录中运行 Agy 严格校验。找不到 `agy` 时，状态为 `unconfirmed`。校验失败时，状态为 `failed`，生成的文件仍在输出目录。请先在本机运行下面的校验命令查看详情，修正后再安装。安装插件会更新你的个人 Agy 配置。
 
 ```bash
 ../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin

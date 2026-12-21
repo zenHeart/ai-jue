@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.1.1] (2026-12-22)
+
+- Run only the strict Agy validator in a temporary home and working directory. Keep paths and native diagnostics out of failure reports. A missing CLI leaves confirmation pending, while a timeout or execution error fails validation.
+
 ## [3.1.0] (2026-12-22)
 
 - Use a shorter plugin identifier in the shipped fixture so Agy 1.6.1 accepts the MCP tool prefix in strict mode. Document how to preview and install a plugin from a separate Git root.
