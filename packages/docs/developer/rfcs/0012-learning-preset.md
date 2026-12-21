@@ -6,7 +6,19 @@
 
 学习者换到另一台设备后，希望继续上次的调试练习。技能可以随项目重建，答题记录和受限资料需要独立授权。
 
-2026-12-22 在隔离的用户目录中放入 `jue-preset-base@3.1.2` 的 `jue` 技能和六个附件。Pi 0.84.3 离线关闭扩展、工具和会话保存后，[原生清单](https://github.com/earendil-works/pi/blob/v0.84.3/packages/coding-agent/docs/rpc.md#get_commands)的 `get_commands` 返回一次 `skill:jue`。这只验证了[用户目录发现](https://github.com/earendil-works/pi/blob/v0.84.3/packages/coding-agent/docs/skills.md#locations)。项目目录、模型调用和恢复练习仍待验证。
+### Pi 发现实验
+
+2026-12-22 按 npm 登记的摘要核对 `jue-preset-base@3.1.4` 归档，取出含六份参考文件的 `jue` 目录。每组均在 macOS 的新用户目录中，从仓库子目录离线启动 Pi 0.84.3，关闭扩展、工具和会话保存，保持项目原有信任状态。两轮 [`get_commands`](https://github.com/earendil-works/pi/blob/v0.84.3/packages/coding-agent/docs/rpc.md#get_commands) 结果一致。
+
+| 条件 | `skill:jue` 数量 | `sourceInfo` |
+| --- | --- | --- |
+| 空环境，或把唯一的用户副本移出发现目录 | 0 | — |
+| 仅用户目录 | 1 | `auto`、`user` |
+| 仅项目目录，项目未获信任 | 0 | — |
+| 仅项目目录，用 `--skill` 指定路径 | 1 | `local`、`temporary` |
+| 两份共存，分别测试指定项目路径和默认启动 | 1 | `auto`、`user` |
+
+验收时同时核对数量和返回路径。空用户目录中可显式加载项目技能。两份共存时，返回路径指向用户文件。[受信项目自动发现](https://github.com/earendil-works/pi/blob/v0.84.3/packages/coding-agent/docs/skills.md#locations)、模型调用和练习恢复仍待验证。本次样本仅验证基础技能的发现。
 
 ## 目标与非目标
 

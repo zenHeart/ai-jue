@@ -6,7 +6,19 @@
 
 A learner switches devices halfway through a debugging exercise. The skill can travel with the project. Access to restricted sources and previous answers needs a separate decision.
 
-On 2026-12-22 an isolated user home contained the `jue` skill and six attachments from `jue-preset-base@3.1.2`. Pi 0.84.3 ran offline with extensions, tools and session storage disabled. Its [native inventory](https://github.com/earendil-works/pi/blob/v0.84.3/packages/coding-agent/docs/rpc.md#get_commands) returned one `skill:jue` for `get_commands`. This verifies [user discovery](https://github.com/earendil-works/pi/blob/v0.84.3/packages/coding-agent/docs/skills.md#locations) only. Project discovery, model invocation and exercise recovery remain open.
+### Pi discovery experiment
+
+On 2026-12-22 we verified the npm archive for `jue-preset-base@3.1.4` against its registry digest. We used its `jue` directory with six references. In each case we started Pi 0.84.3 from a repository subdirectory on macOS with a fresh home, offline mode, extensions and tools disabled, and no saved session. We kept project trust unchanged. Two runs of [`get_commands`](https://github.com/earendil-works/pi/blob/v0.84.3/packages/coding-agent/docs/rpc.md#get_commands) agreed.
+
+| Setup | `skill:jue` count | `sourceInfo` |
+| --- | --- | --- |
+| Empty home and project, or user copy moved out of discovery | 0 | — |
+| User directory only | 1 | `auto`, `user` |
+| Project directory only, without project trust | 0 | — |
+| Project directory only, passed with `--skill` | 1 | `local`, `temporary` |
+| Both copies, with or without explicitly passing the project copy | 1 | `auto`, `user` |
+
+Check the returned path as well as the count. The explicit project path worked in a clean home. With both copies present, the path pointed to the user file. [Trusted project discovery](https://github.com/earendil-works/pi/blob/v0.84.3/packages/coding-agent/docs/skills.md#locations), model invocation and exercise recovery remain open. The sample tests discovery of the base skill only.
 
 ## Goals and exclusions
 
