@@ -10,15 +10,6 @@ export interface ConfirmContext extends CoreConfirmContext {
 
 const TARGET = "antigravity";
 
-function hasCli(): boolean {
-  try {
-    execFileSync("agy", ["--version"], { stdio: "ignore", timeout: 10_000 });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function isolatedEnv(home: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { HOME: home, USERPROFILE: home };
   for (const key of ["PATH", "SystemRoot", "ComSpec", "PATHEXT", "TEMP", "TMP"]) {
@@ -27,23 +18,22 @@ function isolatedEnv(home: string): NodeJS.ProcessEnv {
   return env;
 }
 
+/** Validate directly so even the first Agy process runs with an isolated home. */
 export async function confirm(_results: ArtifactResult[], context: ConfirmContext): Promise<Confirmation> {
   if ((context.artifactKind ?? "project") !== "plugin") {
     return {
       target: TARGET,
       status: "unconfirmed",
-      evidence: "Antigravity has no documented headless validator for project customizations; plugin validation is available.",
+      evidence: "Verify project and user skills in the Antigravity desktop app after reloading the workspace.",
     };
-  }
-  if (!hasCli()) {
-    return { target: TARGET, status: "unconfirmed", evidence: "agy CLI is unavailable on PATH; plugin validation was not run." };
   }
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "jue-antigravity-confirm-home-"));
   try {
-    execFileSync("agy", ["plugin", "validate", "--strict", "--json", context.artifactRoot], {
+    execFileSync("agy", ["plugin", "validate", "--strict", "--json", path.resolve(context.artifactRoot)], {
       env: isolatedEnv(home),
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
+      cwd: home,
+      stdio: "ignore",
+      killSignal: "SIGKILL",
       timeout: 30_000,
     });
     return {
@@ -52,8 +42,15 @@ export async function confirm(_results: ArtifactResult[], context: ConfirmContex
       evidence: "agy plugin validate --strict --json passed against the generated plugin directory with an isolated HOME.",
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { target: TARGET, status: "failed", evidence: message.slice(0, 500) };
+    const code = (error as NodeJS.ErrnoException)?.code;
+    if (code === "ENOENT") {
+      return { target: TARGET, status: "unconfirmed", evidence: "agy CLI is unavailable on PATH; plugin validation was not run." };
+    }
+    // Native errors can contain absolute paths and excerpts from user files.
+    const evidence = code === "ETIMEDOUT"
+      ? "Agy plugin validation timed out after 30 seconds."
+      : "Agy plugin validation failed. Run agy plugin validate --strict --json . in the plugin directory for details.";
+    return { target: TARGET, status: "failed", evidence };
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

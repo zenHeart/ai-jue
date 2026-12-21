@@ -18,8 +18,9 @@ npm install -D ai-jue-adapter-antigravity
 
 Canonical commands are emitted as named Skills and are reported as degraded.
 Plugin confirmation runs `agy plugin validate --strict --json` in an isolated
-home. Project confirmation is `unconfirmed` until a human opens the workspace
-and reads a generated asset.
+home. A missing `agy` returns `unconfirmed`. On `failed`, run the validator locally
+for details and resolve any errors before installation. Project and user
+configurations return `unconfirmed`. Verify discovery in the desktop app.
 
 ## Verify the installed plugin
 

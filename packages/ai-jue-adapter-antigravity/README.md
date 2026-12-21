@@ -16,7 +16,7 @@ npx jue apply --adapter antigravity --dry-run
 
 使用独立 Git 根目录输出插件。插件和 MCP 服务使用短名称，为工具名留出空间。
 
-在生成的插件目录执行以下命令。检查列表中的插件名、版本、技能和启用状态。
+适配器在临时用户目录中校验插件。找不到 `agy` 时返回 `unconfirmed`，校验失败时返回 `failed`。在生成的插件目录执行以下命令，校验通过后再安装。检查列表中的插件名、版本、技能和启用状态。
 
 ```bash
 agy plugin validate --strict --json .

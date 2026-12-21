@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -44,6 +45,33 @@ function canonical(): CanonicalDocument {
 }
 
 describe("user scope Adapter mappings", () => {
+  it("confirms Antigravity user output separately from desktop discovery", () => {
+    const home = tempHome();
+    const project = tempHome();
+    const cli = path.resolve(__dirname, "../dist/cli.js");
+    const env = {
+      PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
+      HOME: home, USERPROFILE: home, AI_JUE_DISABLE_AUTO_INSTALL: "1",
+    };
+    execFileSync("git", ["init", "-q"], { cwd: project, env });
+    const config = {
+      extensions: [path.resolve(__dirname, "../../ai-jue-adapter-antigravity")],
+      skills: { demo: { ...canonical().skills?.demo, name: "demo", description: "Demo skill" } },
+    };
+    fs.writeFileSync(path.join(project, "jue.config.js"), "module.exports = " + JSON.stringify(config));
+    const apply = (...flags: string[]) => execFileSync(process.execPath, [
+      cli, "apply", "--adapter", "antigravity", "--scope", "user", ...flags,
+    ], { cwd: project, env, stdio: "pipe", timeout: 15000 });
+    const skill = path.join(home, ".gemini/config/skills/demo");
+    apply("--dry-run");
+    expect(fs.existsSync(skill)).toBe(false);
+    apply();
+    expect(fs.readFileSync(path.join(skill, "SKILL.md"), "utf8")).toContain("Demo skill body");
+    expect(fs.readFileSync(path.join(skill, "references/guide.md"), "utf8")).toBe("Nested guide\n");
+    apply("--check");
+    expect(fs.existsSync(path.join(project, ".agents/skills/demo"))).toBe(false);
+  }, 50000);
+
   it("keeps Claude user paths unchanged", async () => {
     const home = tempHome();
     const adapter = claudeExtension.adapters[0];

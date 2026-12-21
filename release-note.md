@@ -1,6 +1,6 @@
-# Jue 3.1.6
+# Core 3.1.5 and Antigravity Adapter 3.1.1
 
-Restore a skill only from a commit containing its SKILL.md. Selecting a commit before the skill was added now stops both preview and publication. History preserves complete Git revision IDs and their titles. The base preset brings these safeguards to user installations.
+Managed Markdown blocks retain their Windows line endings and keep surrounding notes out of shared context. Agy plugin validation runs in an isolated temporary home and working directory. Errors keep local diagnostics private. Both guides explain how to check a plugin and verify skill discovery in the desktop app.
 
-- ai-jue@v3.1.6
-- jue-preset-base@v3.1.6
+- ai-jue-core@v3.1.5
+- ai-jue-adapter-antigravity@v3.1.1
