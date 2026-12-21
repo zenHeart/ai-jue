@@ -67,6 +67,15 @@ Look for `my-jue-plugin`, version `0.1.0`, `enabled: true` and the `review` skil
 
 Project and user customizations return `unconfirmed`. Reload the workspace in the Antigravity desktop app, check the skill name and description in the skill menu, then invoke the skill and verify the example in its attachment. Check user skills from a second empty project too.
 
+## After renaming or removing a skill
+
+`jue apply --check` checks the selected outputs. An old name can still appear in the menu when the check passes.
+
+1. Back up the source and target, including attachments. Check both names in `.agents/skills/` and `~/.gemini/config/skills/`. Check which other tools read the project directory before changing a copy.
+2. If the attachment list conflicts, restore the missing source attachments and preview again. To test a smaller set, generate it in a separate empty Git repository.
+3. Build plugins in a fresh empty output directory. Check the exact names under `skills/` before installing, then compare the entire `skills` list from `agy plugin list --json`. Strict validation can pass with both names present.
+4. Reload the desktop workspace, check the menu and invoke the new skill. If the old name remains, locate its source before sharing the result.
+
 ## Official sources
 
 - [Customization discovery](https://antigravity.google/docs/customization-discovery/)

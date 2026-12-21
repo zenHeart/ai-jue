@@ -62,6 +62,15 @@ agy plugin list --json
 
 检查列表中是否有 `my-jue-plugin`、版本 `0.1.0`、`enabled: true` 和技能 `review`。包含 MCP 服务时，插件和服务都用短名称，为工具名留出空间。如果严格校验提示前缀过长，缩短插件名或服务名后重新校验。
 
+## 技能改名或移除后如何核对
+
+`jue apply --check` 检查本次选中的输出。即使检查通过，菜单里也可能还有旧名称。
+
+1. 备份来源、目标和附件。在 `.agents/skills/` 和 `~/.gemini/config/skills/` 中分别查找新旧名称。处理副本前，先确认还有哪些工具读取项目目录。
+2. 遇到附件清单冲突时，先恢复来源中缺少的附件，再预览。要试用精简后的内容，可在独立的空 Git 仓库中生成。
+3. 每次打包插件都用新的空输出目录。安装前逐项核对 `skills/` 下的名称，安装后对照 `agy plugin list --json` 返回的完整 `skills` 清单。新旧名称同时存在时，严格校验也可能通过。
+4. 重新加载桌面工作区，查看菜单并调用新技能。如果旧名称仍在，先定位来源再分享。
+
 ## 官方文档
 
 - [Customization discovery](https://antigravity.google/docs/customization-discovery/)

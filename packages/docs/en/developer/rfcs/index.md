@@ -25,7 +25,7 @@ Use the [architecture principles](../../architecture/principles.md) to review th
 | [RFC-0002: Plugin / Bundle Artifact apply contract](0002-plugin-artifact-apply.md) | Implemented | CLI/`targets` and four-agent plugin paths wired; OpenClaw `compatible-bundle` delegates to Claude/Codex; Hermes thin `skill-plugin` landed |
 | [RFC-0003: Apply scope and target root](0003-apply-scope-target-root.md) | Implemented | Explicit project/user scope; Core authorizes roots and Adapters emit native relative paths |
 | [RFC-0004: Inspect contract for project-layer cross-tool links](0004-inspect-link-pattern.md) | Implemented | `jue inspect --diagnostics` reports broken, degraded, in-repo, and out-of-repo Skill links |
-| [RFC-0005: directoryPerItem orphan removal](0005-directory-per-item-prune.md) | Implemented | Emit `delete` for item directories `read()` still recognizes after Canonical dropped them |
+| [RFC-0005: directoryPerItem orphan removal](0005-directory-per-item-prune.md) | Superseded | RFC-0010 requires ownership, a complete baseline and explicit authorization for removal |
 | [RFC-0006: Same-runtime Skill collision planning](0006-skill-same-runtime-collision.md) | Proposed | Adapters supply discovery-root evidence; Core plans same-name collisions before write |
 | [RFC-0007: Hermes Cron Capability boundary](0007-hermes-cron-capability.md) | Accepted | Hermes jobs remain in `tools.hermes.cron` and are written by the workspace Adapter to `cron/jobs.json` |
 | [RFC-0008: Extension-owned Capability Registry](0008-extension-owned-capability-registry.md) | Implemented | Namespaced Capabilities use one immutable registry and the shared Canonical DSL, schema, loader, merge, and lock pipeline |

@@ -1,6 +1,11 @@
 # RFC-0005: directoryPerItem orphan removal
 
-> Status: Implemented
+> Status: Superseded
+>
+> [RFC-0010](0010-shared-assets-and-runtime.md) supersedes automatic removal.
+> Since [Jue 3.0](https://github.com/zenHeart/ai-jue/pull/52), the shared mapping preserves omitted directories. Removal requires verified ownership, a complete baseline and explicit authorization.
+> The decision and tests below describe the earlier implementation.
+>
 > Tracking: [Issue #26](https://github.com/zenHeart/ai-jue/issues/26),
 > [Issue #35](https://github.com/zenHeart/ai-jue/issues/35)
 
@@ -50,8 +55,8 @@ root-relative.
 
 ## Compatibility
 
-A later apply removes stale item directories on already-projected targets.
-`--dry-run` / `--check` preview the `-` lines first.
+The original implementation removed stale directories on the next apply.
+`--dry-run` / `--check` previewed the `-` lines first.
 
 ## Acceptance
 
