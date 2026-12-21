@@ -6,6 +6,18 @@
 
 A developer wants to add one team MCP server to personal settings. Other servers are already configured and a local definition may share the same name. The developer needs to identify what Jue changed and retain subsequent manual edits during recovery.
 
+### What a native check can change
+
+On 2026-12-22 we tested macOS clients in separate temporary homes with a local synthetic stdio server. The server logged method names only. These observations concern the clients. Jue support for these targets remains `unconfirmed`.
+
+| Client | Reproduction | Observed result |
+| --- | --- | --- |
+| Grok 1.0.116 | Follow `grok mcp add --help` with user scope. Run `grok mcp list --json`, then `grok mcp list-tools`. | The CLI wrote `[mcp_servers.jue-check]` in `~/.grok/config.toml`. The server recorded `tools/list` and the CLI displayed the fixture tool. Removal restored the empty list. |
+| OpenCode 1.18.34 | Test [local servers](https://opencode.ai/docs/mcp-servers/) under `mcp.servers` and directly under `mcp` in [user configuration](https://opencode.ai/docs/config/). Run `opencode mcp list`. | Both layouts started the process and requested `tools/list`. Without `$schema`, the command added it. With it present, the file stayed byte-identical. When both layouts defined the same name, only the direct entry started in either key order. Distinct names started both processes. |
+| Kimi Code 2.1.1 | Place a [user definition](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp) in `~/.kimi-code/mcp.json`. Run `kimi doctor`, then initialize ACP and request `session/new`. | Doctor returned zero without reporting this file. Session creation required login. The server received no handshake. |
+
+Keep preview and drift checks independent of native commands that can run code or change configuration. Before a separate connection test, show the exact server and possible side effects. Treat simultaneous definitions in two layouts as ambiguous until reviewed.
+
 ## Goals and exclusions
 
 Preview one `mcp.servers` selection across user targets and define authority for additions, renames and removals. Consumers supply server definitions. Verify registration, trust and actual connectivity in each client.
@@ -26,7 +38,7 @@ Preview one `mcp.servers` selection across user targets and define authority for
 | Current definition matches a valid receipt | Replace the named definition as a unit and preserve unrelated servers and settings |
 | Explicit removal or rename | Show the old name and affected targets, then recheck ownership and content after confirmation. Stop on drift |
 
-The Adapter owns the destination, format, scope and native confirmation. Core uses the existing Artifact transaction. Keep receipts on the device with target, scope, relative path, server identifier and a protected digest. Preview and check leave files untouched. A preflight error blocks the batch. Execution failure restores both settings and receipts.
+The Adapter owns the destination, format, scope and native confirmation. Core uses the existing Artifact transaction. Keep receipts on the device with target, scope, relative path, server identifier and a protected digest. Preview and check leave files untouched. The failure boundary requires review. [Issue #22](https://github.com/zenHeart/ai-jue/issues/22) requests continuing independent targets and reporting each result with a nonzero overall exit. Under that option, restore both settings and receipts for the failed target. A shared file needs one transaction across all its writers. The alternative rolls back every target in the batch, including successes.
 
 ## Security and migration
 
@@ -39,4 +51,4 @@ Existing entries belong to the user by default. Reject escaping paths, scope mis
 
 ## Open questions
 
-Should a collision stop by default and require explicit adoption of an existing definition? Should removal require a separate confirmation during `apply`? Should multi-target failures always roll back the whole batch?
+Should a collision stop by default and require explicit adoption of an existing definition? Should removal require a separate confirmation during `apply`? Should failures be isolated by independent destination as requested in the issue, or should the whole batch roll back?
