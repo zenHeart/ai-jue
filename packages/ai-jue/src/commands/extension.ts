@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { CanonicalDocumentSchema } from "ai-jue-core";
+import { assertNoLiteralCredentials, CanonicalDocumentSchema, CapabilityRegistry } from "ai-jue-core";
 import type { Adapter } from "ai-jue-core";
 import {
   ExtensionPackageIssue,
@@ -18,12 +18,13 @@ export interface FixtureCheckResult {
 
 /**
  * Runs `adapter.read()` against every immediate subdirectory of
- * `fixturesDir` and checks the result against `CanonicalDocumentSchema` —
- * the lightweight fixture check used by inspect.
+ * `fixturesDir`. Custom values need the selected Extension’s schemas because
+ * the structural schema intentionally leaves their payloads opaque.
  */
 export async function runExtensionFixtureCheck(
   adapter: Adapter,
   fixturesDir: string,
+  registry = new CapabilityRegistry(),
 ): Promise<FixtureCheckResult[]> {
   const entries = fs
     .readdirSync(fixturesDir, { withFileTypes: true })
@@ -36,7 +37,8 @@ export async function runExtensionFixtureCheck(
     try {
       const tools: Record<string, Record<string, unknown>> = {};
       const canonical = await adapter.read({ artifactRoot: fixturePath, scope: "project", tools });
-      CanonicalDocumentSchema.parse(canonical);
+      const validated = registry.validateDocument(CanonicalDocumentSchema.parse(canonical));
+      assertNoLiteralCredentials(validated, "Canonical document");
       results.push({
         name: entry.name,
         path: fixturePath,

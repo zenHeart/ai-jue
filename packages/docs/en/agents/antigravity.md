@@ -23,45 +23,49 @@ Plugin directories use the same component names at the plugin root and include
 ## Commands
 
 ```bash
-npm install -D ai-jue-adapter-antigravity
+npm install -D ai-jue ai-jue-adapter-antigravity
 npx jue apply --adapter antigravity --dry-run
 npx jue apply --adapter antigravity
 npx jue apply --adapter antigravity --scope user --dry-run
 ```
 
-Generate a plugin in a separate output directory using the configuration below. From that directory, validate and install it in Agy:
+## Build and install a plugin
+
+Start in an empty folder named `asset-repo`. Run `npm init -y` and `npm install -D ai-jue ai-jue-adapter-antigravity`. Save this example as `jue.config.js`.
+
+```js
+module.exports = {
+  extensions: ["ai-jue-adapter-antigravity"],
+  skills: {
+    review: { name: "review", description: "Review a change.", prompt: "Review the change." }
+  },
+  tools: {
+    antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } }
+  }
+}
+```
+
+Create a new sibling directory for the output. Jue writes to the nearest Git root. `--config` selects the source. Check that the preview targets `jue-plugin` and creates only `plugin.json` and `skills/review/SKILL.md`.
 
 ```bash
-npx jue apply --adapter antigravity --config /path/to/asset-repo --artifact plugin
+mkdir ../jue-plugin
+cd ../jue-plugin
+git init
+../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin --dry-run
+```
+
+Apply after review. The Adapter validates the plugin with an isolated home. Installing it updates your personal Agy configuration.
+
+```bash
+../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin
 agy plugin validate --strict --json .
 agy plugin install .
 agy plugin list --json
 ```
 
-Check that the list contains the plugin name, its skills, and `enabled: true`. The Adapter runs the validator with an isolated home for plugin confirmation. Project `.agents/`
-customizations have structural round-trip coverage and return `unconfirmed`
-until a human opens the target workspace and reads a generated Skill or rule.
+Look for `my-jue-plugin`, version `0.1.0`, `enabled: true` and the `review` skill. For plugins with MCP servers, keep both names short to leave room for tool names. If strict validation flags the prefix length, shorten the plugin or server name and validate again. Use runtime references such as `${AGY_TOKEN}` for credentials.
 
-## Configuration
-
-Use `tools.antigravity.pluginManifest` when creating a plugin:
-
-```json
-{
-  "targets": { "antigravity": { "artifact": "plugin" } },
-  "tools": {
-    "antigravity": {
-      "pluginManifest": {
-        "name": "my-jue-plugin",
-        "version": "0.1.0"
-      }
-    }
-  }
-}
-```
-
-MCP credentials must remain runtime references such as `${AGY_TOKEN}`. The
-Adapter rejects literal credential values.
+Project customizations return `unconfirmed`. Open the project in Agy and invoke the generated skill to verify discovery.
 
 ## Official sources
 

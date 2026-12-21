@@ -1,8 +1,9 @@
-# Jue 3.1.2
+# Jue 3.1.4
 
-Windows hook checks follow the command selected for the target. Warnings identify the event and omit command text. Existing installations can upgrade by refreshing the base preset and lockfile.
+Skill-only configurations preserve existing Codex and Claude Code hooks and Claude Code rules, commands and agents.
 
-- ai-jue-core@v3.1.2
-- ai-jue-adapter-claude@v3.1.2
-- ai-jue@v3.1.2
-- jue-preset-base@v3.1.2
+Extension fixture checks now reject unknown types and invalid registered values. Use runtime references for token parameters in URLs. The CLI and base preset require the updated validation path.
+
+- ai-jue-core@v3.1.4
+- ai-jue@v3.1.4
+- jue-preset-base@v3.1.4

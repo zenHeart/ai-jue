@@ -12,4 +12,4 @@ Grok Build 可以直接读取项目和用户目录中的 `.agents/skills/<名称
 
 用 `jue apply --adapter grok` 应用当前项目的全部共享技能，范围仅限技能。用 `jue inspect --assets --adapter grok` 盘点项目和用户目录。用 `jue apply --base-skills --scope user --adapter grok` 安装用户级入口。要把项目里的 `review` 技能提升到用户空间，执行 `jue apply --skill review --scope user --adapter grok`。
 
-在本机用 `grok inspect --json` 核对实际加载位置。打开新会话，请 Grok 使用该技能并复述附件中的一行。原始清单只留在本机。要在另一台设备使用，参见[个人同步](../guide/cross-device-sync.md)。
+在本机用 `grok inspect --json` 核对实际加载位置。如果项目技能没有出现，先[核对项目信任状态与加载来源](../guide/agent-quickstarts.md#which-copy)。打开新会话，请 Grok 使用该技能并复述附件中的一行。原始清单只留在本机。要在另一台设备使用，参见[个人同步](../guide/cross-device-sync.md)。

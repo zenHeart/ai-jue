@@ -157,3 +157,69 @@ describe("published package release contract", () => {
     expect(codex.dependencies?.["@iarna/toml"]).toBe("^2.2.5");
   });
 });
+
+const { waitForRegistry } = require(
+  path.join(process.cwd(), ".github", "scripts", "wait-for-registry.js"),
+);
+const items = [{ name: "alpha", version: "1.1.0" }];
+const visible = () => Response.json({
+  versions: { "1.1.0": { dist: { tarball: "https://registry.npmjs.org/alpha/-/alpha-1.1.0.tgz" } } },
+});
+
+it("waits for the exact install metadata and the corresponding tarball", async () => {
+  const replies = [
+    new Response(null, { status: 404 }),
+    Response.json({ versions: { "1.0.0": {} } }),
+    visible(), new Response(null, { status: 404 }),
+    visible(), new Response(null, { status: 200 }),
+  ];
+  await waitForRegistry(items, async (url: string, options: RequestInit) => {
+    if (options.method === "HEAD") {
+      expect(url).toBe("https://registry.npmjs.org/alpha/-/alpha-1.1.0.tgz");
+    } else {
+      expect(url).toBe("https://registry.npmjs.org/alpha");
+      expect(new Headers(options.headers).get("accept")).toContain("install-v1");
+    }
+    return replies.shift();
+  }, 4, 0);
+  expect(replies).toHaveLength(0);
+});
+
+it("fails closed on timeouts, malformed plans and registry errors", async () => {
+  const stale = async () => Response.json({ versions: { "1.0.0": {} } });
+  const forbidden = async () => new Response(null, { status: 403 });
+  await expect(waitForRegistry(items, stale, 1, 0)).rejects.toThrow(/alpha@1\.1\.0/);
+  await expect(waitForRegistry(items, forbidden, 1, 0)).rejects.toThrow(/403/);
+  await expect(waitForRegistry([], visible)).rejects.toThrow(/empty/);
+});
+
+it("keeps waiting for delayed batch members without polling ready archives again", async () => {
+  const batch = [...items, { name: "beta", version: "1.0.0" }];
+  const seen: string[] = [];
+  await expect(waitForRegistry(batch, async (url: string, options: RequestInit) => {
+    seen.push(url);
+    if (url.endsWith("/beta")) return new Response(null, { status: 404 });
+    return options.method === "HEAD" ? new Response() : visible();
+  }, 2, 0)).rejects.toThrow("Unavailable on npm: beta@1.0.0");
+  expect(seen.filter(url => url.endsWith("/beta"))).toHaveLength(2);
+  expect(seen.filter(url => url.endsWith(".tgz"))).toHaveLength(1);
+});
+
+it("rejects unexpected archive origins before requesting them", async () => {
+  const foreign = async () => Response.json({
+    versions: { "1.1.0": { dist: { tarball: "https://example.org/archive.tgz" } } },
+  });
+  await expect(waitForRegistry(items, foreign, 1, 0)).rejects.toThrow("Unexpected tarball origin");
+});
+
+it("checks the release batch on npm before uploading the Pages site", () => {
+  const file = path.join(process.cwd(), ".github/workflows/pages.yml");
+  const { jobs } = require("js-yaml").load(fs.readFileSync(file, "utf8"));
+  const steps: { run?: string; uses?: string }[] = jobs.build.steps;
+  const upload = steps.findIndex(step => step.uses?.startsWith("actions/upload-pages-artifact@"));
+  expect(upload).toBeGreaterThan(0);
+  const gate = steps.slice(0, upload).find(step => step.run?.includes("wait-for-registry.js"));
+  expect(gate?.run).toContain("node .github/scripts/parse-release-note.js release-note.md");
+  expect(gate?.run).toContain('RELEASE_ITEMS="$items" node .github/scripts/wait-for-registry.js');
+  expect(gate).not.toHaveProperty("continue-on-error", true);
+});

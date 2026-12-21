@@ -28,32 +28,39 @@ npx jue apply --adapter antigravity
 
 ## 生成插件并在 Agy 中安装
 
-在资产仓的 Jue 配置中设置插件名称和版本。
+新建空目录 `asset-repo`，在其中运行 `npm init -y` 和 `npm install -D ai-jue ai-jue-adapter-antigravity`。把以下示例保存为 `jue.config.js`。
 
-```json
-{
-  "targets": { "antigravity": { "artifact": "plugin" } },
-  "tools": {
-    "antigravity": {
-      "pluginManifest": {
-        "name": "my-jue-plugin",
-        "version": "0.1.0"
-      }
-    }
+```js
+module.exports = {
+  extensions: ["ai-jue-adapter-antigravity"],
+  skills: {
+    review: { name: "review", description: "Review a change.", prompt: "Review the change." }
+  },
+  tools: {
+    antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } }
   }
 }
 ```
 
-在独立的输出目录下运行以下命令，将 `/path/to/asset-repo` 换成资产仓路径。插件安装会写入当前用户的 Agy 配置。
+在旁边新建独立的输出目录。Jue 写入最近的 Git 根目录，`--config` 指定资产来源。检查预览中的目标是否为 `jue-plugin`，并且只创建 `plugin.json` 和 `skills/review/SKILL.md`。
 
 ```bash
-npx jue apply --adapter antigravity --config /path/to/asset-repo --artifact plugin
+mkdir ../jue-plugin
+cd ../jue-plugin
+git init
+../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin --dry-run
+```
+
+确认后再写入。适配器会在隔离的 HOME 中校验插件。安装插件会更新你的个人 Agy 配置。
+
+```bash
+../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin
 agy plugin validate --strict --json .
 agy plugin install .
 agy plugin list --json
 ```
 
-在列表中核对实际插件名、技能名和 `enabled: true`。适配器生成插件时也会在隔离的 HOME 中执行严格校验。
+检查列表中是否有 `my-jue-plugin`、版本 `0.1.0`、`enabled: true` 和技能 `review`。包含 MCP 服务时，插件和服务都用短名称，为工具名留出空间。如果严格校验提示前缀过长，缩短插件名或服务名后重新校验。
 
 ## 官方文档
 

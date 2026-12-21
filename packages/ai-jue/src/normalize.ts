@@ -27,7 +27,8 @@ function normalizeHook<T extends { tools?: string[] }>(hook: T): T {
 /** Normalize the resolved view without changing a reusable input or cached preset. */
 export function normalizeConfig(config: MergedConfig): MergedConfig {
   const result = normalizeBodies(config);
-  const hooks = Object.fromEntries(Object.entries(config.hooks ?? {}).map(([name, hook]) => [
+  // An empty map explicitly reconciles a whole section. Omitted sections must stay absent.
+  if (config.hooks) result.hooks = Object.fromEntries(Object.entries(config.hooks).map(([name, hook]) => [
     name, typeof hook === 'string' ? hook : Array.isArray(hook) ? hook.map(normalizeHook) : normalizeHook(hook),
   ]));
   const skills = result.skills ?? {};
@@ -40,7 +41,6 @@ export function normalizeConfig(config: MergedConfig): MergedConfig {
   }
   return {
     ...result, context: { ...config.context, global: config.context?.global ?? '' },
-    rules: result.rules ?? {}, commands: result.commands ?? {}, agents: result.agents ?? {},
-    skills, hooks, tools: config.tools ?? {},
+    tools: config.tools ?? {},
   };
 }

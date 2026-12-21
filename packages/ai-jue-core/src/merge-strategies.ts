@@ -149,19 +149,28 @@ export function computeMergedJson(existingContent: any | undefined, content: any
 
 /**
  * Replaces one owned top-level key while preserving every unrelated key.
- * Passing `undefined` removes the owned key, allowing Canonical deletions to
- * converge instead of resurrecting stale native entries on the next read.
+ * In entries mode each supplied name owns its entire definition. This keeps
+ * sibling entries intact without mixing stale fields into a changed entry.
+ * Only the default replacement mode can delete the entire key.
  */
 export function computeMergedJsonKey(
   existingContent: unknown,
   key: string,
   value: unknown,
+  mode: 'replace' | 'entries' = 'replace',
 ): Record<string, unknown> {
   if (!isJsonObject(existingContent)) {
     throw new Error('Existing JSON content must be an object');
   }
   assertNoUnsafeMergeKeys(existingContent);
   assertNoUnsafeMergeKeys({ [key]: value });
+  if (mode === 'entries') {
+    const prior = existingContent[key] === undefined ? {} : existingContent[key];
+    if (!isJsonObject(value) || !isJsonObject(prior)) {
+      throw new Error('Expected a map of named entries');
+    }
+    return { ...existingContent, [key]: { ...prior, ...value } };
+  }
   const next = { ...existingContent };
   if (value === undefined) delete next[key];
   else next[key] = value;

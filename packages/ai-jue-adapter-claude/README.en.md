@@ -64,6 +64,8 @@ This adapter transforms `ai-jue` specification capabilities into native configur
 
 ### 5. MCP (External tool integration)
 
+With `--scope user`, Jue updates the named [MCP servers](https://code.claude.com/docs/en/mcp) in `~/.claude.json`. Each supplied definition replaces the entry with that name. Other servers stay in place. Preview with `--dry-run` and verify the names before applying. (Checked 2026-12-22.)
+
 - **Compatibility**: Fully Compatible
 - **File Path**: Written to `.mcp.json` in the project root.
 - **Config Format**: Maps directly to the top-level `mcpServers` object.

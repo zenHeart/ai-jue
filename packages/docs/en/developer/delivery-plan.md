@@ -51,7 +51,7 @@ node node_modules/vitest/vitest.mjs run packages/ai-jue/test/contextual-assets.t
 
 Compare `release-note.md` with the runtime packages affected by the change. If a fix requires both the CLI and Claude adapter, check both release versions, minimum versions in the base preset, editor extension pins and the lockfile. Verify the original text in the target with candidate archives and again with registry packages.
 
-Run these commands at the repository root. The guide test packs five workspaces, installs the archives into a temporary project and rebuilds it with npm. Both languages must contain the same steps. Sync uses local Git and two isolated homes to exercise recovery after a timeout and measure reads.
+Run these commands at the repository root. Check the list of workspaces under `Candidate archives`. The guide test installs the archives in a temporary project and runs `npm ci`. Look for a `Verified name@version` line for each package. Both languages must contain the same steps. Sync uses local Git and two isolated homes to exercise recovery after a timeout and measure reads.
 
 ```bash
 npm ci
@@ -67,7 +67,7 @@ Use an isolated test account. On macOS and Linux, add `--native` to check skill 
 
 ## Registry packages and three devices
 
-1. After upload, a separate release job runs `node scripts/smoke-published-guides.js` to install five pinned npm packages and verify the installed versions and bilingual walkthrough. If it fails, check registry availability and logs before retrying the verification job. Verify digests and provenance separately.
+1. After upload, a separate release job runs `node scripts/smoke-published-guides.js` to install the npm versions specified in each workspace’s `package.json`. Match each entry under `Registry packages` to a `Verified` line and check that the bilingual walkthrough passes. If it fails, check registry availability and logs before retrying the verification job. Verify digests and provenance separately.
 2. Follow the homepage prompt twice in isolated macOS, Windows and Linux accounts. Check discovery from a different directory. Record Windows native shell and restricted tools separately.
 3. Promote a project skill to user scope. Publish only authorized assets. Receive on another device and capture into a project. Check name collisions, differing attachments and local edits.
 4. Enable native scheduling on all devices. Publish a new attachment with a random marker. Wait for automatic receipt. Invoke the skill in fresh Codex and Claude Code sessions and require six exact responses.

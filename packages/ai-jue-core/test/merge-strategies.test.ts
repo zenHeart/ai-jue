@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   computeManagedMarkdown,
   computeMergedJson,
+  computeMergedJsonKey,
   deepMerge,
   extractManagedContent,
   generateMarkdownFile,
@@ -10,6 +11,24 @@ import {
 import fs from 'fs';
 
 vi.mock('fs');
+
+describe('named entry ownership', () => {
+  const existing = { entries: { keep: { url: 'existing' } }, other: true };
+
+  it('preserves omitted entries and keeps whole-key replacement as the default', () => {
+    expect(computeMergedJsonKey(existing, 'entries', {}, 'entries')).toEqual(existing);
+    expect(computeMergedJsonKey(existing, 'entries', {})).toEqual({ entries: {}, other: true });
+    expect(computeMergedJsonKey(existing, 'entries', undefined)).toEqual({ other: true });
+  });
+
+  it('fails closed for malformed maps and unsafe keys', () => {
+    for (const invalid of [null, 'text', [], 1]) {
+      expect(() => computeMergedJsonKey({ entries: invalid }, 'entries', {}, 'entries')).toThrow();
+      expect(() => computeMergedJsonKey(existing, 'entries', invalid, 'entries')).toThrow();
+    }
+    expect(() => computeMergedJsonKey(existing, 'entries', { constructor: {} }, 'entries')).toThrow();
+  });
+});
 
 describe('deepMerge', () => {
   it('should merge two objects deeply', () => {

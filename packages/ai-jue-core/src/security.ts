@@ -1,5 +1,5 @@
 const CREDENTIAL_IN_URL = /:\/\/[^/@\s"]+:[^/@\s"]+@/;
-const CREDENTIAL_IN_QUERY = /[?&](?:access_?token|api_?key|auth|password|secret)=([^&#\s"]*)/gi;
+const CREDENTIAL_IN_QUERY = /[?&](?:access_?token|api_?key|auth|password|secret|token)=([^&#\s"]*)/gi;
 // `${VAR}` is a runtime environment variable reference. `${user_config.KEY}`
 // is Claude Code's Plugin userConfig injection syntax (resolved from
 // declared Plugin config at load time, not a literal secret) — confirmed
