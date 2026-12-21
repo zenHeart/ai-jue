@@ -17,3 +17,21 @@ npx jue apply --skill review --adapter codex --check
 </details>
 
 Next, [reuse it across projects](./user-scope-and-reuse.md) or [create a team preset](./creating-a-preset.md).
+
+## WorkBuddy
+
+Convert an existing Claude project into WorkBuddy project assets, then start a new local WorkBuddy task in that folder.
+
+```sh
+npx jue apply --from claude --adapter workbuddy --dry-run
+npx jue apply --from claude --adapter workbuddy
+npx jue apply --from claude --adapter workbuddy --check
+```
+
+Desktop tasks use user-scoped MCP. Review the servers and skills before applying. Restart WorkBuddy, review and enable the trusted server in Custom Connectors, then call its tool in a fresh task.
+
+```sh
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --dry-run
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --check
+```

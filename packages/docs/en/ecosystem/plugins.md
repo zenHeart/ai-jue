@@ -15,6 +15,7 @@ The middle column lists npm packages used by Jue. The last column shows what eac
 | [Antigravity / Agy](../agents/antigravity.md) | `ai-jue-adapter-antigravity` | `plugin` · `plugin.json` |
 | [Hermes](../agents/hermes.md) | `ai-jue-adapter-hermes` | `skill-plugin` · `plugin.yaml` |
 | [OpenClaw](../agents/openclaw.md) | `ai-jue-adapter-openclaw` | `compatible-bundle` |
+| [WorkBuddy](../guide/migration.md#workbuddy) | `ai-jue-adapter-workbuddy` | `.workbuddy/` · `.codebuddy/` · MCP |
 
 ## Preview a Codex plugin
 

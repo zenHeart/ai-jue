@@ -1,3 +1,7 @@
+## [3.1.0] (2026-12-21)
+
+- Add WorkBuddy discovery, project conversion and user-scoped MCP migration. Pass explicit capability skipping to the selected adapter.
+
 ## [3.0.2] (2026-12-21)
 
 - Skip directories named `git.exe` and inaccessible Windows PATH entries so later Git installations remain discoverable.

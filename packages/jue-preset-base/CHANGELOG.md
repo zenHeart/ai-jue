@@ -1,3 +1,7 @@
+## [3.1.0] (2026-12-21)
+
+- Require Jue 3.1.0 for WorkBuddy conversion.
+
 ## [3.0.2] (2026-12-21)
 
 - Require CLI 3.0.2 for Windows Git discovery. Keep the existing Claude and Codex adapter requirements.

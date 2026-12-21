@@ -1,3 +1,4 @@
+import { flatSkillItems } from "ai-jue-core";
 import type { Adapter, ArtifactChange, CanonicalDocument, WriteContext } from "ai-jue-core";
 import { ownership, type OwnershipOptions } from "./ownership";
 import { safe, skillName } from "./personal-sync/skills";
@@ -14,8 +15,9 @@ export function planSkillReceipts(
     if (selected) throw new Error("Expected a flat skill directory for " + adapter.id);
     return;
   }
+  const skills = flatSkillItems(doc.skills ?? {});
   const groups = new Map<string, ArtifactChange[]>();
-  for (const name of Object.keys(doc.skills ?? {})) groups.set(skillName(name), []);
+  for (const name of Object.keys(skills)) groups.set(skillName(name), []);
   for (const change of changes) {
     if (!change.path.startsWith(root + "/")) {
       if (selected) throw new Error("Unexpected selected skill output: " + change.path);
@@ -34,7 +36,7 @@ export function planSkillReceipts(
   for (const [name, items] of groups) {
     const dir = root + "/" + name;
     const expected = new Set(["SKILL.md"]);
-    const skill = doc.skills?.[name];
+    const skill = skills[name];
     if (skill) {
       for (const key of ["references", "scripts", "assets", "files"] as const) {
         for (const file of Object.keys(skill[key] ?? {})) {

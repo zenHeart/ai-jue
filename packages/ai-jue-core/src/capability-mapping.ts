@@ -242,6 +242,20 @@ export function assertCapabilityItemName(name: string): void {
   }
 }
 
+/** A flat target and its ownership receipts must use the same bundle key. */
+export function flatSkillItems<T>(skills: Record<string, T>): Record<string, T> {
+  const items: Record<string, T> = Object.create(null);
+  for (const [id, skill] of Object.entries(skills)) {
+    const parts = id.split('/');
+    if (parts.length > 2) throw new Error(`Invalid skill name: ${id}`);
+    parts.forEach(assertCapabilityItemName);
+    const name = parts[parts.length - 1];
+    if (name in items) throw new Error(`Multiple source assets map to skill: ${name}`);
+    items[name] = skill;
+  }
+  return items;
+}
+
 /**
  * One flat `<name>.md` file per item (frontmatter + body), e.g. Claude
  * Code's `rules/`, `commands/`, `agents/`. `fieldRenames` maps a Canonical

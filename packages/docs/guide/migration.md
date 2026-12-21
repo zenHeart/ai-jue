@@ -17,3 +17,21 @@ npx jue apply --skill review --adapter codex --check
 </details>
 
 下一步可以[晋升到个人空间](./user-scope-and-reuse.md)或[提取团队预设](./creating-a-preset.md)。
+
+## WorkBuddy
+
+在已有 Claude 配置的项目中执行转换，然后在 WorkBuddy 选择该本地文件夹并新建任务。
+
+```sh
+npx jue apply --from claude --adapter workbuddy --dry-run
+npx jue apply --from claude --adapter workbuddy
+npx jue apply --from claude --adapter workbuddy --check
+```
+
+桌面任务使用用户作用域的 MCP。先预览将写入的服务与技能。执行后退出并重新打开 WorkBuddy，在「自定义连接器」中核对、信任并启用目标服务，再在新任务中调用工具。
+
+```sh
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --dry-run
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --check
+```

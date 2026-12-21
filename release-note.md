@@ -1,6 +1,9 @@
-# Jue 3.0.2
+# Jue 3.1.0
 
-On Windows, Jue skips directories named `git.exe` and inaccessible PATH entries when looking for Git. Run the installer again to update the CLI and base preset. The Claude and Codex adapters keep their existing versions.
+Convert skills and project assets to WorkBuddy. For desktop MCP, preview a user-scoped migration, restart WorkBuddy, then review and enable the connector before invoking it in a fresh task. Hermes skill conversions preserve nested files and binary attachments.
 
-- ai-jue@v3.0.2
-- jue-preset-base@v3.0.2
+- ai-jue-core@v3.1.0
+- ai-jue-adapter-workbuddy@v3.1.0
+- ai-jue-adapter-hermes@v3.1.0
+- ai-jue@v3.1.0
+- jue-preset-base@v3.1.0

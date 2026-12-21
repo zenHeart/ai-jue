@@ -76,7 +76,7 @@ try {
   const compose = path.join(tmp, "compose");
   const capture = path.join(tmp, "capture");
   const local = path.join(tmp, "local");
-  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "jue-preset-base"];
+  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "ai-jue-adapter-hermes", "jue-preset-base"];
   const dependencies = names.map(name => {
     const cwd = path.join(docs, "..", name);
     const {version} = JSON.parse(read(path.join(cwd, "package.json")));
@@ -96,7 +96,7 @@ try {
   put(path.join(tmp, "team/package.json"), '{"name":"jue-preset-team","private":true,"version":"1.0.0"}');
   if (candidate) {
     // Start with the exact registry dependency versions already verified by this checkout.
-    // Remove all workspace links so the five packages must come from the archives above.
+    // Remove all workspace links so the packages must come from the archives above.
     const { packages } = JSON.parse(read(path.resolve(docs, "../../package-lock.json")));
     const registry = Object.fromEntries(Object.entries(packages).filter(([key, entry]) =>
       key.startsWith("node_modules/") && !entry.link && !entry.dev));
@@ -165,6 +165,28 @@ try {
   assert.ok(!fs.existsSync(path.join(instructions, "AGENTS.md")));
   apply(start, direct, instructions);
   assert.match(read(path.join(instructions, "AGENTS.md")), /Standalone project instructions/);
+
+  const connector = {mcpServers: {sample: {command: "node", args: ["sample.js"]}}};
+  put(path.join(instructions, ".mcp.json"), JSON.stringify(connector));
+  const buddy = "apply --from claude --adapter workbuddy";
+  apply(migration, buddy, instructions);
+  assert.match(read(path.join(instructions, ".codebuddy/CODEBUDDY.md")), /Standalone project instructions/);
+  const desktop = buddy + " --scope user --skip-unsupported";
+  apply(migration, desktop, instructions);
+  assert.deepEqual(JSON.parse(read(path.join(home, ".workbuddy/mcp.json"))), connector);
+
+  const categorized = path.join(tmp, "categorized");
+  put(path.join(categorized, "skills/writing/sample/SKILL.md"), "Write a sample.");
+  const attachment = "references/nested/check.md";
+  put(path.join(categorized, "skills/writing/sample", attachment), "First");
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(categorized, "node_modules"), "dir");
+  const flatten = "apply --from hermes --adapter workbuddy";
+  apply(null, flatten, categorized);
+  const projected = path.join(categorized, ".workbuddy/skills/sample", attachment);
+  assert.equal(read(projected), "First");
+  put(path.join(categorized, "skills/writing/sample", attachment), "Second");
+  apply(null, flatten, categorized);
+  assert.equal(read(projected), "Second");
 
   const source = path.join(directProject, ".claude/skills/review");
   const target = path.join(directProject, ".agents/skills/review");
