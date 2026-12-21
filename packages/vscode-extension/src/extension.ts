@@ -54,6 +54,7 @@ interface Device {
   targets?: string[];
   automatic?: boolean;
   managed?: string[];
+  retry?: string[];
   source?: string;
   branch?: string;
   version?: string;
@@ -132,8 +133,13 @@ async function update(): Promise<void> {
       return;
     output = await run(args, true);
   }
+  await reportReceive(output);
+}
+
+/** Both update and accepting one incoming skill can leave other targets unresolved. */
+async function reportReceive(output: string): Promise<void> {
   const result = json<{ files: unknown[]; pending: string[]; conflicts: string[] }>(output);
-  const summary = "Updated " + result.files.length + " files." +
+  const summary = "Updated " + result.files.length + (result.files.length === 1 ? " file." : " files.") +
     (result.pending.length ? " Local edits: " + result.pending.join(", ") + "." : "");
   if (result.conflicts.length) {
     const choice = await vscode.window.showWarningMessage(
@@ -332,7 +338,7 @@ async function manage(device: Device): Promise<void> {
   }
   const key = await vscode.window.showInputBox({
     prompt: "Skill to compare or restore (TARGET/NAME)",
-    value: device.managed?.[0],
+    value: action === "Compare and resolve" ? device.retry?.[0] ?? device.managed?.[0] : device.managed?.[0],
   });
   if (!key) return;
   if (action === "Restore a published skill") {
@@ -399,15 +405,17 @@ async function manage(device: Device): Promise<void> {
   if (
     choice === "Use incoming" &&
     (await confirm("Replace local skill " + key + "?", "Replace"))
-  )
-    await run([
+  ) {
+    const receipt = await run([
       "apply",
       "--sync",
       "--accept-remote",
       key,
       "--trust-revision",
       result.version,
-    ]);
+    ], true);
+    await reportReceive(receipt);
+  }
   if (
     choice === "Publish local" &&
     (await confirm("Publish the saved local skill " + key + "?", "Publish"))
