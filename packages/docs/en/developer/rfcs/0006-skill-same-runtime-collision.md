@@ -7,16 +7,16 @@
 
 ## Context
 
-The same Skill name may legally exist in different Agent-native directories.
-The risk appears only when **one runtime** scans more than one populated root
-and those roots share a normalized name. Codex documents scanning the CWD
-ancestor chain plus `$HOME/.agents/skills`, and same-name entries may both
-appear. Claude Code has project, personal, and Plugin-namespace precedence.
-Antigravity same-name rules are unverified on a current desktop build; that
-gate is #30.
+A developer shares a project review Skill with the team and also keeps a
+personal copy. If both appear in a single picker, which checklist will the
+Agent read? Two clients sharing one file pose a separate question about write
+ownership.
 
-Apply currently plans each Adapter independently, so Core cannot see which
-Skills one runtime will discover.
+In Jue 3.1.2, `metadata.skillRoots` describes Adapter destinations.
+`planSkillReceipts` checks managed bundles, including attachments.
+Personal sync gives Grok and Codex one transaction key for their shared
+file. These checks establish ownership of a write. Determining what one
+runtime will list also requires evidence for that runtime and version.
 
 ## Goals
 
@@ -58,23 +58,26 @@ Verified facts (2026-08-27):
 
 ## Contract
 
-Skill identity is the normalized frontmatter `name` plus the complete bundle
-hash; the directory name alone is not enough.
+Plan against the proposed final files before the first write.
 
-For each normalized name visible to one runtime:
-
-1. One managed candidate: plan the existing apply.
-2. Multiple byte-identical managed candidates: choose one destination from
-   verified Adapter precedence and skip redundant writes.
-3. A managed candidate plus an identical unmanaged candidate: keep the
-   unmanaged copy and report selected versus ignored path owners.
-4. Same name with different bundle or frontmatter identity: fail before write
-   with redacted path and source diagnostics.
-5. A previously managed extra entry retires only through RFC-0005 recoverable
-   delete.
-
-`--dry-run` and `--check` use the same plan and write nothing. Unsupported or
-unverified runtimes report `unconfirmed` for native selectors.
+1. Group writes by authorized root and relative destination. Coalesce identical
+   writes to one physical file. Divergent writes to that file block the batch,
+   even across clients. Preserve scope boundaries and reject escaping links.
+2. Within one verified runtime and namespace, group by normalized frontmatter
+   `name`. Compare the complete bundle separately, including `SKILL.md`, sorted
+   relative paths and file bytes under nested attachments. A changed checklist
+   must be detected even when the prompt matches.
+3. For identical managed bundles choose a single destination only when precedence
+   is verified. An existing extra managed copy can retire through
+   [RFC-0005](0005-directory-per-item-prune.md) only after its ownership receipt
+   and current contents match. Preserve a locally modified copy and fail before
+   writing. Without verified precedence, report `unconfirmed` and skip cleanup.
+4. Preserve unmanaged copies without claiming ownership. If an identical copy
+   already satisfies the request, show its scope and skip the redundant write.
+   Report remaining duplicates explicitly. Conflicting contents block the batch.
+5. Use the same plan for `--dry-run`, `--check` and apply. The first two leave
+   files and receipts untouched. Recheck inputs before committing files and
+   receipts together. On failure restore both.
 
 ## Security
 
@@ -84,12 +87,15 @@ fixtures, and issues.
 
 ## Compatibility
 
-Single-root apply stays as it is. New planning results appear only when one
-runtime sees multiple roots. Any discovery-root field on the Extension API is
+A single unambiguous destination keeps the existing apply behavior. Any discovery-root field on the Extension API is
 documented after Accepted.
 
 ## Acceptance
 
+- Two clients target the same file. Identical bytes yield one write. A difference
+  only in `references/nested/check.md` leaves all targets and receipts untouched.
+- A local edit between preview and apply survives. Failure during retirement restores
+  all original files and receipts. A second apply is clean after a successful run.
 - A neutral fixture shows one Skill visible from two roots of the same runtime.
 - Identical managed duplicates plan one destination; content conflicts fail
   before ArtifactChange execution.
@@ -103,6 +109,10 @@ documented after Accepted.
 
 ## Open questions
 
-1. Whether discovery roots are an Adapter method result or read-only metadata
-   on `defineExtension()`.
-2. Antigravity same-name rules follow native evidence from #30.
+1. Should the Adapter return verified runtime roots dynamically for the current
+   scope, keeping `skillRoots` as the write layout? The proposed default is to
+   consult only authorized locations and keep unknown roots unconfirmed.
+2. Should retirement require explicit confirmation after a preview even for
+   identical managed copies? The proposal requires confirmation and a recovery path.
+3. Evaluate Agy CLI and desktop separately under [Issue #30](https://github.com/zenHeart/ai-jue/issues/30).
+   Plugin validation alone leaves menu precedence unconfirmed.
