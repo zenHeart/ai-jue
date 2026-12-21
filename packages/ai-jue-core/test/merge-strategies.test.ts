@@ -99,6 +99,18 @@ describe('computeManagedMarkdown', () => {
 });
 
 describe('extractManagedContent', () => {
+  it('keeps CRLF user text outside the managed content across repeated writes', () => {
+    const existing = 'Before\r\n<!-- AI-JUE:START -->\r\nOne\r\nTwo\r\n<!-- AI-JUE:END -->\r\nAfter';
+    const managed = extractManagedContent(existing);
+    expect(managed).toBe('One\r\nTwo');
+    expect(computeManagedMarkdown(existing, managed)).toBe(existing);
+    expect(computeManagedMarkdown(existing, 'Updated')).toBe(existing.replace('One\r\nTwo', 'Updated'));
+  });
+
+  it('reads managed blocks with mixed line endings without adopting the surrounding notes', () => {
+    expect(extractManagedContent('Before\n<!-- AI-JUE:START -->\r\nOne\n<!-- AI-JUE:END -->\nAfter')).toBe('One');
+  });
+
   it('returns the content between AI-JUE:START/END when a managed block exists', () => {
     expect(
       extractManagedContent('User notes.\n\n<!-- AI-JUE:START -->\nManaged text.\n<!-- AI-JUE:END -->'),

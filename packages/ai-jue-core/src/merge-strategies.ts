@@ -46,7 +46,7 @@ const ESCAPED_END = AI_JUE_END_TAG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const MANAGED_BLOCK_PATTERN = `${ESCAPED_START}[\\s\\S]*?${ESCAPED_END}`;
 const MANAGED_BLOCK_RE = new RegExp(MANAGED_BLOCK_PATTERN, 'g');
 const ORPHAN_TAG_RE = new RegExp(`^\\s*(?:${ESCAPED_START}|${ESCAPED_END})\\s*$`, 'gm');
-const MANAGED_BLOCK_CONTENT_RE = new RegExp(`${ESCAPED_START}\\n([\\s\\S]*?)\\n${ESCAPED_END}`);
+const MANAGED_BLOCK_CONTENT_RE = new RegExp(`${ESCAPED_START}\\r?\\n([\\s\\S]*?)\\r?\\n${ESCAPED_END}`);
 
 /** Removes only complete managed blocks, preserving every other byte. */
 export function stripManagedBlocksPreservingText(content: string): string {
@@ -84,16 +84,17 @@ export function extractManagedContent(content: string): string {
  */
 export function computeManagedMarkdown(existingContent: string | undefined, content: string): string {
     const cleanContent = stripManagedBlock(content);
-    const managedContent = `${AI_JUE_START_TAG}\n${cleanContent}\n${AI_JUE_END_TAG}`;
+    const block = existingContent === undefined ? null : new RegExp(MANAGED_BLOCK_PATTERN).exec(existingContent);
+    const newline = block?.[0].startsWith(AI_JUE_START_TAG + '\r\n') ? '\r\n' : '\n';
+    const managedContent = `${AI_JUE_START_TAG}${newline}${cleanContent}${newline}${AI_JUE_END_TAG}`;
 
     if (existingContent === undefined) {
         return managedContent;
     }
-    const firstBlock = new RegExp(MANAGED_BLOCK_PATTERN, 'g').exec(existingContent);
-    if (firstBlock) {
-        const prefix = existingContent.slice(0, firstBlock.index);
+    if (block) {
+        const prefix = existingContent.slice(0, block.index);
         const suffix = stripManagedBlocksPreservingText(
-            existingContent.slice(firstBlock.index + firstBlock[0].length),
+            existingContent.slice(block.index + block[0].length),
         );
         return `${prefix}${managedContent}${suffix}`;
     }

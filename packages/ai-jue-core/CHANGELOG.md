@@ -1,3 +1,7 @@
+## [3.1.5] (2026-12-22)
+
+- Read managed Markdown blocks in Windows checkouts without importing surrounding user notes. Preserve existing CRLF delimiters when updating the block.
+
 ## [3.1.4] (2026-12-22)
 
 - Reject literal token query parameters in Canonical and native assets. Use runtime placeholders for credentials.
