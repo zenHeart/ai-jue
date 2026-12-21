@@ -12,7 +12,7 @@ personal copy. If both appear in a single picker, which checklist will the
 Agent read? Two clients sharing one file pose a separate question about write
 ownership.
 
-In Jue 3.1.2, `metadata.skillRoots` describes Adapter destinations.
+In Jue 3.1.4, `metadata.skillRoots` describes Adapter destinations.
 `planSkillReceipts` checks managed bundles, including attachments.
 Personal sync gives Grok and Codex one transaction key for their shared
 file. These checks establish ownership of a write. Determining what one
@@ -21,8 +21,8 @@ runtime will list also requires evidence for that runtime and version.
 ## Goals
 
 1. Adapters supply verified discovery-root and precedence evidence.
-2. Core plans same-runtime collisions before write: identical content converges
-   to one place, divergent content fails.
+2. Core plans same-runtime collisions before writing, preserving scope coverage
+   and blocking conflicting writes.
 3. Reuse Capability, Adapter, ArtifactChange, and dry-run / check.
 
 ## Non-goals
@@ -35,7 +35,7 @@ runtime will list also requires evidence for that runtime and version.
 
 ## Alternatives
 
-1. **Adapter discovery evidence plus Core planning** (accepted direction):
+1. **Adapter discovery evidence plus Core planning** (proposed direction):
    roots and precedence stay Adapter methods; Core compares identity,
    authorization, and hashes, then emits ArtifactChange.
 2. A public “Discovery Root” concept: the six concepts already express this.
@@ -43,18 +43,21 @@ runtime will list also requires evidence for that runtime and version.
 
 ## Decision
 
-Accept alternative 1 as the direction. If the public Extension API needs a
+We recommend alternative 1. If the public Extension API needs a
 discovery-root field, this RFC must reach Accepted first. The current status
 is Proposed and is not an implementation contract.
 
-Verified facts (2026-08-27):
+### What is lost by removing a copy?
 
-- Codex scans `.agents/skills` from CWD through repository ancestors and the
-  user `.agents/skills` root.
-- Claude Code keeps documented project, personal, and Plugin-namespace
-  precedence.
-- Antigravity workspace and user same-name rules remain unverified; implementation
-  follows #30.
+On 2026-12-22 we placed identical `jue-preset-base@3.1.4` bundles in the user and project skill directories for each client on macOS. We opened a fresh process at the repository root, in a subdirectory and in a separate empty repository. We then moved only the test user's copies out of discovery and repeated the checks.
+
+| Native inventory | Both copies in the first repository | Project copy alone in that repository | Separate repository before → after |
+| --- | --- | --- | --- |
+| Codex 0.179.0 `skills/list` | 2 enabled | 1 enabled | 1 → 0 |
+| Claude Code 2.1.353 `initialize` | 1 | 1 | 1 → 0 |
+| Grok 1.0.116 `inspect --json` | 1 user entry | 0 | 1 → 0 |
+
+The root and subdirectory agreed. Grok reported `projectTrusted: false` in the first repository. These are inventory counts. Selection during a model request and Antigravity desktop precedence remain unconfirmed.
 
 ## Contract
 
@@ -67,13 +70,16 @@ Plan against the proposed final files before the first write.
    `name`. Compare the complete bundle separately, including `SKILL.md`, sorted
    relative paths and file bytes under nested attachments. A changed checklist
    must be detected even when the prompt matches.
-3. For identical managed bundles choose a single destination only when precedence
-   is verified. An existing extra managed copy can retire through
+3. Preserve cross-project access and independent team installs even for identical
+   bundles. Project changes cannot remove a user copy. A personal copy cannot
+   replace a team deliverable. Within a single authorized scope, verify discovery
+   and precedence for every client sharing the file. Require a preview and explicit
+   confirmation before retiring a redundant managed copy through
    [RFC-0005](0005-directory-per-item-prune.md) only after its ownership receipt
    and current contents match. Preserve a locally modified copy and fail before
    writing. Without verified precedence, report `unconfirmed` and skip cleanup.
 4. Preserve unmanaged copies without claiming ownership. If an identical copy
-   already satisfies the request, show its scope and skip the redundant write.
+   in the requested scope already satisfies the request, show its scope and skip the redundant write.
    Report remaining duplicates explicitly. Conflicting contents block the batch.
 5. Use the same plan for `--dry-run`, `--check` and apply. The first two leave
    files and receipts untouched. Recheck inputs before committing files and
@@ -97,7 +103,9 @@ documented after Accepted.
 - A local edit between preview and apply survives. Failure during retirement restores
   all original files and receipts. A second apply is clean after a successful run.
 - A neutral fixture shows one Skill visible from two roots of the same runtime.
-- Identical managed duplicates plan one destination; content conflicts fail
+- Verify user access from a second empty repository and team delivery in a fresh
+  home without personal copies. Preserve both copies and report any predicted loss.
+- Consolidate eligible duplicates only within one authorized scope. Conflicts fail
   before ArtifactChange execution.
 - Unmanaged, target-owned, built-in, and namespaced Plugin Skills are neither
   deleted nor silently overwritten.
