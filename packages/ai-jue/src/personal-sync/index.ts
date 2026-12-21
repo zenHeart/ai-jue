@@ -32,7 +32,7 @@ import {
   type Target,
 } from "./skills";
 import { transact, recover, undo } from "./transaction";
-import { git, transfer } from "./git";
+import { git, stagePublication, transfer } from "./git";
 import { schedule } from "./schedule";
 
 interface Binding {
@@ -695,7 +695,7 @@ async function publish(
       fs.rmSync(source, { recursive: true, force: true });
       if (local.has("SKILL.md"))
         await capture(os.homedir(), target, [name], tmp, false, cache());
-      git(tmp, "add", "-A", "--", dir);
+      stagePublication(tmp, dir);
     }
     if (!git(tmp, "diff", "--cached", "--name-only")) {
       process.stdout.write("Already published.\n");

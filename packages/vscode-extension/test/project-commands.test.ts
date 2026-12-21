@@ -143,7 +143,7 @@ it("reports zero changes after a repeat update", async () => {
   expect(host.showInformationMessage).toHaveBeenCalledWith("Updated 0 files. Native discovery unconfirmed.");
 });
 
-function compareSkill(response: object) {
+function compareSkill(response: object, choice = "Use incoming") {
   const version = "a".repeat(40);
   const device = { targets: ["claude", "codex"], managed: ["claude/done"], retry: ["codex/review"] };
   const comparison = { version, pairs: [{ file: "SKILL.md", local: "local", remote: "remote" }] };
@@ -155,7 +155,7 @@ function compareSkill(response: object) {
   host.showQuickPick.mockResolvedValueOnce("Compare and resolve")
     .mockImplementationOnce(items => items[0]);
   host.showInputBox.mockImplementationOnce(options => options.value);
-  host.showInformationMessage.mockResolvedValueOnce("Use incoming");
+  host.showInformationMessage.mockResolvedValueOnce(choice);
   return version;
 }
 
@@ -172,6 +172,32 @@ it.each([
   expect(host.showErrorMessage).not.toHaveBeenCalled();
   const notify = conflicts.length ? host.showWarningMessage : host.showInformationMessage;
   expect(notify.mock.lastCall?.[0]).toMatch(message);
+});
+
+it("previews the entire local skill against the compared revision before publishing", async () => {
+  const version = compareSkill({ stdout: "2 files changed" }, "Publish local");
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.sync).toHaveBeenCalledWith(["apply", "--sync", "--publish", "codex/review", "--trust-revision", version, "--dry-run"]);
+  expect(host.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining("2 files changed"), { modal: true }, "Publish");
+  expect(host.sync.mock.calls.filter(([args]) => args.includes("--publish"))).toHaveLength(1);
+});
+
+it("keeps the reviewed commit pinned through preview and confirmation", async () => {
+  const version = compareSkill({ stdout: '{"files":[],"pending":[],"conflicts":[]}' }, "Publish local");
+  host.showWarningMessage.mockResolvedValueOnce("Publish");
+  await host.commands.get("ai-jue.manageSync")!();
+  const publish = ["apply", "--sync", "--publish", "codex/review", "--trust-revision", version];
+  expect(host.sync.mock.calls.filter(([args]) => args.includes("--publish")))
+    .toEqual([[[...publish, "--dry-run"]], [publish]]);
+  expect(host.sync).toHaveBeenCalledWith(["apply", "--sync"]);
+  expect(host.showErrorMessage).not.toHaveBeenCalled();
+});
+
+it("does not offer to publish an incomplete skill", async () => {
+  compareSkill({ error: { code: 1, stderr: "[ERROR] Git excluded files." } }, "Publish local");
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.showWarningMessage).not.toHaveBeenCalled();
+  expect(host.showErrorMessage).toHaveBeenCalledWith("[ERROR] Git excluded files.");
 });
 
 it("leaves the skill untouched if the replacement is cancelled", async () => {

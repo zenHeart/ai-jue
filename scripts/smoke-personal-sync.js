@@ -168,7 +168,7 @@ try {
       dependencies: deps,
     }),
   );
-  put(source, ".gitignore", "node_modules/\n");
+  put(source, ".gitignore", "node_modules/\n*.local.md\n");
   execFileSync(
     process.platform === "win32" ? "npm.cmd" : "npm",
     [
@@ -314,6 +314,19 @@ try {
   put(a, skill, doc("version two"));
   assert.match(run(a, ["apply", "--sync"]), /"files":\[\]/);
   run(a, ["apply", "--sync", "--publish", "claude/review"]);
+  // The body already matches the published form. A missing attachment must not look up to date.
+  run(a, ["apply", "--sync"]);
+  const ignored = ".claude/skills/review/references/notes.local.md";
+  const published = git("--git-dir", remote, "rev-parse", "main");
+  put(a, ignored, "local note");
+  for (const flags of [["--dry-run"], []]) {
+    const result = run(a, ["apply", "--sync", "--publish", "claude/review", ...flags], false);
+    assert.match(result, /Git excluded/);
+    assert.doesNotMatch(result, /Already published/);
+    assert.equal(git("--git-dir", remote, "rev-parse", "main"), published);
+    assert.equal(get(a, ignored), "local note");
+  }
+  fs.unlinkSync(path.join(a, ignored));
   put(b, skill, doc("offline edit"));
   assert.match(run(b, ["apply", "--sync"], false), /Conflict: claude\/review/);
   assert.match(get(b, skill), /offline edit/);

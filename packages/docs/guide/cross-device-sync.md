@@ -36,6 +36,8 @@ jue inspect --sync --diagnostics
 
 选择 **Use incoming** 并确认后，远端版本会替换所选技能的全部文件，包括附件。查看已更新的文件数和剩余冲突。再次选择 **Compare and resolve** 时，输入框会优先填入下一项冲突。
 
+选择 **Publish local** 时，检查整个技能的变更摘要，包括附件和删除项。确认 **Publish** 后才会发布。
+
 | 用户操作 | 命令 |
 | --- | --- |
 | 查看旧机的个人技能 | `jue init --from claude --scope user --dry-run` |
@@ -49,6 +51,8 @@ jue inspect --sync --diagnostics
 | 查看历史并恢复一个技能 | `jue inspect --sync --history`，再运行 `jue apply --sync --restore claude/review --revision COMMIT` |
 | 撤销本机上一次写入 | 关闭自动接收，再运行 `jue apply --sync --undo` |
 | 退出本设备 | `jue apply --sync --disconnect`，已安装技能保留 |
+
+看到 `Git excluded` 时，Jue 已在创建远端仓库或发布提交前停止。检查资产仓和技能目录中的 `.gitignore`，以及 Git 的全局忽略规则。保留私有文件的排除规则。只将确认可分享的附件放到允许的路径，更新正文中的引用，再预览。
 
 从历史列表复制完整的 `revision`。选择包含该技能 `SKILL.md` 的提交，先加 `--dry-run` 核对附件和变更范围。确认后去掉 `--dry-run`，将该技能的历史版本发布为一次新提交。
 

@@ -1,6 +1,6 @@
-# Core 3.1.5 and Antigravity Adapter 3.1.1
+# Jue 3.1.7 and base preset 3.1.7
 
-Managed Markdown blocks retain their Windows line endings and keep surrounding notes out of shared context. Agy plugin validation runs in an isolated temporary home and working directory. Errors keep local diagnostics private. Both guides explain how to check a plugin and verify skill discovery in the desktop app.
+Check Git exclusions before creating a private skill repository or publishing an update. Publication previews catch omitted attachments even when the skill body is unchanged. Both guides explain how to keep private files excluded.
 
-- ai-jue-core@v3.1.5
-- ai-jue-adapter-antigravity@v3.1.1
+- ai-jue@v3.1.7
+- jue-preset-base@v3.1.7

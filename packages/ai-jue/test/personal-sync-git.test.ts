@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { expect, it, vi } from "vitest";
-import { git, transfer } from "../src/personal-sync/git";
+import { git, stagePublication, transfer } from "../src/personal-sync/git";
 
 it("terminates a stalled Git transport and permits a subsequent fetch", async () => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "jue transport "));
@@ -104,3 +104,23 @@ it("keeps the full Git object ID separate from the history label", () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 }, 15000);
+
+it("checks exclusions only for untracked files inside the selected skill", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue stage "));
+  try {
+    git(root, "init", "-b", "main");
+    fs.mkdirSync(path.join(root, "review"));
+    fs.writeFileSync(path.join(root, "review/check.md"), "original");
+    git(root, "add", "--", "review/check.md");
+    fs.writeFileSync(path.join(root, ".git/info/exclude"), "*.md\n");
+    fs.writeFileSync(path.join(root, "other.md"), "outside selection");
+    fs.writeFileSync(path.join(root, "review/check.md"), "updated");
+    stagePublication(root, "review");
+    expect(git(root, "show", ":review/check.md")).toBe("updated");
+    fs.writeFileSync(path.join(root, "review/new.md"), "local");
+    expect(() => stagePublication(root, "review")).toThrow(/Git excluded/);
+    expect(git(root, "ls-files")).toBe("review/check.md");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
