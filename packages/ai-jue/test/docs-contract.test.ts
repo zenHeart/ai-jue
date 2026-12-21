@@ -542,6 +542,15 @@ describe("documentation contract", () => {
     }
   });
 
+  it("identifies the shared folder proposal and links current Git usage in both languages", () => {
+    for (const locale of ["", "en"]) {
+      const proposal = readRepoFile("packages/docs", locale, "developer/rfcs/0011-shared-folder-sync.md");
+      expect(proposal).toContain("Proposed");
+      expect(proposal).toContain("https://github.com/zenHeart/ai-jue/issues/50");
+      expect(proposal).toContain("../../guide/cross-device-sync.md");
+    }
+  });
+
   it("lists exactly the RFC files present in both locale indexes", () => {
     const chineseIndex = readRepoFile("packages", "docs", "developer", "rfcs", "index.md");
     const englishIndex = readRepoFile("packages", "docs", "en", "developer", "rfcs", "index.md");
