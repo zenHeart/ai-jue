@@ -1,3 +1,7 @@
+## [3.1.2] (2026-12-22)
+
+- Check the effective Windows hook command and keep command arguments and inline values out of diagnostics.
+
 ## [3.0.0] (2026-12-15)
 
 - Breaking change. Use the 3.0 Canonical DSL and declare skill locations through Adapter metadata.

@@ -1,7 +1,8 @@
-# Jue 3.1.1
+# Jue 3.1.2
 
-Codex project rules now reach the managed AGENTS.md block with scope guidance. Invoke project commands explicitly as `$jue-command-<id>`. Review the preview for collisions before applying. The user installer continues to install the single jue skill.
+Windows hook checks follow the command selected for the target. Warnings identify the event and omit command text. Existing installations can upgrade by refreshing the base preset and lockfile.
 
-- ai-jue-adapter-codex@v3.1.1
-- ai-jue@v3.1.1
-- jue-preset-base@v3.1.1
+- ai-jue-core@v3.1.2
+- ai-jue-adapter-claude@v3.1.2
+- ai-jue@v3.1.2
+- jue-preset-base@v3.1.2
