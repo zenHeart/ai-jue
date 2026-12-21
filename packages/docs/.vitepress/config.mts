@@ -168,6 +168,10 @@ const zhDeveloperSidebar = [
         text: "RFC-0010 共享资产与运行时分离（实施中）",
         link: "/developer/rfcs/0010-shared-assets-and-runtime",
       },
+      {
+        text: "RFC-0014 为已有 Adapter 补充转换规则 (Proposed)",
+        link: "/developer/rfcs/0014-extension-mapping",
+      },
     ],
   },
 ];
@@ -347,6 +351,10 @@ const enDeveloperSidebar = [
       {
         text: "RFC-0010 Shared assets and runtime state (implementing)",
         link: "/en/developer/rfcs/0010-shared-assets-and-runtime",
+      },
+      {
+        text: "RFC-0014 Contributing conversions to an existing Adapter (Proposed)",
+        link: "/en/developer/rfcs/0014-extension-mapping",
       },
     ],
   },
