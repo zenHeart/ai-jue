@@ -34,6 +34,8 @@ jue inspect --sync --diagnostics
 
 更新时若出现 **Local edits**，本机改动会保留。若出现 **Conflict**，点击 **Manage sync**，选择 **Compare and resolve** 比较两份内容，确认后再决定使用哪一份。其他无冲突的技能可以独立更新。
 
+选择 **Use incoming** 并确认后，远端版本会替换所选技能的全部文件，包括附件。查看已更新的文件数和剩余冲突。再次选择 **Compare and resolve** 时，输入框会优先填入下一项冲突。
+
 | 用户操作 | 命令 |
 | --- | --- |
 | 查看旧机的个人技能 | `jue init --from claude --scope user --dry-run` |

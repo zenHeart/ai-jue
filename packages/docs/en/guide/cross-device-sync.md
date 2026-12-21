@@ -34,6 +34,8 @@ With the ai-jue extension installed from this repository, in the VS Code command
 
 An update reporting **Local edits** keeps your changes. For a **Conflict**, click **Manage sync**, then **Compare and resolve** to inspect both versions before choosing one. Other skills can update independently.
 
+Confirm **Use incoming** to replace the entire selected skill, including its attachments. Check the updated file count and any remaining conflicts. Open **Compare and resolve** again to start with the next conflict.
+
 | Task | Command |
 | --- | --- |
 | List skills on the old device | `jue init --from claude --scope user --dry-run` |

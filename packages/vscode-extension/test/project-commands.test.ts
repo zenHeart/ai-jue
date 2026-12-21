@@ -12,6 +12,7 @@ const host = vi.hoisted(() => ({
   showInformationMessage: vi.fn(),
   showWarningMessage: vi.fn(),
   showQuickPick: vi.fn(),
+  showInputBox: vi.fn(),
   sync: vi.fn(),
 }));
 
@@ -31,13 +32,15 @@ vi.mock("vscode", () => ({
     showInformationMessage: host.showInformationMessage,
     showWarningMessage: host.showWarningMessage,
     showQuickPick: host.showQuickPick,
+    showInputBox: host.showInputBox,
   },
   workspace: {
     workspaceFolders: host.workspace.workspaceFolders,
     registerTextDocumentContentProvider: vi.fn(),
     get isTrusted() { return host.workspace.isTrusted; },
   },
-  commands: { registerCommand: (name: string, fn: () => Promise<void>) => host.commands.set(name, fn) },
+  Uri: { file: (file: string) => file },
+  commands: { executeCommand: vi.fn(), registerCommand: (name: string, fn: () => Promise<void>) => host.commands.set(name, fn) },
   tasks: { executeTask: host.executeTask },
   ProcessExecution: class {
     constructor(public process: string, public args: string[], public options: object) {}
@@ -138,6 +141,52 @@ it("reports zero changes after a repeat update", async () => {
   boundDevice();
   await host.commands.get("ai-jue.update")!();
   expect(host.showInformationMessage).toHaveBeenCalledWith("Updated 0 files. Native discovery unconfirmed.");
+});
+
+function compareSkill(response: object) {
+  const version = "a".repeat(40);
+  const device = { targets: ["claude", "codex"], managed: ["claude/done"], retry: ["codex/review"] };
+  const comparison = { version, pairs: [{ file: "SKILL.md", local: "local", remote: "remote" }] };
+  host.sync.mockImplementation((args: string[]) => {
+    if (args[0] === "inspect") return { stdout: JSON.stringify(device) };
+    if (args.includes("--compare")) return { stdout: JSON.stringify(comparison) };
+    return response;
+  });
+  host.showQuickPick.mockResolvedValueOnce("Compare and resolve")
+    .mockImplementationOnce(items => items[0]);
+  host.showInputBox.mockImplementationOnce(options => options.value);
+  host.showInformationMessage.mockResolvedValueOnce("Use incoming");
+  return version;
+}
+
+it.each([
+  { code: 3, conflicts: ["claude/other"], pending: [], message: /Updated 1 file\. Conflict: claude\/other/ },
+  { code: 3, conflicts: [], pending: ["codex/notes"], message: /Updated 1 file\. Local edits: codex\/notes/ },
+  { code: 0, conflicts: [], pending: [], message: /Updated 1 file\. Native discovery unconfirmed/ },
+])("reports remaining edits after accepting a revision: $message", async ({ code, conflicts, pending, message }) => {
+  const stdout = JSON.stringify({ files: [{ action: "update" }], conflicts, pending });
+  const version = compareSkill(code ? { error: { code, stdout } } : { stdout });
+  host.showWarningMessage.mockResolvedValueOnce("Replace");
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.sync).toHaveBeenCalledWith(["apply", "--sync", "--accept-remote", "codex/review", "--trust-revision", version]);
+  expect(host.showErrorMessage).not.toHaveBeenCalled();
+  const notify = conflicts.length ? host.showWarningMessage : host.showInformationMessage;
+  expect(notify.mock.lastCall?.[0]).toMatch(message);
+});
+
+it("leaves the skill untouched if the replacement is cancelled", async () => {
+  compareSkill({});
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.sync.mock.calls.some(([args]) => args.includes("--accept-remote"))).toBe(false);
+  expect(host.showErrorMessage).not.toHaveBeenCalled();
+});
+
+it("preserves a real replacement failure even with a report on stdout", async () => {
+  compareSkill({ error: { code: 1, stdout: '{"files":[],"pending":[],"conflicts":[]}', stderr: "[ERROR] Remote revision changed." } });
+  host.showWarningMessage.mockResolvedValueOnce("Replace");
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.showErrorMessage).toHaveBeenCalledWith("[ERROR] Remote revision changed.");
+  expect(host.showInformationMessage).toHaveBeenCalledTimes(1);
 });
 
 it("runs the selected CLI through initialization, drift and repeat apply", async () => {
