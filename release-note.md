@@ -1,9 +1,7 @@
-# Jue 3.1.3
+# Jue 3.1.4
 
-Codex and Claude Code keep unrelated user MCP servers when applying a partial configuration. Each supplied server replaces its entire namesake. Refresh the adapter versions and lockfile before applying. Restore any previously lost entries from your own backup.
+Extension fixture checks now reject unknown types and invalid registered values. Use runtime references for token parameters in URLs. The CLI and base preset require the updated validation path.
 
-- ai-jue-core@v3.1.3
-- ai-jue-adapter-claude@v3.1.3
-- ai-jue-adapter-codex@v3.1.3
-- ai-jue@v3.1.3
-- jue-preset-base@v3.1.3
+- ai-jue-core@v3.1.4
+- ai-jue@v3.1.4
+- jue-preset-base@v3.1.4

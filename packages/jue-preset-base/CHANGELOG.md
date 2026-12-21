@@ -1,3 +1,7 @@
+## [3.1.4] (2026-12-22)
+
+- Require Jue 3.1.4 for Extension fixture checks and credential validation.
+
 ## [3.1.3] (2026-12-22)
 
 - Require Codex and Claude adapters that preserve unrelated user MCP servers.

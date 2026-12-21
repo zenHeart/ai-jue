@@ -1,3 +1,7 @@
+## [3.1.4] (2026-12-22)
+
+- Validate namespaced fixture values against the selected Extension. Invalid or unregistered values fail the check.
+
 ## [3.1.3] (2026-12-22)
 
 - Use Core 3.1.3 for named configuration entries.
