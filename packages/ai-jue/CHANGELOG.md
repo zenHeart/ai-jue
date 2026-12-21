@@ -1,5 +1,6 @@
 ## [3.1.4] (2026-12-22)
 
+- Preserve existing hooks and Claude Code Markdown files when the corresponding source sections are omitted.
 - Validate namespaced fixture values against the selected Extension. Invalid or unregistered values fail the check.
 
 ## [3.1.3] (2026-12-22)

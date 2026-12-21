@@ -273,6 +273,26 @@ try {
   assert.deepEqual(JSON.parse(read(path.join(home, ".workbuddy/mcp.json"))), connector);
 
   // A user can add a server from one source without losing other registrations.
+  const skillsOnly = path.join(tmp, "skills-only");
+  put(path.join(skillsOnly, "jue.config.js"), "module.exports = " + JSON.stringify({
+    extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
+    skills: { review: { prompt: "Review." } },
+  }));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(skillsOnly, "node_modules"), "dir");
+  const existingHooks = JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command: "echo synthetic" }] }] } });
+  const originals = {
+    ".claude/settings.json": existingHooks,
+    ".codex/hooks.json": existingHooks,
+    ".claude/commands/keep.md": "Command",
+    ".claude/agents/keep.md": "Agent",
+    ".claude/rules/keep.md": "Rule",
+  };
+  for (const [file, body] of Object.entries(originals)) put(path.join(skillsOnly, file), body);
+  apply(null, "apply --adapter codex --adapter claude", skillsOnly);
+  for (const [file, body] of Object.entries(originals)) assert.equal(read(path.join(skillsOnly, file)), body, file);
+  assert.match(read(path.join(skillsOnly, ".claude/skills/review/SKILL.md")), /Review\./);
+  console.log("Skill-only apply preserved hooks and Claude Markdown files.");
+
   const mcpHome = path.join(tmp, "mcp-client");
   put(path.join(mcpHome, "jue.config.js"), "module.exports = " + JSON.stringify({
     extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
