@@ -208,9 +208,12 @@ export async function bind(argv: Arguments): Promise<void> {
 /** Failed fetches can truncate FETCH_HEAD. The tracking ref still names the last fetched branch tip. */
 export function history(): { revision: string; label: string }[] {
   const ref = "refs/remotes/origin/" + load().branch;
-  return git(cache(), "log", "-30", "--format=%H %s", ref)
+  return git(cache(), "log", "-30", "--format=%H%x00%s", ref)
     .split("\n")
-    .map((line) => ({ revision: line.slice(0, 40), label: line.slice(41) }));
+    .map((line) => {
+      const [revision, label] = line.split("\0");
+      return { revision, label };
+    });
 }
 export function inspectSync(
   diagnostics: boolean,
@@ -656,9 +659,13 @@ async function publish(
     const source = safe(tmp, dir);
     if (argv.restore) {
       const revision = String(argv.revision ?? "");
-      if (!/^[a-f0-9]{40,64}$/.test(revision))
+      if (revision.length !== head.length || !/^[a-f0-9]+$/.test(revision))
         throw new Error("Select a full historical commit ID.");
       git(tmp, "merge-base", "--is-ancestor", revision, head);
+      // Git restores a missing path by deleting it. Only restore a recorded skill.
+      const entry = git(tmp, "ls-tree", revision, "--", dir + "/SKILL.md");
+      if (!/^100(?:644|755) blob /.test(entry))
+        throw new Error("This revision does not contain " + dir + "/SKILL.md. Choose a different commit.");
       git(
         tmp,
         "restore",

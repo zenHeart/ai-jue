@@ -1,3 +1,7 @@
+## [3.1.6] (2026-12-22)
+
+- Prevent a skill restore from publishing a deletion when the selected commit lacks its SKILL.md. Keep full revision IDs and clean titles in both 40- and 64-character Git histories.
+
 ## [3.1.5] (2026-12-22)
 
 - Keep personal skill history available after a failed fetch. The history lists the last fetched revision even if one target still has a conflict.
