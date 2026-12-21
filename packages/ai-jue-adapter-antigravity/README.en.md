@@ -23,7 +23,9 @@ and reads a generated asset.
 
 ## Verify the installed plugin
 
-With CLI 2.5.1 or later, set the generated plugin name and version in
+Use a dedicated Git root for the output. Keep plugin and MCP server names short to leave room for tool names.
+
+Set the generated plugin name and version in
 `tools.antigravity.pluginManifest`. From the generated plugin directory, run:
 
 ```bash

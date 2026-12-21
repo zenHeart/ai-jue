@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.1.0] (2026-12-22)
+
+- Use a shorter plugin identifier in the shipped fixture so Agy 1.6.1 accepts the MCP tool prefix in strict mode. Document how to preview and install a plugin from a separate Git root.
+
 ## [3.0.0] (2026-12-15)
 
 - Breaking change. Build and load Antigravity artifacts with the Core 3 Adapter contract.

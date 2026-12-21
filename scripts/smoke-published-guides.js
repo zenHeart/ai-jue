@@ -76,7 +76,7 @@ try {
   const compose = path.join(tmp, "compose");
   const capture = path.join(tmp, "capture");
   const local = path.join(tmp, "local");
-  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "ai-jue-adapter-hermes", "jue-preset-base"];
+  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "ai-jue-adapter-hermes", "ai-jue-adapter-antigravity", "jue-preset-base"];
   const dependencies = names.map(name => {
     const cwd = path.join(docs, "..", name);
     const {version} = JSON.parse(read(path.join(cwd, "package.json")));
@@ -120,6 +120,32 @@ try {
   assert.deepEqual(require(path.join(starter, "jue.config.js")).extensions, ["ai-jue-adapter-claude"]);
   apply(presets, "apply --adapter claude", starter);
   assert.match(read(path.join(starter, ".claude/skills/jue/SKILL.md")), /name: jue/);
+  // Exercise the published Adapter with a separate config source and output root.
+  const assets = path.join(tmp, "asset-repo");
+  const plugin = path.join(tmp, "jue-plugin");
+  put(path.join(assets, "jue.config.js"), "module.exports = " + JSON.stringify({
+    extensions: ["ai-jue-adapter-antigravity"],
+    skills: { review: { name: "review", description: "Review a change.", prompt: "Review the change." } },
+    tools: { antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } } },
+  }));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(assets, "node_modules"), "dir");
+  fs.mkdirSync(plugin);
+  const generate = "apply --adapter antigravity --config ../asset-repo --artifact plugin";
+  for (const locale of ["", "en"]) {
+    const page = read(path.join(docs, locale, "agents/antigravity.md"));
+    for (const suffix of [" --dry-run", ""]) {
+      assert.ok(page.split("\n").includes("../asset-repo/node_modules/.bin/jue " + generate + suffix));
+    }
+  }
+  jue(null, generate + " --dry-run", plugin);
+  assert.deepEqual(fs.readdirSync(plugin), []);
+  jue(null, generate, plugin);
+  jue(null, generate + " --check", plugin);
+  const manifest = JSON.parse(read(path.join(plugin, "plugin.json")));
+  assert.equal(manifest.name, "my-jue-plugin");
+  assert.equal(manifest.version, "0.1.0");
+  assert.match(read(path.join(plugin, "skills/review/SKILL.md")), /name: review/);
+  assert.ok(!fs.existsSync(path.join(assets, "plugin.json")));
   // Each source must independently invalidate a previously clean Codex project.
   const governance = path.join(tmp, "governance");
   const governanceApply = "apply --adapter codex";
