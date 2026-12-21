@@ -71,6 +71,47 @@ function apply(page, command, cwd = project) {
   jue(page, command + " --check", cwd);
 }
 
+// Package a third-party Extension without workspace links or a built-in alias.
+function packExtension() {
+  const dir = path.join(tmp, "neutral-extension");
+  const core = path.join(docs, "../ai-jue-core");
+  const peer = { "ai-jue-core": "^" + JSON.parse(read(path.join(core, "package.json"))).version };
+  put(path.join(dir, "package.json"), JSON.stringify({
+    name: "neutral-extension", version: "1.0.0", exports: "./index.cjs",
+    peerDependencies: peer, devDependencies: peer,
+  }));
+  put(path.join(dir, "index.cjs"), read(path.join(core, "test/fixtures/neutral-adapter/extension.cjs")));
+  const [pkg] = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json"], { cwd: dir, env }));
+  return path.join(dir, pkg.filename);
+}
+
+function verifyExtension() {
+  const root = path.join(tmp, "external-client");
+  const output = path.join(root, "neutral.json");
+  put(path.join(root, "jue.config.js"), "module.exports = " + JSON.stringify({
+    extensions: ["neutral-extension"],
+    capabilities: { badge: { type: "neutral/badge", source: "file:./source" } },
+  }));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(root, "node_modules"), "dir");
+  put(path.join(root, "source/badge.txt"), "sample");
+  put(output, '{"keep":true}');
+  const command = "apply --adapter fixture";
+  jue(null, command + " --dry-run", root);
+  assert.equal(read(output), '{"keep":true}');
+  jue(null, command, root);
+  jue(null, command + " --check", root);
+  assert.deepEqual(JSON.parse(read(output)), { keep: true, features: { neutral: { badge: "sample" } } });
+  const inspect = "inspect --extension neutral-extension --fixtures fixtures";
+  put(path.join(root, "fixtures/valid/neutral.json"), read(output));
+  assert.deepEqual(JSON.parse(jue(null, inspect, root)), [{ name: "valid", ok: true }]);
+  put(path.join(root, "fixtures/invalid/neutral.json"), '{"features":{"neutral":{"badge":23}}}');
+  put(path.join(root, "fixtures/unknown/neutral.json"), '{"features":{"neutral":{"other":"sample"}}}');
+  assert.deepEqual(JSON.parse(jue(null, inspect, root, 2)), [
+    { name: "invalid", ok: false }, { name: "unknown", ok: false }, { name: "valid", ok: true },
+  ]);
+  console.log("External Extension apply, read-back and schema checks passed.");
+}
+
 try {
   fs.mkdirSync(home);
   const compose = path.join(tmp, "compose");
@@ -102,7 +143,7 @@ try {
       key.startsWith("node_modules/") && !entry.link && !entry.dev));
     put(path.join(project, "package-lock.json"), JSON.stringify({lockfileVersion: 3, packages: {"": {}, ...registry}}));
   }
-  install(...dependencies, "../team");
+  install(...dependencies, "../team", packExtension());
   execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], {cwd: project, env, stdio: "inherit"});
   for (const name of names) {
     const installed = JSON.parse(read(path.join(project, "node_modules", name, "package.json")));
@@ -111,6 +152,7 @@ try {
     assert.equal(installed.version, expected.version, name);
     console.log("Verified", name + "@" + installed.version);
   }
+  verifyExtension();
   for (const cwd of [capture, compose, other]) fs.symlinkSync(path.join(project, "node_modules"), path.join(cwd, "node_modules"), "dir");
   const starter = path.join(tmp, "starter");
   const base = JSON.parse(read(path.join(project, "node_modules/jue-preset-base/package.json")));

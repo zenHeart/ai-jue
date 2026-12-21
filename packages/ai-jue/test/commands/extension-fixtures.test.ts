@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runExtensionFixtureCheck } from "../../src/commands/extension";
-import type { Adapter } from "ai-jue-core";
+import { CapabilityRegistry, type Adapter } from "ai-jue-core";
 
 const tempDirs: string[] = [];
 function tempDir(): string {
@@ -103,4 +103,33 @@ describe("runExtensionFixtureCheck", () => {
 
     expect(results.map((r) => r.name)).toEqual(["real"]);
   });
+});
+
+it("rejects unknown Extension types and enforces the registered value schema", async () => {
+  const registry = new CapabilityRegistry([{
+    owner: "neutral-extension@1.0.0",
+    registration: {
+      type: "neutral/badge", version: "1.0.0",
+      schema: { parse(value) {
+        if (typeof value !== "string") throw Error("expected string");
+        return value;
+      } },
+      load: async () => "example",
+      merge: (_, right) => right,
+    },
+  }]);
+  const root = tempDir();
+  const samples: Record<string, object> = {
+    bad: { badge: 23 }, good: { badge: "example" },
+    literal: { badge: "https://example.invalid?token=fixture" }, unknown: { other: "example" },
+  };
+  for (const name of Object.keys(samples)) fs.mkdirSync(path.join(root, name));
+  const adapter = stubAdapter(async dir => ({ extensions: { neutral: samples[path.basename(dir)] } }));
+  const results = await runExtensionFixtureCheck(adapter, root, registry);
+  expect(results).toMatchObject([
+    { name: "bad", ok: false, error: "expected string" },
+    { name: "good", ok: true },
+    { name: "literal", ok: false, error: expect.stringContaining("literal credential") },
+    { name: "unknown", ok: false, error: expect.stringContaining("not registered") },
+  ]);
 });
