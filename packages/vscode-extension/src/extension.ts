@@ -5,11 +5,12 @@ import * as path from "path";
 import * as os from "os";
 
 const execute = promisify(execFile);
-const cli = path.join(
-  path.dirname(require.resolve("ai-jue/package.json")),
-  "dist",
-  "cli.js",
-);
+/** Resolve the package providing the jue binary without asking npm to fetch a namesake. */
+function cliPath(cwd = __dirname): string {
+  const manifest = require.resolve("ai-jue/package.json", { paths: [cwd, __dirname] });
+  return path.join(path.dirname(manifest), "dist", "cli.js");
+}
+const cli = cliPath();
 const actions = [
   "Update now",
   "Collect or publish a skill",
@@ -21,17 +22,19 @@ const actions = [
   "Disconnect device",
 ] as const;
 
-async function run(args: string[], cwd = os.homedir()): Promise<string> {
+async function run(args: string[], receive = false): Promise<string> {
   try {
     const result = await execute("node", [cli, ...args], {
-      cwd,
+      cwd: os.homedir(),
       maxBuffer: 4 * 1024 * 1024,
       windowsHide: true,
       env: { ...process.env, NO_COLOR: "1" },
     });
     return result.stdout.trim();
   } catch (error) {
-    const e = error as Error & { stdout?: string; stderr?: string };
+    const e = error as Error & { code?: number; stdout?: string; stderr?: string };
+    // A receive can apply independent files and return exit 3 for the remaining edits.
+    if (receive && e.code === 3 && e.stdout) return e.stdout.trim();
     const message = e.stderr
       ?.split("\n")
       .find((line) => /^(?:Error:|\[ERROR\])/.test(line));
@@ -106,49 +109,41 @@ async function reviewRevision(error: unknown): Promise<string | undefined> {
 async function update(): Promise<void> {
   let output: string;
   try {
-    try {
-      output = await run(["apply", "--sync"]);
-    } catch (error) {
-      const revision = await reviewRevision(error);
-      if (!revision) return;
-      const args = ["apply", "--sync", "--trust-revision", revision];
-      const preview = json<{ files: { path: string }[] }>(
-        await run([...args, "--dry-run"]),
-      );
-      if (
-        !(await confirm(
-          "Apply " +
-            preview.files.length +
-            " file changes?\n" +
-            preview.files
-              .slice(0, 12)
-              .map((f) => f.path)
-              .join("\n"),
-          "Apply",
-        ))
-      )
-        return;
-      output = await run(args);
-    }
+    output = await run(["apply", "--sync"], true);
   } catch (error) {
-    if (!(error as Error).message.includes("Conflict:")) throw error;
+    const revision = await reviewRevision(error);
+    if (!revision) return;
+    const args = ["apply", "--sync", "--trust-revision", revision];
+    const preview = json<{ files: { path: string }[] }>(
+      await run([...args, "--dry-run"]),
+    );
+    if (
+      !(await confirm(
+        "Apply " +
+          preview.files.length +
+          " file changes?\n" +
+          preview.files
+            .slice(0, 12)
+            .map((f) => f.path)
+            .join("\n"),
+        "Apply",
+      ))
+    )
+      return;
+    output = await run(args, true);
+  }
+  const result = json<{ files: unknown[]; pending: string[]; conflicts: string[] }>(output);
+  const summary = "Updated " + result.files.length + " files." +
+    (result.pending.length ? " Local edits: " + result.pending.join(", ") + "." : "");
+  if (result.conflicts.length) {
     const choice = await vscode.window.showWarningMessage(
-      (error as Error).message,
+      summary + " Conflict: " + result.conflicts.join(", ") + ".",
       "Manage sync",
     );
-    if (choice) await manage(await state());
+    if (choice === "Manage sync") await manage(await state());
     return;
   }
-  const result = json<{ files: unknown[]; pending: string[] }>(output);
-  vscode.window.showInformationMessage(
-    "Updated " +
-      result.files.length +
-      " files." +
-      (result.pending.length
-        ? " Local edits: " + result.pending.join(", ")
-        : "") +
-      " Native discovery unconfirmed.",
-  );
+  vscode.window.showInformationMessage(summary + " Native discovery unconfirmed.");
 }
 async function setup(): Promise<void> {
   const mode = await vscode.window.showQuickPick(
@@ -482,13 +477,18 @@ export function activate(context: vscode.ExtensionContext) {
   for (const name of ["init", "apply", "check"]) {
     context.subscriptions.push(
       command("ai-jue." + name, async () => {
-        const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-        if (!cwd) throw new Error("Open a workspace first.");
-        const terminal = vscode.window.createTerminal({ name: "ai-jue", cwd });
-        terminal.show();
-        terminal.sendText(
-          name === "check" ? "npx jue apply --check" : "npx jue " + name,
+        const folder = vscode.workspace.workspaceFolders?.[0];
+        if (!folder) throw new Error("Open a workspace first.");
+        if (!vscode.workspace.isTrusted || folder.uri.scheme !== "file")
+          throw new Error("Open a trusted local workspace to run project commands.");
+        const cwd = folder.uri.fsPath;
+        const args = name === "check" ? ["apply", "--check"] : [name];
+        const task = new vscode.Task(
+          { type: "ai-jue", command: name }, folder, name, "ai-jue",
+          new vscode.ProcessExecution("node", [cliPath(cwd), ...args], { cwd }),
         );
+        task.presentationOptions = { focus: true };
+        await vscode.tasks.executeTask(task);
       }),
     );
   }

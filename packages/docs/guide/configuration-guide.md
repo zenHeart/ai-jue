@@ -15,3 +15,11 @@ npx jue apply --config ../project --adapter claude --dry-run
 npx jue apply --config ../project --adapter claude
 npx jue apply --config ../project --adapter claude --check
 ```
+
+## 在 VS Code 运行项目命令
+
+在已信任的本地项目中打开命令面板。仓库的 VS Code 扩展优先使用项目安装的 `ai-jue`，空白项目使用扩展自带的版本。请确保 VS Code 能在 `PATH` 中找到 Node.js。
+
+1. 运行 **ai-jue: Initialize**，在任务终端选择预设和安装方式，检查生成的 `jue.config.js`。
+2. 运行 **ai-jue: Apply Configuration**，核对终端列出的目标文件。
+3. 运行 **ai-jue: Check Updates** 检查差异。该命令执行 `apply --check`，退出码 3 表示存在待应用的变更。

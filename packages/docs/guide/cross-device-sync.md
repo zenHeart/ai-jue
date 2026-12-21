@@ -32,6 +32,8 @@ jue inspect --sync --diagnostics
 
 安装本仓库的 VS Code 扩展后，在命令面板选择 **ai-jue: Manage Personal Skill Sync** 接入仓库、选择 Agent，之后点击状态栏 **AI-Jue** 更新。创建或发布私有仓使用已登录的 GitHub CLI，接收使用 Git 的本机凭据。现有 npm 资产仓应提交 `package-lock.json`，并声明对应的 Adapter 与 Preset。命令行创建新仓时，先在 CLI 所在环境安装所需 Adapter。
 
+更新时若出现 **Local edits**，本机改动会保留。若出现 **Conflict**，点击 **Manage sync**，选择 **Compare and resolve** 比较两份内容，确认后再决定使用哪一份。其他无冲突的技能可以独立更新。
+
 | 用户操作 | 命令 |
 | --- | --- |
 | 查看旧机的个人技能 | `jue init --from claude --scope user --dry-run` |

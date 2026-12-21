@@ -15,3 +15,11 @@ npx jue apply --config ../project --adapter claude --dry-run
 npx jue apply --config ../project --adapter claude
 npx jue apply --config ../project --adapter claude --check
 ```
+
+## Run project commands in VS Code
+
+Open the command palette in a trusted local project. The repository’s VS Code extension uses the project installation of `ai-jue` when available and its bundled version for an empty project. Make sure VS Code can find Node.js on `PATH`.
+
+1. Run **ai-jue: Initialize**, choose a preset and installation option in the task terminal, then review the generated `jue.config.js`.
+2. Run **ai-jue: Apply Configuration** and check the target files listed in the terminal.
+3. Run **ai-jue: Check Updates** to check for drift. This runs `apply --check`. Exit code 3 means changes are pending.
