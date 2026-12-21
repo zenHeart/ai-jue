@@ -192,3 +192,22 @@ it("fails closed on timeouts, malformed plans and registry errors", async () => 
   await expect(waitForRegistry(items, forbidden, 1, 0)).rejects.toThrow(/403/);
   await expect(waitForRegistry([], visible)).rejects.toThrow(/empty/);
 });
+
+it("keeps waiting for delayed batch members without polling ready archives again", async () => {
+  const batch = [...items, { name: "beta", version: "1.0.0" }];
+  const seen: string[] = [];
+  await expect(waitForRegistry(batch, async (url: string, options: RequestInit) => {
+    seen.push(url);
+    if (url.endsWith("/beta")) return new Response(null, { status: 404 });
+    return options.method === "HEAD" ? new Response() : visible();
+  }, 2, 0)).rejects.toThrow("Unavailable on npm: beta@1.0.0");
+  expect(seen.filter(url => url.endsWith("/beta"))).toHaveLength(2);
+  expect(seen.filter(url => url.endsWith(".tgz"))).toHaveLength(1);
+});
+
+it("rejects unexpected archive origins before requesting them", async () => {
+  const foreign = async () => Response.json({
+    versions: { "1.1.0": { dist: { tarball: "https://example.org/archive.tgz" } } },
+  });
+  await expect(waitForRegistry(items, foreign, 1, 0)).rejects.toThrow("Unexpected tarball origin");
+});
