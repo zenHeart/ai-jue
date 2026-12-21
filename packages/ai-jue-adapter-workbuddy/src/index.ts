@@ -2,7 +2,7 @@ import { existsSync } from "fs";
 import path from "path";
 import {
   assertCapabilityItemName, assertNoLiteralCredentials, defineExtension, directoryPerItem, extractManagedContent,
-  flatMarkdownDirectory, managedMarkdownFile, mergedJsonFile, readCapabilities,
+  flatMarkdownDirectory, flatSkillItems, managedMarkdownFile, mergedJsonFile, readCapabilities,
   toCanonicalDocument, writeCapabilities,
   type Adapter, type CanonicalDocument, type ReadContext, type WriteContext,
 } from "ai-jue-core";
@@ -65,17 +65,12 @@ function assetsForWrite(canonical: CanonicalDocument, ctx: WriteContext) {
       delete result[key];
     }
   }
+  if (result.skills) result.skills = flatSkillItems(result.skills);
   for (const key of ["skills", "agents"] as const) {
     const assets = result[key];
     if (!assets) continue;
-    const names = new Set<string>();
-    result[key] = Object.fromEntries(Object.entries(assets).map(([id, asset]) => {
-      const parts = key === "skills" ? id.split("/") : [id];
-      if (parts.length > 2) throw new Error(`Invalid WorkBuddy asset name: ${id}`);
-      parts.forEach(assertCapabilityItemName);
-      const name = parts[parts.length - 1];
-      if (names.has(name)) throw new Error(`Multiple source assets map to WorkBuddy ${key}/${name}`);
-      names.add(name);
+    result[key] = Object.fromEntries(Object.entries(assets).map(([name, asset]) => {
+      assertCapabilityItemName(name);
       const entry = { ...asset, name: asset.name || name, description: asset.description || name };
       if (key === "skills") {
         for (const [canonicalKey, nativeKey] of Object.entries(invocationFields)) {
@@ -86,7 +81,7 @@ function assetsForWrite(canonical: CanonicalDocument, ctx: WriteContext) {
         }
       }
       if (key === "agents" && ["sandbox_mode", "mcp_servers", "model_reasoning_effort"].some((field) => field in entry)) {
-        throw new Error(`WorkBuddy agent "${id}" contains a source-specific execution setting`);
+        throw new Error(`WorkBuddy agent "${name}" contains a source-specific execution setting`);
       }
       return [name, entry];
     }));

@@ -76,7 +76,7 @@ try {
   const compose = path.join(tmp, "compose");
   const capture = path.join(tmp, "capture");
   const local = path.join(tmp, "local");
-  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "jue-preset-base"];
+  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "ai-jue-adapter-hermes", "jue-preset-base"];
   const dependencies = names.map(name => {
     const cwd = path.join(docs, "..", name);
     const {version} = JSON.parse(read(path.join(cwd, "package.json")));
@@ -174,6 +174,19 @@ try {
   const desktop = buddy + " --scope user --skip-unsupported";
   apply(migration, desktop, instructions);
   assert.deepEqual(JSON.parse(read(path.join(home, ".workbuddy/mcp.json"))), connector);
+
+  const categorized = path.join(tmp, "categorized");
+  put(path.join(categorized, "skills/writing/sample/SKILL.md"), "Write a sample.");
+  const attachment = "references/nested/check.md";
+  put(path.join(categorized, "skills/writing/sample", attachment), "First");
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(categorized, "node_modules"), "dir");
+  const flatten = "apply --from hermes --adapter workbuddy";
+  apply(null, flatten, categorized);
+  const projected = path.join(categorized, ".workbuddy/skills/sample", attachment);
+  assert.equal(read(projected), "First");
+  put(path.join(categorized, "skills/writing/sample", attachment), "Second");
+  apply(null, flatten, categorized);
+  assert.equal(read(projected), "Second");
 
   const source = path.join(directProject, ".claude/skills/review");
   const target = path.join(directProject, ".agents/skills/review");
