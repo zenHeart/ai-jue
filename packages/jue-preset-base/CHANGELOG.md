@@ -1,3 +1,7 @@
+## [3.1.3] (2026-12-22)
+
+- Require Codex and Claude adapters that preserve unrelated user MCP servers.
+
 ## [3.1.2] (2026-12-22)
 
 - Require CLI and Claude adapter versions with corrected Windows hook checks.

@@ -1,3 +1,7 @@
+## [3.1.3] (2026-12-22)
+
+- Preserve unlisted user MCP servers when adding or replacing a server in .claude.json.
+
 ## [3.1.2] (2026-12-22)
 
 - Diagnose the Windows command written to the native hook, falling back to the default script for blank overrides.
