@@ -7,7 +7,7 @@ import type {
   WriteContext as CoreWriteContext,
 } from "ai-jue-core";
 import { agents } from "./capabilities/agents";
-import { commands } from "./capabilities/commands";
+import { projectGovernance } from "./capabilities/governance";
 import { context } from "./capabilities/context";
 import { isProjectLayout, type CodexArtifactKind } from "./capabilities/layout";
 import { hooks } from "./capabilities/hooks";
@@ -49,14 +49,17 @@ export async function write(
     }
   }
 
-  let changes = writeCapabilities(
+  if (artifactKind === "project" && writeContext.scope === "project") {
+    canonical = projectGovernance(canonical);
+  }
+
+  const changes = writeCapabilities(
     writeContext.scope === "user"
       ? {
           skills: skills(artifactKind),
           mcp: mcp(artifactKind, "user"),
         }
       : {
-          commands: commands(),
           agents: agents(),
           skills: skills(artifactKind),
           hooks: hooks(),

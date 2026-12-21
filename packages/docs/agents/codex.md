@@ -1,11 +1,9 @@
 # Codex
 
-> Jue 状态：Read、Write、Artifact（project 与 Plugin 两种）、Confirm 均为
-> Implemented（`packages/ai-jue-adapter-codex/`）。`capabilities` 如实声明两个
-> 降级边界：`commands: "degraded"`（custom-commands 机制已废弃）、
-> `rules: "degraded"`（无独立 rules 目录，归入 AGENTS.md）。MCP 已支持
-> project/user 两种 `.codex/config.toml` 根，并保留未托管 TOML 表。
->
+项目规则进入 `AGENTS.md` 托管块。路径模式和 `alwaysApply` 作为说明随规则一起写入，由 Codex 阅读指令时判断适用范围。项目命令生成显式调用的技能 `$jue-command-<id>`。例如，仓库自举后可调用 `$jue-command-repo-governance`。同名技能冲突会阻止生成。原生读回得到指令和技能。由于原生表达与来源不同，两种映射均标记为 `degraded`。
+
+参阅[项目指令](https://developers.openai.com/codex/guides/agents-md/)和[技能调用策略](https://developers.openai.com/codex/skills/)（2026-12-21 核对）。
+
 > 官方依据：[Codex Customization](https://developers.openai.com/codex/concepts/customization)、
 > [Codex Plugins](https://developers.openai.com/codex/plugins/build) 与
 > [Docs MCP](https://developers.openai.com/learn/docs-mcp)。MCP project/user

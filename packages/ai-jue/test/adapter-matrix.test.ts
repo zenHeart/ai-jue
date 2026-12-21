@@ -4,6 +4,8 @@ import os from 'os';
 import path from 'path';
 import claudeExtension from '../../ai-jue-adapter-claude/src/index';
 import codexExtension from '../../ai-jue-adapter-codex/src/index';
+import { read } from '../../ai-jue-adapter-codex/src/read';
+import { write } from '../../ai-jue-adapter-codex/src/write';
 import { parse as parseToml } from '@iarna/toml';
 import { applyExtension } from './helpers/apply-extension';
 
@@ -21,6 +23,38 @@ describe('adapter contract matrix', () => {
     if (fs.existsSync(TEST_DIR)) {
       fs.rmSync(TEST_DIR, { recursive: true, force: true });
     }
+  });
+
+  const project = { artifactRoot: TEST_DIR, scope: 'project', artifactKind: 'project' } as const;
+
+  it('keeps scoped rules, command hints and unmanaged text stable on native read-back', async () => {
+    fs.writeFileSync(path.join(TEST_DIR, 'AGENTS.md'), 'Local instructions.');
+    await applyExtension(codexExtension, {
+      rules: { docs: { globs: 'docs/**', alwaysApply: false, prompt: 'Keep links relative.' } },
+      commands: { lint: { triggers: ['/lint'], content: 'Check links.' } },
+    }, TEST_DIR);
+    const doc = await read(project);
+    expect(fs.readFileSync(path.join(TEST_DIR, 'AGENTS.md'), 'utf8')).toContain('Local instructions.');
+    expect(doc.context?.global).toContain('Apply only when relevant (paths: docs/**)');
+    expect(doc.skills?.['jue-command-lint']?.content).toContain('Source triggers: /lint');
+    expect(await write(doc, project)).toEqual([]);
+  });
+
+  it('rejects unsafe rules, hidden commands and skill collisions before writing', async () => {
+    const commands = { test: { prompt: 'Run tests.' } };
+    for (const skills of [
+      { 'jue-command-test': { content: 'Keep this.' } },
+      { existing: { name: 'JUE-COMMAND-TEST', content: 'Keep this.' } },
+    ]) await expect(write({ commands, skills }, project)).rejects.toThrow(/conflict/);
+    await expect(write({ commands: { '../outside': commands.test } }, project)).rejects.toThrow(/safe ID/);
+    await expect(write({ commands: { test: { ...commands.test, userInvocable: false } } }, project))
+      .rejects.toThrow(/explicit/);
+    await expect(write({ rules: { test: { prompt: '<!-- AI-JUE:END -->' } } }, project))
+      .rejects.toThrow(/marker/);
+    await expect(write({ commands }, { ...project, scope: 'user' })).rejects.toThrow(/user scope/);
+    const plugin = await write({ commands }, { ...project, artifactKind: 'plugin' });
+    expect(plugin.some(change => change.path.includes('jue-command-'))).toBe(false);
+    expect(fs.readdirSync(TEST_DIR)).toEqual([]);
   });
 
   it('produces predictable outputs for shared canonical input', async () => {
@@ -110,11 +144,12 @@ describe('adapter contract matrix', () => {
       path.join(TEST_DIR, '.agents', 'skills', 'review', 'SKILL.md'),
       'utf8',
     );
-    // The new Codex Adapter (JUE-301) honestly reports `commands` as
-    // `degraded` — Codex's custom-commands mechanism was deprecated per
-    // JUE-104/105/JUE-301 Phase 1, so a separate commands file is no
-    // longer emitted. The original `test` command still flows into the
-    // skills surface (where the runtime maps it to a slash command).
+    const projected = path.join(TEST_DIR, '.agents/skills/jue-command-test');
+    expect(agentsMd).toContain('Use strict typing');
+    expect(agentsMd).toContain('src/**/*.ts');
+    expect(fs.readFileSync(path.join(projected, 'SKILL.md'), 'utf8')).toContain('Run test suite');
+    expect(fs.readFileSync(path.join(projected, 'agents/openai.yaml'), 'utf8'))
+      .toContain('allow_implicit_invocation: false');
     const codexAgent = parseToml(
       fs.readFileSync(path.join(TEST_DIR, '.codex', 'agents', 'reviewer.toml'), 'utf8'),
     ) as any;

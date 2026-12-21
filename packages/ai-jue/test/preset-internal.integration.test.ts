@@ -41,7 +41,23 @@ describe('jue-preset-internal bootstrap integration', () => {
     ]);
 
     expect(fs.existsSync(path.join(outDir, 'CLAUDE.md'))).toBe(true);
-    expect(fs.existsSync(path.join(outDir, 'AGENTS.md'))).toBe(true);
+    const instructions = fs.readFileSync(path.join(outDir, 'AGENTS.md'), 'utf8');
+    const rules = Object.entries(config.rules ?? {});
+    const commands = Object.entries(config.commands ?? {});
+    expect(rules.length).toBeGreaterThan(0);
+    expect(commands.length).toBeGreaterThan(0);
+    for (const [id, rule] of rules) {
+      expect(instructions).toContain('## Rule: ' + id);
+      expect(instructions).toContain((rule.prompt ?? rule.content)!.trim());
+    }
+    for (const [id, command] of commands) {
+      const dir = path.join(outDir, '.agents/skills', 'jue-command-' + id);
+      const skill = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8');
+      expect(skill).toContain((command.prompt ?? command.content)!.trim());
+      for (const trigger of command.triggers ?? []) expect(skill).toContain(trigger);
+      expect(fs.readFileSync(path.join(dir, 'agents/openai.yaml'), 'utf8'))
+        .toContain('allow_implicit_invocation: false');
+    }
   });
 
   it('keeps documentation claims consistent with shipped internal assets', () => {

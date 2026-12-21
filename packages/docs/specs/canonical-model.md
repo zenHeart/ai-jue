@@ -256,7 +256,7 @@ Grok Build 和 Codex 共用项目与用户目录的 `.agents/skills`。参见 [G
 
 - `context.global` -> 根目录 `AGENTS.md`（托管块）
 - `rules` -> `degraded`（无独立 rules 目录，规则正文通过 `context.global` 汇入 `AGENTS.md`）
-- `commands` -> `degraded`（无独立持久命令文件，read/write 为 no-op）
+- `commands` -> `degraded`（生成显式调用的 `$jue-command-<id>`，包含源触发词提示，读回为技能）
 - `skills` -> `.agents/skills/*/SKILL.md`（含 `references/`、`scripts/`、`assets/`、`files`）
 - `agents` -> `.codex/agents/*.toml`
 - `hooks` -> `.codex/hooks.json`（`hooks` 字段，支持 `commandWindows`）

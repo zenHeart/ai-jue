@@ -120,6 +120,35 @@ try {
   assert.deepEqual(require(path.join(starter, "jue.config.js")).extensions, ["ai-jue-adapter-claude"]);
   apply(presets, "apply --adapter claude", starter);
   assert.match(read(path.join(starter, ".claude/skills/jue/SKILL.md")), /name: jue/);
+  // Each source must independently invalidate a previously clean Codex project.
+  const governance = path.join(tmp, "governance");
+  const governanceApply = "apply --adapter codex";
+  const configure = (rule, prompt) => put(path.join(governance, "jue.config.js"),
+    "module.exports=" + JSON.stringify({
+      extensions: ["ai-jue-adapter-codex"],
+      rules: { docs: { content: rule, globs: "docs/**" } },
+      commands: { review: { prompt } },
+    }));
+  configure("First rule", "First command");
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(governance, "node_modules"), "dir");
+  apply(null, governanceApply, governance);
+  const ruleFile = path.join(governance, "AGENTS.md");
+  const commandFile = path.join(governance, ".agents/skills/jue-command-review/SKILL.md");
+  configure("Second rule", "First command");
+  jue(null, governanceApply + " --check", governance, 3);
+  assert.match(read(ruleFile), /First rule/);
+  apply(null, governanceApply, governance);
+  assert.match(read(ruleFile), /Second rule/);
+  configure("Second rule", "Second command");
+  jue(null, governanceApply + " --check", governance, 3);
+  assert.match(read(commandFile), /First command/);
+  apply(null, governanceApply, governance);
+  assert.match(read(commandFile), /Second command/);
+  put(commandFile, "Local edit");
+  jue(null, governanceApply, governance, 1);
+  assert.equal(read(commandFile), "Local edit");
+  console.log("Codex rule drift, command drift and local edit protection passed.");
+
   const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=" + os.devNull, ...args], { cwd: project, env });
   git("init", "-q");
   const projectConfig = path.join(project, "jue.config.js");

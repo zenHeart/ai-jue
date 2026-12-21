@@ -1,3 +1,7 @@
+## [3.1.1] (2026-12-21)
+
+- Require the Codex adapter that delivers project commands as explicit skills. The user installer continues to select only the jue skill.
+
 ## [3.1.0] (2026-12-21)
 
 - Require Jue 3.1.0 for WorkBuddy conversion.

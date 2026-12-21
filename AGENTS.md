@@ -88,7 +88,7 @@
 
 ## 5.1 自举能力集
 
-- 本仓根 `AGENTS.md` 由 Jue 生成。修改预设来源后在根目录执行 `npm run bootstrap`，同步提交根指令。
+- 本仓根 `AGENTS.md` 由 Jue 生成。修改预设来源后在根目录执行 `npm run bootstrap`，同步提交根指令。用 `npm run smoke-apply` 检查生成结果，在 macOS 或 Linux 用 `npm run verify:bootstrap` 核对 Codex 的技能清单和请求正文。
 - `skills/adapter-creator` 提供新 Adapter 的能力映射、Artifact、往返和原生确认
   设计路径。
 - `ai-jue-core/testkit` 提供可复用的 Adapter 合同测试。
@@ -144,4 +144,132 @@
     `peerDependencies` 与 `devDependencies`。前者定义消费者兼容性，后者建立 Turbo
     构建图；不得用运行时 `dependencies` 制造构建顺序。发布合同必须验证该关系，
     且 release 脚本同步更新两处版本范围。
+
+## Rule: capability-mapping-over-bespoke-parsers
+
+Prefer the shared capability-mapping engine over hand-rolled Adapter parse/serialize logic
+
+Always apply (paths: packages/ai-jue-adapter-*/src/**/*.ts).
+
+
+# Capability Mapping Over Bespoke Parsers
+
+When implementing or reviewing an Agent Adapter's `read()`/`write()`:
+
+1. Before writing a parser or serializer for a Canonical Capability's native
+   shape, check whether it matches one of the four factories in
+   `packages/ai-jue-core/src/capability-mapping.ts`:
+   `flatMarkdownDirectory`, `directoryPerItem`, `managedMarkdownFile`,
+   `mergedJsonFile`. Most Capabilities across most Agents fit one of these
+   four shapes.
+2. Declare the mapping once, in a small `capabilities/<capability>.ts` file,
+   and drive both `read()` and `write()` from the same declaration via
+   `readCapabilities`/`writeCapabilities`. Never hand-write a `read`
+   function and a separate `write` function for the same Capability that
+   are merely expected to stay inverses by convention — one caught bug
+   (Claude's `context.global` round-trip silently corrupting through an
+   unstripped managed-block wrapper) came from exactly that pattern.
+3. Inject agent-specific shape knowledge (e.g. how an Agent represents a
+   hook, or which MCP scope maps to a project-relative path) as
+   `toCanonical`/`toNative` callbacks passed into `mergedJsonFile`, not by
+   modifying the generic engine. The engine only knows generic file-merge
+   mechanics; it must never learn a specific Agent's shape.
+4. Only write a fully custom `CapabilityMapping` — or skip the engine for
+   that one Capability — when the shape genuinely has no sibling among the
+   other Capabilities (e.g. Claude's `@import`-resolving `context.global`).
+   Forcing every shape through the abstraction for its own sake adds
+   ceremony without reducing duplication.
+5. Keep `read.ts`/`write.ts` as thin compositions over a `capabilities/`
+   mapping table (roughly 30–50 lines each); if either grows past that, the
+   growth is almost always shape-specific logic that belongs in a
+   `capabilities/*.ts` file instead.
+
+
+## Rule: concise-functional-typescript
+
+Keep TypeScript implementation small, composable and dispatch-table driven
+
+Always apply (paths: packages/ai-jue*/src/**/*.ts).
+
+
+# Concise, Functional TypeScript
+
+When implementing or reviewing TypeScript in this repo:
+
+1. Replace an `if/else` or `switch` chain that dispatches on a discriminant
+   value (a `type`, `kind`, or `converter` field) with a lookup table —
+   `Record<Discriminant, Handler>` — so adding a case is a one-line addition,
+   not a new branch.
+2. Prefer small, single-purpose, named functions over inline branching logic;
+   a function should do one thing that its name fully describes (Unix
+   philosophy: composable pieces over monolithic control flow).
+3. Split a file once it accumulates unrelated responsibilities; a module
+   should have one reason to change. Do not let any single file grow into a
+   catch-all for a whole subsystem.
+4. Favor pure functions (same input -> same output, no hidden mutation of
+   arguments or shared state) for data transforms; isolate side effects
+   (filesystem, network, process spawn) behind thin, clearly named wrappers.
+5. Use TypeScript's type system to make illegal states unrepresentable:
+   discriminated unions and `Record<K, V>` exhaustiveness over `any`,
+   optional chaining plus type guards over manual `typeof` checks scattered
+   through the code.
+6. Prefer composition (small functions calling small functions) over deep
+   nesting; extract a named function instead of adding another indentation
+   level.
+
+
+## Rule: docs-vitepress-nav
+
+New docs/RFC pages must sync VitePress sidebar and locale pairs
+
+Apply only when relevant (paths: packages/docs/**/*).
+
+
+# Documentation navigation gate
+
+When adding or renaming a **navigable** public docs page (Guide / Ecosystem / Architecture /
+Reference / Developer / Agents / RFCs):
+
+1. Add or update the matching file under `packages/docs/en/` (locale pair).
+2. Register the route in `packages/docs/.vitepress/config.mts` sidebar (and `nav`
+   if it is a top-level entry) for **both** `zh` and `en`.
+3. If it is an RFC: also add a row to `developer/rfcs/index.md` and
+   `en/developer/rfcs/index.md`, and a sidebar item under the RFCs group
+   (mirror RFC-0001 / RFC-0002).
+4. Extend `packages/ai-jue/test/docs-contract.test.ts` locale-pair / sidebar
+   assertions when the page is part of the frozen public set.
+5. After implementation lands, update Agent profiles and Guide warnings so they
+   do not still say Planned / “尚未实现” for shipped Artifact kinds.
+
+A markdown file alone is **not** enough — without the VitePress config entry the
+page is orphaned from site navigation (reachable only by direct URL or index
+links).
+
+Do not remove existing sidebar entries without updating inbound links and the
+docs-contract test.
+
+
+## Rule: documentation-concept-budget
+
+Enforce a minimal concept budget and positive documentation
+
+Always apply (paths: README*.md, packages/docs/**/*.md, packages/docs/.vitepress/**/*.ts).
+
+
+# Documentation Concept Budget
+
+When creating or reviewing public documentation:
+
+1. Describe only the current model and executable user path.
+2. Do not teach removed, rejected, or nonexistent concepts through negative
+   wording such as “does not exist”, “no longer used”, or “not split into”.
+3. Keep rejected alternatives only in the decision history of an RFC.
+4. Do not link rejected alternatives from navigation, Guides, Reference, or
+   runnable examples.
+5. Treat every named noun as a concept-budget cost. Prefer an existing concept,
+   a field, a method, or a plain behavior description.
+6. Delete any sentence whose removal leaves the current configuration,
+   implementation contract, and acceptance criteria complete.
+7. Scan both locales for stale terms and commands before declaring the
+   documentation complete.
 <!-- AI-JUE:END -->

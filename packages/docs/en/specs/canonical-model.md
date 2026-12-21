@@ -259,7 +259,7 @@ Declared capabilities (`packages/ai-jue-adapter-codex/src/index.ts`): `skills`, 
 
 - `context.global` -> root `AGENTS.md` (managed block)
 - `rules` -> `degraded` (no separate rules directory; rules fold into `AGENTS.md` via `context.global`)
-- `commands` -> `degraded` (no standalone persisted command files; read/write no-op)
+- `commands` -> `degraded` (explicit `$jue-command-<id>` skills with source trigger hints, read back as skills)
 - `skills` -> `.agents/skills/*/SKILL.md` (with `references/`, `scripts/`, `assets/`, and `files`)
 - `agents` -> `.codex/agents/*.toml`
 - `hooks` -> `.codex/hooks.json` (`hooks` key; supports `commandWindows`)
