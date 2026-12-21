@@ -1,5 +1,9 @@
-# Antigravity Adapter 3.1.0
+# Jue 3.1.3
 
-The bundled plugin example passes Agy 1.6.1 strict validation with MCP enabled. Both guides show how to preview and verify the output in an independent Git root.
+Codex and Claude Code keep unrelated user MCP servers when applying a partial configuration. Each supplied server replaces its entire namesake. Refresh the adapter versions and lockfile before applying. Restore any previously lost entries from your own backup.
 
-- ai-jue-adapter-antigravity@v3.1.0
+- ai-jue-core@v3.1.3
+- ai-jue-adapter-claude@v3.1.3
+- ai-jue-adapter-codex@v3.1.3
+- ai-jue@v3.1.3
+- jue-preset-base@v3.1.3

@@ -1,3 +1,7 @@
+## [3.1.3] (2026-12-22)
+
+- Support updating named entries in a shared configuration map while preserving unrelated definitions.
+
 ## [3.1.2] (2026-12-22)
 
 - Check the effective Windows hook command and keep command arguments and inline values out of diagnostics.

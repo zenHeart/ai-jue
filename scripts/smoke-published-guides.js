@@ -230,6 +230,27 @@ try {
   apply(migration, desktop, instructions);
   assert.deepEqual(JSON.parse(read(path.join(home, ".workbuddy/mcp.json"))), connector);
 
+  // A user can add a server from one source without losing other registrations.
+  const mcpHome = path.join(tmp, "mcp-client");
+  put(path.join(mcpHome, "jue.config.js"), "module.exports = " + JSON.stringify({
+    extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
+    mcp: { servers: connector.mcpServers },
+  }));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(mcpHome, "node_modules"), "dir");
+  const claudeSettings = path.join(home, ".claude.json");
+  const codexSettings = path.join(home, ".codex/config.toml");
+  const keep = { command: "keep" };
+  put(claudeSettings, JSON.stringify({ mcpServers: { keep } }));
+  put(codexSettings, '[mcp_servers.keep]\ncommand = "keep"\n');
+  const addServer = "apply --scope user --adapter codex --adapter claude";
+  const settingsBefore = [read(claudeSettings), read(codexSettings)];
+  jue(null, addServer + " --dry-run", mcpHome);
+  assert.deepEqual([read(claudeSettings), read(codexSettings)], settingsBefore);
+  jue(null, addServer, mcpHome);
+  jue(null, addServer + " --check", mcpHome);
+  assert.deepEqual(JSON.parse(read(claudeSettings)).mcpServers, { keep, ...connector.mcpServers });
+  for (const id of ["keep", "sample"]) assert.ok(read(codexSettings).includes("[mcp_servers." + id + "]"));
+
   const categorized = path.join(tmp, "categorized");
   put(path.join(categorized, "skills/writing/sample/SKILL.md"), "Write a sample.");
   const attachment = "references/nested/check.md";

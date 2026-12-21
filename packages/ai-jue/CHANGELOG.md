@@ -1,3 +1,7 @@
+## [3.1.3] (2026-12-22)
+
+- Use Core 3.1.3 for named configuration entries.
+
 ## [3.1.2] (2026-12-22)
 
 - Use Core 3.1.2 for Windows hook diagnostics.

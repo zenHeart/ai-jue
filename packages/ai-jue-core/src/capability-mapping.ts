@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import fs from 'fs';
 import path from 'path';
 import * as yaml from 'js-yaml';
@@ -139,6 +140,7 @@ function buildMergedJsonArtifactChange(
   content: unknown,
   scope: ArtifactScope,
   replaceKey?: string,
+  keyMode?: 'replace' | 'entries',
 ): ArtifactChange | null {
   const exists = fs.existsSync(absolutePath);
   let existingRaw: string | undefined;
@@ -161,8 +163,9 @@ function buildMergedJsonArtifactChange(
     return null;
   }
   const finalContent = replaceKey !== undefined
-    ? computeMergedJsonKey(existingParsed === undefined ? {} : existingParsed, replaceKey, content)
+    ? computeMergedJsonKey(existingParsed === undefined ? {} : existingParsed, replaceKey, content, keyMode)
     : computeMergedJson(existingParsed, content);
+  if (keyMode === 'entries' && isDeepStrictEqual(existingParsed, finalContent)) return null;
   const finalRaw = JSON.stringify(finalContent, null, 2);
   if (existingRaw !== undefined && existingRaw.trim() === finalRaw.trim()) return null;
   return {
@@ -472,6 +475,8 @@ export function managedMarkdownFile(options: {
 export function mergedJsonFile<T>(options: {
   filePath: (root: string) => string;
   key?: string;
+  /** Shared maps may own individual entries rather than the entire key. */
+  keyMode?: 'replace' | 'entries';
   toCanonical?: (native: any) => T | undefined;
   toNative?: (canonical: T) => any;
 }): CapabilityMapping<T> {
@@ -496,6 +501,7 @@ export function mergedJsonFile<T>(options: {
           native,
           scope,
           options.key,
+          options.keyMode,
         );
         return change ? [change] : [];
       }

@@ -24,6 +24,8 @@
 >
 > Probed against `claude` CLI `2.1.219` (2026-07-26).
 
+With `--scope user`, Jue updates the named [MCP servers](https://code.claude.com/docs/en/mcp) in `~/.claude.json`. Each supplied definition replaces the entry with that name. Other servers stay in place. Preview with `--dry-run` and verify the names before applying. (Checked 2026-12-22.)
+
 ## 1. Official surface
 
 Claude Code supports project `.claude/` configuration and distributable
