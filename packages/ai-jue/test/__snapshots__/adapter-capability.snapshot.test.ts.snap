@@ -4,6 +4,14 @@ exports[`adapter capability snapshot > matches canonical capability output snaps
 {
   "agents": "<!-- AI-JUE:START -->
 Global context for snapshot
+
+## Rule: style
+
+Style rule
+
+Apply only when relevant.
+
+Common prompt block
 <!-- AI-JUE:END -->",
   "claude": "<!-- AI-JUE:START -->
 Global context for snapshot

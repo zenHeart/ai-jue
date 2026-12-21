@@ -1,3 +1,7 @@
+## [3.1.1] (2026-12-21)
+
+- Carry project rules into the managed AGENTS.md block and expose project commands as explicit-only jue-command-<id> skills. Reject name conflicts before writing.
+
 ## [3.0.0] (2026-12-15)
 
 - Breaking change. Use Core 3 and share .agents/skills with Grok Build for projects and users.

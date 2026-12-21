@@ -1,9 +1,7 @@
-# Jue 3.1.0
+# Jue 3.1.1
 
-Convert skills and project assets to WorkBuddy. For desktop MCP, preview a user-scoped migration, restart WorkBuddy, then review and enable the connector before invoking it in a fresh task. Hermes skill conversions preserve nested files and binary attachments.
+Codex project rules now reach the managed AGENTS.md block with scope guidance. Invoke project commands explicitly as `$jue-command-<id>`. Review the preview for collisions before applying. The user installer continues to install the single jue skill.
 
-- ai-jue-core@v3.1.0
-- ai-jue-adapter-workbuddy@v3.1.0
-- ai-jue-adapter-hermes@v3.1.0
-- ai-jue@v3.1.0
-- jue-preset-base@v3.1.0
+- ai-jue-adapter-codex@v3.1.1
+- ai-jue@v3.1.1
+- jue-preset-base@v3.1.1

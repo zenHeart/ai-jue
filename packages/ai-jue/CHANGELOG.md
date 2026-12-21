@@ -1,3 +1,7 @@
+## [3.1.1] (2026-12-21)
+
+- Refresh the setup guide and installer pairing for the Codex governance fix.
+
 ## [3.1.0] (2026-12-21)
 
 - Add WorkBuddy discovery, project conversion and user-scoped MCP migration. Pass explicit capability skipping to the selected adapter.

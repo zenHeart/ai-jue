@@ -254,8 +254,15 @@ describe("cross-adapter conversion regressions (A.write -> A.read -> B.write -> 
       const canonical2 = await adapterB.read({ artifactRoot: dirB, scope: "project" });
 
       // 3. Assert key sets do not drift across the common supported subset.
-      expect(Object.keys(canonical2.skills ?? {})).toEqual(Object.keys(canonical1.skills ?? {}));
-      expect(Object.keys(canonical2.skills ?? {})).toEqual(["review"]);
+      const expectedKeys = fullSix ? ["review"] : ["jue-command-test", "review"];
+      expect(Object.keys(canonical2.skills ?? {}).sort()).toEqual(expectedKeys);
+      if (!fullSix) {
+        expect(canonical2.context?.global).toContain("Use strict TypeScript types.");
+        expect(canonical2.context?.global).toContain("src/**/*.ts");
+        const command = canonical2.skills?.["jue-command-test"];
+        expect(command?.content).toContain("Run the full unit test suite.");
+        expect(command?.files?.["agents/openai.yaml"]).toContain("allow_implicit_invocation: false");
+      }
       expect(Object.keys(canonical2.agents ?? {})).toEqual(Object.keys(canonical1.agents ?? {}));
       expect(Object.keys(canonical2.agents ?? {})).toEqual(["reviewer"]);
       expect(Object.keys(canonical2.hooks ?? {}).sort()).toEqual(
@@ -273,7 +280,14 @@ describe("cross-adapter conversion regressions (A.write -> A.read -> B.write -> 
       }
 
       // 4. Assert semantic equivalence between canonical1 and canonical2 on the portable subset.
-      expect(normalizePortableProjection(canonical2, fullSix)).toEqual(
+      // Claude commands and rules change shape on the first write to Codex.
+      // Check those fields above and compare the remaining portable data exactly.
+      const portable = to === "codex" ? {
+        ...canonical2,
+        context: { global: canonical2.context?.global?.split("\n\n## Rule: ")[0] },
+        skills: { review: canonical2.skills?.review! },
+      } : canonical2;
+      expect(normalizePortableProjection(portable, fullSix)).toEqual(
         normalizePortableProjection(canonical1, fullSix),
       );
 
