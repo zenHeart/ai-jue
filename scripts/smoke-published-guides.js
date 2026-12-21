@@ -389,6 +389,20 @@ try {
   assert.equal(read(path.join(home, ".claude/skills/review", check)), marker);
   apply(personal, "apply --skill review --adapter claude --scope project", other);
   assert.equal(read(path.join(other, ".claude/skills/review", check)), marker);
+  // Inventory counts physical locations. Native clients may expose fewer entries.
+  const quickstarts = guide("agent-quickstarts");
+  const inventory = () => JSON.parse(jue(quickstarts, "inspect --assets --adapter codex", other))
+    .skills.find(skill => skill.name === "shared-check");
+  const shared = ".agents/skills/shared-check/SKILL.md";
+  const body = "---\nname: shared-check\ndescription: Shared check\n---\nReview the change.";
+  put(path.join(other, shared), body);
+  assert.equal(inventory().sameName, false);
+  put(path.join(home, shared), body);
+  const item = inventory();
+  assert.equal(item.sameName, true);
+  assert.deepEqual(item.locations.sort(), [".agents/skills", "~/.agents/skills"]);
+  for (const root of [home, other]) assert.equal(read(path.join(root, shared)), body);
+  console.log("Identical user and project skills reported without edits.");
   // The explicit source resolves team dependencies from its own project.
   put(path.join(project, "jue.config.js"), 'module.exports={presets:["team"],extensions:["ai-jue-adapter-claude"]}');
   apply(config, "apply --config ../project --adapter claude", local);

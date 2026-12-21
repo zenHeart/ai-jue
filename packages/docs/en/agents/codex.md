@@ -1,6 +1,6 @@
 # Codex
 
-Project rules appear in the managed block of `AGENTS.md`. Path patterns and `alwaysApply` travel as guidance. Codex interprets the scope when reading the instructions. Project commands become explicitly invoked skills named `$jue-command-<id>`. For example, use `$jue-command-repo-governance` after repository bootstrap. A matching skill name blocks generation. Native reads expose the resulting instructions and skills. Both mappings are graded `degraded` because the native shapes differ from the source.
+Project rules appear in the managed block of `AGENTS.md`. Path patterns and `alwaysApply` travel as guidance. Codex interprets the scope when reading the instructions. Project commands become explicitly invoked skills named `$jue-command-<id>`. For example, use `$jue-command-repo-governance` after repository bootstrap. An existing skill with the generated command name blocks that conversion. For matching project and user skills, [check both locations](../guide/agent-quickstarts.md#which-copy). Native reads expose the resulting instructions and skills. Both mappings are graded `degraded` because the native shapes differ from the source.
 
 See [project instructions](https://developers.openai.com/codex/guides/agents-md/) and [skill invocation policy](https://developers.openai.com/codex/skills/) (checked 2026-12-21).
 

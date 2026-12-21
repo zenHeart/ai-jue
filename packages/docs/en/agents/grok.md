@@ -12,4 +12,4 @@ Follow [the installation guide](../guide/agent-quickstarts.md), then ask a new G
 
 Use `jue apply --adapter grok` to apply all shared skills in the project. This targets skills only. Run `jue inspect --assets --adapter grok` to inventory the project and your home directory. To install the bundled skill for your user, run `jue apply --base-skills --scope user --adapter grok`. To promote a project skill called `review`, run `jue apply --skill review --scope user --adapter grok`.
 
-Check the loaded location locally with `grok inspect --json`. In a fresh session ask Grok to use the skill and quote a line from its attachment. Keep the raw inventory private. For a second device, follow [personal sync](../guide/cross-device-sync.md).
+Check the loaded location locally with `grok inspect --json`. If your project copy is missing, [check project trust and the reported source](../guide/agent-quickstarts.md#which-copy). In a fresh session ask Grok to use the skill and quote a line from its attachment. Keep the raw inventory private. For a second device, follow [personal sync](../guide/cross-device-sync.md).
