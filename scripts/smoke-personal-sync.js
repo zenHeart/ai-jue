@@ -261,8 +261,8 @@ try {
   assert.notEqual(receipt.status, 0);
   assert.equal(get(a, ".ai-jue/sync/device.json"), other);
   assert.match(receipt.stderr, /mismatch/);
+  const checkout = path.join(b, ".ai-jue/sync/checkout");
   if (process.argv.includes("--timeout")) {
-    const checkout = path.join(b, ".ai-jue/sync/checkout");
     put(b, "stall.cjs", "setInterval(() => {}, 1000)");
     const quote = (s) =>
       "'" + s.replaceAll("\\", "/").replaceAll("'", "'\\''") + "'";
@@ -316,9 +316,24 @@ try {
   assert.match(get(b, skill), /offline edit/);
   assert.match(get(b, canonical), /version two/);
   assert.match(run(b, ["apply", "--sync"], false), /Conflict: claude\/review/);
+  // Keep the last fetched revision visible offline, even while only one target has applied it.
+  const history = () => JSON.parse(run(b, ["inspect", "--sync", "--history"]));
+  const fetched = history();
+  assert.equal(fetched[0].revision, git("--git-dir", remote, "rev-parse", "main"));
+  assert.notEqual(fetched[0].revision, first);
+  git("-C", checkout, "remote", "set-url", "origin", path.join(tmp, "unavailable.git"));
+  try {
+    assert.match(run(b, ["apply", "--sync"], false), /Git fetch failed/);
+    assert.deepEqual(history(), fetched);
+    assert.match(get(b, skill), /offline edit/);
+    assert.match(get(b, canonical), /version two/);
+  } finally {
+    git("-C", checkout, "remote", "set-url", "origin", remote);
+  }
   const comparison = JSON.parse(
     run(b, ["apply", "--sync", "--compare", "claude/review"]),
   );
+  assert.equal(comparison.version, fetched[0].revision);
   assert.ok(comparison.pairs.some((p) => p.file === "SKILL.md"));
   run(b, [
     "apply",

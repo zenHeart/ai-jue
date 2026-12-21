@@ -205,11 +205,9 @@ export async function bind(argv: Arguments): Promise<void> {
     }
   });
 }
+/** Failed fetches can truncate FETCH_HEAD. The tracking ref still names the last fetched branch tip. */
 export function history(): { revision: string; label: string }[] {
-  load();
-  const ref = fs.existsSync(path.join(cache(), ".git", "FETCH_HEAD"))
-    ? "FETCH_HEAD"
-    : "refs/remotes/origin/" + load().branch;
+  const ref = "refs/remotes/origin/" + load().branch;
   return git(cache(), "log", "-30", "--format=%H %s", ref)
     .split("\n")
     .map((line) => ({ revision: line.slice(0, 40), label: line.slice(41) }));
