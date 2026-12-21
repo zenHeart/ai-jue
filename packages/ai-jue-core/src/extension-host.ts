@@ -86,6 +86,8 @@ export function mergeReadToolValues(
 }
 
 export interface WriteContext extends ArtifactTargetContext {
+  /** The caller explicitly permits skipping capabilities outside the selected scope. */
+  skipUnsupported?: boolean;
   toolsConfig?: Record<string, unknown>;
   /**
    * Host-provided writer for an aggregate Artifact. Adapters may compose it

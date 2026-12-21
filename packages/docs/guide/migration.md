@@ -17,3 +17,15 @@ npx jue apply --skill review --adapter codex --check
 </details>
 
 下一步可以[晋升到个人空间](./user-scope-and-reuse.md)或[提取团队预设](./creating-a-preset.md)。
+
+## WorkBuddy
+
+在已有 Claude 配置的项目中执行转换，然后在 WorkBuddy 选择该本地文件夹并新建任务。
+
+```sh
+npx jue apply --from claude --adapter workbuddy --dry-run
+npx jue apply --from claude --adapter workbuddy
+npx jue apply --from claude --adapter workbuddy --check
+```
+
+供桌面任务调用的 MCP 使用用户作用域。先用 `jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --dry-run` 预览，再去掉 `--dry-run` 执行。重新打开 WorkBuddy，在「自定义连接器」核对并信任目标服务，然后在新任务中调用工具。

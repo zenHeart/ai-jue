@@ -76,5 +76,18 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
         "user": ".gemini/config/skills"
       }
     ]
+  },
+  {
+    "packageName": "ai-jue-adapter-workbuddy",
+    "discovery": [
+      ".codebuddy",
+      ".workbuddy"
+    ],
+    "skillRoots": [
+      {
+        "project": ".workbuddy/skills",
+        "user": ".workbuddy/skills"
+      }
+    ]
   }
 ];

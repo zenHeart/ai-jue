@@ -477,7 +477,7 @@ export async function prepareCoreAdapter(
   const projectedCanonical = skipUnsupported
     ? withoutUnsupportedCapabilities(canonical, capabilityWarnings)
     : canonical;
-  const changes = await adapter.write(projectedCanonical, writeContext);
+  const changes = await adapter.write(projectedCanonical, skipUnsupported ? { ...writeContext, skipUnsupported } : writeContext);
   const receipts = options.ownership && planSkillReceipts(
     adapter, projectedCanonical, writeContext, changes, options.ownership,
     Boolean(options.check || options.dryRun), Boolean(options.selectedSkills),

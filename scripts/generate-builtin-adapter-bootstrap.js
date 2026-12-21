@@ -8,6 +8,7 @@ const packageNames = [
   'ai-jue-adapter-hermes',
   'ai-jue-adapter-openclaw',
   'ai-jue-adapter-antigravity',
+  'ai-jue-adapter-workbuddy',
 ];
 
 function findPackageJson(entryPath) {
