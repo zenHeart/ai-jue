@@ -14,12 +14,21 @@ async function waitForRegistry(items, request = fetch, attempts = 41, delay = 15
       if (response.status === 404) return item;
       if (!response.ok) throw new Error(item.name + ": registry HTTP " + response.status);
       const { versions } = await response.json();
-      return Object.hasOwn(versions, item.version) ? null : item;
+      if (!Object.hasOwn(versions, item.version)) return item;
+      // Metadata and the archive have independent cache lifetimes.
+      const { tarball } = versions[item.version].dist;
+      if (new URL(tarball).origin !== "https://registry.npmjs.org") throw new Error("Unexpected tarball origin");
+      const archive = await request(tarball, {
+        method: "HEAD", redirect: "error", signal: AbortSignal.timeout(15000),
+      });
+      if (archive.status === 404) return item;
+      if (!archive.ok) throw new Error(item.name + ": tarball HTTP " + archive.status);
+      return null;
     }));
     pending = missing.filter(Boolean);
     if (!pending.length) return;
     const names = pending.map(({ name, version }) => name + "@" + version).join(", ");
-    if (attempt === attempts) throw new Error("Missing from npm install metadata: " + names);
+    if (attempt === attempts) throw new Error("Unavailable on npm: " + names);
     console.log("Waiting for " + names);
     await sleep(delay);
   }
