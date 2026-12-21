@@ -30,6 +30,7 @@ RFC 记录会改变公共合同、Canonical、Adapter 或 Extension 机制的方
 | [RFC-0008：Extension-owned Capability Registry](0008-extension-owned-capability-registry.md) | Implemented | 命名空间 Capability 通过 immutable registry 复用同一 Canonical DSL、schema、loader、merge 和 lock 管线 |
 | [RFC-0009：Adapter Read 合同](0009-adapter-read-contract.md) | Implemented | 显式 Artifact 优先，目标私有读结果通过调用方输出容器返回 |
 | [RFC-0010 · Jue 3.0 共享资产与运行时分离](0010-shared-assets-and-runtime.md) | Implementing | 按资产授权，项目与用户运行状态隔离，跨设备重建，单一新合同 |
+| [RFC-0016 · 技能改名后如何处理旧副本](0016-managed-skill-retirement.md) | Proposed | 选择范围、共享目录使用者、移除授权与恢复 |
 
 ## 新 RFC 必需章节
 
