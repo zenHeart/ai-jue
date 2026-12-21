@@ -8,8 +8,6 @@ import type { CanonicalDocument, HookObject } from '../canonical-document';
  */
 const POSIX_INLINE_ENV_PREFIX = /^(?:[A-Z_][A-Z0-9_]*=(?:"[^"]*"|'[^']*'|\S+)\s+)+\S/;
 
-const COMMAND_PREVIEW_LIMIT = 120;
-
 export type HookDiagnosticCode = 'windows-posix-inline-env';
 
 export interface WindowsPosixHookFinding {
@@ -18,8 +16,9 @@ export interface WindowsPosixHookFinding {
   target: string;
   event: string;
   index: number;
+  /** Retained for API compatibility. Commands may contain private values. */
   command: string;
-  /** Whether the target runtime natively supports `commandWindows`. */
+  /** Whether the target uses the Windows override, directly or via projection. */
   supportsCommandWindows: boolean;
   /** True when the hook declared `commandWindows` but the target runtime has no native field for it. */
   ignoredCommandWindows?: boolean;
@@ -31,8 +30,7 @@ export interface DiagnoseWindowsPosixHooksOptions {
   /** Target platform; defaults to `process.platform`. Findings are emitted only for `'win32'`. */
   platform?: NodeJS.Platform;
   /**
-   * Whether the target runtime natively supports a `commandWindows` hook field
-   * (e.g. `true` for Codex, `false` for Claude Code). Defaults to `true`.
+   * Whether the target uses `commandWindows` directly or via projection. Defaults to `true`.
    */
   supportsCommandWindows?: boolean;
 }
@@ -64,13 +62,6 @@ function normalizeHookEntries(
     return [value];
   }
   return [];
-}
-
-function clipCommandPreview(command: string): string {
-  const singleLine = command.replace(/\s+/g, ' ').trim();
-  return singleLine.length <= COMMAND_PREVIEW_LIMIT
-    ? singleLine
-    : `${singleLine.slice(0, COMMAND_PREVIEW_LIMIT - 3)}...`;
 }
 
 function resolveDiagnosticLanguage(contextLanguage?: string): 'zh' | 'en' {
@@ -106,19 +97,14 @@ export function diagnoseWindowsPosixHooks(
       if (entry.type !== undefined && entry.type !== 'command') {
         return;
       }
-      if (typeof entry.script !== 'string' || !hasPosixInlineEnvPrefix(entry.script)) {
-        return;
-      }
-
       const hasCommandWindows =
         typeof entry.commandWindows === 'string' && entry.commandWindows.trim().length > 0;
-      if (supportsCommandWindows && hasCommandWindows) {
-        return;
-      }
+      const command = supportsCommandWindows && hasCommandWindows ? entry.commandWindows : entry.script;
+      if (typeof command !== 'string' || !hasPosixInlineEnvPrefix(command)) return;
 
       const ignoredCommandWindows = !supportsCommandWindows && hasCommandWindows;
       const remediation = supportsCommandWindows
-        ? 'Provide `commandWindows` with a Windows-compatible command, or remove the POSIX inline env prefix (e.g. use a cross-platform script or `cross-env`).'
+        ? 'Use a Windows-compatible `commandWindows` or a cross-platform script without inline assignments.'
         : ignoredCommandWindows
           ? `${options.target} has no native \`commandWindows\` hook field; \`command\` still uses a POSIX inline env prefix on Windows. Rewrite \`script\` as a cross-platform command (e.g. a Node script or \`cross-env\`).`
           : 'Remove the POSIX inline env prefix from `script` (e.g. use a cross-platform Node script or `cross-env`) to avoid hook failure/timeout on Windows.';
@@ -129,7 +115,7 @@ export function diagnoseWindowsPosixHooks(
         target: options.target,
         event,
         index,
-        command: clipCommandPreview(entry.script),
+        command: '[redacted]',
         supportsCommandWindows,
         ...(ignoredCommandWindows ? { ignoredCommandWindows: true } : {}),
         remediation,
@@ -151,16 +137,14 @@ export function formatWindowsPosixHookWarning(
     const hint = finding.ignoredCommandWindows
       ? `${finding.target} 原生 Hook 无 \`commandWindows\` 字段，Windows 仍会执行含 POSIX 内联环境变量前缀的 \`command\`；请改用跨平台脚本或 \`cross-env\`。`
       : finding.supportsCommandWindows
-        ? '请补充 `commandWindows`（Windows 专用命令），或改用跨平台脚本 / `cross-env` 避免 Windows 执行超时或失败。'
+        ? '请使用兼容 Windows 的 `commandWindows` 或跨平台脚本。'
         : '请移除 `script` 中的 POSIX 内联环境变量前缀（改用跨平台脚本或 `cross-env`），避免 Windows 下 Hook 超时或死锁。';
     return (
-      `[ai-jue] (${finding.code}) ${finding.target} Hook "${location}" 在 Windows 下包含 POSIX 内联环境变量前缀` +
-      `（"${finding.command}"）：${hint}`
+      `[ai-jue] (${finding.code}) ${finding.target} Hook "${location}" 在 Windows 下包含 POSIX 内联环境变量前缀。${hint}`
     );
   }
   return (
-    `[ai-jue] (${finding.code}) ${finding.target} hook "${location}" uses a POSIX inline env prefix on Windows` +
-    ` ("${finding.command}"): ${finding.remediation}`
+    `[ai-jue] (${finding.code}) ${finding.target} hook "${location}" uses a POSIX inline env prefix on Windows. ${finding.remediation}`
   );
 }
 

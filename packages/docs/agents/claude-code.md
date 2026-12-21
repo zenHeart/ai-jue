@@ -67,8 +67,7 @@ Skill/Command/Agent 三类组件共享同一套 frontmatter 执行语义字段�
 | Artifact | project-native 配置，或 Claude Plugin（`.claude-plugin/plugin.json` + 组件目录，manifest 可选） |
 | Confirm | `claude plugin validate <path> [--strict]`；headless `system/init`（见 §3） |
 
-Hook 对象可同时提供 `script` 与 `commandWindows`。Windows 写入优先选择
-`commandWindows`。在目标 Shell 中分别验证两条命令。
+Hook 对象可同时提供 `script` 与 `commandWindows`。Windows 将非空的 `commandWindows` 写入原生 `command`，缺省时使用 `script`。预览时若所选命令含 POSIX 内联环境变量前缀，Jue 会按事件提示风险并隐藏命令内容。在目标 Shell 中分别验证两条命令。
 
 ## 3. 转换边界
 

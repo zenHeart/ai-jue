@@ -56,6 +56,29 @@ describe('hasPosixInlineEnvPrefix', () => {
 });
 
 describe('diagnoseWindowsPosixHooks', () => {
+  it('checks the Windows override itself and keeps command values out of diagnostics', () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const findings = warnWindowsPosixHooks({
+      PreToolUse: { script: 'node check.js', commandWindows: 'MODE="sample value" node check.js hidden-argument' },
+    }, { platform: 'win32', target: 'codex' });
+    expect(findings).toHaveLength(1);
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify([findings, warning.mock.calls])).not.toMatch(/sample value|hidden-argument/);
+  });
+
+  it('withholds inline values and arguments in both languages', () => {
+    const [finding] = diagnoseWindowsPosixHooks(
+      { PostToolUse: 'MODE="sample value" node check.js hidden-argument' },
+      { platform: 'win32', target: 'codex' },
+    );
+    for (const language of ['zh', 'en']) {
+      const message = formatWindowsPosixHookWarning(finding, language);
+      expect(message).toContain('PostToolUse');
+      expect(message).not.toMatch(/sample value|hidden-argument/);
+    }
+    expect(JSON.stringify(finding)).not.toMatch(/sample value|hidden-argument/);
+  });
+
   it('flags POSIX inline env hooks without commandWindows on win32 (including string and array entries)', () => {
     const findings = diagnoseWindowsPosixHooks(
       {
@@ -90,18 +113,18 @@ describe('diagnoseWindowsPosixHooks', () => {
       target: 'codex',
       event: 'PreToolUse',
       index: 0,
-      command: 'FOO=bar node hook.js',
+      command: '[redacted]',
       supportsCommandWindows: true,
     });
     expect(findings[1]).toMatchObject({
       event: 'PostToolUse',
       index: 1,
-      command: 'NODE_ENV=test ./lint.sh',
+      command: '[redacted]',
     });
     expect(findings[2]).toMatchObject({
       event: 'SessionStart',
       index: 0,
-      command: 'DEBUG=1 ./init.sh',
+      command: '[redacted]',
     });
   });
 
