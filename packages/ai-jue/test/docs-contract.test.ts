@@ -204,6 +204,36 @@ describe("documentation contract", () => {
     }
   });
 
+  it.each([
+    ["README.md", "为什么叫 ai-jue (AI 诀)？", "为什么需要 ai-jue？", "典型场景",
+      ["口诀", "秘诀", "诀窍"], ["配置碎片化", "经验碎片化"], ["实现功能", "修复缺陷", "代码审查", "理解项目"]],
+    ["README.en.md", "Why the name ai-jue (AI 诀)?", "Why ai-jue?", "Common scenarios",
+      ["Mnemonic", "Secret recipe", "Knack"], ["Fragmented configuration", "Fragmented experience"],
+      ["Implement a feature", "Fix a defect", "Review code", "Understand a project"]],
+  ] as const)("preserves author intent and actionable scenarios in %s", (file, name, why, scenarios, meanings, problems, tasks) => {
+    const text = readRepoFile(file);
+    const prose = markdownProse(text);
+    const section = (title: string) => {
+      const parts = prose.split("## " + title + "\n");
+      expect(parts, title).toHaveLength(2);
+      return parts[1].split(/^## /m)[0];
+    };
+    for (const word of meanings) expect(section(name)).toContain(word);
+    for (const word of [...problems, "ESLint"]) expect(section(why)).toContain(word);
+    const rows = section(scenarios).split("\n").filter(line => line.startsWith("| "));
+    for (const task of tasks) {
+      const row = rows.find(line => line.startsWith("| " + task + " |"));
+      expect(row, task).toMatch(/^\| [^|]+ \| [^|]+ \| [^|]+ \| [^|]+ \|$/);
+    }
+    const prefix = file === "README.md" ? "" : "en/";
+    for (const page of ["discover-assets", "getting-started", "migration", "presets", "cross-device-sync", "agent-quickstarts"]) {
+      expect(text).toContain(`https://jue.zenheart.site/${prefix}guide/${page}.html`);
+    }
+    const guide = readRepoFile("packages/docs", prefix, "guide/getting-started.md");
+    const commands = (source: string) => source.match(/^(?:npm install -D|npx jue apply --from claude --adapter codex).*$/gm);
+    expect(commands(text)).toEqual(commands(guide));
+  });
+
   it("keeps active bilingual contracts on the shared roots and current commands", () => {
     const stale = /\bai\.config\.js\b|\.ai\/(?:skills|commands|rules)|ai-jue\.lock|--artifact-kind|\bjue (?:format|validate|extension validate|capability update)\b|\bextension validate\b|\$ai-jue\b|jue-(?:extract|sync-local|sync-remote)\b/;
     for (const locale of ["", "en"]) {

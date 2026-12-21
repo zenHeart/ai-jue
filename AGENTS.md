@@ -268,8 +268,10 @@ When creating or reviewing public documentation:
    runnable examples.
 5. Treat every named noun as a concept-budget cost. Prefer an existing concept,
    a field, a method, or a plain behavior description.
-6. Delete any sentence whose removal leaves the current configuration,
-   implementation contract, and acceptance criteria complete.
+6. Remove redundant setup steps. Preserve the human-authored project name,
+   motivation, mission and four development scenarios in both root READMEs.
+   Refresh examples in place. Review changes to intent with the maintainer.
+   When syncing the Guide installation prompt, replace only that block.
 7. Scan both locales for stale terms and commands before declaring the
    documentation complete.
 <!-- AI-JUE:END -->

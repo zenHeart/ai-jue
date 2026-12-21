@@ -42,9 +42,6 @@ packages.forEach(pkgName => {
 
   // Create README.md
   const readmePath = path.join(packagesDir, pkgName, 'README.md');
-  // Only overwrite if it doesn't exist or is empty? User said "Create or Update", so overwrite is safer for consistency.
-  // But maybe I should read description from package.json
-  
   const readmeContent = `# ${pkgName}
 
 > ${pkg.description || 'Part of the ai-jue monorepo.'}
@@ -62,6 +59,11 @@ npm install ${pkgName}
 MIT
 `;
 
-  fs.writeFileSync(readmePath, readmeContent);
-  console.log(`Updated README.md for ${pkgName}`);
+  try {
+    fs.writeFileSync(readmePath, readmeContent, { flag: 'wx' });
+  } catch (error) {
+    if (error.code === 'EEXIST') return;
+    throw error;
+  }
+  console.log(`Created README.md for ${pkgName}`);
 });
