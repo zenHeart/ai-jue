@@ -12,7 +12,7 @@ export function gitExecutable(
     const directory = entry.replace(/^"(.*)"$/, "$1");
     if (!directory) continue;
     const candidate = path.join(directory, "git.exe");
-    if (fs.existsSync(candidate)) return candidate;
+    if (isGitFile(candidate)) return candidate;
   }
   const programFiles = env.ProgramW6432 ?? env.ProgramFiles ?? "C:\\Program Files";
   for (const candidate of [
@@ -20,7 +20,18 @@ export function gitExecutable(
     path.join(programFiles, "Git", "bin", "git.exe"),
     "C:\\app\\Git\\cmd\\git.exe",
   ]) {
-    if (fs.existsSync(candidate)) return candidate;
+    if (isGitFile(candidate)) return candidate;
   }
   return "git.exe";
+}
+
+/** A directory or inaccessible PATH entry must not mask a later Git installation. */
+function isGitFile(candidate: string): boolean {
+  try {
+    return fs.statSync(candidate, { throwIfNoEntry: false })?.isFile() === true;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "EACCES" || code === "EPERM" || code === "ENOTDIR") return false;
+    throw error;
+  }
 }

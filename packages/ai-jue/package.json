@@ -1,6 +1,6 @@
 {
   "name": "ai-jue",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "The AI coding capability management framework.",
   "bin": {
     "jue": "dist/cli.js"

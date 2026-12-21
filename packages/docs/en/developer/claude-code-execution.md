@@ -8,6 +8,16 @@ Run the candidate checks in the [delivery plan](delivery-plan.md). Use one targe
 2. Start a fresh session in a different directory. Confirm the skill list, invoke the skill explicitly and ask for the attachment content alone. Check the invocation event, resolved path and exact response.
 3. Record discovery, invocation and marker match separately. Mark restricted tools or unavailable services as unverified. Retain sanitized outcomes only.
 
+### Isolating native inventory checks
+
+On Windows, compare the fixture home with the operating system account profile first. [Codex 0.179.0](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/ext/skills/src/host_roots.rs#L149-L166) resolves `.agents/skills` through [dirs 6.0](https://docs.rs/dirs/6.0.0/dirs/fn.home_dir.html) (checked 2026-12-21). Overriding only `HOME` and `USERPROFILE` can send Node and Codex to different directories. The inventory check stops before starting a client if the profiles differ. Prepare synthetic fixtures under the system profile of a dedicated test account and run the inventory check from a separate empty directory. Record project and user discovery separately.
+
+On macOS, use a dedicated test account for Claude. If initialization times out, record whether a list response arrived and check that the probe processes exited. Leave discovery unverified if a system keychain operation blocks startup. Record discovery through explicitly added directories separately and verify automatic user discovery with the default search roots.
+
+On Windows, `smoke-personal-sync.js --native` uses a temporary home. Its preflight reports the profile mismatch before creating the Git fixture. Keep the regular sync test and run `scripts/verify-personal-skill.js` separately in a dedicated test account. Point the process’s `HOME` at that account’s system profile. Verify that `.agents/skills/review/SKILL.md` and `.claude/skills/review/SKILL.md` under it are synthetic and both `references/check.md` files contain exactly `test marker` without a trailing newline. Run the script by absolute path from an empty directory. Use this fixed fixture for inventory only and a random attachment for model checks.
+
+Preserve `PATH`, `SystemRoot`, `ComSpec` and `PATHEXT` for command resolution in Windows child processes. When testing constrained PowerShell, check the language mode, child exit code and expected output separately. Record the native Codex sandbox result independently.
+
 ## Claude native verification
 
 Claude Adapter completion evidence must come from an isolated temporary

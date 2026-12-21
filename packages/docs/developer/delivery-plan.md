@@ -66,7 +66,7 @@ node scripts/smoke-personal-sync.js --timeout --scale
 npm run docs:build
 ```
 
-安装 Codex 和 Claude Code 后，加 `--native` 检查新进程的技能列表。检查附件返回值时使用[原生验收手册](claude-code-execution.md)。
+先确认使用隔离测试账户。macOS 和 Linux 可加 `--native` 检查新进程的技能列表。Windows 将同步测试与系统用户目录下的清单检查分开执行。目录要求和附件读回步骤见[原生验收手册](claude-code-execution.md)。
 
 ## 正式包与三机验收
 

@@ -1,3 +1,7 @@
+## [3.0.2] (2026-12-21)
+
+- Require CLI 3.0.2 for Windows Git discovery. Keep the existing Claude and Codex adapter requirements.
+
 ## [3.0.1] (2026-12-20)
 
 - Require CLI and Claude adapter 3.0.1 so projects with a standalone CLAUDE.md can convert their instructions.

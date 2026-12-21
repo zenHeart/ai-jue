@@ -9,6 +9,8 @@
 
 <details><summary>手动配置、同步和故障排查</summary>
 
+Windows 上若终端能运行 Git，Jue 却提示找不到 Git，请在同一终端执行 `where.exe git` 和 `git --version`。确认 `PATH` 指向包含 `git.exe` 文件的目录。若只有 Agent 的受限 Shell 启动失败，请单独记录该工具的错误码。
+
 使用[用户级安装器](./start-with-a-prompt.md)后对 `jue` 说“帮我接收另一台电脑的技能，先检查环境”。接收用 `jue init --sync-tools git --dry-run`，在 GitHub 建仓或发布用 `jue init --sync-tools github --dry-run`。确认后去掉 `--dry-run`，通过本机包管理器补齐工具。需要登录时执行 `gh auth login --web`。已用安装器的用户可跳过下文的全局 npm 安装。
 
 在设备 A [把项目技能提升到用户目录](./user-scope-and-reuse.md)，选择要发布的技能。设备 B 绑定同一私有 Git 仓，在新会话里读回相同附件。需要让 B 的同事也能复用时，再[收录到项目](./user-scope-and-reuse.md#capture)。

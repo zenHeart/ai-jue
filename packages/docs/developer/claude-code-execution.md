@@ -8,6 +8,16 @@
 2. 在另一个目录新开会话。先确认技能列表，再显式调用并要求只返回附件内容。检查调用事件、读取位置及返回值。
 3. 分别记录发现、实际调用和标记匹配。工具受限或服务不可用时保留未核验状态。仅保留脱敏结论。
 
+### 原生清单的隔离边界
+
+Windows 上先比较测试目录与系统账户的用户目录。[Codex 0.179.0 的用户技能搜索逻辑](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/ext/skills/src/host_roots.rs#L149-L166)通过 [dirs 6.0 的系统目录](https://docs.rs/dirs/6.0.0/dirs/fn.home_dir.html)查找 `.agents/skills`（2026-12-21 核对）。仅重定向 `HOME`、`USERPROFILE` 时，Node 和 Codex 可能读取不同的目录。验收脚本遇到目录不一致会在启动客户端前停止。在专用测试账户的系统用户目录中准备合成样本，再从独立空目录运行清单检查。分别记录项目发现和用户发现。
+
+macOS 上仅在隔离测试账户中验证 Claude。初始化超时时先记录是否收到清单响应，检查本次测试进程是否已退出。系统钥匙串交互阻塞时保留未核验状态。显式指定额外目录的发现结果单独记录，用户级自动发现需在默认搜索范围内复核。
+
+Windows 的 `smoke-personal-sync.js --native` 使用临时目录，预检会在创建 Git 样本前报告目录不符。保留常规同步测试，另在专用测试账户中单独运行 `scripts/verify-personal-skill.js`。将该进程的 `HOME` 指向测试账户的系统用户目录，确认该目录下的 `.agents/skills/review/SKILL.md` 与 `.claude/skills/review/SKILL.md` 均为合成技能，且两份 `references/check.md` 的内容均为 `test marker`（无尾部换行）。从空目录用脚本绝对路径运行。此固定样本仅用于清单检查，模型验收另用随机附件。
+
+Windows 子进程需要继承 `PATH`、`SystemRoot`、`ComSpec` 和 `PATHEXT` 才能按预期查找命令。检查受限 PowerShell 时，分别验证语言模式、子命令退出码和预期输出。单独记录 Codex 原生沙箱的结果。
+
 ## Claude 原生验证
 
 Claude Adapter 的完成证据必须来自临时隔离项目。先运行目标官方静态校验，再运行

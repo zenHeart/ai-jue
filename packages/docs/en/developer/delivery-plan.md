@@ -63,7 +63,7 @@ node scripts/smoke-personal-sync.js --timeout --scale
 npm run docs:build
 ```
 
-With Codex and Claude Code installed, add `--native` to check the skill lists in fresh processes. Use the [native runbook](claude-code-execution.md) for attachment responses.
+Use an isolated test account. On macOS and Linux, add `--native` to check skill lists in fresh processes. On Windows, run sync tests and system profile inventory checks separately. See the [native runbook](claude-code-execution.md) for the required directories and attachment checks.
 
 ## Registry packages and three devices
 
