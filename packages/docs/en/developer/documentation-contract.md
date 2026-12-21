@@ -11,6 +11,12 @@ Architecture, Specifications, and Reference describe the target contract. Agent
 profiles and Developer docs describe current facts. Conflicts are fixed rather
 than guessed around.
 
+## Human-authored root README
+
+The root README explains the project's origins and the problems users face. Keep both languages aligned on the three meanings of Jue, fragmented configuration and experience, the goal of turning practice into team standards, and four tasks of implementing features, fixing defects, reviewing code and understanding a project. Give each task a usable prompt, an observable result and a way to reuse the method.
+
+Refresh examples against the implementation. Update only the installation prompt block from the corresponding Guide. Ask maintainers to review changes to the mission or removal of scenarios. Package metadata tooling creates a starter README only when the file is missing.
+
 ## Closed concept set
 
 Public terms are exactly Capability, Preset, Canonical DSL, Extension, Adapter,
