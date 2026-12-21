@@ -1,9 +1,6 @@
-# Jue 3.0.1
+# Jue 3.0.2
 
-Capture project instructions from a standalone CLAUDE.md and keep imported files inside the project. The CLI checks source selection and reports capture conflicts before creating a configuration. Windows setup, personal sync and frozen checks locate Git explicitly, including quoted PATH entries. The CLI requires semver 7.8.6 or later in the 7.x series.
+On Windows, Jue skips directories named `git.exe` and inaccessible PATH entries when looking for Git. Run the installer again to update the CLI and base preset. The Claude and Codex adapters keep their existing versions.
 
-Run the installer again to upgrade from 3.0.0. The base preset requires both the updated CLI and Claude adapter. The private VS Code extension pins the same builds.
-
-- ai-jue-adapter-claude@v3.0.1
-- ai-jue@v3.0.1
-- jue-preset-base@v3.0.1
+- ai-jue@v3.0.2
+- jue-preset-base@v3.0.2

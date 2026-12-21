@@ -1,3 +1,7 @@
+## [3.0.2] (2026-12-21)
+
+- Skip directories named `git.exe` and inaccessible Windows PATH entries so later Git installations remain discoverable.
+
 ## [3.0.1] (2026-12-20)
 
 - Validate explicit sources and check capture conflicts before creating a project configuration. Recognize quoted Windows Git paths.

@@ -9,6 +9,8 @@ After [setup](./start-with-a-prompt.md), use `/jue` in Claude Code or `$jue` in 
 
 <details><summary>Manual setup and sync commands</summary>
 
+On Windows, if Git works in a terminal but Jue cannot find it, run `where.exe git` and `git --version` in that terminal. Check that a directory on `PATH` contains a regular file named `git.exe`. If only the Agent’s restricted shell fails to start, record that tool’s error code separately.
+
 With the [user installer](./start-with-a-prompt.md), ask `jue` to “check this device before receiving my skills.” Preview with `jue init --sync-tools git --dry-run` for receiving or `jue init --sync-tools github --dry-run` for GitHub creation and publishing. Remove `--dry-run` to install missing packages with your package manager. Sign in via `gh auth login --web` when needed. Skip the global npm installation below if the installer is already in use.
 
 On device A, [promote project skills to user scope](./user-scope-and-reuse.md) and choose what to publish. Bind device B to the same private Git repository and read the same attachment in a new session. To share with B’s team, [capture the skill in the project](./user-scope-and-reuse.md#capture).

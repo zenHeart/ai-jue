@@ -1,6 +1,6 @@
 {
   "name": "jue-preset-base",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Base preset for ai-jue, providing common best-practice skills.",
   "files": [
     "commands",
@@ -30,7 +30,7 @@
     "access": "public"
   },
   "dependencies": {
-    "ai-jue": "^3.0.1",
+    "ai-jue": "^3.0.2",
     "ai-jue-adapter-claude": "^3.0.1",
     "ai-jue-adapter-codex": "^3.0.0"
   },
