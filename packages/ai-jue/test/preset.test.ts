@@ -9,6 +9,18 @@ function makeTempDir(): string {
 }
 
 describe('loadAssetsFromDir', () => {
+  it('skips empty source directories and entries without a readable asset', async () => {
+    const dir = makeTempDir();
+    try {
+      const sections = ['hooks', 'commands', 'agents', 'rules', 'skills'];
+      for (const section of sections) fs.mkdirSync(path.join(dir, section, 'empty'), { recursive: true });
+      const config = await loadAssetsFromDir(dir);
+      for (const section of sections) expect(config).not.toHaveProperty(section);
+    } finally {
+      fs.rmSync(dir, { recursive: true });
+    }
+  });
+
   it('selects a translation without enumerating sibling skills', async () => {
     const dir = makeTempDir();
     const skills = path.join(dir, 'skills');

@@ -54,7 +54,7 @@ node node_modules/vitest/vitest.mjs run packages/ai-jue/test/contextual-assets.t
 
 对照 `release-note.md` 与改动涉及的运行时包。若修复同时依赖 CLI 和 Claude 适配器，核对两个包的发布版本、基础预设的最低依赖版本、编辑器扩展的固定版本和锁文件。用候选包和正式包分别验证原文确实到达目标。
 
-在仓库根运行以下命令。候选包测试将五个工作区打包，在临时项目里安装并执行 npm 冻结重建。两种语言的教程必须包含相同的操作。同步测试用本地 Git 和两个独立用户目录，模拟超时后恢复，并检查读取范围。
+在仓库根运行以下命令。在候选包测试的 `Candidate archives` 输出中查看本次打包的工作区。脚本在临时项目安装这些归档，再执行 `npm ci`。核对每个包都有一行 `Verified 包名@版本`。两种语言的教程必须包含相同的操作。同步测试用本地 Git 和两个独立用户目录，模拟超时后恢复，并检查读取范围。
 
 ```bash
 npm ci
@@ -70,7 +70,7 @@ npm run docs:build
 
 ## 正式包与三机验收
 
-1. 发布工作流完成上传后，独立任务用 `node scripts/smoke-published-guides.js` 从 npm 安装五个指定版本，核对实际版本和双语教程操作。失败时先检查包可见性与日志，重跑验证任务。另行核对摘要和来源证明。
+1. 发布工作流完成上传后，独立任务用 `node scripts/smoke-published-guides.js` 按各工作区的 `package.json` 版本从 npm 安装。对照 `Registry packages` 清单检查每个包的 `Verified` 记录，再确认双语教程操作通过。失败时先检查包可见性与日志，重跑验证任务。另行核对摘要和来源证明。
 2. 在 macOS、Windows、Linux 的隔离账户按首页提示安装两次，换目录发现技能。Windows 分别记录原生 Shell 和受限工具的结果。
 3. 从项目晋升一项技能到个人空间。仅发布获授权的资产，另一台设备接收后再收录到项目。验证同名、附件差异和本地编辑。
 4. 启用三端原生调度，发布带随机标记的新附件。只等后台接收。分别用 Codex 和 Claude Code 新会话调用，六个返回值逐字匹配。

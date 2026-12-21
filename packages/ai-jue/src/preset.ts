@@ -142,7 +142,6 @@ async function loadNamedAssetDir(
   generated?: (name: string) => boolean,
 ): Promise<void> {
   if (!assetStat(dirPath)) return;
-  if (!config[section]) config[section] = {};
 
   const entries = selected?.size
     ? selectedEntries(dirPath, selected, userLanguage)
@@ -161,7 +160,7 @@ async function loadNamedAssetDir(
         directory && section === 'skills' ? loadAssetBundle(directory) : {},
       ]);
       const { attributes, content } = parseMarkdownWithFrontmatter(body);
-      config[section][assetName] = {
+      (config[section] ??= {})[assetName] = {
         ...metadata,
         ...attributes,
         content,
@@ -174,7 +173,7 @@ async function loadNamedAssetDir(
 
 async function loadHooks(config: MergedConfig, dirPath: string, userLanguage?: string): Promise<void> {
   if (!assetStat(dirPath)) return;
-  const hooks = (config.hooks ??= {});
+  const hooks: NonNullable<MergedConfig['hooks']> = {};
 
   const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
   const assetEntries = selectDualModeEntries('hooks', entries, userLanguage);
@@ -213,6 +212,7 @@ async function loadHooks(config: MergedConfig, dirPath: string, userLanguage?: s
       }
     }),
   );
+  if (Object.keys(hooks).length) config.hooks = hooks;
 }
 
 async function loadToolConfigs(config: MergedConfig, toolsDir: string): Promise<void> {

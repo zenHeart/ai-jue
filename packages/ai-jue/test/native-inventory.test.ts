@@ -102,3 +102,24 @@ it("passes Windows command lookup variables without inheriting unrelated values"
     vi.unstubAllEnvs();
   }
 });
+
+it.skipIf(process.platform === "win32")("cleans up a helper after the inventory CLI exits normally", async () => {
+  const script = `
+    const helper = require("node:child_process").spawn(process.execPath,
+      ["-e", "setInterval(()=>{},1000)"], { stdio: "ignore" });
+    helper.unref();
+    console.log(JSON.stringify({ pid: helper.pid }));
+    process.stdin.resume();
+  `;
+  let pid = 0;
+  try {
+    await verify(process.execPath, ["-e", script], {}, (msg: { pid: number }) => {
+      pid = msg.pid;
+      return true;
+    }, 2000);
+    expect(pid).toBeGreaterThan(0);
+    await expect.poll(() => running(pid), { timeout: 1500 }).toBe(false);
+  } finally {
+    if (pid && running(pid)) process.kill(pid, "SIGKILL");
+  }
+});

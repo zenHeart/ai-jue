@@ -40,6 +40,7 @@ export function mcp(scope: ApplyScope = "project"): CapabilityMapping<CanonicalM
     return mergedJsonFile<CanonicalMcp>({
       filePath: (root) => path.join(root, ".claude.json"),
       key: "mcpServers",
+      keyMode: "entries",
       toCanonical: toCanonicalMcp,
       toNative: (canonical) => toNativeMcp(canonical, scope),
     });

@@ -14,6 +14,8 @@ Windows 上先比较测试目录与系统账户的用户目录。[Codex 0.179.0 
 
 macOS 上仅在隔离测试账户中验证 Claude。初始化超时时先记录是否收到清单响应，检查本次测试进程是否已退出。系统钥匙串交互阻塞时保留未核验状态。显式指定额外目录的发现结果单独记录，用户级自动发现需在默认搜索范围内复核。
 
+macOS 和 Linux 上，清单脚本为每次探测创建独立进程组。无论收到有效回复还是超时，脚本都会清理该组内残留的助手进程。删除测试目录前，确认没有进程仍在使用它。
+
 Windows 的 `smoke-personal-sync.js --native` 使用临时目录，预检会在创建 Git 样本前报告目录不符。保留常规同步测试，另在专用测试账户中单独运行 `scripts/verify-personal-skill.js`。将该进程的 `HOME` 指向测试账户的系统用户目录，确认该目录下的 `.agents/skills/review/SKILL.md` 与 `.claude/skills/review/SKILL.md` 均为合成技能，且两份 `references/check.md` 的内容均为 `test marker`（无尾部换行）。从空目录用脚本绝对路径运行。此固定样本仅用于清单检查，模型验收另用随机附件。
 
 Windows 子进程需要继承 `PATH`、`SystemRoot`、`ComSpec` 和 `PATHEXT` 才能按预期查找命令。检查受限 PowerShell 时，分别验证语言模式、子命令退出码和预期输出。单独记录 Codex 原生沙箱的结果。

@@ -1,3 +1,7 @@
+## [3.1.3] (2026-12-22)
+
+- Preserve unlisted user MCP servers in config.toml and skip reformatting equivalent settings.
+
 ## [3.1.1] (2026-12-21)
 
 - Carry project rules into the managed AGENTS.md block and expose project commands as explicit-only jue-command-<id> skills. Reject name conflicts before writing.

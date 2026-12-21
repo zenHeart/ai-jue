@@ -3,7 +3,7 @@ import os from "os";
 import { projectGitFindings } from "../project-git";
 import { sourceRoot, workspaceRoot } from "../paths";
 import pc from "picocolors";
-import { checkExecution, diagnoseLinkPattern } from "ai-jue-core";
+import { CapabilityRegistry, checkExecution, diagnoseLinkPattern } from "ai-jue-core";
 import type {
   ApplyScope,
   CanonicalDocument,
@@ -18,6 +18,7 @@ import { loadConfig, MergedConfig, toCanonicalDocument } from "../config";
 import { resolveFinalConfig } from "../resolver";
 import { instructionsForTarget, resolveAdapterWriteContext } from "../core-apply";
 import {
+  capabilityEntries,
   ExtensionPackageIssue,
   loadCapabilityRegistry,
   loadExtensionGuarded,
@@ -251,10 +252,12 @@ export const handler = async (argv: Arguments) => {
       const { runExtensionFixtureCheck, runExtensionValidate } = await import("./extension");
       const result = runExtensionValidate(extension, { cwd: configRoot });
       if (result.issues.length) throw new Error(result.issues.map(issue => issue.message).join("; "));
-      const candidates = loadExtensionGuarded(result.entryPath).adapters;
+      const definition = loadExtensionGuarded(result.entryPath);
+      const candidates = definition.adapters;
       const selected = adapter ? candidates.find(item => item.id === adapter) : candidates.length === 1 && candidates[0];
       if (!selected) throw new Error("Select one Adapter with --adapter.");
-      const checks = await runExtensionFixtureCheck(selected, String(argv.fixtures));
+      const registry = new CapabilityRegistry(capabilityEntries(result, definition));
+      const checks = await runExtensionFixtureCheck(selected, String(argv.fixtures), registry);
       process.stdout.write(JSON.stringify(checks.map(({ name, ok }) => ({ name, ok }))) + "\n");
       if (!checks.length || checks.some(check => !check.ok)) process.exitCode = 2;
       return;

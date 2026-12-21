@@ -6,6 +6,24 @@
 
 在 Grok Build 直接说“使用 jue 技能”。在本机用 `grok inspect --json` 核对实际加载的位置，对外只分享验证结论。
 
+## 技能同名或找不到时 {#which-copy}
+
+如果已经安装了个人入口，先检查项目里的副本。以下命令适用于本地安装了 Jue 的项目。全局安装时直接运行 `jue inspect --assets --adapter codex`。按需将 `codex` 换成 `claude` 或 `grok`。
+
+```bash
+npx jue inspect --assets --adapter codex
+```
+
+在 `skills` 里找到技能名，按 `locations` 核对目录。`sameName: true` 表示盘点发现多份同名文件。先比较正文和附件，确认哪些由团队维护、哪些属于个人。不同客户端可能需要各自的副本。保留原件，给用途不同的技能取不同名称。
+
+2026-12-22 在 macOS 用 Jue 3.1.4 将同一份 `jue` 写入项目和个人目录，得到以下结果。
+
+| 客户端 | 实测与下一步 |
+| --- | --- |
+| Codex 0.179.0 | `skills/list` 同时列出两个启用项。核对 `.agents/skills` 和 `~/.agents/skills`，再决定使用哪一份。 |
+| Claude Code 2.1.353 | 初始化清单只列出一项。用下方附件检查确认实际来源。 |
+| Grok CLI 1.0.116 | `grok inspect --json` 中 `projectTrusted` 为 `false` 时，只列出了用户副本。检查 `skills[].source.type` 和 `skills[].source.path`。保留现有信任设置。 |
+
 ## 验证附件
 
 1. 用[示例](./getting-started.md)的检查清单，给正文之外的附件写入独有的非敏感标记。

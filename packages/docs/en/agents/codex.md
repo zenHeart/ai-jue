@@ -1,6 +1,6 @@
 # Codex
 
-Project rules appear in the managed block of `AGENTS.md`. Path patterns and `alwaysApply` travel as guidance. Codex interprets the scope when reading the instructions. Project commands become explicitly invoked skills named `$jue-command-<id>`. For example, use `$jue-command-repo-governance` after repository bootstrap. A matching skill name blocks generation. Native reads expose the resulting instructions and skills. Both mappings are graded `degraded` because the native shapes differ from the source.
+Project rules appear in the managed block of `AGENTS.md`. Path patterns and `alwaysApply` travel as guidance. Codex interprets the scope when reading the instructions. Project commands become explicitly invoked skills named `$jue-command-<id>`. For example, use `$jue-command-repo-governance` after repository bootstrap. An existing skill with the generated command name blocks that conversion. For matching project and user skills, [check both locations](../guide/agent-quickstarts.md#which-copy). Native reads expose the resulting instructions and skills. Both mappings are graded `degraded` because the native shapes differ from the source.
 
 See [project instructions](https://developers.openai.com/codex/guides/agents-md/) and [skill invocation policy](https://developers.openai.com/codex/skills/) (checked 2026-12-21).
 
@@ -28,9 +28,9 @@ skills, commands, tools, MCP config, hooks, assets, apps, and marketplace metada
 | Artifact | project-native config or Codex Plugin (`.codex-plugin/plugin.json`) |
 | Confirm | Plugin: real `codex plugin marketplace add`+`plugin add`+`plugin list --json` (isolated `CODEX_HOME`); project/user: no equivalent native validator, honestly reports `unconfirmed` |
 
-With `scope: "user"`, the Adapter currently writes only MCP to the user-root
-configuration. Other Canonical capabilities fail before writing instead of
-being projected into a user root with project semantics.
+User scope supports instructions in `~/.codex/AGENTS.md`, skills in `~/.agents/skills/` and MCP. Commands, agents and hooks fail before writing in user scope.
+
+With `--scope user`, Jue updates the named [MCP servers](https://developers.openai.com/codex/mcp/) in `~/.codex/config.toml`. Each supplied definition replaces the entry with that name. Other servers stay in place. Preview with `--dry-run` and verify the names before applying. (Checked 2026-12-22.)
 
 ## 3. Conversion boundary
 
