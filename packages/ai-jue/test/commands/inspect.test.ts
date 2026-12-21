@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { handler, runExtensionDiagnostics, runProjectLinkDiagnostics } from "../../src/commands/inspect";
 import { initI18n } from "../../src/i18n";
 import { logger } from "../../src/logger";
+import { createTempProject } from "../helpers/temp-project";
 
 const CLAUDE_ADAPTER = "ai-jue-adapter-claude";
 const OPENCLAW_ADAPTER = "ai-jue-adapter-openclaw";
@@ -226,7 +227,8 @@ describe("runExtensionDiagnostics", () => {
 describe("inspect handler configuration failures", () => {
   it("fails closed without loading the Extension or echoing secrets", async () => {
     await initI18n("en");
-    const root = tempDir();
+    const root = createTempProject("jue-inspect-config-");
+    tempDirs.push(root);
     const extensionRoot = tempDir();
     const importSignal = "__JUE_INSPECT_CONFIG_GUARD_IMPORTED__";
     const secret = "fake-secret-value-test-fixture";
@@ -259,6 +261,6 @@ describe("inspect handler configuration failures", () => {
     expect(process.exitCode).toBe(1);
     expect(errors.join("\n")).not.toContain(secret);
     expect((globalThis as { __JUE_INSPECT_CONFIG_GUARD_IMPORTED__?: unknown }).__JUE_INSPECT_CONFIG_GUARD_IMPORTED__).toBeUndefined();
-    expect(fs.readdirSync(root)).toEqual(["jue.config.js"]);
+    expect(fs.readdirSync(root).sort()).toEqual([".git", "jue.config.js"]);
   });
 });

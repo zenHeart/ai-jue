@@ -15,6 +15,7 @@ import {
 import type { MergedConfig } from "../../src/config";
 import { initI18n } from "../../src/i18n";
 import { logger } from "../../src/logger";
+import { createTempProject } from "../helpers/temp-project";
 
 beforeAll(async () => {
   await initI18n("en");
@@ -243,7 +244,7 @@ describe("runAdapterList per-adapter isolation", () => {
   });
 
   it("does not discover installed Adapter packages outside the config boundary", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-trust-boundary-"));
+    const root = createTempProject("jue-trust-boundary-");
     const originalCwd = process.cwd();
     fs.writeFileSync(
       path.join(root, "jue.config.js"),
@@ -261,7 +262,7 @@ describe("runAdapterList per-adapter isolation", () => {
   });
 
   it("fails closed before Adapter preparation even when watch is requested", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-invalid-config-"));
+    const root = createTempProject("jue-apply-invalid-config-");
     const secret = "fake-secret-value-test-fixture";
     fs.writeFileSync(
       path.join(root, "jue.config.js"),
@@ -280,7 +281,7 @@ describe("runAdapterList per-adapter isolation", () => {
       expect(process.exitCode).toBe(1);
       expect(spawnMock).not.toHaveBeenCalled();
       expect(errors.join("\n")).not.toContain(secret);
-      expect(fs.readdirSync(root)).toEqual(["jue.config.js"]);
+      expect(fs.readdirSync(root).sort()).toEqual([".git", "jue.config.js"]);
     } finally {
       process.chdir(originalCwd);
       fs.rmSync(root, { recursive: true, force: true });
@@ -289,7 +290,7 @@ describe("runAdapterList per-adapter isolation", () => {
   }, 2000);
 
   it("preserves the current exit code when watch shuts down", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-watch-exit-"));
+    const root = createTempProject("jue-apply-watch-exit-");
     fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports = {};\n");
     const originalCwd = process.cwd();
     const initialSigint = new Set(process.listeners("SIGINT"));
@@ -378,7 +379,7 @@ describe("runAdapterList per-adapter isolation", () => {
     "keeps the config project and isolated user root unchanged during --%s",
     async (mode) => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), `jue-${mode}-zero-write-`));
-      const projectRoot = path.join(root, "project");
+      const projectRoot = createTempProject("project-", root);
       const userHome = path.join(root, "home");
       const skillRoot = path.join(projectRoot, "vendor", "neutral-skill");
       fs.mkdirSync(skillRoot, { recursive: true });
@@ -660,7 +661,7 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
   });
 
   it("does not load installed unlisted Adapters when config.extensions is declared", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-extensions-allowlist-"));
+    const root = createTempProject("jue-extensions-allowlist-");
     const unlistedPkg = path.join(root, "node_modules", "ai-jue-adapter-unlisted");
     const marker = path.join(root, "unlisted-loaded.marker");
     fs.mkdirSync(unlistedPkg, { recursive: true });

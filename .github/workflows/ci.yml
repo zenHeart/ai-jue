@@ -34,8 +34,14 @@ jobs:
     - name: Build
       run: npm run build
       
-    - name: Test
-      run: npm test
+    - name: Test without writing to the checkout enclosing TMPDIR
+      run: |
+        outer=$(mktemp -d)
+        git init -q "$outer"
+        mkdir "$outer/tmp"
+        TMPDIR="$outer/tmp" npm test
+        changes=$(git -C "$outer" status --porcelain --ignored -- . ':(exclude)tmp')
+        test -z "$changes" || { echo "Tests changed the enclosing repository"; exit 1; }
 
     - name: Tracked-file privacy scan
       run: npm run test:security-scan && npm run security-scan:tracked

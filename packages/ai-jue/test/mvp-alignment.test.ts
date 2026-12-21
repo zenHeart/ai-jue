@@ -1,9 +1,9 @@
 import fs from "fs";
-import os from "os";
 import path from "path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { handler as applyHandler } from "../src/commands/apply";
 import { initI18n } from "../src/i18n";
+import { createTempProject } from "./helpers/temp-project";
 
 const originalCwd = process.cwd();
 const roots: string[] = [];
@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 function tempRoot(label: string): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), label));
+  const root = createTempProject(label);
   roots.push(root);
   return root;
 }
