@@ -76,3 +76,13 @@ unavailable checks explicit. Use synthetic data and an isolated profile.
 Update both locales using `references/README-template.md` and
 `references/README-template.en.md`. Run `npm run release-gate` and
 `git diff --check` before delivery.
+
+## 7. Check release dependencies
+
+Compare the registry packages in `scripts/smoke-published-guides.js` with
+`release-note.md`. Verify every out-of-batch dependency with
+`npm view <name>@<version> version --registry=https://registry.npmjs.org`.
+For a new package, isolate its authorized first publish, check the package's
+trusted publisher against the repository and workflow, and install the exact
+version from npm in an empty project before making it a shared release
+dependency. Record archive and registry results separately.
