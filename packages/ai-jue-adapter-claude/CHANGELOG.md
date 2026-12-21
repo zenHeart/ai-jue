@@ -1,3 +1,7 @@
+## [3.1.2] (2026-12-22)
+
+- Diagnose the Windows command written to the native hook, falling back to the default script for blank overrides.
+
 ## [3.0.1] (2026-12-20)
 
 - Read standalone CLAUDE.md instructions and keep project file imports inside the project.

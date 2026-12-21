@@ -104,9 +104,8 @@ export async function write(canonical: CanonicalDocument, writeContext: WriteCon
       target: TARGET,
       platform: writeContext.platform,
       language: writeContext.language,
-      // Claude Code's native hook schema has no `commandWindows` field, so
-      // `command` still runs on Windows even if Canonical carries one.
-      supportsCommandWindows: false,
+      // The Windows projection places the override in Claude's native command.
+      supportsCommandWindows: true,
     });
   }
 

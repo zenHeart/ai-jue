@@ -1,3 +1,7 @@
+## [3.1.2] (2026-12-22)
+
+- Require CLI and Claude adapter versions with corrected Windows hook checks.
+
 ## [3.1.1] (2026-12-21)
 
 - Require the Codex adapter that delivers project commands as explicit skills. The user installer continues to select only the jue skill.

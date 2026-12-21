@@ -54,7 +54,7 @@ function toNativeHooks(canonical: Record<string, any>): Record<string, NativeHoo
         {
           type: entry.type ?? "command",
           command:
-            process.platform === "win32" && entry.commandWindows !== undefined
+            process.platform === "win32" && entry.commandWindows?.trim()
               ? entry.commandWindows
               : entry.script,
           ...(entry.async !== undefined ? { async: entry.async } : {}),

@@ -1,3 +1,7 @@
+## [3.1.2] (2026-12-22)
+
+- Use Core 3.1.2 for Windows hook diagnostics.
+
 ## [3.1.1] (2026-12-21)
 
 - Refresh the setup guide and installer pairing for the Codex governance fix.

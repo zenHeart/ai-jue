@@ -39,7 +39,7 @@ metadata and authorization are preserved by the Adapter or handled as Artifact i
 facets. Jue manages one hook representation per layer.
 
 Hooks may provide both `script` and `commandWindows` for platform-specific commands.
-Codex's native `command` and `commandWindows` fields round-trip without loss.
+Codex's native `command` and `commandWindows` fields round-trip without loss. On Windows, the preview checks the selected command for POSIX environment assignments and reports the event without printing the command.
 
 ## 4. Current gaps
 

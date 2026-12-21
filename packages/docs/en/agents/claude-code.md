@@ -74,8 +74,7 @@ making the boundary finer-grained than Jue's six atomic Capability types.
 | Artifact | project-native config, or a Claude Plugin (`.claude-plugin/plugin.json` plus component directories, manifest optional) |
 | Confirm | `claude plugin validate <path> [--strict]`; headless `system/init` (see §3) |
 
-Hook objects may provide both `script` and `commandWindows`. Windows writes prefer
-`commandWindows`. Verify each command in its target shell.
+Hook objects may provide both `script` and `commandWindows`. On Windows, the native `command` uses a nonblank `commandWindows` or falls back to `script`. If that command starts with a POSIX environment assignment, the preview warns by event and hides the command text. Verify each command in its target shell.
 
 ## 3. Conversion boundary
 

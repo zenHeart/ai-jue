@@ -68,42 +68,31 @@ describe("claude-code hooks Windows POSIX inline-env diagnostic warning", () => 
     });
   });
 
-  it("does not emit non-native commandWindows into Claude JSON and still warns on Windows when command has POSIX inline env", async () => {
+  it.each(["project", "plugin"] as const)("diagnoses the command projected on Windows for %s", async (artifactKind) => {
+    setProcessPlatform("win32");
     const root = tempDir("jue-claude-win-cmdwin-");
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const canonical: CanonicalDocument = {
+    const changes = await write({
       hooks: {
-        PostToolUse: {
-          matcher: "Edit",
-          type: "command",
-          script: "NODE_ENV=test ./scripts/lint.sh",
-          commandWindows: "powershell -NoProfile -File .\\scripts\\lint.ps1",
-        },
+        PostToolUse: [
+          { script: "MODE=test lint.sh", commandWindows: "node lint.js" },
+          { script: "node check.js", commandWindows: "MODE=sample node check.js" },
+          { script: "MODE=other node fallback.js", commandWindows: "  " },
+        ],
       },
-    };
-
-    const changes = await write(canonical, {
-      scope: "project",
-      artifactRoot: root,
-      artifactKind: "plugin",
-      platform: "win32",
-      language: "en",
-    });
-
-    expect(warnSpy).toHaveBeenCalledTimes(1);
-    const message = String(warnSpy.mock.calls[0]?.[0]);
-    expect(message).toContain("windows-posix-inline-env");
-    expect(message).toContain("no native `commandWindows`");
-
+    }, { scope: "project", artifactRoot: root, artifactKind, language: "en" });
+    expect(warnSpy).toHaveBeenCalledTimes(2);
+    expect(warnSpy.mock.calls[0][0]).toContain("PostToolUse[1]");
+    expect(warnSpy.mock.calls[1][0]).toContain("PostToolUse[2]");
+    expect(JSON.stringify(warnSpy.mock.calls)).not.toMatch(/MODE=|sample|other/);
     applyChangesOrThrow(root, changes);
-    const hooksJson = JSON.parse(
-      fs.readFileSync(path.join(root, "hooks", "hooks.json"), "utf8"),
-    );
-    expect(hooksJson.hooks.PostToolUse[0].hooks[0]).toEqual({
-      type: "command",
-      command: "NODE_ENV=test ./scripts/lint.sh",
-    });
-    expect(hooksJson.hooks.PostToolUse[0].hooks[0]).not.toHaveProperty("commandWindows");
+    const file = artifactKind === "project" ? ".claude/settings.json" : "hooks/hooks.json";
+    const entries = JSON.parse(fs.readFileSync(path.join(root, file), "utf8")).hooks.PostToolUse;
+    expect(entries.map((entry: { hooks: unknown[] }) => entry.hooks[0])).toEqual([
+      { type: "command", command: "node lint.js" },
+      { type: "command", command: "MODE=sample node check.js" },
+      { type: "command", command: "MODE=other node fallback.js" },
+    ]);
   });
 
   it("uses process.platform when writeContext.platform is omitted", async () => {
