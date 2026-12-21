@@ -561,6 +561,15 @@ describe("documentation contract", () => {
     }
   });
 
+  it("distinguishes MCP ownership proposals and native confirmation", () => {
+    for (const locale of ["", "en"]) {
+      const proposal = readRepoFile("packages/docs", locale, "developer/rfcs/0013-mcp-ownership.md");
+      for (const term of ["Proposed", "issues/22", "mcp.servers", "unconfirmed", "WorkBuddy"]) {
+        expect(proposal).toContain(term);
+      }
+    }
+  });
+
   it("reads sidebar bindings only from the default defineConfig", () => {
     const config = `export default withMermaid(defineConfig({
       locales: {
