@@ -1,8 +1,5 @@
-# Jue 3.1.2
+# Antigravity Adapter 3.1.0
 
-Windows hook checks follow the command selected for the target. Warnings identify the event and omit command text. Existing installations can upgrade by refreshing the base preset and lockfile.
+The bundled plugin example passes Agy 1.6.1 strict validation with MCP enabled. Both guides show how to preview and verify the output in an independent Git root.
 
-- ai-jue-core@v3.1.2
-- ai-jue-adapter-claude@v3.1.2
-- ai-jue@v3.1.2
-- jue-preset-base@v3.1.2
+- ai-jue-adapter-antigravity@v3.1.0

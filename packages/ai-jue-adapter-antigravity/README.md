@@ -10,9 +10,11 @@ npx jue apply --adapter antigravity --dry-run
 ```
 
 项目组件写入 `.agents/`，用户组件写入 `~/.gemini/config/`。命令转换为 Agy 技能。
-使用 CLI 2.5.1 或更高版本时，`tools.antigravity.pluginManifest` 指定生成插件的名称和版本。
+`tools.antigravity.pluginManifest` 指定生成插件的名称和版本。
 
 ## 在 Agy 中验证插件
+
+使用独立 Git 根目录输出插件。插件和 MCP 服务使用短名称，为工具名留出空间。
 
 在生成的插件目录执行以下命令。检查列表中的插件名、版本、技能和启用状态。
 
