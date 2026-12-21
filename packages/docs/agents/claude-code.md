@@ -21,6 +21,8 @@
 >
 > 探测环境：`claude` CLI `2.1.219`（2026-07-26）。
 
+使用 `--scope user` 时，Jue 按名称更新 `~/.claude.json` 中的 [MCP 服务](https://code.claude.com/docs/en/mcp)。每项定义完整替换同名服务，保留其他服务。先用 `--dry-run` 预览，核对名称后再应用。（2026-12-22 核对）
+
 ## 1. 官方能力表面
 
 Claude Code 同时支持项目级 `.claude/` 配置与可分发 Plugin。

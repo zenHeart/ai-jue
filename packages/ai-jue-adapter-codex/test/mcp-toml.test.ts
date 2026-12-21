@@ -2,6 +2,9 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
+import { applyChangesOrThrow } from "ai-jue-core";
+import { parse } from "@iarna/toml";
+import { write } from "../src/write";
 import { read } from "../src/read";
 
 describe("codex project MCP TOML reading", () => {
@@ -17,6 +20,35 @@ describe("codex project MCP TOML reading", () => {
     for (const root of roots.splice(0)) {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it("replaces only supplied user servers without mixing transports", async () => {
+    const home = tempRoot("user");
+    fs.mkdirSync(path.join(home, ".codex"));
+    const file = path.join(home, ".codex/config.toml");
+    fs.writeFileSync(file, [
+      'model = "fixture"', '[mcp_servers.keep]', 'command = "existing"',
+      '[mcp_servers.demo]', 'url = "https://example.org"',
+    ].join("\n"));
+    const doc = { mcp: { servers: { demo: { command: "node", args: ["server.js"] } } } };
+    const ctx = { artifactRoot: home, artifactKind: "project", scope: "user" } as const;
+    applyChangesOrThrow(home, await write(doc, ctx));
+    expect(parse(fs.readFileSync(file, "utf8"))).toEqual({
+      model: "fixture",
+      mcp_servers: { keep: { command: "existing" }, ...doc.mcp.servers },
+    });
+    expect(await write(doc, ctx)).toEqual([]);
+  });
+
+  it("avoids reformatting equivalent user settings or dropping comments on a no-op", async () => {
+    const home = tempRoot("unchanged");
+    fs.mkdirSync(path.join(home, ".codex"));
+    const file = path.join(home, ".codex/config.toml");
+    fs.writeFileSync(file, '# note\n[mcp_servers.demo]\ncommand="node"\n');
+    expect(await write(
+      { mcp: { servers: { demo: { command: "node" } } } },
+      { artifactRoot: home, artifactKind: "project", scope: "user" },
+    )).toEqual([]);
   });
 
   it("parses real TOML [mcp_servers.*] tables from .codex/config.toml", async () => {

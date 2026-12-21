@@ -28,9 +28,9 @@ skills, commands, tools, MCP config, hooks, assets, apps, and marketplace metada
 | Artifact | project-native config or Codex Plugin (`.codex-plugin/plugin.json`) |
 | Confirm | Plugin: real `codex plugin marketplace add`+`plugin add`+`plugin list --json` (isolated `CODEX_HOME`); project/user: no equivalent native validator, honestly reports `unconfirmed` |
 
-With `scope: "user"`, the Adapter currently writes only MCP to the user-root
-configuration. Other Canonical capabilities fail before writing instead of
-being projected into a user root with project semantics.
+User scope supports instructions in `~/.codex/AGENTS.md`, skills in `~/.agents/skills/` and MCP. Commands, agents and hooks fail before writing in user scope.
+
+With `--scope user`, Jue updates the named [MCP servers](https://developers.openai.com/codex/mcp/) in `~/.codex/config.toml`. Each supplied definition replaces the entry with that name. Other servers stay in place. Preview with `--dry-run` and verify the names before applying. (Checked 2026-12-22.)
 
 ## 3. Conversion boundary
 

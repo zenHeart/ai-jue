@@ -32,6 +32,8 @@ commands、tools、MCP config、hooks、assets、apps 和 marketplace metadata�
 `~/.codex/config.toml` 的 MCP 配置。`commands`、`agents` 与 `hooks` 在写入前
 显式失败，避免把未核验的 project 语义投影到用户根。
 
+使用 `--scope user` 时，Jue 按名称更新 `~/.codex/config.toml` 中的 [MCP 服务](https://developers.openai.com/codex/mcp/)。每项定义完整替换同名服务，保留其他服务。先用 `--dry-run` 预览，核对名称后再应用。（2026-12-22 核对）
+
 ## 3. 转换边界
 
 - `AGENTS.md` 的层级作用域必须保留，不能压平成无范围文本。

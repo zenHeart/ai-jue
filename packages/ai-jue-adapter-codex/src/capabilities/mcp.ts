@@ -1,7 +1,8 @@
 import fs from "fs";
+import { isDeepStrictEqual } from "node:util";
 import path from "path";
 import { parse as parseToml, stringify as stringifyToml } from "@iarna/toml";
-import { assertNoLiteralCredentials, hashArtifactContent, mergedJsonFile } from "ai-jue-core";
+import { assertNoLiteralCredentials, computeMergedJsonKey, hashArtifactContent, mergedJsonFile } from "ai-jue-core";
 import type { ApplyScope, ArtifactChange, CapabilityMapping } from "ai-jue-core";
 import type { CodexArtifactKind } from "./layout";
 
@@ -119,8 +120,9 @@ export function mcp(
           throw new Error("Existing Codex config.toml is invalid and cannot be merged");
         }
       }
-      const merged = { ...parsed, mcp_servers: toNativeUserMcp({ servers }) };
-      const finalRaw = stringifyToml(JSON.parse(JSON.stringify(merged)));
+      const merged = computeMergedJsonKey(parsed, "mcp_servers", toNativeUserMcp({ servers }), "entries");
+      if (isDeepStrictEqual(parsed, merged)) return [];
+      const finalRaw = stringifyToml(merged as Parameters<typeof stringifyToml>[0]);
       if (existingRaw !== undefined && existingRaw.trim() === finalRaw.trim()) return [];
       const change: ArtifactChange = {
         target,
