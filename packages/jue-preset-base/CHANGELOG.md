@@ -1,3 +1,7 @@
+## [3.1.7] (2026-12-22)
+
+- Use Jue 3.1.7 and guide users through Git exclusions before sharing personal skills.
+
 ## [3.1.6] (2026-12-22)
 
 - Require Jue 3.1.6 so the user installer includes the personal skill restore safeguards.

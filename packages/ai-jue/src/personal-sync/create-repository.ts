@@ -7,7 +7,8 @@ import {
   packageManagerSpawnOptions,
 } from "../package-manager";
 import { resolvePackageEntry } from "../package-resolver";
-import { gitExecutable } from "../git-executable";
+import { ASSET_DIR, CONFIG_FILE } from "../paths";
+import { git, stagePublication } from "./git";
 import { capture, type Target } from "./skills";
 
 /** Build and validate the initial asset commit locally before asking GitHub to create the private repository. */
@@ -51,7 +52,7 @@ export async function createRepository(
         ]),
       ),
     };
-    fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports = " + JSON.stringify(config, null, 2) + ";\n");
+    fs.writeFileSync(path.join(root, CONFIG_FILE), "module.exports = " + JSON.stringify(config, null, 2) + ";\n");
     fs.writeFileSync(path.join(root, ".gitignore"), "node_modules/\n/.ai-jue/\n");
     if (from) await capture(os.homedir(), from, names, root, false);
     const install = spawnSync(
@@ -67,14 +68,9 @@ export async function createRepository(
     );
     if (install.status !== 0)
       throw new Error("Could not lock the initial asset dependencies.");
-    const git = (...args: string[]) =>
-      execFileSync(gitExecutable(), ["-c", "core.hooksPath=" + os.devNull, ...args], {
-        cwd: root,
-        stdio: "pipe",
-      });
-    git("init", "-b", "main");
-    git("add", ".");
-    git("commit", "-m", "Initialize personal AI skills");
+    git(root, "init", "-b", "main");
+    stagePublication(root, ".gitignore", CONFIG_FILE, "package.json", "package-lock.json", ...(from ? [ASSET_DIR] : []));
+    git(root, "commit", "-m", "Initialize personal AI skills");
     execFileSync(
       "gh",
       [

@@ -270,6 +270,17 @@ async function setup(): Promise<void> {
   ]);
   await update();
 }
+/** A diff shows one file, but publishing sends the whole skill, including deletions. */
+async function publishSkill(key: string, version?: string): Promise<void> {
+  const args = ["apply", "--sync", "--publish", key];
+  if (version) args.push("--trust-revision", version);
+  const summary = await run([...args, "--dry-run"]);
+  if (await confirm("Publish " + key + "?\n" + summary, "Publish")) {
+    await run(args);
+    await update();
+  }
+}
+
 async function manage(device: Device): Promise<void> {
   if (!device.targets) return setup();
   const action = await vscode.window.showQuickPick([...actions], {
@@ -328,13 +339,7 @@ async function manage(device: Device): Promise<void> {
       },
     );
     if (!name) return;
-    const args = ["apply", "--sync", "--publish", target + "/" + name];
-    const summary = await run([...args, "--dry-run"]);
-    if (await confirm(summary, "Publish")) {
-      await run(args);
-      await update();
-    }
-    return;
+    return publishSkill(target + "/" + name);
   }
   const key = await vscode.window.showInputBox({
     prompt: "Skill to compare or restore (TARGET/NAME)",
@@ -416,20 +421,7 @@ async function manage(device: Device): Promise<void> {
     ], true);
     await reportReceive(receipt);
   }
-  if (
-    choice === "Publish local" &&
-    (await confirm("Publish the saved local skill " + key + "?", "Publish"))
-  ) {
-    await run([
-      "apply",
-      "--sync",
-      "--publish",
-      key,
-      "--trust-revision",
-      result.version,
-    ]);
-    await update();
-  }
+  if (choice === "Publish local") await publishSkill(key, result.version);
 }
 export function activate(context: vscode.ExtensionContext) {
   const status = vscode.window.createStatusBarItem(

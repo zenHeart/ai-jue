@@ -36,6 +36,8 @@ An update reporting **Local edits** keeps your changes. For a **Conflict**, clic
 
 Confirm **Use incoming** to replace the entire selected skill, including its attachments. Check the updated file count and any remaining conflicts. Open **Compare and resolve** again to start with the next conflict.
 
+Choose **Publish local** to review the change summary for the entire skill, including attachments and deletions. Confirm **Publish** to send it.
+
 | Task | Command |
 | --- | --- |
 | List skills on the old device | `jue init --from claude --scope user --dry-run` |
@@ -49,6 +51,8 @@ Confirm **Use incoming** to replace the entire selected skill, including its att
 | Restore a historical skill | `jue inspect --sync --history`, then `jue apply --sync --restore claude/review --revision COMMIT` |
 | Undo the last local write | Disable automatic receive, then run `jue apply --sync --undo` |
 | Disconnect | `jue apply --sync --disconnect` keeps the installed skills |
+
+If you see `Git excluded`, Jue stopped before creating the remote repository or publishing a commit. Check the repository and skill `.gitignore` files and your global Git ignore rules. Keep private files excluded. Place only approved attachments in allowed paths, update their references in the skill and preview again.
 
 Copy the full `revision` from history. Choose a commit containing the skill’s `SKILL.md` and add `--dry-run` to review the files and attachments. Once you confirm the changes, omit `--dry-run` to publish that version of the skill as a new commit.
 
