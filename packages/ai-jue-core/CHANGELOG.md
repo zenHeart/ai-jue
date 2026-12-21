@@ -1,3 +1,7 @@
+## [3.1.4] (2026-12-22)
+
+- Reject literal token query parameters in Canonical and native assets. Use runtime placeholders for credentials.
+
 ## [3.1.3] (2026-12-22)
 
 - Support updating named entries in a shared configuration map while preserving unrelated definitions.

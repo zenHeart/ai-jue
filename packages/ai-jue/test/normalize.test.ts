@@ -4,6 +4,13 @@ import { describe, it, expect } from 'vitest';
 import { normalizeConfig } from '../src/normalize';
 
 describe('normalizeConfig', () => {
+  it('preserves the distinction between omitted and explicitly empty sections', () => {
+    const sections = { commands: {}, rules: {}, agents: {}, hooks: {}, skills: {} };
+    const normalized = normalizeConfig({});
+    for (const section of Object.keys(sections)) expect(normalized).not.toHaveProperty(section);
+    expect(normalizeConfig(sections)).toMatchObject(sections);
+  });
+
   it('leaves provider selection to explicit target settings', () => {
     const tools = { openclaw: { bundleAdapter: 'ai-jue-adapter-claude' } };
     expect(normalizeConfig({ tools }).tools).toEqual(tools);

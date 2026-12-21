@@ -251,6 +251,15 @@ export function loadExtensionGuarded(entryPath: string): ExtensionDefinition {
   return definition;
 }
 
+/** Share owner identity without importing a fixture Extension a second time. */
+export function capabilityEntries(
+  pkg: Pick<ResolvedExtensionPackage, 'name' | 'version'>,
+  definition: ExtensionDefinition,
+) {
+  const owner = `${pkg.name}@${pkg.version}`;
+  return (definition.capabilities ?? []).map(registration => ({ registration, owner }));
+}
+
 /**
  * Builds the per-run Capability registry from explicitly trusted Extension
  * packages. Registry construction is deliberately separate from Adapter
@@ -261,7 +270,7 @@ export function loadCapabilityRegistry(
   pathOrPackages: readonly string[],
   baseDir: string = process.cwd(),
 ): CapabilityRegistry {
-  const entries: Array<{ registration: NonNullable<ExtensionDefinition['capabilities']>[number]; owner: string }> = [];
+  const entries = [];
   for (const pathOrPackage of pathOrPackages) {
     const selection = pathOrPackage.trim();
     if (!selection) continue;
@@ -270,12 +279,7 @@ export function loadCapabilityRegistry(
     const resolved = resolveExtensionPackage(packageName, baseDir);
     assertExtensionPackageCompatible(resolved);
     const definition = loadExtensionGuarded(resolved.entryPath);
-    for (const registration of definition.capabilities ?? []) {
-      entries.push({
-        registration,
-        owner: `${resolved.name}@${resolved.version}`,
-      });
-    }
+    entries.push(...capabilityEntries(resolved, definition));
   }
   return new CapabilityRegistry(entries);
 }

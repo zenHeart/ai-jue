@@ -39,6 +39,17 @@ describe('assertNoLiteralCredentials', () => {
     ).toThrow('contains a literal credential');
   });
 
+  it('rejects plain token parameters before Canonical values reach an Adapter', () => {
+    for (const query of ['?token=fixture', '?a=1&ToKeN=fixture']) {
+      expect(() => assertNoLiteralCredentials(
+        { url: 'https://example.invalid/' + query }, 'fixture',
+      )).toThrow('contains a literal credential');
+    }
+    expect(() => assertNoLiteralCredentials(
+      { url: 'https://example.invalid/?token=%24%7BTOKEN%7D&max_tokens=25' }, 'fixture',
+    )).not.toThrow();
+  });
+
   it('accepts runtime placeholders in credential-bearing query parameters', () => {
     expect(() =>
       assertNoLiteralCredentials(
