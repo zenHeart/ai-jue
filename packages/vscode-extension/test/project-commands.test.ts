@@ -141,7 +141,7 @@ it("reports zero changes after a repeat update", async () => {
 });
 
 it("runs the selected CLI through initialization, drift and repeat apply", async () => {
-  const { spawnSync } = await vi.importActual<typeof import("node:child_process")>("node:child_process");
+  const { execFileSync, spawnSync } = await vi.importActual<typeof import("node:child_process")>("node:child_process");
   const home = path.join(root, "home");
   fs.mkdirSync(home);
   const env = {
@@ -149,6 +149,8 @@ it("runs the selected CLI through initialization, drift and repeat apply", async
     HOME: home, USERPROFILE: home, JUE_HOME: path.join(home, ".ai-jue"),
     AI_JUE_DISABLE_AUTO_INSTALL: "1", npm_config_offline: "true",
   };
+  // The CLI walks up to the nearest Git root. TMPDIR may be inside another checkout.
+  execFileSync("git", ["init", "--quiet"], { cwd: root, env });
   const invoke = async (command: string, status: number) => {
     await host.commands.get("ai-jue." + command)!();
     const { process: bin, args, options } = host.executeTask.mock.lastCall![0].execution;
