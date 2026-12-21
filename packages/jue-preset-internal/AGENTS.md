@@ -37,7 +37,7 @@
 
 ## 5.1 自举能力集
 
-- 本仓根 `AGENTS.md` 由 Jue 生成。修改预设来源后在根目录执行 `npm run bootstrap`，同步提交根指令。
+- 本仓根 `AGENTS.md` 由 Jue 生成。修改预设来源后在根目录执行 `npm run bootstrap`，同步提交根指令。用 `npm run smoke-apply` 检查生成结果，在 macOS 或 Linux 用 `npm run verify:bootstrap` 核对 Codex 的技能清单和请求正文。
 - `skills/adapter-creator` 提供新 Adapter 的能力映射、Artifact、往返和原生确认
   设计路径。
 - `ai-jue-core/testkit` 提供可复用的 Adapter 合同测试。

@@ -36,6 +36,8 @@ npm run bootstrap -- --dry-run
 
 根目录生成的 `AGENTS.md` 随仓库提交，供首次克隆时直接读取。各 Agent 专用产物保留在本地。`npm run smoke-apply` 在隔离目录重新生成根指令，核对提交版本和二次执行结果。
 
+macOS 或 Linux 已有 Codex CLI 时，运行 `npm run verify:bootstrap` 在临时用户目录检查生成的项目。探针核对 Codex 技能清单和 CLI 发往本地测试端点的指令。真实模型调用单独记录。开发 Adapter 时调用 `$adapter-creator`，仓库治理检查调用 `$jue-command-repo-governance`。Claude Code 使用 `/repo-governance`。
+
 ## 4. 演进策略
 
 - internal 保持仓库专用且最小。

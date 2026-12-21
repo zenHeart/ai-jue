@@ -1,12 +1,9 @@
 # Codex
 
-> Jue status: Read, Write, Artifact (both project and Plugin), and Confirm are
-> all Implemented (`packages/ai-jue-adapter-codex/`). `capabilities` honestly
-> declares two degraded boundaries: `commands: "degraded"` (the
-> custom-commands mechanism is deprecated) and `rules: "degraded"` (no
-> separate rules directory; folded into AGENTS.md). MCP supports project and
-> user `.codex/config.toml` roots and preserves unmanaged TOML tables.
->
+Project rules appear in the managed block of `AGENTS.md`. Path patterns and `alwaysApply` travel as guidance. Codex interprets the scope when reading the instructions. Project commands become explicitly invoked skills named `$jue-command-<id>`. For example, use `$jue-command-repo-governance` after repository bootstrap. A matching skill name blocks generation. Native reads expose the resulting instructions and skills. Both mappings are graded `degraded` because the native shapes differ from the source.
+
+See [project instructions](https://developers.openai.com/codex/guides/agents-md/) and [skill invocation policy](https://developers.openai.com/codex/skills/) (checked 2026-12-21).
+
 > Official sources: [Codex Customization](https://developers.openai.com/codex/concepts/customization),
 > [Codex Plugins](https://developers.openai.com/codex/plugins/build), and
 > [Docs MCP](https://developers.openai.com/learn/docs-mcp). MCP project/user

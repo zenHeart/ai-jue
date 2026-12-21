@@ -11,6 +11,13 @@ function runApplySmoke(preset) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `ai-jue-smoke-${preset}-`));
   try {
     checkPreset(preset, tmpDir);
+    if (preset === "internal" && process.argv.includes("--native")) {
+      const probe = spawnSync(process.execPath, [path.join(__dirname, "verify-bootstrap.js")], {
+        cwd: tmpDir, stdio: "inherit", timeout: 60000,
+        env: { HOME: path.join(fs.realpathSync(tmpDir), "home"), PATH: process.env.PATH },
+      });
+      if (probe.status !== 0) throw Error("Native bootstrap verification failed");
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

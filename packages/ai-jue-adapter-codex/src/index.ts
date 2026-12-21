@@ -20,7 +20,7 @@ const codexAdapter: Adapter = {
   },
   capabilities: {
     rules: "degraded", // Codex has no separate Rules directory; rules fold into AGENTS.md via context
-    commands: "degraded", // Codex's custom-commands was deprecated; this is documented honestly
+    commands: "degraded", // Project commands become explicit-only skills.
     skills: "supported",
     agents: "supported",
     hooks: "supported",

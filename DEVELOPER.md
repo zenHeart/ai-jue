@@ -15,7 +15,7 @@ npm run build
 
 | 包 | 路径 | 说明 |
 |---|---|---|
-| `ai-jue` | `packages/jue` | CLI 主包（`jue` 命令） |
+| `ai-jue` | `packages/ai-jue` | CLI 主包（`jue` 命令） |
 | `ai-jue-core` | `packages/ai-jue-core` | 核心工具库（deepMerge、generateMarkdownFile 等） |
 | `ai-jue-adapter-*` | `packages/ai-jue-adapter-*` | 适配器（Claude Code / Codex / Antigravity / OpenClaw / Hermes） |
 | `jue-preset-base` | `packages/jue-preset-base` | 基础预设 |
@@ -63,7 +63,7 @@ npm run bootstrap
 npm run bootstrap -- --check
 ```
 
-这组命令同时适配 Codex 和 Claude Code，Grok Build 直接读取共享技能。先确认预览中的变更，尤其是已存在的本地技能。只用一个 Agent 时可按[自举规范](packages/docs/specs/preset-internal.md)选择目标。根 `AGENTS.md` 是提交到 Git 的生成结果，随预设修改一并更新。其他 Agent 专用文件按需在本地生成。CI 用 `npm run smoke-apply` 在空目录中核对根指令与预设的一致性。
+这组命令同时适配 Codex 和 Claude Code，Grok Build 直接读取共享技能。先确认预览中的变更，尤其是已存在的本地技能。只用一个 Agent 时可按[自举规范](packages/docs/specs/preset-internal.md)选择目标。根 `AGENTS.md` 是提交到 Git 的生成结果，随预设修改一并更新。其他 Agent 专用文件按需在本地生成。CI 用 `npm run smoke-apply` 在空目录中核对根指令与预设的一致性。在装有 Codex CLI 的 macOS 或 Linux 上运行 `npm run verify:bootstrap`，核对技能来源路径和本地请求中的规则及显式技能正文。
 
 ## 在外部项目中本地调试
 

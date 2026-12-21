@@ -37,6 +37,8 @@ Review the preview, then run `npm run bootstrap` and `npm run bootstrap -- --che
 
 Keep the generated root `AGENTS.md` in Git so a new checkout has instructions immediately. Agent-specific output stays local. `npm run smoke-apply` regenerates the root instructions in isolation and checks that a second pass has no changes.
 
+Run `npm run verify:bootstrap` on macOS or Linux with Codex CLI available to check the generated project in a temporary home. The probe checks the Codex inventory and the instructions sent by the CLI to a local test endpoint. Record real model calls separately. Use `$adapter-creator` for Adapter work and `$jue-command-repo-governance` for repository checks. Claude Code uses `/repo-governance`.
+
 ## 4. Evolution policy
 
 - Keep internal repository-specific and minimal.
