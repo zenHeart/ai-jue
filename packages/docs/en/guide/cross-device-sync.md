@@ -32,6 +32,8 @@ jue inspect --sync --diagnostics
 
 With the ai-jue extension installed from this repository, in the VS Code command palette, choose **ai-jue: Manage Personal Skill Sync** to connect a repository and select Agents. Click **AI-Jue** in the status bar to receive updates. Private repository creation and publishing use an authenticated GitHub CLI. Receiving uses your Git credentials. An existing npm asset repository should track its package lock and declare its Adapters and Presets. For CLI creation, install the selected Adapters alongside the CLI first.
 
+An update reporting **Local edits** keeps your changes. For a **Conflict**, click **Manage sync**, then **Compare and resolve** to inspect both versions before choosing one. Other skills can update independently.
+
 | Task | Command |
 | --- | --- |
 | List skills on the old device | `jue init --from claude --scope user --dry-run` |
