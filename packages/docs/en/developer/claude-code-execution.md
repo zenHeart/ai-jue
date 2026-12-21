@@ -14,6 +14,8 @@ On Windows, compare the fixture home with the operating system account profile f
 
 On macOS, use a dedicated test account for Claude. If initialization times out, record whether a list response arrived and check that the probe processes exited. Leave discovery unverified if a system keychain operation blocks startup. Record discovery through explicitly added directories separately and verify automatic user discovery with the default search roots.
 
+On macOS and Linux, each inventory probe runs in its own process group. The script stops remaining helpers in that group after a valid reply or a timeout. Check that the fixture directory is idle before removing it.
+
 On Windows, `smoke-personal-sync.js --native` uses a temporary home. Its preflight reports the profile mismatch before creating the Git fixture. Keep the regular sync test and run `scripts/verify-personal-skill.js` separately in a dedicated test account. Point the process’s `HOME` at that account’s system profile. Verify that `.agents/skills/review/SKILL.md` and `.claude/skills/review/SKILL.md` under it are synthetic and both `references/check.md` files contain exactly `test marker` without a trailing newline. Run the script by absolute path from an empty directory. Use this fixed fixture for inventory only and a random attachment for model checks.
 
 Preserve `PATH`, `SystemRoot`, `ComSpec` and `PATHEXT` for command resolution in Windows child processes. When testing constrained PowerShell, check the language mode, child exit code and expected output separately. Record the native Codex sandbox result independently.
