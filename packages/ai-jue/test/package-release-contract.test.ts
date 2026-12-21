@@ -157,3 +157,28 @@ describe("published package release contract", () => {
     expect(codex.dependencies?.["@iarna/toml"]).toBe("^2.2.5");
   });
 });
+
+const { waitForRegistry } = require(
+  path.join(process.cwd(), ".github", "scripts", "wait-for-registry.js"),
+);
+const items = [{ name: "alpha", version: "1.1.0" }, { name: "beta", version: "1.0.0" }];
+const visible = () => Response.json({ versions: { "1.0.0": {}, "1.1.0": {} } });
+
+it("waits for the exact batch in npm install metadata, including first publication", async () => {
+  const replies = [
+    Response.json({ versions: { "1.0.0": {} } }),
+    new Response(null, { status: 404 }), visible(), visible(),
+  ];
+  await waitForRegistry(items, async (url: string, options: RequestInit) => {
+    expect(url).toMatch(/^https:\/\/registry\.npmjs\.org\/(alpha|beta)$/);
+    expect(new Headers(options.headers).get("accept")).toContain("install-v1");
+    return replies.shift();
+  }, 2, 0);
+  expect(replies).toHaveLength(0);
+});
+
+it("fails with the missing version and never treats registry errors as a release", async () => {
+  await expect(waitForRegistry(items, async () => Response.json({ versions: { "1.0.0": {} } }), 1, 0)).rejects.toThrow(/alpha@1\.1\.0/);
+  await expect(waitForRegistry(items, async () => new Response(null, { status: 403 }), 1, 0)).rejects.toThrow(/403/);
+  await expect(waitForRegistry([], visible)).rejects.toThrow(/empty/);
+});
