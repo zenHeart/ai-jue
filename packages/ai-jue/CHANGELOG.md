@@ -1,3 +1,7 @@
+## [3.1.5] (2026-12-22)
+
+- Keep personal skill history available after a failed fetch. The history lists the last fetched revision even if one target still has a conflict.
+
 ## [3.1.4] (2026-12-22)
 
 - Preserve existing hooks and Claude Code Markdown files when the corresponding source sections are omitted.

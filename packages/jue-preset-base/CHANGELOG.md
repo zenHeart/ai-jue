@@ -1,3 +1,7 @@
+## [3.1.5] (2026-12-22)
+
+- Require Jue 3.1.5 so the user installer includes offline access to personal skill history.
+
 ## [3.1.4] (2026-12-22)
 
 - Require Jue 3.1.4 for Extension fixture checks and credential validation.
