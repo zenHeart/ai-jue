@@ -1,6 +1,6 @@
-# Jue 3.1.5
+# Jue 3.1.6
 
-Keep the history of the last successful fetch available while offline, including when one client is waiting for conflict resolution. Reconnect before restoring a revision. The base preset brings the fix to user installations.
+Restore a skill only from a commit containing its SKILL.md. Selecting a commit before the skill was added now stops both preview and publication. History preserves complete Git revision IDs and their titles. The base preset brings these safeguards to user installations.
 
-- ai-jue@v3.1.5
-- jue-preset-base@v3.1.5
+- ai-jue@v3.1.6
+- jue-preset-base@v3.1.6

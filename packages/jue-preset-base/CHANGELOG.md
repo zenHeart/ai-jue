@@ -1,3 +1,7 @@
+## [3.1.6] (2026-12-22)
+
+- Require Jue 3.1.6 so the user installer includes the personal skill restore safeguards.
+
 ## [3.1.5] (2026-12-22)
 
 - Require Jue 3.1.5 so the user installer includes offline access to personal skill history.
