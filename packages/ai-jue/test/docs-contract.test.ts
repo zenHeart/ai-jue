@@ -329,6 +329,19 @@ describe("documentation contract", () => {
     }
   });
 
+  it("points both orphan removal records to the current authorization rules", () => {
+    for (const locale of ["", "en"]) {
+      const dir = ["packages", "docs", locale, "developer", "rfcs"];
+      const file = "0005-directory-per-item-prune.md";
+      const index = readRepoFile(...dir, "index.md");
+      const row = index.split("\n").find(line => line.includes(file));
+      expect(row).toContain("| Superseded |");
+      const record = readRepoFile(...dir, file).split("\n## ")[0];
+      expect(record).toContain("Superseded");
+      expect(record).toContain("(0010-shared-assets-and-runtime.md)");
+    }
+  });
+
   it("keeps public specifications and references paired across locales", () => {
     for (const file of [
       "jue-mvp.md",

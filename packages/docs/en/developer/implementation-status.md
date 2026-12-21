@@ -11,6 +11,12 @@
 | Frozen restore | Git inputs, npm declarations and lock, archive integrity. See `frozen.ts` and `capability-resolver.test.ts` |
 | Personal sync | `scripts/smoke-personal-sync.js` uses local Git and two isolated homes. Native schedulers and Agent invocation require separate validation |
 
+## Skill renames and removals
+
+On 2026-12-22, with `ai-jue@3.1.7` and `ai-jue-core@3.1.5`, applying a renamed skill and then an empty skill set retained both names at project and user scope for Antigravity, Codex and Claude. `--check` passed after each apply. Dropping a managed attachment from the source caused a conflict and preserved the target. See `user-scope.test.ts`.
+
+With Agy CLI 1.6.1, strict validation passed for both plugin builds. Installation from the reused directory exposed both names. A new empty output directory exposed only the new name. [Check the plugin list and desktop menu separately](../agents/antigravity.md). Desktop discovery remains unverified.
+
 ## Candidate coverage
 
 The [delivery plan](delivery-plan.md) uses `--candidate` to pack this checkout and verify the base preset, selective capture, composition, attachment refresh and frozen rebuilds. Installer checks use existing Node and local candidate packages for repeat installation and cross-directory access. Provisioning missing tools requires a clean system.
