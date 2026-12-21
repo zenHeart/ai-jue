@@ -1,6 +1,6 @@
 # Codex
 
-项目规则进入 `AGENTS.md` 托管块。路径模式和 `alwaysApply` 作为说明随规则一起写入，由 Codex 阅读指令时判断适用范围。项目命令生成显式调用的技能 `$jue-command-<id>`。例如，仓库自举后可调用 `$jue-command-repo-governance`。同名技能冲突会阻止生成。原生读回得到指令和技能。由于原生表达与来源不同，两种映射均标记为 `degraded`。
+项目规则进入 `AGENTS.md` 托管块。路径模式和 `alwaysApply` 作为说明随规则一起写入，由 Codex 阅读指令时判断适用范围。项目命令生成显式调用的技能 `$jue-command-<id>`。例如，仓库自举后可调用 `$jue-command-repo-governance`。技能与命令生成的名称冲突时会阻止该转换。项目与个人目录中的同名技能请[分别核对来源](../guide/agent-quickstarts.md#which-copy)。原生读回得到指令和技能。由于原生表达与来源不同，两种映射均标记为 `degraded`。
 
 参阅[项目指令](https://developers.openai.com/codex/guides/agents-md/)和[技能调用策略](https://developers.openai.com/codex/skills/)（2026-12-21 核对）。
 
@@ -31,6 +31,8 @@ commands、tools、MCP config、hooks、assets、apps 和 marketplace metadata�
 `scope: "user"` 支持 `~/.codex/AGENTS.md`、`~/.agents/skills/` 与
 `~/.codex/config.toml` 的 MCP 配置。`commands`、`agents` 与 `hooks` 在写入前
 显式失败，避免把未核验的 project 语义投影到用户根。
+
+使用 `--scope user` 时，Jue 按名称更新 `~/.codex/config.toml` 中的 [MCP 服务](https://developers.openai.com/codex/mcp/)。每项定义完整替换同名服务，保留其他服务。先用 `--dry-run` 预览，核对名称后再应用。（2026-12-22 核对）
 
 ## 3. 转换边界
 

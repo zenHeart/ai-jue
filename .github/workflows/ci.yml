@@ -69,5 +69,5 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run compile -w ai-jue-vscode
-      - run: npx vitest run packages/ai-jue/test/personal-sync
+      - run: npx vitest run packages/ai-jue/test/personal-sync packages/vscode-extension/test
       - run: node scripts/smoke-personal-sync.js --timeout --scale

@@ -6,6 +6,24 @@ Select `jue` in a fresh session. Use `$jue` in Codex or `/jue` in Claude Code. A
 
 In Grok Build ask it to use the `jue` skill. Run `grok inspect --json` locally to check which copy it found. Share only the result of the check.
 
+## When a skill appears twice or is missing {#which-copy}
+
+If you already have a personal installation, check the project for another copy. Run this command in a project that has Jue installed locally. For a global installation, run `jue inspect --assets --adapter codex` directly. Substitute `claude` or `grok` as needed.
+
+```bash
+npx jue inspect --assets --adapter codex
+```
+
+Find the skill in `skills` and check `locations`. A result of `sameName: true` means the inventory found multiple copies with the same name. Compare the instructions and attachments, then identify the team and personal sources. Different clients may each need a copy. Keep the originals and give skills with different purposes distinct names.
+
+On 2026-12-22 we used Jue 3.1.4 on macOS to write identical copies of `jue` to a project and a user directory.
+
+| Client | Observation and next step |
+| --- | --- |
+| Codex 0.179.0 | `skills/list` listed two enabled entries. Check `.agents/skills` and `~/.agents/skills` before choosing a copy. |
+| Claude Code 2.1.353 | Initialization listed one entry. Check the attachment below to identify its source. |
+| Grok CLI 1.0.116 | With `projectTrusted` set to `false`, `grok inspect --json` listed only the user copy. Check `skills[].source.type` and `skills[].source.path`. Keep your existing trust settings. |
+
 ## Check the attachment
 
 1. Put a unique harmless marker in the [example checklist](./getting-started.md), separate from the skill instructions.

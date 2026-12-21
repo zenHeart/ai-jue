@@ -81,7 +81,10 @@ describe("Claude Code user apply scope", () => {
     roots.push(home);
     fs.writeFileSync(
       path.join(home, ".claude.json"),
-      JSON.stringify({ numStartups: 4, installMethod: "native" }),
+      JSON.stringify({
+        numStartups: 4, installMethod: "native",
+        mcpServers: { keep: { command: "existing" }, demo: { url: "https://example.org" } },
+      }),
     );
 
     const changes = await write(
@@ -93,7 +96,10 @@ describe("Claude Code user apply scope", () => {
     expect(JSON.parse(fs.readFileSync(path.join(home, ".claude.json"), "utf8"))).toEqual({
       numStartups: 4,
       installMethod: "native",
-      mcpServers: { demo: { command: "node", args: ["server.js"] } },
+      mcpServers: {
+        keep: { command: "existing" },
+        demo: { command: "node", args: ["server.js"] },
+      },
     });
   });
 });

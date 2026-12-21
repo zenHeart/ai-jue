@@ -71,12 +71,53 @@ function apply(page, command, cwd = project) {
   jue(page, command + " --check", cwd);
 }
 
+// Package a third-party Extension without workspace links or a built-in alias.
+function packExtension() {
+  const dir = path.join(tmp, "neutral-extension");
+  const core = path.join(docs, "../ai-jue-core");
+  const peer = { "ai-jue-core": "^" + JSON.parse(read(path.join(core, "package.json"))).version };
+  put(path.join(dir, "package.json"), JSON.stringify({
+    name: "neutral-extension", version: "1.0.0", exports: "./index.cjs",
+    peerDependencies: peer, devDependencies: peer,
+  }));
+  put(path.join(dir, "index.cjs"), read(path.join(core, "test/fixtures/neutral-adapter/extension.cjs")));
+  const [pkg] = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json"], { cwd: dir, env }));
+  return path.join(dir, pkg.filename);
+}
+
+function verifyExtension() {
+  const root = path.join(tmp, "external-client");
+  const output = path.join(root, "neutral.json");
+  put(path.join(root, "jue.config.js"), "module.exports = " + JSON.stringify({
+    extensions: ["neutral-extension"],
+    capabilities: { badge: { type: "neutral/badge", source: "file:./source" } },
+  }));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(root, "node_modules"), "dir");
+  put(path.join(root, "source/badge.txt"), "sample");
+  put(output, '{"keep":true}');
+  const command = "apply --adapter fixture";
+  jue(null, command + " --dry-run", root);
+  assert.equal(read(output), '{"keep":true}');
+  jue(null, command, root);
+  jue(null, command + " --check", root);
+  assert.deepEqual(JSON.parse(read(output)), { keep: true, features: { neutral: { badge: "sample" } } });
+  const inspect = "inspect --extension neutral-extension --fixtures fixtures";
+  put(path.join(root, "fixtures/valid/neutral.json"), read(output));
+  assert.deepEqual(JSON.parse(jue(null, inspect, root)), [{ name: "valid", ok: true }]);
+  put(path.join(root, "fixtures/invalid/neutral.json"), '{"features":{"neutral":{"badge":23}}}');
+  put(path.join(root, "fixtures/unknown/neutral.json"), '{"features":{"neutral":{"other":"sample"}}}');
+  assert.deepEqual(JSON.parse(jue(null, inspect, root, 2)), [
+    { name: "invalid", ok: false }, { name: "unknown", ok: false }, { name: "valid", ok: true },
+  ]);
+  console.log("External Extension apply, read-back and schema checks passed.");
+}
+
 try {
   fs.mkdirSync(home);
   const compose = path.join(tmp, "compose");
   const capture = path.join(tmp, "capture");
   const local = path.join(tmp, "local");
-  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "ai-jue-adapter-hermes", "jue-preset-base"];
+  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "ai-jue-adapter-hermes", "ai-jue-adapter-antigravity", "jue-preset-base"];
   const dependencies = names.map(name => {
     const cwd = path.join(docs, "..", name);
     const {version} = JSON.parse(read(path.join(cwd, "package.json")));
@@ -102,7 +143,7 @@ try {
       key.startsWith("node_modules/") && !entry.link && !entry.dev));
     put(path.join(project, "package-lock.json"), JSON.stringify({lockfileVersion: 3, packages: {"": {}, ...registry}}));
   }
-  install(...dependencies, "../team");
+  install(...dependencies, "../team", packExtension());
   execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], {cwd: project, env, stdio: "inherit"});
   for (const name of names) {
     const installed = JSON.parse(read(path.join(project, "node_modules", name, "package.json")));
@@ -111,6 +152,7 @@ try {
     assert.equal(installed.version, expected.version, name);
     console.log("Verified", name + "@" + installed.version);
   }
+  verifyExtension();
   for (const cwd of [capture, compose, other]) fs.symlinkSync(path.join(project, "node_modules"), path.join(cwd, "node_modules"), "dir");
   const starter = path.join(tmp, "starter");
   const base = JSON.parse(read(path.join(project, "node_modules/jue-preset-base/package.json")));
@@ -120,6 +162,32 @@ try {
   assert.deepEqual(require(path.join(starter, "jue.config.js")).extensions, ["ai-jue-adapter-claude"]);
   apply(presets, "apply --adapter claude", starter);
   assert.match(read(path.join(starter, ".claude/skills/jue/SKILL.md")), /name: jue/);
+  // Exercise the published Adapter with a separate config source and output root.
+  const assets = path.join(tmp, "asset-repo");
+  const plugin = path.join(tmp, "jue-plugin");
+  put(path.join(assets, "jue.config.js"), "module.exports = " + JSON.stringify({
+    extensions: ["ai-jue-adapter-antigravity"],
+    skills: { review: { name: "review", description: "Review a change.", prompt: "Review the change." } },
+    tools: { antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } } },
+  }));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(assets, "node_modules"), "dir");
+  fs.mkdirSync(plugin);
+  const generate = "apply --adapter antigravity --config ../asset-repo --artifact plugin";
+  for (const locale of ["", "en"]) {
+    const page = read(path.join(docs, locale, "agents/antigravity.md"));
+    for (const suffix of [" --dry-run", ""]) {
+      assert.ok(page.split("\n").includes("../asset-repo/node_modules/.bin/jue " + generate + suffix));
+    }
+  }
+  jue(null, generate + " --dry-run", plugin);
+  assert.deepEqual(fs.readdirSync(plugin), []);
+  jue(null, generate, plugin);
+  jue(null, generate + " --check", plugin);
+  const manifest = JSON.parse(read(path.join(plugin, "plugin.json")));
+  assert.equal(manifest.name, "my-jue-plugin");
+  assert.equal(manifest.version, "0.1.0");
+  assert.match(read(path.join(plugin, "skills/review/SKILL.md")), /name: review/);
+  assert.ok(!fs.existsSync(path.join(assets, "plugin.json")));
   // Each source must independently invalidate a previously clean Codex project.
   const governance = path.join(tmp, "governance");
   const governanceApply = "apply --adapter codex";
@@ -204,6 +272,47 @@ try {
   apply(migration, desktop, instructions);
   assert.deepEqual(JSON.parse(read(path.join(home, ".workbuddy/mcp.json"))), connector);
 
+  // A user can add a server from one source without losing other registrations.
+  const skillsOnly = path.join(tmp, "skills-only");
+  put(path.join(skillsOnly, "jue.config.js"), "module.exports = " + JSON.stringify({
+    extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
+    skills: { review: { prompt: "Review." } },
+  }));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(skillsOnly, "node_modules"), "dir");
+  const existingHooks = JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command: "echo synthetic" }] }] } });
+  const originals = {
+    ".claude/settings.json": existingHooks,
+    ".codex/hooks.json": existingHooks,
+    ".claude/commands/keep.md": "Command",
+    ".claude/agents/keep.md": "Agent",
+    ".claude/rules/keep.md": "Rule",
+  };
+  for (const [file, body] of Object.entries(originals)) put(path.join(skillsOnly, file), body);
+  apply(null, "apply --adapter codex --adapter claude", skillsOnly);
+  for (const [file, body] of Object.entries(originals)) assert.equal(read(path.join(skillsOnly, file)), body, file);
+  assert.match(read(path.join(skillsOnly, ".claude/skills/review/SKILL.md")), /Review\./);
+  console.log("Skill-only apply preserved hooks and Claude Markdown files.");
+
+  const mcpHome = path.join(tmp, "mcp-client");
+  put(path.join(mcpHome, "jue.config.js"), "module.exports = " + JSON.stringify({
+    extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
+    mcp: { servers: connector.mcpServers },
+  }));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(mcpHome, "node_modules"), "dir");
+  const claudeSettings = path.join(home, ".claude.json");
+  const codexSettings = path.join(home, ".codex/config.toml");
+  const keep = { command: "keep" };
+  put(claudeSettings, JSON.stringify({ mcpServers: { keep } }));
+  put(codexSettings, '[mcp_servers.keep]\ncommand = "keep"\n');
+  const addServer = "apply --scope user --adapter codex --adapter claude";
+  const settingsBefore = [read(claudeSettings), read(codexSettings)];
+  jue(null, addServer + " --dry-run", mcpHome);
+  assert.deepEqual([read(claudeSettings), read(codexSettings)], settingsBefore);
+  jue(null, addServer, mcpHome);
+  jue(null, addServer + " --check", mcpHome);
+  assert.deepEqual(JSON.parse(read(claudeSettings)).mcpServers, { keep, ...connector.mcpServers });
+  for (const id of ["keep", "sample"]) assert.ok(read(codexSettings).includes("[mcp_servers." + id + "]"));
+
   const categorized = path.join(tmp, "categorized");
   put(path.join(categorized, "skills/writing/sample/SKILL.md"), "Write a sample.");
   const attachment = "references/nested/check.md";
@@ -280,6 +389,20 @@ try {
   assert.equal(read(path.join(home, ".claude/skills/review", check)), marker);
   apply(personal, "apply --skill review --adapter claude --scope project", other);
   assert.equal(read(path.join(other, ".claude/skills/review", check)), marker);
+  // Inventory counts physical locations. Native clients may expose fewer entries.
+  const quickstarts = guide("agent-quickstarts");
+  const inventory = () => JSON.parse(jue(quickstarts, "inspect --assets --adapter codex", other))
+    .skills.find(skill => skill.name === "shared-check");
+  const shared = ".agents/skills/shared-check/SKILL.md";
+  const body = "---\nname: shared-check\ndescription: Shared check\n---\nReview the change.";
+  put(path.join(other, shared), body);
+  assert.equal(inventory().sameName, false);
+  put(path.join(home, shared), body);
+  const item = inventory();
+  assert.equal(item.sameName, true);
+  assert.deepEqual(item.locations.sort(), [".agents/skills", "~/.agents/skills"]);
+  for (const root of [home, other]) assert.equal(read(path.join(root, shared)), body);
+  console.log("Identical user and project skills reported without edits.");
   // The explicit source resolves team dependencies from its own project.
   put(path.join(project, "jue.config.js"), 'module.exports={presets:["team"],extensions:["ai-jue-adapter-claude"]}');
   apply(config, "apply --config ../project --adapter claude", local);
