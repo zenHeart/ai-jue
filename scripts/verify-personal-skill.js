@@ -70,7 +70,8 @@ async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
   } finally {
     clearTimeout(timer);
     child.stdin.destroy();
-    if (child.pid && !finished) {
+    // Closing the CLI pipes says nothing about helpers with independent stdio.
+    if (child.pid && (process.platform !== "win32" || !finished)) {
       try {
         if (process.platform === "win32") child.kill();
         else process.kill(-child.pid, "SIGKILL");
