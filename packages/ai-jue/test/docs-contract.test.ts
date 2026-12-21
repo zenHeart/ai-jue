@@ -550,6 +550,15 @@ describe("documentation contract", () => {
     }
   });
 
+  it("keeps learning evaluation separate from the Pi discovery receipt in both proposals", () => {
+    for (const locale of ["", "en"]) {
+      const proposal = readRepoFile("packages/docs", locale, "developer/rfcs/0012-learning-preset.md");
+      for (const term of ["Proposed", "issues/41", "get_commands", "skill:jue", "eval-spec-v1"]) {
+        expect(proposal).toContain(term);
+      }
+    }
+  });
+
   it("strips long fenced code blocks without removing surrounding prose", () => {
     const backticks = "Before\n````md\n```\n中文\n```\n````\nAfter";
     const tildes = "Before\n~~~~md\n中文\n~~~~\nAfter";
