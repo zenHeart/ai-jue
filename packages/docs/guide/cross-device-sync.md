@@ -55,6 +55,7 @@ jue inspect --sync --diagnostics
 - **项目晋升到用户**。在已有配置的项目运行 `jue apply --skill review --adapter claude --scope user --dry-run`，核对全部写入和删除项，再去掉 `--dry-run` 应用。选择用户技能发布后，另一台设备即可接收。
 - **用户技能落到项目**。在目标项目运行 `jue init --from claude --scope user --skill review --dry-run`，核对冲突后去掉 `--dry-run` 收录。再用 `jue apply --skill review --adapter claude --scope project --dry-run` 预览，确认后应用。用户副本保留。
 - **去重与合并**。内容一致的文件保持不变。同一技能两端都有改动时，先比较差异，再手工合并并发布。采用远端版本会替换整个选中技能。
+- **离线查看历史**。用 `jue inspect --sync --history` 查看绑定分支上次成功拉取的记录。列表中的最新提交可能还有本地冲突待解决。恢复历史版本需要重新连接仓库。
 - **后台接收**。普通技能 Markdown 和 Markdown 引用文件可自动接收，其他变化需审阅提交。首次克隆最多等待 5 分钟，后续拉取或推送最多等待 60 秒，超时后开始终止进程，清理耗时取决于系统负载。拉取失败时保留已安装内容。用 `jue inspect --sync --diagnostics` 查看 `status` 和 `lastApplied`，检查 Git 能否免交互访问仓库，然后手动重试或等待下一轮。移动 CLI 后，关闭再开启自动更新以刷新路径。
 
 每次启用都绑定当前账户、运行目录和本次调度。任务与手动更新共用本机写入锁。注册期间到达的任务会短暂等待；停用或重新启用后，旧任务失效。
