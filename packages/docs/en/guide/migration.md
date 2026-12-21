@@ -28,4 +28,10 @@ npx jue apply --from claude --adapter workbuddy
 npx jue apply --from claude --adapter workbuddy --check
 ```
 
-Desktop MCP servers require explicit user scope. Preview with `jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --dry-run`, then apply without `--dry-run`. Restart WorkBuddy, review and trust the server in Custom Connectors, and call its tool in a new task.
+Desktop tasks use user-scoped MCP. Review the servers and skills before applying. Restart WorkBuddy, review and enable the trusted server in Custom Connectors, then call its tool in a fresh task.
+
+```sh
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --dry-run
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --check
+```

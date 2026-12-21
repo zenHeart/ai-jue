@@ -28,4 +28,10 @@ npx jue apply --from claude --adapter workbuddy
 npx jue apply --from claude --adapter workbuddy --check
 ```
 
-供桌面任务调用的 MCP 使用用户作用域。先用 `jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --dry-run` 预览，再去掉 `--dry-run` 执行。重新打开 WorkBuddy，在「自定义连接器」核对并信任目标服务，然后在新任务中调用工具。
+桌面任务使用用户作用域的 MCP。先预览将写入的服务与技能。执行后退出并重新打开 WorkBuddy，在「自定义连接器」中核对、信任并启用目标服务，再在新任务中调用工具。
+
+```sh
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --dry-run
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported
+npx jue apply --from claude --adapter workbuddy --scope user --skip-unsupported --check
+```

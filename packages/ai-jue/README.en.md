@@ -7,7 +7,7 @@ Use the `jue` skill to find useful work, save one source, compose presets and re
 ## Paste into Codex, Claude Code or Grok Build
 
 ```text
-Install Jue and the jue skill for my user account and the current Agent. Identify the OS and whether this is Codex, Claude Code or Grok Build. Inspect the installer. Proceed only if both it and npm provide 3.0.2.
+Install Jue and the jue skill for my user account and the current Agent. Identify the OS and whether this is Codex, Claude Code or Grok Build. Inspect the installer. Proceed only if both it and npm provide 3.1.0.
 On macOS or Linux use https://jue.zenheart.site/install.sh with codex, claude or grok and en. On Windows use https://jue.zenheart.site/install.ps1 with -Agent codex, -Agent claude or -Agent grok and -Lang en.
 Install missing user-level Node.js and npm and add jue to PATH. Preserve project files and existing skills. Show same-name differences first. Verify jue --version, the current Agent’s jue/SKILL.md and all six files under references/. If the sandbox blocks a write, request permission for this installer only. If unavailable, tell me what is missing and give me the matching terminal command. Continue only after verification.
 Return here, run jue inspect --assets and suggest one reusable skill and a check. If none fits, ask for a demonstration. Ask before reading history, adding another Agent, installing system tools, publishing or enabling background sync.

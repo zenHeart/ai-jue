@@ -15,6 +15,7 @@
 | [Antigravity / Agy](../agents/antigravity.md) | `ai-jue-adapter-antigravity` | `plugin` · `plugin.json` |
 | [Hermes](../agents/hermes.md) | `ai-jue-adapter-hermes` | `skill-plugin` · `plugin.yaml` |
 | [OpenClaw](../agents/openclaw.md) | `ai-jue-adapter-openclaw` | `compatible-bundle` |
+| [WorkBuddy](../guide/migration.md#workbuddy) | `ai-jue-adapter-workbuddy` | `.workbuddy/` · `.codebuddy/` · MCP |
 
 ## 预览一个 Codex 插件
 
