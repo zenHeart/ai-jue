@@ -211,3 +211,15 @@ it("rejects unexpected archive origins before requesting them", async () => {
   });
   await expect(waitForRegistry(items, foreign, 1, 0)).rejects.toThrow("Unexpected tarball origin");
 });
+
+it("checks the release batch on npm before uploading the Pages site", () => {
+  const file = path.join(process.cwd(), ".github/workflows/pages.yml");
+  const { jobs } = require("js-yaml").load(fs.readFileSync(file, "utf8"));
+  const steps: { run?: string; uses?: string }[] = jobs.build.steps;
+  const upload = steps.findIndex(step => step.uses?.startsWith("actions/upload-pages-artifact@"));
+  expect(upload).toBeGreaterThan(0);
+  const gate = steps.slice(0, upload).find(step => step.run?.includes("wait-for-registry.js"));
+  expect(gate?.run).toContain("node .github/scripts/parse-release-note.js release-note.md");
+  expect(gate?.run).toContain('RELEASE_ITEMS="$items" node .github/scripts/wait-for-registry.js');
+  expect(gate).not.toHaveProperty("continue-on-error", true);
+});
