@@ -4,6 +4,7 @@ const resources = {
   en: {
     translation: {
       common: {
+        invalid_mcp: "Use a servers map for MCP connections. Check the service names in the source.",
         invalid_preset: "Use an object for ai and an array of nonempty names for ai.presets.",
         invalid_selector: "Provide one nonempty value for --{{option}}.",
         invalid_source: "Provide one source name, for example --from claude.",
@@ -193,6 +194,7 @@ const resources = {
         error: "错误: {{message}}",
         warning: "警告: {{message}}",
         success: "成功: {{message}}",
+        invalid_mcp: "请将 MCP 连接放在 servers 对象中，核对来源中的服务名。",
         invalid_preset: "请将 ai 写成对象，ai.presets 写成由非空名称组成的数组。",
         invalid_selector: "请为 --{{option}} 指定一个非空值。",
         invalid_source: "请指定一个来源，例如 --from claude。",

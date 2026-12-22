@@ -1,6 +1,7 @@
 import { cosmiconfig } from 'cosmiconfig';
 import { z } from 'zod';
 import { CONFIG_FILE } from './paths';
+import { t } from './i18n';
 
 import {
   AgentSchema,
@@ -43,17 +44,19 @@ export const PresetMetadataSchema = z.object({
   capabilities: z.unknown().optional(),
 }).optional();
 
+// Reject misplaced server maps before merging. Preset layers may supply partial
+// entries, so Core validates the individual servers after composition.
+export const McpSourceSchema = z.strictObject({
+  servers: z.record(z.string(), z.unknown()).optional(),
+}, { error: () => t('common.invalid_mcp') || 'Use a servers map for MCP connections.' });
+
 const ConfigSchema = z
   .looseObject({
     presets: PresetNamesSchema.min(1).optional(),
     runtimeDir: z.string().trim().min(1).optional(),
     extensions: z.array(z.string()).optional(),
     language: z.string().optional(),
-    mcp: z
-      .object({
-        servers: z.record(z.string(), McpServerSchema).optional(),
-      })
-      .optional(),
+    mcp: McpSourceSchema.pipe(CanonicalDocumentSchema.shape.mcp.unwrap()).optional(),
     context: ContextSchema.optional(),
     commands: z.record(z.string(), CommandSchema).optional(),
     rules: z.record(z.string(), RuleSchema).optional(),

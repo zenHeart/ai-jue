@@ -175,7 +175,8 @@ Target normalization rule:
 ```ts
 mcp?: {
   servers?: Record<string, {
-    command: string
+    command?: string
+    url?: string
     args?: string[]
     env?: Record<string, string>
     disabled?: boolean
@@ -184,6 +185,8 @@ mcp?: {
   }>
 }
 ```
+
+Each server requires a local `command` or a remote `url`. Check the target Adapter for transport constraints.
 
 ## 4. Merge Rules
 

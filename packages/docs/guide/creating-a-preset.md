@@ -79,6 +79,19 @@ Hook 在事件发生时运行命令。这里在会话开始时打印 Node 版本
 {"servers":{"handbook":{"type":"http","url":"https://handbook.example.invalid/mcp","scope":"project"}}}
 ```
 
+从 Claude Code 项目迁移时，先[预览收录](./discover-assets.md)，由适配器转换 `.mcp.json` 中的 `mcpServers`。预设的 `mcp.json` 和项目的 `.agents/mcp.json` 都把服务名写在 `servers` 下，内联配置则写在 `jue.config.js` 的 `mcp.servers` 下。预览提示字段错误时，请先修正来源。
+
+**只想复用手册连接？** 在 `team/` 旁另建空项目，安装 `ai-jue` 和 `ai-jue-adapter-claude`，将下面的内容保存为 `jue.config.js`。引用名称 `handbook` 对应上面文件中的一项服务。
+
+```js
+module.exports = {
+  extensions: ["ai-jue-adapter-claude"],
+  capabilities: { handbook: { type: "mcp", source: "file:../team" } }
+}
+```
+
+运行 `npx jue apply --adapter claude --dry-run`，应只看到 `.mcp.json`。使用占位地址时停在预览。需要整套交接规范时，继续检查下方的团队包。
+
 ## 3. 检查别人会收到什么
 
 在 `team/` 运行 `npm pack --dry-run --ignore-scripts`。核对所有选中的文件和附件，排除个人路径、会话和凭据。`private: true` 适合本地共享。

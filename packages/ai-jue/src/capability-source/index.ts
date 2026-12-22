@@ -13,6 +13,7 @@ import {
   CapabilityRef,
   isBuiltinCapabilityType,
   isExtensionCapabilityType,
+  McpServerSchema,
   PathSafetyError,
   resolvePathWithinRoot,
   type BuiltinCapabilityType,
@@ -894,21 +895,20 @@ async function loadMcpCapability({ name, ref, sourceDir }: CapabilityLoadContext
   if (!fs.existsSync(manifestPath)) {
     throw new Error(`mcp Capability "${name}" is missing mcp.json or package.json`);
   }
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const declared =
-    manifest.servers || manifest.mcp?.servers || manifest.ai?.mcp?.servers;
-  const server =
-    declared?.[name] ||
-    (manifest.bin
-      ? {
-          command: 'npx',
-          args: ['-y', manifest.name],
-          ...(ref.config || {}),
-        }
-      : null);
-  if (!server || typeof server.command !== 'string') {
-    throw new Error(`mcp Capability "${name}" has no valid server declaration`);
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) ?? {};
+  // A miss in a declared map must never turn a connection into a package launch.
+  const declared = manifest.servers ?? manifest.mcp?.servers ?? manifest.ai?.mcp?.servers;
+  const binOnly = path.basename(manifestPath) === 'package.json' && manifest.bin &&
+    manifest.servers === undefined && manifest.mcp === undefined &&
+    manifest.ai?.mcp === undefined && manifest.mcpServers === undefined;
+  const candidate = binOnly
+    ? { command: 'npx', args: ['-y', manifest.name], ...ref.config }
+    : !Array.isArray(declared) && declared?.[name];
+  const parsed = McpServerSchema.safeParse(candidate);
+  if (!parsed.success) {
+    throw new Error(`mcp Capability "${name}" has no valid server declaration. Check servers.${name} for a command or url.`);
   }
+  const server = parsed.data;
   assertNoLiteralCredentials(server, `mcp Capability "${name}"`);
   return { mcp: { servers: { [name]: server } } };
 }

@@ -209,6 +209,18 @@ Create adapter docs first, then implementation.`,
     });
   });
 
+  it('rejects a native server map before composing a preset with another source', async () => {
+    const dir = makeTempDir();
+    try {
+      fs.writeFileSync(path.join(dir, 'mcp.json'), JSON.stringify({
+        servers: {}, mcpServers: { handbook: { command: 'node' } },
+      }));
+      await expect(loadAssetsFromDir(dir)).rejects.toThrow(/mcp\.json.*servers/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('loads MCP servers from the preset root mcp.json', async () => {
     const dir = makeTempDir();
     fs.writeFileSync(

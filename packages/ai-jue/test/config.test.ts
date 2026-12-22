@@ -130,6 +130,13 @@ describe('loadConfig', () => {
         });
     });
 
+    it('reports a misplaced MCP map without printing the supplied settings', async () => {
+        searchMock.mockResolvedValue({ config: { mcp: { servers: {}, 'private-marker': {} } } });
+        const error = await captureConfigError(loadConfig());
+        expect(error.message).toContain('servers');
+        expect(error.message).not.toContain('private-marker');
+    });
+
     it('should fail validation for invalid config', async () => {
         searchMock.mockResolvedValue({
             config: {

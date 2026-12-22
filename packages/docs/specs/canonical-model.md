@@ -172,7 +172,8 @@ hooks?: Record<string,
 ```ts
 mcp?: {
   servers?: Record<string, {
-    command: string
+    command?: string
+    url?: string
     args?: string[]
     env?: Record<string, string>
     disabled?: boolean
@@ -181,6 +182,8 @@ mcp?: {
   }>
 }
 ```
+
+每项服务需声明本地命令 `command` 或远程地址 `url`。传输方式的约束见目标适配器。
 
 ## 4. 合并规则
 
