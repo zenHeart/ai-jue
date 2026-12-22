@@ -20,6 +20,7 @@
 
 | 我想做的事 | 直接说 | 先核对什么 |
 | --- | --- | --- |
+| [适配整套项目配置](./local-preset-development.md) | 比较同一份预设在 Claude Code 和 Codex 的规则、命令、子 Agent、Hooks 和 MCP，先预览。 | 文件路径、降级和缺失项 |
 | [发现](./discover-assets.md) | 看看这个项目里哪些技能值得复用，只推荐一个。 | 来源、用途和附件 |
 | [提取](./discover-assets.md) | 从这个项目的本地会话提炼重复检查，只给我脱敏草稿。 | 依据和验证方法 |
 | [沉淀](./migration.md) | 把 Claude Code 的 review 连同清单收进项目，同名先比较。 | 要新增的文件和差异 |
@@ -54,6 +55,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 已有 npm 项目可以只安装基础预设，预览后去掉 `--dry-run`。
 
 ```bash
-npm install -D jue-preset-base@3.1.11
+npm install -D jue-preset-base@3.1.12
 npx jue apply --base-skills --adapter codex --dry-run
 ```

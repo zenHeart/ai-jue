@@ -1,6 +1,6 @@
 # Plugins and adapters
 
-For everyday use, [one installation](../guide/start-with-a-prompt.md) puts skills in your Codex or Claude Code user directory. To distribute a set of assets to a team, choose a [preset](./presets.md) and use an adapter to generate a plugin or bundle the target Agent can load.
+Adapters read native files and turn [presets](./presets.md) into project files, plugins or bundles. [Compare one rule and command](../guide/local-preset-development.md) across targets. Check the target, scope and format before reviewing conversion warnings.
 
 [Grok Build](../agents/grok.md) and Codex read skills and attachments from the same `.agents/skills` directory. Install once for both clients.
 

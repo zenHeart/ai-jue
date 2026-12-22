@@ -85,6 +85,86 @@ function packExtension() {
   return path.join(dir, pkg.filename);
 }
 
+// Assemble the documented files as data. No command or configuration from Markdown is executed.
+function verifyTeamPreset() {
+  const example = guide("creating-a-preset");
+  const local = guide("local-preset-development");
+  const source = path.join(tmp, "handoff");
+  const paths = ["package.json", "AGENTS.md", "rules/evidence.md", "commands/handoff.md",
+    "skills/review/SKILL.md", "skills/review/references/team.md", "agents/verifier.md",
+    "hooks/SessionStart/index.json", "mcp.json"];
+  const blocks = [...example.matchAll(/^\*\*`([^`]+)`\*\*\r?\n\r?\n```(?:md|json)\r?\n([\s\S]*?)^```/gm)];
+  assert.deepEqual(blocks.map(match => match[1]), paths);
+  for (const [, name, text] of blocks) put(path.join(source, name), text);
+  const manifest = JSON.parse(read(path.join(source, "package.json")));
+  assert.deepEqual(Object.keys(manifest).sort(), ["files", "name", "private", "version"]);
+  assert.equal(manifest.name, "jue-preset-team");
+  const [archive] = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json"], {cwd: source, env}));
+  assert.deepEqual(archive.files.map(file => file.path).sort(), [...paths].sort());
+  const client = path.join(tmp, "handoff-client");
+  put(path.join(client, "package.json"), '{"private":true}');
+  execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-fund", "--no-audit",
+    path.join(source, archive.filename)], {cwd: client, env});
+
+  const rule = "Include the check command";
+  const handoff = "Summarize the change";
+  const agent = "Report missing results";
+  const context = "Use the team checklist";
+  const cases = [
+    ["claude codex", {
+      "CLAUDE.md": context, ".claude/rules/evidence.md": rule, ".claude/commands/handoff.md": handoff,
+      ".claude/agents/verifier.md": agent, ".claude/skills/review/references/team.md": "team marker",
+      ".claude/settings.json": "node --version", ".mcp.json": "handbook.example.invalid",
+      "AGENTS.md": rule, ".codex/agents/verifier.toml": agent, ".codex/hooks.json": "node --version",
+      ".agents/skills/jue-command-handoff/SKILL.md": handoff, ".agents/skills/review/references/team.md": "team marker",
+    }],
+    ["antigravity", {
+      "AGENTS.md": context, ".agents/rules/evidence.md": rule, ".agents/agents/verifier.md": agent,
+      ".agents/skills/handoff/SKILL.md": handoff, ".agents/skills/review/references/team.md": "team marker",
+      ".agents/hooks.json": "node --version", ".agents/mcp_config.json": "handbook.example.invalid",
+    }],
+    ["workbuddy", {
+      ".codebuddy/CODEBUDDY.md": context, ".codebuddy/rules/evidence.md": rule,
+      ".workbuddy/commands/handoff.md": handoff, ".workbuddy/agents/verifier.md": agent,
+      ".workbuddy/skills/review/references/team.md": "team marker", ".workbuddy/settings.json": "node --version",
+      ".mcp.json": "handbook.example.invalid",
+    }],
+    ["openclaw", {"AGENTS.md": context, "skills/review/references/team.md": "team marker",
+      "hooks/SessionStart/handler.js": "node --version"}],
+    ["hermes", {"MEMORY.md": context, "skills/general/review/references/team.md": "team marker",
+      "config.yaml": "handbook.example.invalid"}],
+  ];
+  for (const [names, expected] of cases) {
+    const cwd = path.join(client, names);
+    const targets = names.split(" ");
+    const extensions = targets.map(name => "ai-jue-adapter-" + name);
+    put(path.join(cwd, "jue.config.js"), "module.exports=" + JSON.stringify({presets: ["team"], extensions}));
+    let command = "apply --adapter " + targets.join(" --adapter ");
+    if (names === "hermes") {
+      jue(null, command, cwd, 2);
+      assert.deepEqual(fs.readdirSync(cwd), ["jue.config.js"]);
+      command += " --skip-unsupported";
+    }
+    const page = targets.length === 2 ? local : null;
+    jue(page, command + " --dry-run", cwd);
+    assert.deepEqual(fs.readdirSync(cwd), ["jue.config.js"]);
+    jue(page, command, cwd);
+    jue(page, command + " --check", cwd);
+    for (const [file, marker] of Object.entries(expected))
+      assert.ok(read(path.join(cwd, file)).includes(marker), names + ": " + file);
+    if (names === "antigravity") {
+      const { mcpServers } = JSON.parse(read(path.join(cwd, ".agents/mcp_config.json")));
+      assert.deepEqual(mcpServers.handbook, { url: "https://handbook.example.invalid/mcp" });
+    }
+    if (page) {
+      assert.ok(read(path.join(cwd, "AGENTS.md")).includes(context));
+      assert.ok(!fs.existsSync(path.join(cwd, ".codex/config.toml")));
+      assert.match(read(path.join(cwd, ".agents/skills/jue-command-handoff/agents/openai.yaml")), /allow_implicit_invocation: false/);
+    }
+  }
+  console.log("Bilingual team preset verified from an npm archive across six Adapters.");
+}
+
 function verifyExtension() {
   const root = path.join(tmp, "external-client");
   const output = path.join(root, "neutral.json");
@@ -169,6 +249,7 @@ async function verifyGuides() {
     assert.equal(doc.skills?.probe?.content, "User", name);
   }
   verifyExtension();
+  verifyTeamPreset();
   for (const cwd of [capture, compose, other]) fs.symlinkSync(path.join(project, "node_modules"), path.join(cwd, "node_modules"), "dir");
   const starter = path.join(tmp, "starter");
   const base = JSON.parse(read(path.join(project, "node_modules/jue-preset-base/package.json")));

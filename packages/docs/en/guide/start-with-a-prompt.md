@@ -20,6 +20,7 @@ In Grok Build ask it to use the `jue` skill. Run `grok inspect --json` locally t
 
 | Task | What to say | What to check first |
 | --- | --- | --- |
+| [Adapt a project configuration](./local-preset-development.md) | Preview the same rules, commands, subagents, hooks and MCP in Claude Code and Codex. | Paths, conversion warnings and omissions |
 | [Discover](./discover-assets.md) | Find one skill in this project worth reusing. | Source, purpose and attachments |
 | [Extract](./discover-assets.md) | Find recurring checks in local sessions for this project. Show a redacted draft only. | Evidence and a repeatable check |
 | [Capture](./migration.md) | Save Claude Code’s review skill and checklist in this project. Compare duplicates first. | New files and differences |
@@ -54,6 +55,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 In an existing npm project install the base preset alone. Review the plan and remove `--dry-run` to apply.
 
 ```bash
-npm install -D jue-preset-base@3.1.11
+npm install -D jue-preset-base@3.1.12
 npx jue apply --base-skills --adapter codex --dry-run
 ```

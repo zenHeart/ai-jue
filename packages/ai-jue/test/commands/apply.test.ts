@@ -35,6 +35,80 @@ describe("runAdapterList per-adapter isolation", () => {
     vi.restoreAllMocks();
   });
 
+  it.each(["rules", "agents"])("refreshes generated project %s without treating them as local overrides", async section => {
+    const root = createTempProject("jue-preset-refresh-");
+    const prev = process.cwd();
+    const home = path.join(root, "home");
+    const dir = path.join(root, "node_modules/jue-preset-team");
+    const input = path.join(dir, section, "verify.md");
+    const output = path.join(root, ".agents", section, "verify.md");
+    const run = async (options = {}) => {
+      await handler({ adapter: ["antigravity"], ...options } as any, { ...noRealInstallRuntime, userHome: home });
+      return process.exitCode;
+    };
+    try {
+      fs.mkdirSync(home);
+      fs.mkdirSync(path.dirname(input), { recursive: true });
+      fs.writeFileSync(path.join(dir, "package.json"), '{"name":"jue-preset-team","version":"1.0.0"}');
+      fs.writeFileSync(path.join(root, "jue.config.js"),
+        'module.exports={presets:["team"],extensions:["ai-jue-adapter-antigravity"]}');
+      fs.writeFileSync(input, "Team handoff v1");
+      process.chdir(root);
+      expect(await run({ "dry-run": true })).toBe(0);
+      expect(fs.existsSync(output)).toBe(false);
+      expect(await run()).toBe(0);
+      expect(await run({ check: true })).toBe(0);
+      fs.writeFileSync(input, "Team handoff v2");
+      expect(await run({ check: true })).toBe(3);
+      expect(fs.readFileSync(output, "utf8")).toContain("v1");
+      expect(await run()).toBe(0);
+      expect(fs.readFileSync(output, "utf8")).toContain("v2");
+      fs.writeFileSync(output, "Local edit");
+      expect(await run()).not.toBe(0);
+      expect(fs.readFileSync(output, "utf8")).toBe("Local edit");
+    } finally {
+      process.chdir(prev);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it.each(["rules", "agents"])("keeps authored project %s editable after in-place conversion", async section => {
+    const root = createTempProject("jue-authored-");
+    const prev = process.cwd();
+    const home = path.join(root, "home");
+    const file = path.join(root, ".agents", section, "check.md");
+    const run = async (options = {}) => {
+      await handler({ adapter: ["antigravity"], ...options } as any, { ...noRealInstallRuntime, userHome: home });
+      return process.exitCode;
+    };
+    try {
+      process.chdir(root);
+      fs.mkdirSync(home);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(path.join(root, "jue.config.js"), 'module.exports={extensions:["ai-jue-adapter-antigravity"]}');
+      fs.writeFileSync(file, "Local evidence");
+      expect(await run({ "dry-run": true })).toBe(0);
+      expect(fs.readFileSync(file, "utf8")).toBe("Local evidence");
+      expect(await run()).toBe(0);
+      expect(await run({ check: true })).toBe(0);
+      if (section === "rules") expect(fs.readFileSync(file, "utf8")).toContain("trigger:");
+      fs.writeFileSync(file, "Updated local evidence");
+      expect(await run()).toBe(0);
+      const updated = fs.readFileSync(file, "utf8");
+      expect(updated).toContain("Updated local evidence");
+      const other = path.join(root, "other");
+      fs.mkdirSync(other);
+      fs.writeFileSync(path.join(other, "jue.config.js"), "module.exports=" + JSON.stringify({
+        extensions: ["ai-jue-adapter-antigravity"], [section]: { check: { content: "Other source" } },
+      }));
+      expect(await run({ config: other })).toBe(1);
+      expect(fs.readFileSync(file, "utf8")).toBe(updated);
+    } finally {
+      process.chdir(prev);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("blocks a real Adapter's unsupported capability before writing", async () => {
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-unsupported-"));
     vi.spyOn(logger, "error").mockImplementation(() => {});

@@ -8,7 +8,8 @@ import { componentRoot, type AntigravityArtifactKind } from "./layout";
 const TRIGGERS = new Set(["always_on", "model_decision", "glob", "manual"]);
 
 function render(attributes: Record<string, unknown>, body: string): string {
-  return `---\n${yaml.dump(attributes, { lineWidth: -1, noRefs: true }).trim()}\n---\n\n${body.trim()}\n`;
+  // A rule read back as a project input can acquire a different property order.
+  return `---\n${yaml.dump(attributes, { lineWidth: -1, noRefs: true, sortKeys: true }).trim()}\n---\n\n${body.trim()}\n`;
 }
 
 function triggerFor(entry: Record<string, unknown>): string {

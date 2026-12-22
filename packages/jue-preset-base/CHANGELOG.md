@@ -1,3 +1,7 @@
+## [3.1.12] (2026-12-22)
+
+- Require Jue 3.1.12 to keep generated project rules and subagents in step with the preset. Document team configuration alongside personal skills.
+
 ## [3.1.11] (2026-12-22)
 
 - Require Jue 3.1.11 for consistent Adapter selection and all-or-nothing checks on explicit project targets.

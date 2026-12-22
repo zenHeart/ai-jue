@@ -44,13 +44,13 @@ titleTemplate: false
 <section class="home-section split-section">
   <div>
     <p class="eyebrow">Ecosystem · Presets</p>
-    <h2>Combine team and project checks</h2>
-    <p class="section-lead">Combine the npm starter with a local team preset. Edit the project instructions and keep the shared attachments.</p>
-    <a class="text-link" href="/en/ecosystem/presets.html">Browse presets →</a>
+    <h2>One handoff process for two Agents</h2>
+    <p class="section-lead">Package instructions, rules, commands, skills, subagents, hooks and MCP connections. Compare outputs for Claude Code and Codex.</p>
+    <a class="text-link" href="/en/ecosystem/presets.html">Explore team presets →</a>
   </div>
   <div>
     <p class="eyebrow">Ecosystem · Plugins</p>
-    <h2>Package skills for other Agents</h2>
+    <h2>Generate native configuration</h2>
     <p class="section-lead">Choose an adapter to generate project files, plugins or bundles from the same source.</p>
     <a class="text-link" href="/en/ecosystem/plugins.html">Browse plugins and adapters →</a>
   </div>

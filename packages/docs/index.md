@@ -44,13 +44,13 @@ titleTemplate: false
 <section class="home-section split-section">
   <div>
     <p class="eyebrow">生态 · 预设</p>
-    <h2>组合团队清单和项目要求</h2>
-    <p class="section-lead">从 npm 安装基础预设，叠加本地团队预设。项目可以改写技能正文，沿用团队附件。</p>
-    <a class="text-link" href="/ecosystem/presets.html">查看预设 →</a>
+    <h2>让两个 Agent 共用一套交接规范</h2>
+    <p class="section-lead">把指令、规则、命令、技能、子 Agent、Hooks 和 MCP 连接放进预设，比较 Claude Code 与 Codex 的输出。</p>
+    <a class="text-link" href="/ecosystem/presets.html">查看团队预设 →</a>
   </div>
   <div>
     <p class="eyebrow">生态 · 插件</p>
-    <h2>把技能交给不同的 Agent</h2>
+    <h2>按目标生成原生配置</h2>
     <p class="section-lead">选择适配器，把同一份资产生成为项目文件、插件或可分发的包。</p>
     <a class="text-link" href="/ecosystem/plugins.html">查看插件与适配器 →</a>
   </div>

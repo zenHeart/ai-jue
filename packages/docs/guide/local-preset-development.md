@@ -1,27 +1,48 @@
-# 在发布前验证本地预设
+# 一份预设在两个 Agent 上有什么不同？
 
-从[预设目录](./creating-a-preset.md)旁边的消费项目运行以下命令。消费项目需要 `package.json`。
+在[团队预设](./creating-a-preset.md)旁准备一个有 `package.json` 的空白 CommonJS 项目。以下命令都在消费项目运行。先预览项目文件，保留现有配置的项目请在副本中试。
 
 ```bash
-npm install -D ai-jue ai-jue-adapter-codex ../team
+npm install -D ai-jue ai-jue-adapter-claude ai-jue-adapter-codex ../team
 npm ls jue-preset-team
 ```
 
-npm 默认将外部本地目录链接到 `node_modules/jue-preset-team`。在干净的 CommonJS 项目中创建 `jue.config.js`。已有配置时，只把 `"team"` 加到预设列表并允许 Codex 适配器。
+**`jue.config.js`**
 
 ```js
 module.exports = {
   presets: ["team"],
-  extensions: ["ai-jue-adapter-codex"]
+  extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"]
 }
 ```
 
 ```bash
-npx jue apply --adapter codex --dry-run
-npx jue apply --adapter codex
-npx jue apply --adapter codex --check
+npx jue apply --adapter claude --adapter codex --dry-run
 ```
 
-改动 `../team/skills/review/references/team.md`，再次预览，核对目标只有对应附件变化。如果没有变化，用 `npm ls` 确认安装的是本地链接，再检查同路径的[项目覆盖](./configuration-guide.md)。
+## 对照预览，决定是否写入
 
-交付前在 `team/` 运行 `npm pack --ignore-scripts`，用产生的 `.tgz` 在空项目再装一次并重复验证。这能发现本地链接掩盖的漏包文件。
+| 团队要求 | Claude Code | Codex |
+| --- | --- | --- |
+| 项目指令 | `CLAUDE.md` | `AGENTS.md` |
+| 规则 | `.claude/rules/evidence.md` | `AGENTS.md` → `Rule: evidence` |
+| 命令 | `.claude/commands/handoff.md` | `.agents/skills/jue-command-handoff/SKILL.md` + `agents/openai.yaml` |
+| 技能和清单 | `.claude/skills/review/` | `.agents/skills/review/` |
+| 子 Agent | `.claude/agents/verifier.md` | `.codex/agents/verifier.toml` |
+| 会话启动 Hook（`SessionStart`） | `.claude/settings.json` | `.codex/hooks.json` |
+| 项目 MCP | `.mcp.json` → `handbook` | 提示降级，项目 MCP 保持原样 |
+
+Codex 对规则、命令和 MCP 都提示 `degraded`。规则合入指令，命令变成需要显式调用的技能，项目里的手册服务没有随之交付。依赖该服务时请先停在预览，核对 [Codex 的作用域与插件格式](../agents/codex.md)。更换作用域需要另行确认。
+
+## 验证更新
+
+只在接受这些差异、审查过 Hook 和 MCP 之后执行。
+
+```bash
+npx jue apply --adapter claude --adapter codex
+npx jue apply --adapter claude --adapter codex --check
+```
+
+`--check` 返回 0 表示可写入的文件与预期一致。核对并移除来源和目标中的示例占位服务后，再开新会话，请两端分别复述交接规则，显式调用交接入口。工具连通和 Hook 执行要单独验证。
+
+npm 默认链接本地目录。改动 `../team/rules/evidence.md` 再预览，预期只有 Claude 规则文件和 Codex 的 `AGENTS.md` 改变。如有偏差，先看 `npm ls` 和[项目覆盖](./presets.md#compose)。分发前在 `team/` 运行 `npm pack --ignore-scripts`，在另一个空项目将安装命令的 `../team` 换成生成的 `.tgz` 路径，重复验证。

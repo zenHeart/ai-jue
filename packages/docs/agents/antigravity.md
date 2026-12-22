@@ -1,5 +1,9 @@
 # Antigravity / Agy
 
+项目的 `.agents/rules/*.md` 和 `.agents/agents/*.md` 也能作为项目原件。Jue 为新生成的文件记录本机基线，更新预设时核对原件与生成文件。遇到本地修改时先比较。没有基线的旧文件请保留，先在空项目或用独立的 [配置来源](../guide/configuration-guide.md) 对照预览。
+
+手写或用 `jue init --from claude` 提取的项目原件可以就地转换。预览时检查同一文件新增的 Agy 元数据，例如规则的 `trigger`。应用后仍可编辑原件。若内联配置也定义了同名项，或输出目录另有同名文件，请先分开来源。
+
 使用 `antigravity` 适配器可以把同一份预设应用到项目、个人配置或 Agy 插件。项目组件写入 `.agents/`，个人组件写入 `~/.gemini/config/`，插件组件与 `plugin.json` 放在同一目录。
 
 ## 应用到项目
@@ -23,6 +27,8 @@ npx jue apply --adapter antigravity
 | agents | `agents/<name>.md` |
 | hooks | `hooks.json` 中按事件命名的分组 |
 | mcp | `mcp_config.json` 中的 `mcpServers` |
+
+把[团队预设](../guide/creating-a-preset.md)打成插件时，将项目指令 `AGENTS.md` 留在项目。Agy 1.6.2 根据 `url` 识别 HTTP，根据 `command` 识别 stdio（2026-12-22 严格校验）。适配器写入时省去对应的 `type`。已有目录可能保留旧字段，升级时请在新空目录生成插件，对照两个版本的服务名、地址和本地选项，再运行下方严格校验。
 
 项目和用户配置的自动确认状态均为 `unconfirmed`。在 Antigravity 桌面端重新加载工作区，打开技能菜单，核对名称和描述，再调用技能并检查附件中的示例内容。用户级技能还应在另一个空项目中可见。MCP 凭据使用运行时变量引用，例如 `${AGY_TOKEN}`。
 

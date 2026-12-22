@@ -1,5 +1,7 @@
 # Find assets worth reusing
 
+For a whole project, use `jue inspect --assets` to find Agent markers and skills. Then use the `init --from claude --dry-run` preview below to read instructions, rules, commands, skills, subagents, hooks and MCP settings. Compare the target apply preview with the [handoff example](./local-preset-development.md).
+
 [Install Jue](./start-with-a-prompt.md), then ask `/jue` (Codex `$jue`) “Which project skill can I reuse in another Agent? Show me one example and its attachments.” To include history, ask for a sanitized draft from repeated checks in local sessions.
 
 Jue first checks this project. If there are no matching sessions it checks sessions started in your home directory. Review the proposed scope and files before saving.

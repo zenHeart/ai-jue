@@ -1,34 +1,86 @@
-# Turn a project skill into a team preset
+# Share a handoff process across Claude Code and Codex
 
-When two projects maintain the same skill, move the shared content to a regular npm package. Put project-specific overrides in `jue.config.js`. Keep independently named originals in `.agents/`.
+Every handoff needs verification results. Some teammates use a command in Claude Code, others invoke a skill in Codex. Put the rule, the entry point and the review procedure in one team preset. Each project selects adapters to generate native files. Change the rule in one place.
 
-## 1. Start with one directory
+For an existing project, [preview what you can capture](./discover-assets.md). To try this from scratch, create `team/` beside an empty project. Save these files relative to that directory.
 
-Copy reviewed instructions and supporting files from `.agents/skills/review/` to a sibling `team/` directory. Check relative paths and remove personal paths, credentials and project-specific data.
+## 1. Define the handoff and assign roles
 
-```text
-team/
-├── package.json
-└── skills/review/
-    ├── SKILL.md
-    └── references/team.md
-```
+Project instructions say when to hand off, the rule specifies the evidence and the command starts the handoff. A skill carries the checklist and a subagent reviews the evidence independently. Replace `team marker` with a sanitized check of your own.
 
-## 2. Declare the package contents
+**`package.json`**
 
 ```json
 {
   "name": "jue-preset-team",
   "version": "1.0.0",
   "private": true,
-  "files": ["skills"]
+  "files": ["AGENTS.md", "rules", "commands", "skills", "agents", "hooks", "mcp.json"]
 }
 ```
 
-Use `private: true` for local sharing. For rules, commands or dependencies, follow the [preset package contract](../reference/preset-manifest.md) for directories and the `ai` field in `package.json`. Update `files` accordingly.
+**`AGENTS.md`**
 
-## 3. Test from a consuming project
+```md
+Use the team checklist before handing off a change.
+```
 
-Run `npm pack --dry-run --ignore-scripts` inside `team/` and confirm the package includes the skill and its attachments. Then [test it locally](./local-preset-development.md).
+**`rules/evidence.md`**
 
-**Preferred approach** — use `jue apply` to generate each target directory. Install the same package in a second project and check that [project overrides](./presets.md#compose) stay local.
+```md
+Include the check command and result in every handoff.
+```
+
+**`commands/handoff.md`**
+
+```md
+Summarize the change using the team checklist.
+```
+
+**`skills/review/SKILL.md`**
+
+```md
+---
+name: review
+description: Review a handoff against the team checklist.
+---
+Read references/team.md and report missing checks.
+```
+
+**`skills/review/references/team.md`**
+
+```md
+team marker
+```
+
+**`agents/verifier.md`**
+
+```md
+---
+name: verifier
+description: Check handoff evidence.
+---
+Report missing results without modifying files.
+```
+
+## 2. Optionally add an automatic check and a tool connection
+
+A hook runs a command on an event. This one prints the Node version at session start. The MCP configuration describes a handbook service with a placeholder `.invalid` address. **Test generation in an empty project only.** Review the command and remove the placeholder service or use an approved endpoint before starting an Agent. Keep credentials local. You can skip both files for the first exercise.
+
+**`hooks/SessionStart/index.json`**
+
+```json
+[{"script":"node --version"}]
+```
+
+**`mcp.json`**
+
+```json
+{"servers":{"handbook":{"type":"http","url":"https://handbook.example.invalid/mcp","scope":"project"}}}
+```
+
+## 3. Check what teammates receive
+
+Run `npm pack --dry-run --ignore-scripts` in `team/`. Check the selected files and attachments and exclude personal paths, sessions and credentials. Use `private: true` for local sharing.
+
+**Preferred first check** — [preview both targets in an empty project](./local-preset-development.md) and review conversion warnings. See the [preset manifest](../reference/preset-manifest.md) to compose packages or reference individual capabilities. See [extension development](../developer/extensions.md) to add a capability type or Agent.

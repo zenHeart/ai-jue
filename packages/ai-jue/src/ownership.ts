@@ -3,7 +3,7 @@ import path from "node:path";
 import os from "node:os";
 import { createHmac, randomBytes } from "node:crypto";
 import { hashArtifactContent, type ApplyScope, type ArtifactChange } from "ai-jue-core";
-import { projectRuntime, userRuntime } from "./paths";
+import { isProjectMarkdown, projectRuntime, userRuntime } from "./paths";
 import { equal, filesAt, hashes, safe, type Fingerprints } from "./personal-sync/skills";
 
 interface Receipt {
@@ -72,9 +72,10 @@ export interface OwnershipOptions {
   home: string;
   runtimeDir?: string;
   source: string;
+  authored?: ReadonlyMap<string, string>;
 }
 
-/** Keep receipts per physical skill so overlapping Adapters share one baseline. */
+/** Keep receipts per physical asset so overlapping Adapters share one baseline. */
 export function ownership(root: string, scope: ApplyScope, options: OwnershipOptions) {
   const user = userRuntime(options.home);
   const runtime = scope === "user" ? user : projectRuntime(root, options.runtimeDir, options.home);
@@ -100,28 +101,35 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     const key = keyFor(false);
     const { data, mac } = JSON.parse(fs.readFileSync(file, "utf8"));
     if (!key || typeof data !== "string" || signature(key, file, data) !== mac)
-      throw new Error("Untrusted skill baseline for " + dir);
+      throw new Error("Untrusted asset baseline for " + dir);
     return JSON.parse(data);
+  }
+  function fingerprints(dir: string): Fingerprints {
+    if (!isProjectMarkdown(dir)) return hashes(filesAt(root, dir));
+    const file = safe(root, dir);
+    return fs.existsSync(file) ? { ".": hashArtifactContent(fs.readFileSync(file)) } : {};
   }
   function generated(dir: string, verify = false): boolean {
     const receipt = read(dir);
-    if (receipt && verify && !equal(receipt.files, hashes(filesAt(root, dir))))
-      throw new Error("Generated skill changed locally: " + dir);
+    if (receipt && verify && !equal(receipt.files, fingerprints(dir)))
+      throw new Error("Generated asset changed locally: " + dir);
     return Boolean(receipt);
   }
   function plan(dir: string, changes: ArtifactChange[], preview: boolean, expected?: Set<string>): ArtifactChange | undefined {
     const prior = read(dir);
-    const files = hashes(filesAt(root, dir));
+    const files = fingerprints(dir);
     const complete = () => !expected || (Object.keys(files).length === expected.size &&
       [...expected].every(name => Object.prototype.hasOwnProperty.call(files, name)));
     if (!prior && !changes.length && complete()) return;
     if (prior ? !equal(files, prior.files) || prior.source !== options.source : Object.keys(files).length)
-      throw new Error("Skill conflict at " + dir + ". Compare local edits, attachments and source before updating.");
+      throw new Error(isProjectMarkdown(dir)
+        ? "Project file conflict at " + dir + ". Compare local edits and source before updating."
+        : "Skill conflict at " + dir + ". Compare local edits, attachments and source before updating.");
 
     for (const change of changes) {
-      const file = change.path.slice(dir.length + 1);
+      const file = change.path === dir ? "." : change.path.slice(dir.length + 1);
       if (!change.afterHash || (files[file] ?? null) !== change.beforeHash)
-        throw new Error("Skill changed during planning: " + change.path);
+        throw new Error("Asset changed during planning: " + change.path);
       files[file] = change.afterHash;
     }
     if (!complete()) throw new Error("Skill conflict at " + dir + ". Compare the complete attachment list.");

@@ -1,5 +1,9 @@
 # Antigravity / Agy
 
+Project files in `.agents/rules/*.md` and `.agents/agents/*.md` can also be originals. Jue records a local baseline for newly generated files and checks it when refreshing the preset. Compare local edits first. Keep older files without a baseline and preview in an empty project or with a separate [configuration source](../guide/configuration-guide.md).
+
+Jue can convert handwritten project files and files captured with `jue init --from claude` in place. Preview the added Agy metadata such as a rule's `trigger`. You can still edit the original afterwards. Separate the sources first if an inline definition or a file in a different output directory has the same name.
+
 Jue maps Google Antigravity project, user, and plugin surfaces through the
 `antigravity` Adapter. Project files use `.agents/`, personal files use
 `~/.gemini/config/`, and plugin metadata uses `plugin.json`.
@@ -15,6 +19,8 @@ Jue maps Google Antigravity project, user, and plugin surfaces through the
 | agents | `agents/<name>.md` | Implemented |
 | hooks | `hooks.json` named event groups | Implemented |
 | mcp | `mcp_config.json` and `mcpServers` | Implemented |
+
+When packaging the [team preset](../guide/creating-a-preset.md) as a plugin, keep `AGENTS.md` in the project. Agy 1.6.2 infers HTTP from `url` and stdio from `command` (strict validation on 2026-12-22). The Adapter omits the matching `type` when writing. Existing directories can retain older fields. Generate upgrades in a fresh directory, compare server names, addresses and local options, then run strict validation below.
 
 Project and user component paths follow Antigravity's customization discovery.
 Plugin directories use the same component names at the plugin root and include

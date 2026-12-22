@@ -12,6 +12,11 @@ function nativeServers(value: { servers?: Record<string, unknown> }, applyScope:
     if (scope !== applyScope) throw new Error(`Antigravity MCP server "${name}" scope "${scope}" does not match apply scope "${applyScope}".`);
     const { scope: _scope, ...withoutScope } = server;
     assertNoLiteralCredentials(withoutScope, `Antigravity MCP server "${name}"`);
+    // Agy infers the transport and treats a redundant type as a strict validation error.
+    if ((server.type === "http" && typeof server.url === "string") ||
+        (server.type === "stdio" && typeof server.command === "string")) {
+      delete withoutScope.type;
+    }
     result[name] = withoutScope;
   }
   return Object.keys(result).length > 0 ? { mcpServers: result } : undefined;

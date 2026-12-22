@@ -6,6 +6,7 @@ Ask `/jue` (Codex `$jue`) “Find the source of review, compare edits and show m
 
 | Change | Edit |
 | --- | --- |
+| Team rule, subagent, hook or MCP | Change the [preset source](./creating-a-preset.md), update the dependency and [compare each target](./local-preset-development.md) before applying again |
 | Directly converted Claude Code skill | `.claude/skills/`, then use `apply --from claude` again |
 | Captured project checklist | `.agents/skills/review/references/check.md` |
 | Shared team checklist | [Local preset](./local-preset-development.md) or a published preset upgrade with the dependency lock |

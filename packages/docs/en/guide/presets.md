@@ -1,4 +1,6 @@
-# Combine a team checklist with project instructions
+# Combine team presets with project requirements
+
+To share instructions, rules, commands, skills, subagents, hooks and MCP settings, [create a team preset](./creating-a-preset.md) and [compare target previews](./local-preset-development.md). The example below uses `--skill review` to update one skill while preserving other settings.
 
 Tell `/jue` “Use our team review skill. Add a test check for this project and keep the original checklist.”
 

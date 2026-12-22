@@ -23,6 +23,9 @@ const ASSET_SKILLS = ['jue'];
 describe('jue-preset-base integration', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-jue-base-integration-'));
 
+  // Resolve workspace packages without importing the developer's generated project assets.
+  const source = { configRoot: outDir, baseDir: process.cwd() };
+
   beforeEach(() => {
     if (fs.existsSync(outDir)) {
       fs.rmSync(outDir, { recursive: true, force: true });
@@ -37,7 +40,7 @@ describe('jue-preset-base integration', () => {
   });
 
   it('loads AGENTS and required command assets from base preset', async () => {
-    const config = await resolveFinalConfig({ presets: ['base'], language: 'en' } as any);
+    const config = await resolveFinalConfig({ presets: ['base'], language: 'en' }, source);
 
     expect(config.context?.global).toBeTruthy();
     for (const command of CORE_COMMANDS) {
@@ -47,8 +50,8 @@ describe('jue-preset-base integration', () => {
   });
 
   it('loads every user-facing skill in both supported languages', async () => {
-    const english = await resolveFinalConfig({ presets: ['base'], language: 'en' } as any);
-    const chinese = await resolveFinalConfig({ presets: ['base'], language: 'zh' } as any);
+    const english = await resolveFinalConfig({ presets: ['base'], language: 'en' }, source);
+    const chinese = await resolveFinalConfig({ presets: ['base'], language: 'zh' }, source);
 
     expect(Object.keys(english.skills ?? {})).toEqual(ASSET_SKILLS);
     for (const locale of [english, chinese]) {
@@ -87,7 +90,7 @@ describe('jue-preset-base integration', () => {
   });
 
   it('writes every user-facing skill for Claude and Codex with shared Grok skills', async () => {
-    const config = await resolveFinalConfig({ presets: ['base'], language: 'en' } as any);
+    const config = await resolveFinalConfig({ presets: ['base'], language: 'en' }, source);
 
     await Promise.all([
       applyExtension(claudeExtension, config, outDir),

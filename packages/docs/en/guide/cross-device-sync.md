@@ -1,5 +1,7 @@
 # Reuse a personal skill on another device
 
+Personal sync transfers selected skills and attachments. To share rules, commands, project instructions, subagents, hooks or MCP declarations, [compose a team preset](./creating-a-preset.md), commit the project configuration and dependency lock, then [preview and apply](./local-preset-development.md) on each device. Keep permissions and credentials local.
+
 After [setup](./start-with-a-prompt.md), use `/jue` in Claude Code or `$jue` in Codex.
 
 1. **Device A** — “Make review available in all my projects. Show me what the private repository would receive.” Review the attachments and approve publication.

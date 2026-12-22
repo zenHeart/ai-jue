@@ -1,6 +1,6 @@
 # 插件与适配器
 
-日常使用 Codex 或 Claude Code 时，[一次安装](../guide/start-with-a-prompt.md)就能把技能放进 Agent 的个人目录。要把整组资产交给团队安装，先选[预设](./presets.md)，再用适配器把它生成目标 Agent 能读取的插件或包。
+适配器读取 Agent 的原生文件，也将[团队预设](./presets.md)生成项目文件、插件或包。[比较同一条规则和命令](../guide/local-preset-development.md)在不同目标中的位置。先确认目标、作用域和交付格式，再检查转换警告。
 
 [Grok Build](../agents/grok.md) 和 Codex 直接共用 `.agents/skills`。只需安装一次，两个客户端都能读取技能和附件。
 

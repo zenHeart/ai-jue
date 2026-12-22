@@ -1,4 +1,6 @@
-# 给团队清单加一条项目检查
+# 组合团队预设和项目要求
+
+要让多个 Agent 共用指令、规则、命令、技能、子 Agent、Hooks 和 MCP 配置，请先[创建团队预设](./creating-a-preset.md)，[对照两端的预览](./local-preset-development.md)。下面用 `--skill review` 单独更新一个技能，保留项目其他配置。
 
 告诉 `/jue`“使用团队的 review 技能，为这个项目加一条测试检查，保留团队清单”。
 

@@ -6,6 +6,7 @@
 
 | 变更 | 修改位置 |
 | --- | --- |
+| 团队规则、子 Agent、Hook 或 MCP | 改[预设原件](./creating-a-preset.md)，更新项目依赖，按[目标逐项核对](./local-preset-development.md)后重新应用 |
 | 直接从 Claude Code 适配的技能 | `.claude/skills/`，再次使用 `apply --from claude` |
 | 已收录的项目清单 | `.agents/skills/review/references/check.md` |
 | 团队通用清单 | [本地预设](./local-preset-development.md)或升级已发布预设并提交依赖锁 |

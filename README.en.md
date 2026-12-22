@@ -6,7 +6,9 @@
 
 You used Claude Code to investigate duplicate payments and saved a checklist. Next week you switch to Codex. Can it use that checklist? When a teammate adds a check for retries, which copy should you update?
 
-Keep one original. Jue brings the skill and its attachments to the tools you use. [Try it with two sample files](#bring-a-review-checklist-to-codex) or [start with a problem you have](#common-scenarios).
+Discover the Agent capabilities you already use, compose a [team preset](https://jue.zenheart.site/en/guide/creating-a-preset.html) and let adapters generate native files. Maintain project instructions, rules, commands, skills, subagents, hooks and MCP settings together. Teams sync changes through project and preset versions. Personal skills can also sync across devices.
+
+[Try it with two sample files](#bring-a-review-checklist-to-codex) or [start with a problem you have](#common-scenarios).
 
 ## Why the name ai-jue (AI 诀)?
 
@@ -35,6 +37,7 @@ The name **ai-jue** reflects the idea of an **AI experience filter**. Out of all
 | [I switched from Claude Code to Codex](https://jue.zenheart.site/en/guide/getting-started.html) | Keep the Claude original. Preview what Codex would receive, including the review checklist. | Check every proposed file. After applying, have a new Codex session read the checklist. |
 | [My team wants to maintain the skill in the project](https://jue.zenheart.site/en/guide/migration.html) | Preview capturing just Claude’s review skill and its attachments. Compare any existing copy first. | Check for conflicts before choosing the project copy as the original. |
 | [I copy the same skill into every project](https://jue.zenheart.site/en/guide/user-scope-and-reuse.html) | Preview adding this project’s review skill to my Claude Code user directory. | After applying, open an unrelated project and check the loaded path and attachment. |
+| [Two Agents share a handoff process](https://jue.zenheart.site/en/guide/local-preset-development.html) | Preview our rules, commands and tool connections in Claude Code and Codex. Flag differences. | Look for a separate Claude rule and a rule in Codex AGENTS.md. Identify connections that need separate setup. |
 | [One project needs an extra check](https://jue.zenheart.site/en/guide/presets.html) | Keep the team preset’s checklist and add a retry check for this project. Preview it for Codex. | Check that both the team attachment and the local instruction are present. |
 | [I need my skills on another computer](https://jue.zenheart.site/en/guide/cross-device-sync.html) | List the review files that would leave this device. Stop before publishing. | Review the list first. After an approved transfer, compare the attachment on the second device. |
 
@@ -67,7 +70,7 @@ A zero exit code from `--check` means the selected files match. In a fresh Codex
 Before upgrading from 2.x to 3.x, back up originals and stop previous sync jobs. Paste the following into Codex, Claude Code or Grok Build.
 
 ```text
-Install Jue and the jue skill for my user account and the current Agent. Identify the OS and whether this is Codex, Claude Code or Grok Build. Inspect the installer. Proceed only if both it and npm provide 3.1.11.
+Install Jue and the jue skill for my user account and the current Agent. Identify the OS and whether this is Codex, Claude Code or Grok Build. Inspect the installer. Proceed only if both it and npm provide 3.1.12.
 On macOS or Linux use https://jue.zenheart.site/install.sh with codex, claude or grok and en. On Windows use https://jue.zenheart.site/install.ps1 with -Agent codex, -Agent claude or -Agent grok and -Lang en.
 Install missing user-level Node.js and npm and add jue to PATH. Preserve project files and existing skills. Show same-name differences first. Verify jue --version, the current Agent’s jue/SKILL.md and all six files under references/. If the sandbox blocks a write, request permission for this installer only. If unavailable, tell me what is missing and give me the matching terminal command. Continue only after verification.
 Return here, run jue inspect --assets and suggest one reusable skill and a check. If none fits, ask for a demonstration. Ask before reading history, adding another Agent, installing system tools, publishing or enabling background sync.
