@@ -2,15 +2,19 @@
     "jue.config.js Template": {
         "prefix": "jue-config",
         "body": [
-            "module.exports = {",
-            "  presets: ['${1:base}'],",
-            "  language: '${2:zh-CN}',",
+            "${1|module.exports =,export default|} {",
+            "  extensions: ['ai-jue-adapter-${2|codex,claude|}'],",
+            "  targets: { $2: { enabled: true } },",
             "  skills: {",
-            "    ${3:review}: { prompt: '${4:Your prompt here}' }",
+            "    'jue-sample': {",
+            "      name: 'jue-sample',",
+            "      description: 'Report the project skill marker',",
+            "      prompt: 'Return only this marker: ${3:jue-sample-v1}'",
+            "    }",
             "  }",
             "};"
         ],
-        "description": "Basic jue.config.js template"
+        "description": "Try one project skill in Codex or Claude Code"
     },
     "MCP Server Config": {
         "prefix": "ai-mcp",

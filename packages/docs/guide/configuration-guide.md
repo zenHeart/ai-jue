@@ -21,5 +21,13 @@ npx jue apply --config ../project --adapter claude --check
 在已信任的本地项目中打开命令面板。仓库的 VS Code 扩展优先使用项目安装的 `ai-jue`，空白项目使用扩展自带的版本。请确保 VS Code 能在 `PATH` 中找到 Node.js。
 
 1. 运行 **ai-jue: Initialize**，在任务终端选择预设和安装方式，检查生成的 `jue.config.js`。
-2. 运行 **ai-jue: Apply Configuration**，核对终端列出的目标文件。
-3. 运行 **ai-jue: Check Updates** 检查差异。该命令执行 `apply --check`，退出码 3 表示存在待应用的变更。
+2. 运行 **ai-jue: Check Updates**（`apply --check`），退出码 3 表示存在待应用的变更。核对终端列出的路径。若计划会删除要保留的命令或改动已有 Hooks，先调整配置。
+3. 运行 **ai-jue: Apply Configuration**，再运行 **Check Updates**，预期退出码为 0。
+
+### 在空项目中只试一个技能
+
+新建空白的 `jue.config.js`，选择 **插入代码片段** 中的 `jue-config` 模板。已有配置时，请在单独的空项目试用。这个示例与 **Initialize** 是两种起点，任选其一。
+
+1. CommonJS 项目保留 `module.exports =`，在 `package.json` 声明了 `"type": "module"` 的项目选择 `export default`。按 Tab 选择 `codex` 或 `claude`，保存文件。
+2. 运行 **Check Updates**，预期退出码为 3。确认只有示例技能需要写入，再运行 **Apply Configuration**。在 Codex 查看 `.agents/skills/jue-sample/SKILL.md`，在 Claude Code 查看 `.claude/skills/jue-sample/SKILL.md`。
+3. 将配置里的 `jue-sample-v1` 改为 `jue-sample-v2`。检查差异，应用后再次检查，预期退出码为 0。新开会话调用 `jue-sample`，核对返回的标记。文件检查和客户端调用分别验收。
