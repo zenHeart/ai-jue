@@ -42,15 +42,15 @@ describe('flatMarkdownDirectory', () => {
     fs.mkdirSync(path.join(root, 'rules'), { recursive: true });
     fs.writeFileSync(
       path.join(root, 'rules', 'style.md'),
-      '---\ndescription: Neutral rule\npaths:\n  - "src/**/*.ts"\n---\nUse two spaces.',
+      '---\ndescription: Neutral rule\npaths:\n  - "src/**/*.ts"\n---\nReturn jue-neutral-rule.',
     );
 
     expect(mapping.read(root)).toEqual({
       style: {
         description: 'Neutral rule',
         globs: ['src/**/*.ts'],
-        content: 'Use two spaces.',
-        prompt: 'Use two spaces.',
+        content: 'Return jue-neutral-rule.',
+        prompt: 'Return jue-neutral-rule.',
       },
     });
   });
@@ -60,14 +60,14 @@ describe('flatMarkdownDirectory', () => {
     fs.mkdirSync(path.join(root, 'rules'), { recursive: true });
     fs.writeFileSync(
       path.join(root, 'rules', 'style.md'),
-      '\uFEFF---\r\ndescription: Neutral rule\r\n---\r\n  Use two spaces.  \r\n',
+      '\uFEFF---\r\ndescription: Neutral rule\r\n---\r\n  Return jue-neutral-rule.  \r\n',
     );
 
     expect(mapping.read(root)).toEqual({
       style: {
         description: 'Neutral rule',
-        content: 'Use two spaces.',
-        prompt: 'Use two spaces.',
+        content: 'Return jue-neutral-rule.',
+        prompt: 'Return jue-neutral-rule.',
       },
     });
   });
@@ -95,7 +95,7 @@ describe('flatMarkdownDirectory', () => {
     const root = tempDir();
     const changes = mapping.write(
       root,
-      { style: { description: 'Neutral rule', globs: ['src/**/*.ts'], content: 'Use two spaces.' } },
+      { style: { description: 'Neutral rule', globs: ['src/**/*.ts'], content: 'Return jue-neutral-rule.' } },
       'neutral-agent',
     );
 
@@ -113,19 +113,19 @@ describe('flatMarkdownDirectory', () => {
 
   it('round-trips: write then read produces the original value', () => {
     const root = tempDir();
-    const original = { style: { description: 'Neutral rule', globs: ['src/**/*.ts'], content: 'Use two spaces.' } };
+    const original = { style: { description: 'Neutral rule', globs: ['src/**/*.ts'], content: 'Return jue-neutral-rule.' } };
     const changes = mapping.write(root, original, 'neutral-agent');
     fs.mkdirSync(path.join(root, 'rules'), { recursive: true });
     fs.writeFileSync(path.join(root, 'rules', 'style.md'), changes[0].content as string);
 
     expect(mapping.read(root)).toEqual({
-      style: { ...original.style, prompt: 'Use two spaces.' },
+      style: { ...original.style, prompt: 'Return jue-neutral-rule.' },
     });
   });
 
   it('is idempotent: writing unchanged content produces no changes', () => {
     const root = tempDir();
-    const value = { style: { description: 'Neutral rule', content: 'Use two spaces.' } };
+    const value = { style: { description: 'Neutral rule', content: 'Return jue-neutral-rule.' } };
     const first = mapping.write(root, value, 'neutral-agent');
     fs.mkdirSync(path.join(root, 'rules'), { recursive: true });
     fs.writeFileSync(path.join(root, 'rules', 'style.md'), first[0].content as string);

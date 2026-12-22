@@ -1,7 +1,7 @@
 ---
-description: Neutral style rule fixture
+description: Identify the scoped Claude rule.
 paths:
   - "src/**/*.ts"
 ---
 
-Use two-space indentation and trailing commas in neutral fixture code.
+Return jue-claude-rule.

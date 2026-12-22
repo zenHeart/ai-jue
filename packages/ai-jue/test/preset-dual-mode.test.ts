@@ -93,9 +93,9 @@ Return the directory command marker.`,
 
     // Flat rule
     fs.writeFileSync(
-      path.join(rulesDir, 'code-style.md'),
+      path.join(rulesDir, 'skill-names.md'),
       `---
-title: Code Style Rule
+title: Skill Names
 ---
 Keep skill names consistent across targets.`,
     );
@@ -112,8 +112,8 @@ Preserve variable references in MCP configuration.`,
     );
 
     const config = await loadAssetsFromDir(dir, 'en');
-    expect(config.rules?.['code-style']?.title).toBe('Code Style Rule');
-    expect(config.rules?.['code-style']?.content).toContain('Keep skill names consistent across targets');
+    expect(config.rules?.['skill-names']?.title).toBe('Skill Names');
+    expect(config.rules?.['skill-names']?.content).toContain('Keep skill names consistent across targets');
     expect(config.rules?.['security-policy']?.title).toBe('Security Policy');
     expect(config.rules?.['security-policy']?.content).toContain('Preserve variable references in MCP configuration');
   });

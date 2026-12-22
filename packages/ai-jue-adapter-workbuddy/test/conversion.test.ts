@@ -67,15 +67,15 @@ describe("WorkBuddy conversion", () => {
     const readback = await buddy.read(ctx);
     expect(Object.keys(readback.skills!).sort()).toEqual(["other", "sample"]);
     expect(Object.keys(readback.mcp!.servers!).sort()).toEqual(["new", "old"]);
-    await expect(buddy.write({ rules: { style: { prompt: "Example." } } }, ctx)).rejects.toThrow(/user scope/);
+    await expect(buddy.write({ rules: { style: { prompt: "Return jue-project-rule." } } }, ctx)).rejects.toThrow(/user scope/);
   });
 
   it("installs MCP from a mixed project in explicit user scope without copying project-only assets", async () => {
     const ctx = { ...workspace(), scope: "user" as const, skipUnsupported: true };
     const doc: CanonicalDocument = {
       mcp: { servers: { receipt: { command: "node", args: ["/example/receipt.cjs"] } } },
-      agents: { planner: { prompt: "Plan." } },
-      rules: { style: { prompt: "Example." } },
+      agents: { planner: { prompt: "Return jue-project-agent." } },
+      rules: { style: { prompt: "Return jue-project-rule." } },
       context: { global: "Project only." },
     };
     const changes = await buddy.write(doc, ctx);

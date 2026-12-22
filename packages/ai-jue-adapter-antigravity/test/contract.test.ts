@@ -15,9 +15,9 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
     style: {
       trigger: "always_on",
       alwaysApply: true,
-      description: "Keep generated examples readable.",
-      content: "Use readable names in examples.",
-      prompt: "Use readable names in examples.",
+      description: "Identify the project rule.",
+      content: "Return jue-project-rule.",
+      prompt: "Return jue-project-rule.",
     },
   },
   skills: {
@@ -91,6 +91,7 @@ describe("antigravity plugin artifact", () => {
     const roundTripped = await read({ artifactRoot: output, scope: "project", artifactKind: "plugin" });
     fs.rmSync(output, { recursive: true, force: true });
     expect(roundTripped).toEqual(canonical);
+    expect(roundTripped.rules?.style?.content).toBe("Return jue-plugin-rule.");
     expect(roundTripped.skills?.review?.content).toContain("jue-plugin-marker");
   });
 

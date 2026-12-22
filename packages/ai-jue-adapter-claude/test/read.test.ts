@@ -19,7 +19,7 @@ describe("Claude Code Adapter read() — project fixture", () => {
     const canonical = await read({ scope: "project", artifactRoot: fixture("project") });
     expect(canonical.rules?.style).toMatchObject({
       globs: ["src/**/*.ts"],
-      content: expect.stringContaining("two-space indentation"),
+      content: expect.stringContaining("jue-claude-rule"),
     });
     expect(canonical.rules?.style).not.toHaveProperty("paths");
   });
@@ -104,12 +104,9 @@ describe("Claude Code Adapter read() — Plugin fixtures", () => {
 
 describe("Claude Code Adapter read() — conflicts fixture", () => {
   it("keeps a same-named skill and command as two separate Canonical entries", async () => {
-    // Claude Code's own namespace silently collides these two; Canonical's
-    // structure (separate `skills`/`commands` maps) does not have this
-    // problem at all, since the two never share a map.
     const canonical = await read({ scope: "project", artifactRoot: fixture("conflicts") });
-    expect(canonical.skills?.["shared-name"]).toBeDefined();
-    expect(canonical.commands?.["shared-name"]).toBeDefined();
+    expect(canonical.skills?.["shared-name"]?.content).toBe("Return jue-shared-skill.");
+    expect(canonical.commands?.["shared-name"]?.content).toBe("Return jue-shared-command.");
   });
 });
 

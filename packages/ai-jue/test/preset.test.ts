@@ -106,22 +106,22 @@ Return the preset marker.`,
 
   it('parses markdown yaml frontmatter and merges metadata', async () => {
     const dir = makeTempDir();
-    const commandDir = path.join(dir, 'commands', 'refactor');
+    const commandDir = path.join(dir, 'commands', 'inventory');
     fs.mkdirSync(commandDir, { recursive: true });
     fs.writeFileSync(
       path.join(commandDir, 'prompt.md'),
       `---
-description: Better description
-triggers: [/refactor, /cleanup]
+description: List skill attachments
+triggers: [/inventory, /list-assets]
 ---
-Refactor body`,
+Return the skill attachment paths.`,
     );
 
     const config = await loadAssetsFromDir(dir, 'en');
-    expect(config.commands?.refactor?.description).toBe('Better description');
-    expect(config.commands?.refactor?.triggers).toEqual(['/refactor', '/cleanup']);
-    expect(config.commands?.refactor?.prompt).toContain('Refactor body');
-    expect(config.commands?.refactor?.prompt).not.toContain('description:');
+    expect(config.commands?.inventory?.description).toBe('List skill attachments');
+    expect(config.commands?.inventory?.triggers).toEqual(['/inventory', '/list-assets']);
+    expect(config.commands?.inventory?.prompt).toContain('Return the skill attachment paths.');
+    expect(config.commands?.inventory?.prompt).not.toContain('description:');
   });
 
   it('loads skills from skills/*/SKILL.md frontmatter', async () => {
