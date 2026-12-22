@@ -124,7 +124,7 @@ this gate. It builds a dedicated, minimal Plugin fixture through the real
 skills/agents/hooks/MCP — kept deliberately narrow so `--bare`'s known
 `agents`/`mcp_servers` inventory gap, below, cannot mask a real failure),
 then runs three checks. The first two need no auth or network call; the
-third needs Claude Code to authenticate in `--bare` mode:
+third requires explicit `--invoke`, an approved budget and Claude Code authentication in `--bare` mode. Use a fresh, empty output directory.
 
 1. `claude plugin validate --strict` passes.
 2. A forced mid-batch write failure (a second change's parent path collides

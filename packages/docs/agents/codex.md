@@ -50,4 +50,6 @@ commands、tools、MCP config、hooks、assets、apps 和 marketplace metadata�
 | Read | Implemented | `packages/ai-jue-adapter-codex/src/read.ts` |
 | Write | Implemented | `packages/ai-jue-adapter-codex/src/write.ts`，经 Core 执行器驱动，`jue apply --adapter codex --dry-run/--check` 实测通过 |
 | Artifact | Implemented | project 与 Plugin（`.codex-plugin/plugin.json`）两种已实现 |
-| Confirm | Implemented | Plugin 走真实 `codex plugin marketplace add`/`plugin add`/`plugin list --json`（`scripts/verify-codex-native.js` 可重放）；project/user 无原生校验工具，如实返回 `unconfirmed` |
+| Confirm | Implemented | Plugin 通过 Codex CLI 在临时 `CODEX_HOME` 中确认安装和启用。项目和用户配置返回 `unconfirmed`。 |
+
+在仓库根目录完成 `npm run build` 后，运行 `node scripts/verify-codex-native.js`。脚本先回读项目的 `AGENTS.md`，再生成独立的测试插件，通过 `codex plugin marketplace add` 和 `codex plugin add` 在隔离环境中安装。只有 `codex plugin list --json` 返回该插件且 `installed` 与 `enabled` 均为 `true` 才通过。找不到 Codex CLI 时，脚本以非零状态退出。要核对具体技能的加载，请在目标项目的新会话中检查技能列表。

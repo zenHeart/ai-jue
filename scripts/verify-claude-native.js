@@ -6,7 +6,7 @@
  * run.
  *
  * Usage:
- *   node scripts/verify-claude-native.js [outputDir]
+ *   node scripts/verify-claude-native.js [outputDir] [--invoke]
  *
  * The fixture-generation, `claude plugin validate`, and rollback steps need
  * no auth and no network call. The headless invocation step needs Claude
@@ -14,7 +14,7 @@
  * either `ANTHROPIC_API_KEY` or an `apiKeyHelper` via `--settings` (OAuth and
  * the OS keychain are never read in `--bare` mode) — set `ANTHROPIC_BASE_URL`
  * plus `ANTHROPIC_AUTH_TOKEN`/`ANTHROPIC_API_KEY` in the environment before
- * running this script for any Anthropic-API-compatible backend (this only
+ * running this script with --invoke for an approved backend (this only
  * exercises Claude Code's own Plugin/Extension mechanism, so which model
  * answers the deterministic prompt does not matter). Without one of those,
  * this script still runs the free steps and reports the invocation step as
@@ -25,14 +25,8 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
-const repoRoot = path.resolve(__dirname, "..");
-
-function loadClaudeAdapterDist() {
-  return {
-    write: require(path.join(repoRoot, "packages/ai-jue-adapter-claude/dist/write.js")).write,
-    core: require(path.join(repoRoot, "packages/ai-jue-core/dist/index.js")),
-  };
-}
+const core = require("ai-jue-core");
+const adapter = require("ai-jue-adapter-claude").default.adapters.find(({ id }) => id === "claude-code");
 
 const CANONICAL = {
   commands: {
@@ -54,17 +48,13 @@ function runClaude(args, options = {}) {
   return spawnSync("claude", args, { encoding: "utf8", ...options });
 }
 
-async function buildFixture(root) {
-  const { write, core } = loadClaudeAdapterDist();
-  fs.mkdirSync(root, { recursive: true });
-  const changes = await write(CANONICAL, {
+function pluginChanges(root, source) {
+  return adapter.write(source, {
     scope: "project",
     artifactRoot: root,
     artifactKind: "plugin",
     pluginManifest: PLUGIN_MANIFEST,
   });
-  core.applyChangesOrThrow(root, changes);
-  return core;
 }
 
 function validatePlugin(root) {
@@ -76,45 +66,25 @@ function validatePlugin(root) {
 }
 
 /** Forces a real mid-batch write failure and proves Core rolls every already-applied change in that batch back, then re-validates the fixture natively to prove it is uncorrupted. */
-function proveRollback(root, core) {
+async function proveRollback(root) {
   const beforeStatus = fs.readFileSync(path.join(root, "commands/status.md"), "utf8");
   const beforeManifest = fs.readFileSync(path.join(root, ".claude-plugin/plugin.json"), "utf8");
 
-  fs.writeFileSync(path.join(root, "hooks"), "not a directory");
-  const changes = [
-    {
-      target: "claude-code",
-      kind: "create",
-      ownership: "full",
-      scope: "project",
-      path: "commands/extra.md",
-      beforeHash: null,
-      afterHash: core.hashArtifactContent("---\ndescription: forced\n---\n\nunused"),
-      content: "---\ndescription: forced\n---\n\nunused",
-      risk: "low",
-      requiresApproval: false,
-      atomicState: "planned",
-    },
-    {
-      target: "claude-code",
-      kind: "create",
-      ownership: "merged-keys",
-      scope: "project",
-      path: "hooks/hooks.json",
-      beforeHash: null,
-      afterHash: core.hashArtifactContent("{}"),
-      content: "{}",
-      risk: "low",
-      requiresApproval: false,
-      atomicState: "planned",
-    },
-  ];
-
-  const result = core.applyExecution(root, changes);
-  fs.rmSync(path.join(root, "hooks"), { force: true });
-
-  if (result.status !== "rolled-back") {
-    throw new Error(`expected rollback, got status "${result.status}"`);
+  // Let the Adapter declare ownership so the failure happens during the second write.
+  const changes = await pluginChanges(root, {
+    commands: { ...CANONICAL.commands, extra: { description: "Rollback probe", content: "Temporary command" } },
+    hooks: { SessionStart: { script: "echo JUE_ROLLBACK" } },
+  });
+  const blocker = path.join(root, "hooks");
+  fs.writeFileSync(blocker, "not a directory", { flag: "wx" });
+  try {
+    const result = core.applyExecution(root, changes);
+    if (result.status !== "rolled-back" || result.pending[0]?.path !== "commands/extra.md" ||
+        result.pending[1]?.path !== "hooks/hooks.json") {
+      throw new Error(`expected rollback after the command write, got status "${result.status}"`);
+    }
+  } finally {
+    fs.unlinkSync(blocker);
   }
   if (fs.existsSync(path.join(root, "commands/extra.md"))) {
     throw new Error("rollback did not remove the already-applied change in this batch");
@@ -185,11 +155,17 @@ function invokeHeadless(root) {
 }
 
 async function main() {
-  const root = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), "jue-109-verify-"));
-  const core = await buildFixture(root);
+  const args = process.argv.slice(2);
+  const output = args.filter(arg => arg !== "--invoke");
+  if (output.length > 1 || output[0]?.startsWith("-")) throw new Error("Expected [outputDir] [--invoke]");
+  const root = output.length ? path.resolve(output[0]) : fs.mkdtempSync(path.join(os.tmpdir(), "jue-109-verify-"));
+  fs.mkdirSync(root, { recursive: true });
+  if (fs.readdirSync(root).length) throw new Error("Use an empty fixture directory.");
+  core.applyChangesOrThrow(root, await pluginChanges(root, CANONICAL));
   validatePlugin(root);
-  proveRollback(root, core);
-  invokeHeadless(root);
+  await proveRollback(root);
+  if (args.includes("--invoke")) invokeHeadless(root);
+  else console.log("[3/3] headless invocation SKIPPED (requires --invoke)");
   console.log(`\nJUE-109 verification fixture left at: ${root}`);
 }
 
