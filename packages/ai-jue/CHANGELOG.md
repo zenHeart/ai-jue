@@ -1,6 +1,6 @@
 ## [3.1.18] (2026-12-22)
 
-- Reuse shared project instructions in place during direct conversion. Stop the whole batch if a target would write a rule back into the source AGENTS.md.
+- Reuse shared project instructions in place during direct conversion. Stop the whole batch if a target would write a rule back into the source AGENTS.md. Keep the final newline when capturing the same handwritten instructions. Compare Markdown entries by metadata and text while keeping attachments byte-exact.
 
 ## [3.1.17] (2026-12-22)
 

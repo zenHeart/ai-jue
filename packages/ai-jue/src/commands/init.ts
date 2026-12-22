@@ -239,12 +239,13 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
   const source = await resolveSourceAdapter(options.from, cwd, yes);
   const canonical = await source?.adapter.read({ artifactRoot: cwd, scope: "project" });
   const hasAssets = canonical && hasSourceAssets(canonical);
+  const readsProjectInstructions = source?.adapter.metadata?.readsProjectInstructions;
   if (options.from?.trim() && !hasAssets) {
     throw new Error(t("common.empty_source", { source: options.from }));
   }
   if (canonical && hasAssets && !dryRun) {
     // The writer checks again after any interactive prompts.
-    const { conflicts } = writeCanonicalDocument(canonical, cwd, { dryRun: true });
+    const { conflicts } = writeCanonicalDocument(canonical, cwd, { dryRun: true, readsProjectInstructions });
     if (conflicts.length) throw new CanonicalWriteConflictError(conflicts);
   }
 
@@ -315,7 +316,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
       logger.warn(t("common.empty_source", { source: source.adapter.id }));
       return;
     }
-    const result = writeCanonicalDocument(canonical, cwd, { dryRun });
+    const result = writeCanonicalDocument(canonical, cwd, { dryRun, readsProjectInstructions });
     if (dryRun) {
       logger.info(t("commands.init.extract_preview", { count: result.files.length }));
       for (const file of result.files) logger.info(JSON.stringify(file.path));

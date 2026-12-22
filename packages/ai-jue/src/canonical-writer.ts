@@ -19,6 +19,7 @@ export interface CanonicalWriteFile {
 
 export interface CanonicalWriteOptions {
   dryRun?: boolean;
+  readsProjectInstructions?: boolean;
 }
 
 export interface CanonicalWriteResult {
@@ -120,7 +121,10 @@ export function writeCanonicalDocument(
   }
 
   const files = new Map<string, Buffer>();
-  const addFile = (relativePath: string, content: Buffer): void => {
+  // Only rendered asset entries have parsed Markdown semantics. An attachment
+  // named SKILL.md still needs a byte-for-byte comparison.
+  const markdown = new Set<string>();
+  const addFile = (relativePath: string, content: Buffer, renderedMarkdown = false): void => {
     if (relativePath !== "AGENTS.md") relativePath = ASSET_DIR + "/" + relativePath;
     resolvePathWithinRoot(root, relativePath, { rejectSymlinks: true });
     const portablePath = relativePath.split(path.sep).join("/");
@@ -129,6 +133,7 @@ export function writeCanonicalDocument(
       throw new Error(`Canonical write contains conflicting outputs for ${portablePath}`);
     }
     files.set(portablePath, content);
+    if (renderedMarkdown) markdown.add(portablePath);
   };
 
   if (validated.context?.global !== undefined) {
@@ -141,6 +146,7 @@ export function writeCanonicalDocument(
       addFile(
         `${section}/${id}.md`,
         Buffer.from(renderMarkdownAsset(asset, `Canonical ${section}.${id}`), "utf8"),
+        true,
       );
     }
   }
@@ -150,6 +156,7 @@ export function writeCanonicalDocument(
     addFile(
       `${skillRoot}/SKILL.md`,
       Buffer.from(renderMarkdownAsset(skill, `Canonical skills.${id}`), "utf8"),
+      true,
     );
     for (const bundleKey of SKILL_BUNDLE_KEYS) {
       const bundle = skill[bundleKey];
@@ -182,7 +189,11 @@ export function writeCanonicalDocument(
     const stat = fs.lstatSync(absolutePath);
     const existing = stat.isFile() ? fs.readFileSync(absolutePath) : undefined;
     const same = existing && (existing.equals(file.content) ||
-      (file.path.endsWith("/SKILL.md") && equivalentMarkdown(existing.toString("utf8"), file.content.toString("utf8"))));
+      // Native readers trim the shared file. Compare its full text, including
+      // any managed markers, and leave the original bytes in place.
+      (options.readsProjectInstructions && file.path === "AGENTS.md" &&
+        Buffer.from(existing.toString("utf8").trim()).equals(file.content)) ||
+      (markdown.has(file.path) && equivalentMarkdown(existing.toString("utf8"), file.content.toString("utf8"))));
     if (!same) {
       conflicts.push(file.path);
     } else {

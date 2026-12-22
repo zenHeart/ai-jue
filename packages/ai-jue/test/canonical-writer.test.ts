@@ -66,6 +66,24 @@ function fullDocument(): CanonicalDocument {
 }
 
 describe("writeCanonicalDocument", () => {
+  it("preserves metadata, body and nested attachment conflicts even for Markdown files", () => {
+    const root = tempRoot();
+    const original = {
+      rules: { evidence: { description: "Original", content: "Keep this rule." } },
+      agents: { verifier: { content: "Keep this role." } },
+      skills: { review: { content: "Verify.", references: { "SKILL.md": "Keep this attachment.\n" } } },
+    };
+    writeCanonicalDocument(original, root);
+    const result = writeCanonicalDocument({
+      rules: { evidence: { description: "Changed", content: "Keep this rule." } },
+      agents: { verifier: { content: "Changed role." } },
+      skills: { review: { content: "Verify.", references: { "SKILL.md": "Keep this attachment." } } },
+    }, root, { dryRun: true });
+    expect(result.conflicts).toEqual([
+      ".agents/agents/verifier.md", ".agents/rules/evidence.md", ".agents/skills/review/references/SKILL.md",
+    ]);
+  });
+
   it("writes every Canonical capability and nested Skill bundle losslessly", async () => {
     const root = path.join(tempRoot(), "project");
     const result = writeCanonicalDocument(fullDocument(), root);
