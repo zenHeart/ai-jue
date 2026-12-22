@@ -40,6 +40,25 @@ function parseRuntimeLang(rawArgv: string[]): string | undefined {
   return undefined;
 }
 
+/** Reject ambiguous input before a command can fall back to a different source or destination. */
+function validateSelectors(argv: yargs.Arguments): void {
+  const single = [
+    "config", "artifact", "scope", "destination", "extension", "fixtures",
+    "sync-repo", "create-private", "sync-tools", "automatic", "publish",
+    "restore", "compare", "accept-remote", "revision", "trust-revision",
+  ];
+  for (const option of [...single, "adapter", "skill"]) {
+    const value = argv[option];
+    if (value === undefined) continue;
+    const values = Array.isArray(value) ? value : [value];
+    const repeatable = option === "skill" || (option === "adapter" && argv._[0] !== "inspect");
+    const blank = option === "adapter" ? /^[,\s]*$/ : /^\s*$/;
+    if (!values.length || (!repeatable && values.length !== 1) ||
+        values.some(item => typeof item !== "string" || blank.test(item)))
+      throw new Error(t("common.invalid_selector", { option }));
+  }
+}
+
 /**
  * CLI entry point. Deliberately avoids loading project `jue.config.js` up front
  * so `--help`, `--version`, and config-free commands never execute untrusted
@@ -75,6 +94,7 @@ export async function runCli(
       if (argv.from !== undefined && (typeof argv.from !== "string" || !argv.from.trim())) {
         throw new Error(t("common.invalid_source"));
       }
+      validateSelectors(argv);
       if (argv.verbose) {
         logger.setLevel(LogLevel.DEBUG);
         logger.debug("Verbose mode enabled");

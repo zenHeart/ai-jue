@@ -97,9 +97,12 @@ function verifyExtension() {
   put(output, '{"keep":true}');
   const command = "apply --adapter fixture";
   jue(null, command + " --dry-run", root);
+  jue(null, command + " --dry-run --check", root, 3);
+  jue(null, command + " --config=", root, 1);
   assert.equal(read(output), '{"keep":true}');
   jue(null, command, root);
   jue(null, command + " --check", root);
+  jue(null, command + " --check --dry-run", root);
   assert.deepEqual(JSON.parse(read(output)), { keep: true, features: { neutral: { badge: "sample" } } });
   const inspect = "inspect --extension neutral-extension --fixtures fixtures";
   put(path.join(root, "fixtures/valid/neutral.json"), read(output));

@@ -4,6 +4,7 @@ const resources = {
   en: {
     translation: {
       common: {
+        invalid_selector: "Provide one nonempty value for --{{option}}.",
         invalid_source: "Provide one source name, for example --from claude.",
         empty_source: "No project assets found for {{source}}. Run jue inspect --assets at the project root and check the source files.",
         error: "Error: {{message}}",
@@ -189,6 +190,7 @@ const resources = {
         error: "错误: {{message}}",
         warning: "警告: {{message}}",
         success: "成功: {{message}}",
+        invalid_selector: "请为 --{{option}} 指定一个非空值。",
         invalid_source: "请指定一个来源，例如 --from claude。",
         empty_source: "未找到 {{source}} 可读取的项目资产。请在项目根目录运行 jue inspect --assets 并核对来源文件。",
         lang_describe: "运行时语言覆盖（如 en、zh）",

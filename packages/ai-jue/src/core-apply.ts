@@ -509,23 +509,17 @@ export async function runPreparedCoreAdapter(
 ): Promise<number> {
   const { adapter, adapterName, artifactRoot, scope, artifactKind, changes, confirmContext } = prepared;
 
-  if (options.dryRun) {
-    const preview = checkExecution(artifactRoot, changes, { expectedScope: scope });
-    reportPlan(adapterName, preview);
-    process.exitCode = 0; // a preview never fails on its own findings
-    return 0;
-  }
-
-  if (options.check) {
+  if (options.dryRun || options.check) {
     const result = checkExecution(artifactRoot, changes, { expectedScope: scope });
     reportPlan(adapterName, result);
+    // A preview alone is informational. An explicit check must still report drift.
+    if (!options.check) {
+      process.exitCode = 0;
+      return 0;
+    }
     let exitCode = EXIT_CODE_BY_STATUS[result.status];
     if (result.status === "no-change") {
-      const confirmation = await confirmTarget(adapter, [], {
-      artifactRoot,
-      scope,
-      artifactKind,
-    });
+      const confirmation = await confirmTarget(adapter, [], { artifactRoot, scope, artifactKind });
       if (confirmation.status === "failed") exitCode = 1;
     }
     process.exitCode = exitCode;

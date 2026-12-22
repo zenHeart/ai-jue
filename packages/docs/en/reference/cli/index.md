@@ -17,6 +17,10 @@ Start with [asset discovery](../../guide/discover-assets.md). Use `--from` for d
 - user installation: `jue apply --adapter claude --scope user`
 - diagnostics: `jue inspect --diagnostics`
 
+When moving a preview into CI, you can keep `--dry-run` and add `--check`. For example, `jue apply --adapter codex --dry-run --check` lists pending files, exits with `3` on drift and leaves the files untouched.
+
+In scripts, omit unused options. Each explicit `--config`, `--scope` or `--artifact` takes one nonempty value. To apply to several targets, repeat the option, for example `--adapter codex --adapter claude`.
+
 ## Author tools
 
 [Capability](capability.md) · [Preset](preset.md) · [Extension](extension.md)

@@ -8,7 +8,7 @@ A Preset is a declarative Capability package, conventionally named
   "name": "jue-preset-team",
   "version": "1.0.0",
   "files": ["AGENTS.md", "skills", "capabilities"],
-  "dependencies": { "jue-preset-base": "^3.1.8" },
+  "dependencies": { "jue-preset-base": "^3.1.9" },
   "ai": {
     "presets": ["base"],
     "capabilities": {

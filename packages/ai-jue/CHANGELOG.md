@@ -1,3 +1,7 @@
+## [3.1.9] (2026-12-22)
+
+- Keep check exit codes when previewing changes. Reject empty or ambiguous source, destination and sync options before loading a project or receiving skills.
+
 ## [3.1.8] (2026-12-22)
 
 - Leave subagents and MCP configuration out of new project templates unless supplied by an asset source. Check existing projects for unintended empty sections before applying.

@@ -1,6 +1,6 @@
-# Jue 3.1.8 and base preset 3.1.8
+# Jue 3.1.9 and base preset 3.1.9
 
-New project configurations omit empty agent and MCP sections. This protects local Claude Code subagents and MCP files added after initialization when no source declares those sections. For existing projects, check the preview and remove unintended empty sections from jue.config.js before applying.
+CI checks now report pending changes even when combined with a preview. An empty or ambiguous selector stops the command before it can fall back to another configuration or target. In scripts, omit unused selectors and repeat --adapter for multiple targets.
 
-- ai-jue@v3.1.8
-- jue-preset-base@v3.1.8
+- ai-jue@v3.1.9
+- jue-preset-base@v3.1.9
