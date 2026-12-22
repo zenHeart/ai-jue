@@ -407,7 +407,7 @@ describe("runCoreAdapter apply scope", () => {
     expect(confirmCalls).toBe(1);
   });
 
-  it("fails a converged check when native confirmation returns failed", async () => {
+  it.each([false, true])("fails a converged check when native confirmation fails (dryRun=%s)", async dryRun => {
     const artifactRoot = tempRoot("jue-project-root-");
     const errors: string[] = [];
     vi.spyOn(logger, "error").mockImplementation((message) => {
@@ -420,7 +420,7 @@ describe("runCoreAdapter apply scope", () => {
     });
 
     const exitCode = await runCoreAdapter(adapter, {} as MergedConfig, artifactRoot, {
-      check: true,
+      check: true, dryRun,
     });
 
     expect(exitCode).toBe(1);

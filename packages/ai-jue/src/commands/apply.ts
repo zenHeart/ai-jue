@@ -83,6 +83,7 @@ export const builder: CommandBuilder = (yargs) => {
     .option("adapter", {
       type: "string",
       array: true,
+      requiresArg: true,
       description: t("commands.apply.adapter_describe"),
     })
     .option("all", {

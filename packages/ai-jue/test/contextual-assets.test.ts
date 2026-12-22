@@ -79,14 +79,40 @@ describe("explicit whole-project sources", () => {
     expect(fs.existsSync(outside)).toBe(false);
     expect(fs.existsSync(path.join(project, "AGENTS.md"))).toBe(false);
   });
+  it.each([
+    ["config", "apply --adapter codex --config="],
+    ["config", "apply --adapter codex --config first --config second"],
+    ["artifact", "apply --adapter codex --artifact="],
+    ["scope", "apply --adapter codex --scope user --scope project"],
+    ["adapter", "apply --adapter codex --adapter"],
+    ["adapter", "apply --adapter=,"],
+    ["skill", "apply --adapter codex --skill="],
+    ["destination", "init --from claude --skill demo --destination user --destination project"],
+    ["adapter", "inspect --assets --adapter claude --adapter codex"],
+    ["publish", "apply --sync --publish="],
+    ["adapter", "init --from claude --yes --adapter="],
+    ["adapter", "init --from claude --yes --adapter"],
+    ["config", "inspect --diagnostics --config="],
+    ["extension", "inspect --extension="],
+  ])("rejects ambiguous %s before reading defaults in %s", (option, command) => {
+    write(path.join(project, "jue.config.js"),
+      'require("fs").writeFileSync("evaluated", "unexpected");module.exports={extensions:["ai-jue-adapter-codex"]}');
+    write(path.join(project, "CLAUDE.md"), marker);
+    expect(invoke(command.split(" "), 1)).toContain(option);
+    expect(fs.readdirSync(project).sort()).toEqual(["CLAUDE.md", "jue.config.js"]);
+  });
+
   it("checks actual content before reporting convergence", () => {
     write(path.join(project, "CLAUDE.md"), marker);
     expect(invoke([...direct, "--dry-run"])).toContain("AGENTS.md");
     invoke([...direct, "--check"], 3);
+    expect(invoke([...direct, "--dry-run", "--check"], 3)).toContain("AGENTS.md");
+    expect(invoke([...direct, "--check", "--dry-run"], 3)).toContain("AGENTS.md");
     expect(fs.readdirSync(project)).toEqual(["CLAUDE.md"]);
     invoke(direct);
     expect(fs.readFileSync(path.join(project, "AGENTS.md"), "utf8")).toContain(marker);
     invoke([...direct, "--check"]);
+    invoke([...direct, "--dry-run", "--check"]);
     expect(fs.readFileSync(path.join(project, "CLAUDE.md"), "utf8")).toBe(marker);
   }, 30000);
   it("distinguishes identical files from an empty source and preserves project edits", () => {

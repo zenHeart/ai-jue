@@ -67,7 +67,7 @@ npx jue apply --from claude --adapter codex --check
 从 2.x 升级到 3.x 前，请先备份原件并停用原有同步任务。选择 Codex、Claude Code 或 Grok Build，复制下面整段。
 
 ```text
-请为当前用户安装 Jue 和当前 Codex、Claude Code 或 Grok Build 的 jue 技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 npm 均提供 3.1.8 时继续。
+请为当前用户安装 Jue 和当前 Codex、Claude Code 或 Grok Build 的 jue 技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 npm 均提供 3.1.9 时继续。
 macOS 或 Linux 用 https://jue.zenheart.site/install.sh，传入 codex、claude 或 grok 和 zh。Windows 用 https://jue.zenheart.site/install.ps1，传入 -Agent codex、-Agent claude 或 -Agent grok 和 -Lang zh。
 补齐用户级 Node.js 和 npm，将 jue 加入 PATH。保留项目文件和已有技能，同名差异先展示。验证 jue --version、当前 Agent 的 jue/SKILL.md 和 references/ 下的六份文件。若沙箱阻止写入，只为本次安装请求授权。无法授权时，说明缺少什么，给我适合当前系统和 Agent 的终端安装命令。验证通过再继续。
 回到当前目录运行 jue inspect --assets，推荐一项能复用的技能和验证方法。没有候选就请我示范一次。读取历史、安装到其他 Agent、安装系统工具、发布或开启后台同步前先问我。

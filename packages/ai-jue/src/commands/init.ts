@@ -53,6 +53,7 @@ export const builder: CommandBuilder = (yargs) => yargs
   .option("adapter", {
     type: "string",
     array: true,
+    requiresArg: true,
     description: t("commands.init.adapter_describe", {
       defaultValue: "Target Adapter to configure (repeatable)",
     }),

@@ -1,3 +1,7 @@
+## [3.1.9] (2026-12-22)
+
+- Require Jue 3.1.9 so the user installer includes the CLI checks for ambiguous options and pending changes.
+
 ## [3.1.8] (2026-12-22)
 
 - Require Jue 3.1.8 and check the preview for unintended removals and replacements before a full apply.

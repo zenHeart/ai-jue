@@ -17,6 +17,10 @@
 - 用户级安装：`jue apply --adapter claude --scope user`
 - 深度诊断：`jue inspect --diagnostics`
 
+把预览命令放进 CI 时，保留 `--dry-run` 并加上 `--check` 也会按检查结果退出。比如 `jue apply --adapter codex --dry-run --check` 会列出待写入文件，存在差异时返回 `3`，文件保持原样。
+
+用脚本传参时，省略未使用的选项。显式指定的 `--config`、`--scope` 和 `--artifact` 各需要一个非空值。为多个目标运行 `apply` 时，逐个指定，例如 `--adapter codex --adapter claude`。
+
 ## 作者工具
 
 [Capability](capability.md) · [Preset](preset.md) · [Extension](extension.md)
