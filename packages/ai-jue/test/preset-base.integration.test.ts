@@ -57,7 +57,10 @@ describe('jue-preset-base integration', () => {
     for (const locale of [english, chinese]) {
       const skill = locale.skills?.jue;
       const links = [...(skill?.content ?? '').matchAll(/references\/([a-z.]+\.md)/g)];
-      expect(links).toHaveLength(3);
+      expect(links).toHaveLength(4);
+      expect(links.map(([, ref]) => ref)).toEqual(
+        expect.arrayContaining([expect.stringMatching(/^preset(\.en)?\.md$/)]),
+      );
       for (const [, ref] of links) expect(skill?.references?.[ref]).toBeTruthy();
     }
     for (const name of ASSET_SKILLS) {
