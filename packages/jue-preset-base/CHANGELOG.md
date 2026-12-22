@@ -1,3 +1,7 @@
+## [3.1.10] (2026-12-22)
+
+- Require Jue 3.1.10 so installations include the private skill repository initialization fix for Git 2.25.1.
+
 ## [3.1.9] (2026-12-22)
 
 - Require Jue 3.1.9 so the user installer includes the CLI checks for ambiguous options and pending changes.

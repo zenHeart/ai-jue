@@ -17,7 +17,7 @@ On device A, [promote project skills to user scope](./user-scope-and-reuse.md) a
 
 ## Personal skill sync
 
-Use Node.js 22.12+ and Git. Install the CLI with `npm install -g ai-jue`. For collection and creation install the Adapters alongside it, for example `npm install -g ai-jue ai-jue-adapter-claude`. To start a new repository, run `gh auth login` and `gh auth setup-git`. Use the creation command below in place of `init --sync-repo`.
+Use Node.js 22.12+ and Git. Install the CLI with `npm install -g ai-jue`. For collection and creation install the Adapters alongside it, for example `npm install -g ai-jue ai-jue-adapter-claude`. To start a new repository, run `gh auth login` and `gh auth setup-git`. Use the creation command below in place of `init --sync-repo`. Jue prepares the first commit on `main` locally before it asks GitHub to create the private repository. Set a Git author name and email for this commit.
 
 Run these commands with an installed ai-jue CLI. Substitute your private asset repository. Bind once, then update from any project. The first preview identifies the commit to review and trust. Background updates receive published changes. Local edits are published explicitly.
 

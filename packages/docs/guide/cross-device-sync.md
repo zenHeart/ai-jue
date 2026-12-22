@@ -17,7 +17,7 @@ Windows 上若终端能运行 Git，Jue 却提示找不到 Git，请在同一终
 
 ## 个人技能同步
 
-建议使用 Node.js 22.12+ 和 Git。每台设备运行 `npm install -g ai-jue`。收录技能或新建仓库时，一起安装所需 Adapter，例如 `npm install -g ai-jue ai-jue-adapter-claude`。新建仓库时，先用 `gh auth login` 登录，运行 `gh auth setup-git` 配置 Git，然后用下表的建仓命令替代绑定已有仓库的命令。
+建议使用 Node.js 22.12+ 和 Git。每台设备运行 `npm install -g ai-jue`。收录技能或新建仓库时，一起安装所需 Adapter，例如 `npm install -g ai-jue ai-jue-adapter-claude`。新建仓库时，先用 `gh auth login` 登录，运行 `gh auth setup-git` 配置 Git，然后用下表的建仓命令替代绑定已有仓库的命令。Jue 会先在本地的 `main` 分支创建首次提交，再请求 GitHub 建立私有仓库。请确认 Git 已配置提交者姓名和邮箱。
 
 在已安装 ai-jue 的终端运行以下命令。用你的私有资产仓地址替换示例地址。绑定只需一次，随后可从任意项目更新。首次预览会给出需要信任的提交号；核对仓库和版本后使用该提交号授权。后台只接收已发布版本，本机编辑由用户选择发布。
 

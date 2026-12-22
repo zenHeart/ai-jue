@@ -68,7 +68,9 @@ export async function createRepository(
     );
     if (install.status !== 0)
       throw new Error("Could not lock the initial asset dependencies.");
-    git(root, "init", "-b", "main");
+    // Git 2.25 lacks init -b. Only set HEAD in this new, empty repository.
+    git(root, "init");
+    git(root, "symbolic-ref", "HEAD", "refs/heads/main");
     stagePublication(root, ".gitignore", CONFIG_FILE, "package.json", "package-lock.json", ...(from ? [ASSET_DIR] : []));
     git(root, "commit", "-m", "Initialize personal AI skills");
     execFileSync(

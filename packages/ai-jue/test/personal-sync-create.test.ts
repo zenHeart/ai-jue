@@ -47,3 +47,27 @@ it("stops before GitHub creation when global ignores omit the lockfile", async (
     .rejects.toThrow(/Git excluded/);
   expect(execute.mock.calls.some(([bin]) => bin === "gh")).toBe(false);
 });
+
+it("prepares main before calling GitHub even when Git lacks init -b", async () => {
+  const { execFileSync: realExec } = await vi.importActual<typeof import("node:child_process")>("node:child_process");
+  install.mockImplementation((_bin, _args, { cwd }) => {
+    fs.writeFileSync(path.join(cwd, "package-lock.json"), "{}");
+    return { status: 0 };
+  });
+  let branch: string | undefined;
+  execute.mockImplementation((bin, args: string[], options) => {
+    if (bin === "gh") {
+      const cwd = args[args.indexOf("--source") + 1];
+      branch = realExec("git", ["symbolic-ref", "HEAD"], { cwd, encoding: "utf8" }).trim();
+      return "";
+    }
+    if (args.includes("init") && (args.includes("-b") || args.some(a => a.startsWith("--initial-branch"))))
+      throw Error("unsupported initial branch option");
+    return realExec(bin, [
+      "-c", "init.defaultBranch=other", "-c", "commit.gpgSign=false",
+      "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", ...args,
+    ], options);
+  });
+  await createRepository("example/skills", ["codex"], undefined, []);
+  expect(branch).toBe("refs/heads/main");
+});

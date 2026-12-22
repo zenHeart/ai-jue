@@ -51,7 +51,7 @@ node node_modules/vitest/vitest.mjs run packages/ai-jue/test/contextual-assets.t
 
 Compare `release-note.md` with the runtime packages affected by the change. If a fix requires both the CLI and Claude adapter, check both release versions, minimum versions in the base preset, editor extension pins and the lockfile. Verify the original text in the target with candidate archives and again with registry packages.
 
-Run these commands at the repository root. Check the list of workspaces under `Candidate archives`. The guide test installs the archives in a temporary project and runs `npm ci`. Look for a `Verified name@version` line for each package. Both languages must contain the same steps. Sync uses local Git and two isolated homes to exercise recovery after a timeout and measure reads.
+Run these commands at the repository root. Check the list of workspaces under `Candidate archives`. The guide test installs the archives in a temporary project and runs `npm ci`. Look for a `Verified name@version` line for each package. Both languages must contain the same steps. The sync test uses a local Git repository and three isolated homes. One publishes a new attachment, one keeps a conflicting edit and the third catches up after a failed fetch. Check the attachment in both target directories after recovery. The flags below also exercise timeout recovery and measure reads.
 
 ```bash
 npm ci

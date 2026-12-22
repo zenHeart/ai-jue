@@ -9,7 +9,7 @@
 | Inventory and capture | `jue inspect --assets` reads names and locations. `jue init --from` captures selected assets. See `contextual-assets.test.ts` |
 | Compose and reuse | `jue apply` combines presets, directories and configuration. Flat skill layouts check local baselines. See `resolver.ts`, `ownership.ts` and `scripts/smoke-apply.js` |
 | Frozen restore | Git inputs, npm declarations and lock, archive integrity. See `frozen.ts` and `capability-resolver.test.ts` |
-| Personal sync | `scripts/smoke-personal-sync.js` uses local Git and two isolated homes. Native schedulers and Agent invocation require separate validation |
+| Personal sync | `scripts/smoke-personal-sync.js` uses local Git and three isolated homes to check publication, conflicts and offline recovery. Native schedulers and Agent invocation require separate validation |
 
 ## Skill renames and removals
 

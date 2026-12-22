@@ -9,7 +9,7 @@
 | 发现与收录 | `jue inspect --assets` 读取名称与位置，`jue init --from` 收录选定资产。见 `contextual-assets.test.ts` |
 | 组合与复用 | `jue apply` 按配置、预设和目录合并。平铺技能目录校验本机基线。见 `resolver.ts`、`ownership.ts`、`scripts/smoke-apply.js` |
 | 冻结重建 | Git 输入、npm 声明和原生锁、归档摘要。见 `frozen.ts` 和 `capability-resolver.test.ts` |
-| 个人同步 | `scripts/smoke-personal-sync.js` 使用本地 Git 和两个隔离用户目录。实际设备调度和 Agent 调用需单独验收 |
+| 个人同步 | `scripts/smoke-personal-sync.js` 使用本地 Git 和三个隔离用户目录验证发布、冲突和离线恢复。实际设备调度和 Agent 调用需单独验收 |
 
 ## 技能改名与移除
 

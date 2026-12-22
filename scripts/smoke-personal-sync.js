@@ -1,4 +1,4 @@
-// Exercises two isolated CLI consumers against a local Git remote without a credential or network dependency.
+// Exercises three isolated CLI consumers against a local Git remote without a credential or network dependency.
 const { execFileSync, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -9,7 +9,8 @@ const cli = path.resolve(__dirname, "../packages/ai-jue/dist/cli.js");
 const source = path.join(tmp, "source"),
   remote = path.join(tmp, "assets.git");
 const a = path.join(tmp, "device A"),
-  b = path.join(tmp, "device B");
+  b = path.join(tmp, "device B"),
+  c = path.join(tmp, "device C");
 const work = path.join(tmp, "unrelated workspace");
 function put(root, name, value) {
   const file = path.join(root, name);
@@ -120,9 +121,11 @@ const skill = ".claude/skills/review/SKILL.md",
 try {
   if (process.argv.includes("--native"))
     require("./verify-personal-skill").assertInventoryHome(process.platform, b, os.userInfo().homedir);
-  for (const dir of [source, a, b, work]) fs.mkdirSync(dir);
-  git("init", "-b", "main");
-  git("init", "--bare", "-b", "main", remote);
+  for (const dir of [source, a, b, c, work]) fs.mkdirSync(dir);
+  git("init");
+  git("symbolic-ref", "HEAD", "refs/heads/main");
+  git("init", "--bare", remote);
+  git("--git-dir", remote, "symbolic-ref", "HEAD", "refs/heads/main");
   git("remote", "add", "origin", remote);
   const deps = {};
   for (const name of [
@@ -212,7 +215,7 @@ try {
     get(a, ".claude/skills/review/references/check.md"),
     "test marker",
   );
-  for (const home of [a, b]) {
+  for (const home of [a, b, c]) {
     put(home, ".claude/skills/private/SKILL.md", "private");
     run(home, [
       "init",
@@ -311,6 +314,9 @@ try {
     "test marker",
   );
   assert.match(get(b, skill), /version one/);
+  const reference = "skills/review/references/check.md";
+  const publishedMarker = require("node:crypto").randomUUID();
+  put(a, ".claude/" + reference, publishedMarker);
   put(a, skill, doc("version two"));
   assert.match(run(a, ["apply", "--sync"]), /"files":\[\]/);
   run(a, ["apply", "--sync", "--publish", "claude/review"]);
@@ -332,20 +338,31 @@ try {
   assert.match(get(b, skill), /offline edit/);
   assert.match(get(b, canonical), /version two/);
   assert.match(run(b, ["apply", "--sync"], false), /Conflict: claude\/review/);
+  assert.equal(get(b, ".claude/" + reference), "test marker");
+  assert.equal(get(b, ".agents/" + reference), publishedMarker);
   // Keep the last fetched revision visible offline, even while only one target has applied it.
   const history = () => JSON.parse(run(b, ["inspect", "--sync", "--history"]));
   const fetched = history();
   assert.equal(fetched[0].revision, git("--git-dir", remote, "rev-parse", "main"));
   assert.notEqual(fetched[0].revision, first);
-  git("-C", checkout, "remote", "set-url", "origin", path.join(tmp, "unavailable.git"));
+  const offline = path.join(tmp, "offline.git");
+  fs.renameSync(remote, offline);
   try {
     assert.match(run(b, ["apply", "--sync"], false), /Git fetch failed/);
     assert.deepEqual(history(), fetched);
     assert.match(get(b, skill), /offline edit/);
     assert.match(get(b, canonical), /version two/);
+    // C was offline before publication. It must keep its last complete copy.
+    assert.match(run(c, ["apply", "--sync"], false), /Git fetch failed/);
+    assert.equal(JSON.parse(run(c, ["inspect", "--sync"])).version, first);
+    for (const dir of [".agents/", ".claude/"])
+      assert.equal(get(c, dir + reference), "test marker");
   } finally {
-    git("-C", checkout, "remote", "set-url", "origin", remote);
+    fs.renameSync(offline, remote);
   }
+  run(c, ["apply", "--sync"]);
+  assert.equal(JSON.parse(run(c, ["inspect", "--sync"])).version, published);
+  assert.deepEqual(JSON.parse(run(c, ["apply", "--sync"])).files, []);
   const comparison = JSON.parse(
     run(b, ["apply", "--sync", "--compare", "claude/review"]),
   );
@@ -360,6 +377,9 @@ try {
     comparison.version,
   ]);
   assert.match(get(b, skill), /version two/);
+  for (const home of [a, b, c])
+    for (const dir of [".agents/", ".claude/"])
+      assert.equal(get(home, dir + reference), publishedMarker);
   // Selecting a commit from before the skill existed must never publish its deletion.
   const restore = ["apply", "--sync", "--restore", "claude/review", "--revision"];
   for (const flags of [["--dry-run"], []]) {
@@ -525,7 +545,7 @@ try {
   assert.match(run(b, ["inspect", "--sync"]), /disconnected/);
   assert.match(get(b, skill), /version one/);
   console.log(
-    "Personal sync: two homes, Git receive/publish, conflict resolution, restore, selective capture and disconnect passed.",
+    "Personal sync: three homes, offline recovery, Git receive/publish, conflict resolution, restore, selective capture and disconnect passed.",
   );
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
