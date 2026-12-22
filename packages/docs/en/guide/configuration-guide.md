@@ -21,5 +21,13 @@ npx jue apply --config ../project --adapter claude --check
 Open the command palette in a trusted local project. The repository’s VS Code extension uses the project installation of `ai-jue` when available and its bundled version for an empty project. Make sure VS Code can find Node.js on `PATH`.
 
 1. Run **ai-jue: Initialize**, choose a preset and installation option in the task terminal, then review the generated `jue.config.js`.
-2. Run **ai-jue: Apply Configuration** and check the target files listed in the terminal.
-3. Run **ai-jue: Check Updates** to check for drift. This runs `apply --check`. Exit code 3 means changes are pending.
+2. Run **ai-jue: Check Updates** (`apply --check`). Exit code 3 means changes are pending. Review the paths in the terminal. If the plan removes commands or changes hooks you want to keep, revise the configuration before continuing.
+3. Run **ai-jue: Apply Configuration**. Run **Check Updates** again and expect exit code 0.
+
+### Try one skill in an empty project
+
+Create an empty `jue.config.js` and select the `jue-config` template with **Insert Snippet**. Try this in a separate empty project if you already have a configuration. Choose either this example or **Initialize** to start.
+
+1. Keep `module.exports =` for CommonJS or select `export default` if `package.json` declares `"type": "module"`. Press Tab to choose `codex` or `claude`, then save the file.
+2. Run **Check Updates** and expect exit code 3. Confirm that only the sample skill is pending, then run **Apply Configuration**. Look for `.agents/skills/jue-sample/SKILL.md` in Codex or `.claude/skills/jue-sample/SKILL.md` in Claude Code.
+3. Change `jue-sample-v1` to `jue-sample-v2` in the configuration. Check for drift, apply and check again. Expect exit code 0. In a new session, invoke `jue-sample` and verify the returned marker separately from the file check.
