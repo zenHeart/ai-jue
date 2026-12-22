@@ -16,9 +16,24 @@ On macOS, use a dedicated test account for Claude. If initialization times out, 
 
 On macOS and Linux, each inventory probe runs in its own process group. The script stops remaining helpers in that group after a valid reply or a timeout. Check that the fixture directory is idle before removing it.
 
-On Windows, `smoke-personal-sync.js --native` uses a temporary home. Its preflight reports the profile mismatch before creating the Git fixture. Keep the regular sync test and run `scripts/verify-personal-skill.js` separately in a dedicated test account. Point the process’s `HOME` at that account’s system profile. Verify that `.agents/skills/review/SKILL.md` and `.claude/skills/review/SKILL.md` under it are synthetic and both `references/check.md` files contain exactly `test marker` without a trailing newline. Run the script by absolute path from an empty directory. Use this fixed fixture for inventory only and a random attachment for model checks.
+On Windows, `smoke-personal-sync.js --native` uses a temporary home. Its preflight reports the profile mismatch before creating the Git fixture. Keep the regular sync test. In a dedicated test account, point the process’s `HOME` at its system profile and run `scripts/verify-personal-skill.js` by absolute path from an empty directory.
 
 Preserve `PATH`, `SystemRoot`, `ComSpec` and `PATHEXT` for command resolution in Windows child processes. When testing constrained PowerShell, check the language mode, child exit code and expected output separately. Record the native Codex sandbox result independently.
+
+### Fixed inventory fixture
+
+Place the following `SKILL.md` in both `.agents/skills/review/` and `.claude/skills/review/` under the test profile. In each directory, write exactly `test marker` to `references/check.md` without a trailing newline. If the name is taken, preserve the existing files and use a clean test environment.
+
+```md
+---
+description: Review fixture
+name: review
+---
+
+version one
+```
+
+The script checks both skill bodies and attachments before starting either client. It stops if `.claude/commands/review.md` exists. Codex must list the enabled user skill at the expected path with the fixture description. Claude Code initialization must return exactly one `review` entry with source `user` and the matching description. Verify invocation separately with a random attachment as described above.
 
 ## Claude native verification
 

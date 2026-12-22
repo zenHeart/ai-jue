@@ -81,8 +81,36 @@ async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
     }
   }
 }
+
+// Validate only the fixed smoke fixture. A same-name Claude command also appears in commands.
+const description = "Review fixture";
+const expectedHeaders = ["description: " + description, "name: review"];
+function assertFixture() {
+  if (fs.existsSync(path.join(home, ".claude/commands/review.md")))
+    throw Error("Ambiguous Claude review command. Use a clean test profile.");
+  const root = fs.realpathSync(home);
+  for (const dir of [".agents", ".claude"]) {
+    const folder = path.join(root, dir, "skills/review");
+    const skill = path.join(folder, "SKILL.md");
+    const reference = path.join(folder, "references/check.md");
+    const invalid = new Error("Missing or incorrect " + dir + " user skill fixture or attachment");
+    for (const file of [skill, reference]) {
+      if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile() || fs.realpathSync(file) !== file)
+        throw invalid;
+    }
+    const lines = fs.readFileSync(skill, "utf8").replace(/\r\n/g, "\n").split("\n");
+    if (
+      lines[0] !== "---" || lines[3] !== "---" ||
+      !expectedHeaders.every((header) => lines.slice(1, 3).includes(header)) ||
+      lines.slice(4).join("\n").trim() !== "version one" ||
+      fs.readFileSync(reference, "utf8") !== "test marker"
+    ) throw invalid;
+  }
+}
+
 async function main() {
   assertInventoryHome(process.platform, home, require("node:os").userInfo().homedir);
+  assertFixture();
   fs.mkdirSync(path.join(home, ".codex"), { recursive: true });
   await verify(
     "codex",
@@ -102,22 +130,16 @@ async function main() {
         });
       }
       if (msg.id !== 2) return false;
-      const skill = msg.result?.data
+      const skills = msg.result?.data
         ?.flatMap((d) => d.skills)
-        .find((s) => s.name === "review" && s.enabled !== false);
+        .filter((s) => s.name === "review" && s.enabled === true);
+      const skill = skills?.[0];
       if (
-        !skill ||
-        fs.realpathSync(skill.path) !==
-          fs.realpathSync(path.join(home, ".agents/skills/review/SKILL.md"))
+        skills?.length !== 1 || skill.scope !== "user" || skill.description !== description ||
+        !path.isAbsolute(skill.path || "") || !fs.existsSync(skill.path) ||
+        fs.realpathSync(skill.path) !== fs.realpathSync(path.join(home, ".agents/skills/review/SKILL.md"))
       )
-        throw Error("Codex did not discover the installed user skill");
-      if (
-        fs.readFileSync(
-          path.join(path.dirname(skill.path), "references/check.md"),
-          "utf8",
-        ) !== "test marker"
-      )
-        throw Error("Missing reference");
+        throw Error("Codex did not uniquely identify the installed user skill");
       return true;
     },
   );
@@ -150,16 +172,20 @@ async function main() {
         msg.response?.request_id !== "jue-probe"
       )
         return false;
+      const matches = msg.response.response?.commands?.filter((item) => item.name === "review");
+      const skill = matches?.[0];
       if (
-        !msg.response?.response?.commands?.some(
-          (item) => item.name === "review",
-        )
+        msg.response.subtype !== "success" || matches?.length !== 1 ||
+        skill.source !== "user" ||
+        (skill.description !== description && skill.description !== description + " (user)")
       )
-        throw Error("Claude did not discover the installed user skill");
+        throw Error("Claude did not uniquely identify the installed user skill");
       return true;
     },
   );
-  console.log("Claude Code discovered the user skill in a fresh session.");
+  // A correct inventory cannot compensate for a fixture changed during startup.
+  assertFixture();
+  console.log("Claude Code listed the user fixture in a fresh session. Both attachments match on disk.");
 }
 if (require.main === module) {
   main().catch((error) => {

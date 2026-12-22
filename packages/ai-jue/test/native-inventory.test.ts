@@ -1,4 +1,9 @@
 import { expect, it, vi } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const { assertInventoryHome, verify } = createRequire(import.meta.url)(
@@ -121,5 +126,80 @@ it.skipIf(process.platform === "win32")("cleans up a helper after the inventory 
     await expect.poll(() => running(pid), { timeout: 1500 }).toBe(false);
   } finally {
     if (pid && running(pid)) process.kill(pid, "SIGKILL");
+  }
+});
+
+it.skipIf(process.platform === "win32")("requires both user fixtures and matching native inventories", () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "jue-inventory-"));
+  const cwd = path.join(home, "empty");
+  const script = fileURLToPath(new URL("../../../scripts/verify-personal-skill.js", import.meta.url));
+  const put = (file: string, body: string) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  const probe = () => spawnSync(process.execPath, [script], {
+    cwd, env: { HOME: home, PATH: home }, encoding: "utf8", timeout: 3000,
+  });
+  const codex = path.join(home, ".agents/skills/review/SKILL.md");
+  const claude = path.join(home, ".claude/skills/review/SKILL.md");
+  const reference = path.join(path.dirname(claude), "references/check.md");
+  const body = "---\ndescription: Review fixture\nname: review\n---\n\nversion one";
+  const entry = { name: "review", description: "Review fixture", source: "user" };
+  // Only these two stand-ins are on PATH. Keep stdin open until the verifier finishes.
+  function client(name: string, reply: object) {
+    const file = path.join(home, name);
+    put(file + ".json", JSON.stringify(reply) + "\n");
+    put(file, `#!/bin/sh
+read -r request
+IFS= read -r reply < "$0.json"
+printf '%s\\n' "$reply"
+while read -r request; do :; done
+`);
+    fs.chmodSync(file, 0o700);
+  }
+  function inventory(commands: object[], scope = "user") {
+    client("codex", { id: 2, result: { data: [{ skills: [
+      { name: "review", description: entry.description, path: codex, scope, enabled: true },
+    ] }] } });
+    client("claude", { type: "control_response", response: {
+      request_id: "jue-probe", subtype: "success", response: { commands },
+    } });
+  }
+  try {
+    fs.mkdirSync(cwd);
+    put(codex, body);
+    put(path.join(path.dirname(codex), "references/check.md"), "test marker");
+    put(claude, body.replaceAll("\n", "\r\n"));
+    inventory([{ ...entry, description: "Review fixture (user)" }]);
+    expect(probe().status, "missing Claude attachment").toBe(1);
+    expect(fs.existsSync(path.join(home, ".codex"))).toBe(false);
+    put(reference, "stale");
+    expect(probe().status, "stale Claude attachment").toBe(1);
+    put(reference, "test marker");
+    expect(probe().status).toBe(0);
+    put(claude, body.replace("version one", "fixture-private"));
+    const invalid = probe();
+    expect(invalid.status).toBe(1);
+    expect(invalid.stderr).not.toContain("fixture-private");
+    put(claude, body);
+    fs.unlinkSync(reference);
+    fs.symlinkSync(path.join(path.dirname(codex), "references/check.md"), reference);
+    expect(probe().status, "symlinked attachment").toBe(1);
+    fs.unlinkSync(reference);
+    put(reference, "test marker");
+    inventory([entry], "repo");
+    expect(probe().status, "wrong Codex scope").toBe(1);
+    for (const commands of [[{ ...entry, source: "project" }], [{ ...entry, description: "Other" }], [entry, entry]]) {
+      inventory(commands);
+      expect(probe().status, JSON.stringify(commands)).toBe(1);
+    }
+    inventory([entry]);
+    expect(probe().status).toBe(0);
+    put(path.join(home, ".claude/commands/review.md"), body);
+    expect(probe().status, "ambiguous command").toBe(1);
+    fs.unlinkSync(claude);
+    expect(probe().status, "command only").toBe(1);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });
