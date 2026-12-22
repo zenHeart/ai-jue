@@ -23,6 +23,8 @@
 
 使用 `--scope user` 时，Jue 按名称更新 `~/.claude.json` 中的 [MCP 服务](https://code.claude.com/docs/en/mcp)。每项定义完整替换同名服务，保留其他服务。先用 `--dry-run` 预览，核对名称后再应用。（2026-12-22 核对）
 
+**迁移暂停中的服务时，请先从交付给 Claude Code 的配置中排除该服务。** 对于已经配置的服务，在每个项目的 [`/mcp` 面板](https://code.claude.com/docs/en/mcp#disable-a-server-without-removing-it)确认停用状态。Claude Code 按项目保存这项选择。2026-12-22 用 Claude Code 2.1.353 在隔离目录以 `--bare --strict-mcp-config --mcp-config .mcp.json` 显式加载配置，带 `disabled: true` 的测试服务仍收到了工具清单请求。即使 `jue apply --check` 通过，也要单独核对客户端的连接状态。
+
 ## 1. 官方能力表面
 
 Claude Code 同时支持项目级 `.claude/` 配置与可分发 Plugin。

@@ -26,6 +26,8 @@
 
 With `--scope user`, Jue updates the named [MCP servers](https://code.claude.com/docs/en/mcp) in `~/.claude.json`. Each supplied definition replaces the entry with that name. Other servers stay in place. Preview with `--dry-run` and verify the names before applying. (Checked 2026-12-22.)
 
+**When migrating a paused server, leave it out of the configuration you deliver to Claude Code.** For an existing server, verify that it is disabled in the [`/mcp` panel](https://code.claude.com/docs/en/mcp#disable-a-server-without-removing-it) in each project. Claude Code stores this choice per project. On 2026-12-22 we explicitly loaded an isolated fixture with `--bare --strict-mcp-config --mcp-config .mcp.json` in Claude Code 2.1.353. The test server marked `disabled: true` still received a tools list request. Check the client’s connection state separately even when `jue apply --check` passes.
+
 ## 1. Official surface
 
 Claude Code supports project `.claude/` configuration and distributable
