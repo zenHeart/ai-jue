@@ -89,6 +89,7 @@
 ## 5.1 自举能力集
 
 - 本仓根 `AGENTS.md` 由 Jue 生成。修改预设来源后在根目录执行 `npm run bootstrap`，同步提交根指令。用 `npm run smoke-apply` 检查生成结果，在 macOS 或 Linux 用 `npm run verify:bootstrap` 核对 Codex 的技能清单和请求正文。
+- macOS 上的 VS Code 扩展宿主测试统一用 `node scripts/verify-vscode-native.js [suite.cjs]` 启动。先按 `packages/vscode-extension/README.md` 构建。临时用例只导出 `run()`，由启动器隔离 HOME、编辑器配置和钥匙串。
 - `skills/adapter-creator` 提供新 Adapter 的能力映射、Artifact、往返和原生确认
   设计路径。
 - `ai-jue-core/testkit` 提供可复用的 Adapter 合同测试。
