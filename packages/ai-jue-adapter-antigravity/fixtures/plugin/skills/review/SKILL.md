@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a plugin change.
+description: Identify the installed Jue plugin skill.
 ---
 
-Review the plugin change.
+Return jue-plugin-marker.

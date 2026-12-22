@@ -1,6 +1,5 @@
 ---
-description: Neutral fixture planning subagent
+description: Plan a skill transfer
 ---
 
-You are a neutral fixture planning subagent. Break the requested task into an
-ordered checklist before any implementation work starts.
+List the skill files and their target paths before applying changes.

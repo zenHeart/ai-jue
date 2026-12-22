@@ -41,6 +41,13 @@ export function git(cwd: string, ...args: string[]): string {
   }
 }
 
+/** Git can silently omit ignored descendants even when adding a directory succeeds. */
+export function stagePublication(root: string, ...paths: string[]): void {
+  if (git(root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", ...paths))
+    throw new Error("Git excluded files from publication. Check .gitignore and global Git ignore rules.");
+  git(root, "add", "-A", "--", ...paths);
+}
+
 /** A credential helper or SSH can outlive git and keep its pipes open. Kill the
  * isolated tree at the deadline, then let the normal sync error path release the lock. */
 export function transfer(

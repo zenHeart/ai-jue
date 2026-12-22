@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews plugin changes.
+description: Checks the plugin skill.
 ---
 
-Review plugin changes.
+Report the marker from the plugin review skill.

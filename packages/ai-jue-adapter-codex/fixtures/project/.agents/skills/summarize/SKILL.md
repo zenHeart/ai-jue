@@ -3,4 +3,4 @@ name: summarize
 description: Neutral fixture skill
 allowed-tools: ["Read"]
 ---
-Summarize the content.
+Report the skill name from SKILL.md.

@@ -3,7 +3,7 @@
 > 状态：Proposed
 > 关联：[Issue #31](https://github.com/zenHeart/ai-jue/issues/31)、
 > [Issue #30](https://github.com/zenHeart/ai-jue/issues/30)、
-> [RFC-0005](0005-directory-per-item-prune.md)
+> [RFC-0010](0010-shared-assets-and-runtime.md)
 
 ## 背景
 
@@ -64,8 +64,8 @@ Accepted。当前状态是 Proposed，不得当已接受合同实现。
    即便提示词相同，清单内容变化也要识别。
 3. 内容相同仍应保留跨项目可用性和团队独立安装能力。项目级操作不能移除用户级副本，
    个人副本不能代替团队交付。仅在同一授权范围内，核验所有共用客户端的发现与优先级，
-   预览并获明确确认后才可退役冗余副本。必须核对归属回执和
-   当前内容，并走 [RFC-0005](0005-directory-per-item-prune.md) 的可恢复删除流程。
+   按 [RFC-0010](0010-shared-assets-and-runtime.md) 核对归属回执、完整基线和当前内容。
+   预览并取得本次明确授权后才可退役冗余副本。
    发现本地修改就保留原件，在写入前失败。优先级待核验时报告 `unconfirmed`，跳过清理。
 4. 保留未受管副本，维持原归属。若同一作用域的相同副本已满足请求，显示其作用域并跳过多余写入。
    对仍然存在的重复项明确提示。同名内容冲突阻止整批执行。

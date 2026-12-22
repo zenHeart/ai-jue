@@ -1,9 +1,8 @@
 ---
 name: summarize
-description: Summarize neutral fixture content into three bullet points
+description: Read the skill metadata
 allowed-tools:
   - Read
 ---
 
-Read the target content and produce exactly three neutral bullet points
-summarizing it. Do not use any tool other than Read.
+Read SKILL.md and report the skill name and allowed tools.

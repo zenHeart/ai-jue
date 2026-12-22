@@ -80,8 +80,8 @@ describe('ai-jue-adapter-claude Extension', () => {
         skills: {
           review: {
             name: 'review-skill',
-            description: 'Review code',
-            content: 'Review instruction',
+            description: 'Read the attached notes',
+            content: 'Read references/notes.md',
             references: { 'notes.md': 'Reference notes' },
           },
         },
@@ -91,7 +91,7 @@ describe('ai-jue-adapter-claude Extension', () => {
 
     const skillMd = fs.readFileSync(path.join(TEST_DIR, '.claude', 'skills', 'review', 'SKILL.md'), 'utf8');
     expect(skillMd).toContain('name: review-skill');
-    expect(skillMd).toContain('Review instruction');
+    expect(skillMd).toContain('Read references/notes.md');
     expect(
       fs.readFileSync(path.join(TEST_DIR, '.claude', 'skills', 'review', 'references', 'notes.md'), 'utf8'),
     ).toBe('Reference notes');
@@ -99,13 +99,13 @@ describe('ai-jue-adapter-claude Extension', () => {
 
   it('writes agents to .claude/agents/', async () => {
     await applyProject(
-      { agents: { 'code-reviewer': { description: 'Reviews code for quality', content: 'You are a code reviewer.' } } },
+      { agents: { 'skill-reader': { description: 'Reads skill metadata', content: 'Report the name from SKILL.md.' } } },
       TEST_DIR,
     );
 
-    const content = fs.readFileSync(path.join(TEST_DIR, '.claude', 'agents', 'code-reviewer.md'), 'utf8');
-    expect(content).toContain('description: Reviews code for quality');
-    expect(content).toContain('You are a code reviewer.');
+    const content = fs.readFileSync(path.join(TEST_DIR, '.claude', 'agents', 'skill-reader.md'), 'utf8');
+    expect(content).toContain('description: Reads skill metadata');
+    expect(content).toContain('Report the name from SKILL.md.');
   });
 
   it('writes hooks into .claude/settings.json and MCP servers into .mcp.json', async () => {

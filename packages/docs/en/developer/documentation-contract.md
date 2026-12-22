@@ -13,9 +13,11 @@ than guessed around.
 
 ## Human-authored root README
 
-The root README explains the project's origins and the problems users face. Keep both languages aligned on the three meanings of Jue, fragmented configuration and experience, the goal of turning practice into team standards, and four tasks of implementing features, fixing defects, reviewing code and understanding a project. Give each task a usable prompt, an observable result and a way to reuse the method.
+Keep the three meanings of Jue, the cost of fragmented configuration and experience, and the ambition to turn proven methods into team standards in both languages. Review changes to that mission with the maintainer. Update only the installation prompt block from the corresponding Guide. Package metadata tooling creates a starter README only when the file is missing.
 
-Refresh examples against the implementation. Update only the installation prompt block from the corresponding Guide. Ask maintainers to review changes to the mission or removal of scenarios. Package metadata tooling creates a starter README only when the file is missing.
+Start with a problem the reader has when reusing an asset. Show the source, what Jue will do, what stays under the user's control and how to check the result in the destination. Link to the matching Guide. During review, remove Jue from the example mentally. If the reader could still follow exactly the same steps, explain the missing contribution or drop the example.
+
+Protect the task and observable result in tests. Let labels, layout and example count evolve. Use distinct markers for sources, destinations or attachments in conversion fixtures. When testing intent recognition, describe the asset operation and assert the detected intent. Verify that an update to the original reaches the destination with the expected attachments.
 
 ## Closed concept set
 

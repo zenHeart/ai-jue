@@ -43,8 +43,8 @@ describe("WorkBuddy conversion", () => {
     const doc: CanonicalDocument = {
       context: { global: "Project memory." },
       rules: { style: { globs: ["src/**"], prompt: "Sort imports." } },
-      commands: { outline: { prompt: "Write an outline." } },
-      agents: { planner: { description: "Prepare a plan.", prompt: "Plan the task." } },
+      commands: { outline: { prompt: "Return the command marker." } },
+      agents: { planner: { description: "Plan a skill transfer.", prompt: "List the target skill paths." } },
       hooks: { PostToolUse: { type: "command", matcher: "Read", script: "echo done", timeout: 2 } },
       mcp: { servers: { example: { command: "node", args: ["example.mjs"] } } },
     };

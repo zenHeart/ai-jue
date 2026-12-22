@@ -167,7 +167,7 @@ try {
   const plugin = path.join(tmp, "jue-plugin");
   put(path.join(assets, "jue.config.js"), "module.exports = " + JSON.stringify({
     extensions: ["ai-jue-adapter-antigravity"],
-    skills: { review: { name: "review", description: "Review a change.", prompt: "Review the change." } },
+    skills: { review: { name: "review", description: "Identify the installed Jue plugin skill.", prompt: "Return jue-plugin-marker." } },
     tools: { antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } } },
   }));
   fs.symlinkSync(path.join(project, "node_modules"), path.join(assets, "node_modules"), "dir");
@@ -175,6 +175,7 @@ try {
   const generate = "apply --adapter antigravity --config ../asset-repo --artifact plugin";
   for (const locale of ["", "en"]) {
     const page = read(path.join(docs, locale, "agents/antigravity.md"));
+    assert.ok(page.includes('prompt: "Return jue-plugin-marker."'));
     for (const suffix of [" --dry-run", ""]) {
       assert.ok(page.split("\n").includes("../asset-repo/node_modules/.bin/jue " + generate + suffix));
     }
@@ -186,7 +187,9 @@ try {
   const manifest = JSON.parse(read(path.join(plugin, "plugin.json")));
   assert.equal(manifest.name, "my-jue-plugin");
   assert.equal(manifest.version, "0.1.0");
-  assert.match(read(path.join(plugin, "skills/review/SKILL.md")), /name: review/);
+  const pluginSkill = read(path.join(plugin, "skills/review/SKILL.md"));
+  assert.match(pluginSkill, /name: review/);
+  assert.match(pluginSkill, /^Return jue-plugin-marker\.$/m);
   assert.ok(!fs.existsSync(path.join(assets, "plugin.json")));
   // Each source must independently invalidate a previously clean Codex project.
   const governance = path.join(tmp, "governance");
@@ -358,6 +361,23 @@ try {
   assert.equal(read(path.join(captured, check)), marker);
   jue(migration, "apply --skill review --adapter codex --check", capture);
 
+  // Check that updating the original refreshes only its projected attachment.
+  const updatedMarker = marker + " v2";
+  assert.ok(start.includes("`" + updatedMarker + "`"));
+  const bodyBefore = read(path.join(target, "SKILL.md"));
+  put(path.join(source, check), updatedMarker);
+  const refresh = jue(start, direct + " --dry-run", directProject);
+  assert.ok(refresh.includes(".agents/skills/review/" + check));
+  assert.ok(!refresh.includes(".agents/skills/review/SKILL.md"));
+  jue(start, direct + " --check", directProject, 3);
+  assert.equal(read(path.join(target, check)), marker);
+  jue(start, direct, directProject);
+  jue(start, direct + " --check", directProject);
+  assert.equal(read(path.join(source, check)), updatedMarker);
+  assert.equal(read(path.join(target, check)), updatedMarker);
+  assert.equal(read(path.join(target, "SKILL.md")), bodyBefore);
+  console.log("Claude source update reached the Codex checklist without changing the skill body.");
+
   put(path.join(team, "SKILL.md"), skill.replace(/Read references.*/, "Team review"));
   put(path.join(team, extra), "team marker");
   const file = path.join(compose, "jue.config.js");
@@ -394,7 +414,7 @@ try {
   const inventory = () => JSON.parse(jue(quickstarts, "inspect --assets --adapter codex", other))
     .skills.find(skill => skill.name === "shared-check");
   const shared = ".agents/skills/shared-check/SKILL.md";
-  const body = "---\nname: shared-check\ndescription: Shared check\n---\nReview the change.";
+  const body = "---\nname: shared-check\ndescription: Shared check\n---\nReturn the shared skill marker.";
   put(path.join(other, shared), body);
   assert.equal(inventory().sameName, false);
   put(path.join(home, shared), body);

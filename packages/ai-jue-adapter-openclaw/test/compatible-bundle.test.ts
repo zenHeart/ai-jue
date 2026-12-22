@@ -12,8 +12,8 @@ const CANONICAL: CanonicalDocument = {
     summarize: {
       name: "summarize",
       description: "Neutral fixture skill",
-      content: "Summarize the content.",
-      prompt: "Summarize the content.",
+      content: "Report the skill name from SKILL.md.",
+      prompt: "Report the skill name from SKILL.md.",
       references: { "guide.md": "Reference" },
       scripts: { "validate.mjs": "export default true;\n" },
       assets: { "template.txt": "Template" },

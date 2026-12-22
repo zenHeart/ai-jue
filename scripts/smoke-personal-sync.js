@@ -168,7 +168,7 @@ try {
       dependencies: deps,
     }),
   );
-  put(source, ".gitignore", "node_modules/\n");
+  put(source, ".gitignore", "node_modules/\n*.local.md\n");
   execFileSync(
     process.platform === "win32" ? "npm.cmd" : "npm",
     [
@@ -186,6 +186,9 @@ try {
     "jue.config.js",
     'module.exports={presets:["neutral"],extensions:["ai-jue-adapter-claude","ai-jue-adapter-codex"],targets:{claude:{artifact:"project"},codex:{artifact:"project"}}};',
   );
+  git("add", ".");
+  git("commit", "-m", "setup before review");
+  const beforeReview = git("rev-parse", "HEAD");
   put(source, canonical, doc("version one"));
   put(source, ".agents/skills/review/references/check.md", "test marker");
   git("add", ".");
@@ -261,8 +264,8 @@ try {
   assert.notEqual(receipt.status, 0);
   assert.equal(get(a, ".ai-jue/sync/device.json"), other);
   assert.match(receipt.stderr, /mismatch/);
+  const checkout = path.join(b, ".ai-jue/sync/checkout");
   if (process.argv.includes("--timeout")) {
-    const checkout = path.join(b, ".ai-jue/sync/checkout");
     put(b, "stall.cjs", "setInterval(() => {}, 1000)");
     const quote = (s) =>
       "'" + s.replaceAll("\\", "/").replaceAll("'", "'\\''") + "'";
@@ -311,14 +314,42 @@ try {
   put(a, skill, doc("version two"));
   assert.match(run(a, ["apply", "--sync"]), /"files":\[\]/);
   run(a, ["apply", "--sync", "--publish", "claude/review"]);
+  // The body already matches the published form. A missing attachment must not look up to date.
+  run(a, ["apply", "--sync"]);
+  const ignored = ".claude/skills/review/references/notes.local.md";
+  const published = git("--git-dir", remote, "rev-parse", "main");
+  put(a, ignored, "local note");
+  for (const flags of [["--dry-run"], []]) {
+    const result = run(a, ["apply", "--sync", "--publish", "claude/review", ...flags], false);
+    assert.match(result, /Git excluded/);
+    assert.doesNotMatch(result, /Already published/);
+    assert.equal(git("--git-dir", remote, "rev-parse", "main"), published);
+    assert.equal(get(a, ignored), "local note");
+  }
+  fs.unlinkSync(path.join(a, ignored));
   put(b, skill, doc("offline edit"));
   assert.match(run(b, ["apply", "--sync"], false), /Conflict: claude\/review/);
   assert.match(get(b, skill), /offline edit/);
   assert.match(get(b, canonical), /version two/);
   assert.match(run(b, ["apply", "--sync"], false), /Conflict: claude\/review/);
+  // Keep the last fetched revision visible offline, even while only one target has applied it.
+  const history = () => JSON.parse(run(b, ["inspect", "--sync", "--history"]));
+  const fetched = history();
+  assert.equal(fetched[0].revision, git("--git-dir", remote, "rev-parse", "main"));
+  assert.notEqual(fetched[0].revision, first);
+  git("-C", checkout, "remote", "set-url", "origin", path.join(tmp, "unavailable.git"));
+  try {
+    assert.match(run(b, ["apply", "--sync"], false), /Git fetch failed/);
+    assert.deepEqual(history(), fetched);
+    assert.match(get(b, skill), /offline edit/);
+    assert.match(get(b, canonical), /version two/);
+  } finally {
+    git("-C", checkout, "remote", "set-url", "origin", remote);
+  }
   const comparison = JSON.parse(
     run(b, ["apply", "--sync", "--compare", "claude/review"]),
   );
+  assert.equal(comparison.version, fetched[0].revision);
   assert.ok(comparison.pairs.some((p) => p.file === "SKILL.md"));
   run(b, [
     "apply",
@@ -329,6 +360,14 @@ try {
     comparison.version,
   ]);
   assert.match(get(b, skill), /version two/);
+  // Selecting a commit from before the skill existed must never publish its deletion.
+  const restore = ["apply", "--sync", "--restore", "claude/review", "--revision"];
+  for (const flags of [["--dry-run"], []]) {
+    assert.match(run(b, [...restore, beforeReview, ...flags], false), /does not contain/);
+    assert.equal(git("--git-dir", remote, "rev-parse", "main"), comparison.version);
+    assert.match(get(b, skill), /version two/);
+  }
+  assert.match(run(b, [...restore, first + "a", "--dry-run"], false), /full historical commit ID/);
   run(b, [
     "apply",
     "--sync",

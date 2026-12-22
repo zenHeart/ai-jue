@@ -11,6 +11,12 @@
 | 冻结重建 | Git 输入、npm 声明和原生锁、归档摘要。见 `frozen.ts` 和 `capability-resolver.test.ts` |
 | 个人同步 | `scripts/smoke-personal-sync.js` 使用本地 Git 和两个隔离用户目录。实际设备调度和 Agent 调用需单独验收 |
 
+## 技能改名与移除
+
+2026-12-22 使用 `ai-jue@3.1.7` 和 `ai-jue-core@3.1.5` 验证了 Antigravity、Codex、Claude 的项目和用户作用域。技能改名后应用，再应用空技能集，两次 `--check` 都通过，目标均保留新旧名称。从来源移除已纳管的附件会触发冲突，目标原件保留。保护测试见 `user-scope.test.ts`。
+
+使用 Agy CLI 1.6.1 时，两次插件构建都通过严格校验。复用输出目录安装后能看到新旧名称，使用新空目录安装后只有新名称。[插件清单和桌面菜单需分别核对](../agents/antigravity.md)。桌面发现仍待验证。
+
 ## 候选包验证范围
 
 [交付计划](delivery-plan.md)中的 `--candidate` 从当前源码打包，覆盖基础预设、选择性收录、合并、附件刷新和冻结重建。安装器用已有 Node 和本地候选包核对重复安装及跨目录入口。缺少运行时的自动安装需在空环境单独验收。

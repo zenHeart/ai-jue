@@ -4,15 +4,15 @@
 
 **Define once. Reuse what works across projects, Agents and devices.**
 
-You and Claude Code turned a production incident into a review checklist. Next week you switch to Codex. How do you bring the checklist along? When a teammate adds a check in another project, which copy should you update?
+You used Claude Code to investigate duplicate payments and saved a checklist. Next week you switch to Codex. Can it use that checklist? When a teammate adds a check for retries, which copy should you update?
 
-ai-jue keeps the method and its attachments together. Pick one source to maintain and adapt it for each Agent. Start with [a prompt](#common-scenarios) or [take an existing skill to Codex](#bring-a-review-checklist-to-codex).
+Keep one original. Jue brings the skill and its attachments to the tools you use. [Try it with two sample files](#bring-a-review-checklist-to-codex) or [start with a problem you have](#common-scenarios).
 
 ## Why the name ai-jue (AI 诀)?
 
 The Chinese word **诀 (jué)** captures three ways to pass on practical knowledge.
 
-- **Mnemonic (口诀)**. A short rule makes a complex task easy to remember. Reproduce the bug, fix it, then add a regression test.
+- **Mnemonic (口诀)**. A short rule makes a complex task easy to remember. A payment checklist might say “One order, many requests, one charge.”
 - **Secret recipe (秘诀)**. An experienced developer knows what to ask an Agent in a particular domain. In a payments review, start by looking for paths that could charge a customer twice.
 - **Knack (诀窍)**. One detail can change the outcome. Replay a request with the same order ID and count the actual charges.
 
@@ -27,20 +27,24 @@ The name **ai-jue** reflects the idea of an **AI experience filter**. Out of all
 
 ## Common scenarios
 
-Try a prompt in your current Agent. Once the result is useful, choose what to keep for next time.
+[Install Jue](https://jue.zenheart.site/en/guide/start-with-a-prompt.html) and open a fresh session. Select `$jue` in Codex, enter `/jue` in Claude Code or ask Grok Build to use the `jue` skill. Pick the request that fits. Here `review` stands for a skill you already have.
 
-| Scenario | Prompt to copy | What you get first | What to reuse |
-| --- | --- | --- | --- |
-| Implement a feature | Add [feature]. Show the affected scope and verification plan, then wait for my confirmation. | Minimal plan, file list and verification commands | A team checklist for planning changes |
-| Fix a defect | Reproduce [steps], find the root cause, make the smallest fix and add a regression test. | Reproduction evidence, root cause and scope of the fix | A sanitized fixture and regression steps |
-| Review code | Review the current changes by severity. Give a file, line and evidence for each finding. | Prioritized findings | A review skill and its checklist |
-| Understand a project | Trace a user request through the main data flow. Identify entry points and risks. | A traceable flow and key files | A sequence of questions for onboarding |
+| What keeps happening? | Ask Jue | What to check |
+| --- | --- | --- |
+| [I keep explaining the same fix](https://jue.zenheart.site/en/guide/discover-assets.html) | Turn the duplicate payment checks we just verified into a skill draft with a sanitized test case. Show me before saving. | Can someone repeat the check with the same order ID and count the charges? |
+| [I switched from Claude Code to Codex](https://jue.zenheart.site/en/guide/getting-started.html) | Keep the Claude original. Preview what Codex would receive, including the review checklist. | Check every proposed file. After applying, have a new Codex session read the checklist. |
+| [My team wants to maintain the skill in the project](https://jue.zenheart.site/en/guide/migration.html) | Preview capturing just Claude’s review skill and its attachments. Compare any existing copy first. | Check for conflicts before choosing the project copy as the original. |
+| [I copy the same skill into every project](https://jue.zenheart.site/en/guide/user-scope-and-reuse.html) | Preview adding this project’s review skill to my Claude Code user directory. | After applying, open an unrelated project and check the loaded path and attachment. |
+| [One project needs an extra check](https://jue.zenheart.site/en/guide/presets.html) | Keep the team preset’s checklist and add a retry check for this project. Preview it for Codex. | Check that both the team attachment and the local instruction are present. |
+| [I need my skills on another computer](https://jue.zenheart.site/en/guide/cross-device-sync.html) | List the review files that would leave this device. Stop before publishing. | Review the list first. After an approved transfer, compare the attachment on the second device. |
 
 ## Quick start
 
 ### Bring a review checklist to Codex
 
-Start in an npm project where `.claude/skills/review/SKILL.md` asks the Agent to read `references/check.md`. In an empty project, [create these two sample files](https://jue.zenheart.site/en/guide/getting-started.html).
+Start with [two sample files in an empty npm project](https://jue.zenheart.site/en/guide/getting-started.html). The sample `review` skill reads a marker from `.claude/skills/review/references/check.md`. Use it to check that the attachment reaches Codex.
+
+This path reads the Claude Code project and keeps Claude as the source. To maintain just one skill in the project, [capture it before generating a copy](https://jue.zenheart.site/en/guide/migration.html).
 
 ```bash
 npm install -D ai-jue ai-jue-adapter-claude ai-jue-adapter-codex
@@ -54,27 +58,22 @@ npx jue apply --from claude --adapter codex
 npx jue apply --from claude --adapter codex --check
 ```
 
-Exit code 0 from `--check` means the files match. Start a fresh Codex session, select `$review` and ask it to read the test marker from the checklist. Compare the response with the original. If the skill is missing, [check the path the Agent loaded](https://jue.zenheart.site/en/guide/agent-quickstarts.html). Keep editing the Claude Code source for this workflow.
+A zero exit code from `--check` means the selected files match. In a fresh Codex session choose the project’s `$review` and ask it to read the checklist marker. Expect `test marker`. If it is missing, [check the loaded path](https://jue.zenheart.site/en/guide/agent-quickstarts.html).
+
+**Try a second change.** Replace the marker in the Claude original with `test marker v2`. Repeat the preview. Only `.agents/skills/review/references/check.md` should change. Apply, check and ask a fresh session for the marker again. Once you see the new value, try the same workflow with your own checklist.
 
 ### Ask an Agent to install Jue and find skills
 
 Before upgrading from 2.x to 3.x, back up originals and stop previous sync jobs. Paste the following into Codex, Claude Code or Grok Build.
 
 ```text
-Install Jue and the jue skill for my user account and the current Agent. Identify the OS and whether this is Codex, Claude Code or Grok Build. Inspect the installer. Proceed only if both it and npm provide 3.1.4.
+Install Jue and the jue skill for my user account and the current Agent. Identify the OS and whether this is Codex, Claude Code or Grok Build. Inspect the installer. Proceed only if both it and npm provide 3.1.7.
 On macOS or Linux use https://jue.zenheart.site/install.sh with codex, claude or grok and en. On Windows use https://jue.zenheart.site/install.ps1 with -Agent codex, -Agent claude or -Agent grok and -Lang en.
 Install missing user-level Node.js and npm and add jue to PATH. Preserve project files and existing skills. Show same-name differences first. Verify jue --version, the current Agent’s jue/SKILL.md and all six files under references/. If the sandbox blocks a write, request permission for this installer only. If unavailable, tell me what is missing and give me the matching terminal command. Continue only after verification.
 Return here, run jue inspect --assets and suggest one reusable skill and a check. If none fits, ask for a demonstration. Ask before reading history, adding another Agent, installing system tools, publishing or enabling background sync.
 ```
 
-Open a fresh session. Select `$jue` in Codex, enter `/jue` in Claude Code or ask Grok Build to use the jue skill. Try one request at a time.
-
-- Find one reusable skill in this project. Show me its source and attachments.
-- Capture review and its checklist for this project. Compare duplicates first.
-- Use our team checklist with my project instructions. Preview it for Codex.
-- Take review to my other computer. Show which files will leave this device.
-
-Verify by asking a new session to read a harmless line from the attachment. Check it against the source.
+Open a fresh session and [choose a task](#common-scenarios).
 
 ## From personal experience to team practice
 

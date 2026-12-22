@@ -27,7 +27,7 @@ function codex(name: string, cwd: string, id = name) {
     { type: "session_meta", payload: { cwd, id } },
     { type: "response_item", payload: { role: "user", content: [{ type: "input_text", text: "Run integration tests PRIVATE" }] } },
     { type: "event_msg", payload: { type: "user_message", message: "Run integration tests PRIVATE" } },
-    { type: "event_msg", payload: { type: "user_message", message: "# AGENTS.md review the code" } },
+    { type: "event_msg", payload: { type: "user_message", message: "# AGENTS.md review the diff from jue apply --dry-run" } },
   ].map(row => JSON.stringify(row)).join("\n"));
 }
 const inspect = () => discoverAssets(project, home, { CODEX_THREAD_ID: "private" }, undefined, true);
@@ -57,7 +57,7 @@ describe("explicit whole-project sources", () => {
     const target = path.join(project, "AGENTS.md");
     write(target, "Original project instructions");
     write(path.join(project, "CLAUDE.md"), marker);
-    write(path.join(project, ".claude/rules/check.md"), "Check the diff.");
+    write(path.join(project, ".claude/rules/check.md"), "Check the projected skill paths.");
     expect(invoke([...args, "--dry-run"], 0, true)).toContain("conflicts: AGENTS.md");
     expect(fs.existsSync(path.join(project, "jue.config.js"))).toBe(false);
     expect(invoke([...args], 1)).toContain("AGENTS.md");
@@ -67,7 +67,7 @@ describe("explicit whole-project sources", () => {
     write(target, marker);
     invoke([...args]);
     expect(fs.existsSync(path.join(project, "jue.config.js"))).toBe(true);
-    expect(fs.readFileSync(path.join(project, ".agents/rules/check.md"), "utf8")).toContain("Check the diff.");
+    expect(fs.readFileSync(path.join(project, ".agents/rules/check.md"), "utf8")).toContain("Check the projected skill paths.");
   }, 30000);
   it.skipIf(process.platform === "win32")("preserves a dangling config link on first capture", () => {
     const config = path.join(project, "jue.config.js");
@@ -145,7 +145,7 @@ describe("runtime separation", () => {
 describe("local discovery", () => {
   it("applies Grok skills with attachments without copying project instructions", () => {
     write(path.join(project, "AGENTS.md"), "project instructions");
-    write(path.join(project, ".agents/skills/review/SKILL.md"), "---\nname: review\ndescription: Review work\n---\nRead references/check.md");
+    write(path.join(project, ".agents/skills/review/SKILL.md"), "---\nname: review\ndescription: Read the attached checklist\n---\nRead references/check.md");
     write(path.join(project, ".agents/skills/review/references/check.md"), "marker");
     invoke(["apply", "--adapter", "grok", "--scope", "user"]);
     expect(fs.readFileSync(path.join(home, ".agents/skills/review/references/check.md"), "utf8")).toBe("marker");
@@ -192,7 +192,7 @@ describe("local discovery", () => {
   it("counts distinct project sessions before home, excluding siblings and nested repos", () => {
     for (const id of ["a", "b"]) {
       write(path.join(home, ".claude/projects/x", id + ".jsonl"), JSON.stringify({
-        type: "user", sessionId: id, cwd: home, message: { role: "user", content: "review the code PRIVATE" },
+        type: "user", sessionId: id, cwd: home, message: { role: "user", content: "review the diff from jue apply --dry-run PRIVATE" },
       }));
     }
     write(path.join(project, "nested/.git"), "gitdir: fixture");
@@ -246,7 +246,7 @@ describe("selected skill lifecycle", () => {
   }, 30000);
   it("captures a personal source, preserves attachments and refuses partial overwrites", () => {
     const source = path.join(project, ".claude/skills/review");
-    write(path.join(source, "SKILL.md"), "---\nname: review\ndescription: Review a change\n---\nRead references/check.md");
+    write(path.join(source, "SKILL.md"), "---\nname: review\ndescription: Read the attached checklist\n---\nRead references/check.md");
     write(path.join(source, "references/check.md"), "receipt");
     const capture = ["init", "--from", "claude", "--skill", "review", "--destination", "user"];
     invoke([...capture, "--dry-run"]);

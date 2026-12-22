@@ -28,9 +28,9 @@ describe("hermes workspace skills key symmetry", () => {
       skills: {
         review: {
           name: "review",
-          description: "Review pull requests",
-          content: "Inspect the diff carefully.",
-          prompt: "Inspect the diff carefully.",
+          description: "Read the attached checklist",
+          content: "Read references/checklist.md.",
+          prompt: "Read references/checklist.md.",
           references: { "checklist.md": "# Checklist" },
         },
       },
@@ -61,15 +61,15 @@ describe("hermes workspace skills key symmetry", () => {
       skills: {
         "software-development/plan": {
           name: "plan",
-          description: "Create an implementation plan",
-          content: "Break work into verifiable steps.",
-          prompt: "Break work into verifiable steps.",
+          description: "Identify the categorized skill",
+          content: "Return the software-development skill marker.",
+          prompt: "Return the software-development skill marker.",
         },
         jot: {
           name: "jot",
-          description: "Capture a note",
-          content: "Record the task cleanly.",
-          prompt: "Record the task cleanly.",
+          description: "Identify the default category",
+          content: "Return the general skill marker.",
+          prompt: "Return the general skill marker.",
         },
       },
     };

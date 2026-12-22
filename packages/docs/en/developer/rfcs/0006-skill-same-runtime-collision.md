@@ -3,7 +3,7 @@
 > Status: Proposed
 > Tracking: [Issue #31](https://github.com/zenHeart/ai-jue/issues/31),
 > [Issue #30](https://github.com/zenHeart/ai-jue/issues/30),
-> [RFC-0005](0005-directory-per-item-prune.md)
+> [RFC-0010](0010-shared-assets-and-runtime.md)
 
 ## Context
 
@@ -73,11 +73,11 @@ Plan against the proposed final files before the first write.
 3. Preserve cross-project access and independent team installs even for identical
    bundles. Project changes cannot remove a user copy. A personal copy cannot
    replace a team deliverable. Within a single authorized scope, verify discovery
-   and precedence for every client sharing the file. Require a preview and explicit
-   confirmation before retiring a redundant managed copy through
-   [RFC-0005](0005-directory-per-item-prune.md) only after its ownership receipt
-   and current contents match. Preserve a locally modified copy and fail before
-   writing. Without verified precedence, report `unconfirmed` and skip cleanup.
+   and precedence for every client sharing the file. Under
+   [RFC-0010](0010-shared-assets-and-runtime.md), verify the ownership receipt,
+   complete baseline and current contents. Require a preview and explicit authorization
+   for this operation before retiring a redundant managed copy.
+   Preserve a locally modified copy and fail before writing. Without verified precedence, report `unconfirmed` and skip cleanup.
 4. Preserve unmanaged copies without claiming ownership. If an identical copy
    in the requested scope already satisfies the request, show its scope and skip the redundant write.
    Report remaining duplicates explicitly. Conflicting contents block the batch.

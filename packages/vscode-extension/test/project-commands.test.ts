@@ -12,6 +12,7 @@ const host = vi.hoisted(() => ({
   showInformationMessage: vi.fn(),
   showWarningMessage: vi.fn(),
   showQuickPick: vi.fn(),
+  showInputBox: vi.fn(),
   sync: vi.fn(),
 }));
 
@@ -31,13 +32,15 @@ vi.mock("vscode", () => ({
     showInformationMessage: host.showInformationMessage,
     showWarningMessage: host.showWarningMessage,
     showQuickPick: host.showQuickPick,
+    showInputBox: host.showInputBox,
   },
   workspace: {
     workspaceFolders: host.workspace.workspaceFolders,
     registerTextDocumentContentProvider: vi.fn(),
     get isTrusted() { return host.workspace.isTrusted; },
   },
-  commands: { registerCommand: (name: string, fn: () => Promise<void>) => host.commands.set(name, fn) },
+  Uri: { file: (file: string) => file },
+  commands: { executeCommand: vi.fn(), registerCommand: (name: string, fn: () => Promise<void>) => host.commands.set(name, fn) },
   tasks: { executeTask: host.executeTask },
   ProcessExecution: class {
     constructor(public process: string, public args: string[], public options: object) {}
@@ -140,8 +143,80 @@ it("reports zero changes after a repeat update", async () => {
   expect(host.showInformationMessage).toHaveBeenCalledWith("Updated 0 files. Native discovery unconfirmed.");
 });
 
+function compareSkill(response: object, choice = "Use incoming") {
+  const version = "a".repeat(40);
+  const device = { targets: ["claude", "codex"], managed: ["claude/done"], retry: ["codex/review"] };
+  const comparison = { version, pairs: [{ file: "SKILL.md", local: "local", remote: "remote" }] };
+  host.sync.mockImplementation((args: string[]) => {
+    if (args[0] === "inspect") return { stdout: JSON.stringify(device) };
+    if (args.includes("--compare")) return { stdout: JSON.stringify(comparison) };
+    return response;
+  });
+  host.showQuickPick.mockResolvedValueOnce("Compare and resolve")
+    .mockImplementationOnce(items => items[0]);
+  host.showInputBox.mockImplementationOnce(options => options.value);
+  host.showInformationMessage.mockResolvedValueOnce(choice);
+  return version;
+}
+
+it.each([
+  { code: 3, conflicts: ["claude/other"], pending: [], message: /Updated 1 file\. Conflict: claude\/other/ },
+  { code: 3, conflicts: [], pending: ["codex/notes"], message: /Updated 1 file\. Local edits: codex\/notes/ },
+  { code: 0, conflicts: [], pending: [], message: /Updated 1 file\. Native discovery unconfirmed/ },
+])("reports remaining edits after accepting a revision: $message", async ({ code, conflicts, pending, message }) => {
+  const stdout = JSON.stringify({ files: [{ action: "update" }], conflicts, pending });
+  const version = compareSkill(code ? { error: { code, stdout } } : { stdout });
+  host.showWarningMessage.mockResolvedValueOnce("Replace");
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.sync).toHaveBeenCalledWith(["apply", "--sync", "--accept-remote", "codex/review", "--trust-revision", version]);
+  expect(host.showErrorMessage).not.toHaveBeenCalled();
+  const notify = conflicts.length ? host.showWarningMessage : host.showInformationMessage;
+  expect(notify.mock.lastCall?.[0]).toMatch(message);
+});
+
+it("previews the entire local skill against the compared revision before publishing", async () => {
+  const version = compareSkill({ stdout: "2 files changed" }, "Publish local");
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.sync).toHaveBeenCalledWith(["apply", "--sync", "--publish", "codex/review", "--trust-revision", version, "--dry-run"]);
+  expect(host.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining("2 files changed"), { modal: true }, "Publish");
+  expect(host.sync.mock.calls.filter(([args]) => args.includes("--publish"))).toHaveLength(1);
+});
+
+it("keeps the reviewed commit pinned through preview and confirmation", async () => {
+  const version = compareSkill({ stdout: '{"files":[],"pending":[],"conflicts":[]}' }, "Publish local");
+  host.showWarningMessage.mockResolvedValueOnce("Publish");
+  await host.commands.get("ai-jue.manageSync")!();
+  const publish = ["apply", "--sync", "--publish", "codex/review", "--trust-revision", version];
+  expect(host.sync.mock.calls.filter(([args]) => args.includes("--publish")))
+    .toEqual([[[...publish, "--dry-run"]], [publish]]);
+  expect(host.sync).toHaveBeenCalledWith(["apply", "--sync"]);
+  expect(host.showErrorMessage).not.toHaveBeenCalled();
+});
+
+it("does not offer to publish an incomplete skill", async () => {
+  compareSkill({ error: { code: 1, stderr: "[ERROR] Git excluded files." } }, "Publish local");
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.showWarningMessage).not.toHaveBeenCalled();
+  expect(host.showErrorMessage).toHaveBeenCalledWith("[ERROR] Git excluded files.");
+});
+
+it("leaves the skill untouched if the replacement is cancelled", async () => {
+  compareSkill({});
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.sync.mock.calls.some(([args]) => args.includes("--accept-remote"))).toBe(false);
+  expect(host.showErrorMessage).not.toHaveBeenCalled();
+});
+
+it("preserves a real replacement failure even with a report on stdout", async () => {
+  compareSkill({ error: { code: 1, stdout: '{"files":[],"pending":[],"conflicts":[]}', stderr: "[ERROR] Remote revision changed." } });
+  host.showWarningMessage.mockResolvedValueOnce("Replace");
+  await host.commands.get("ai-jue.manageSync")!();
+  expect(host.showErrorMessage).toHaveBeenCalledWith("[ERROR] Remote revision changed.");
+  expect(host.showInformationMessage).toHaveBeenCalledTimes(1);
+});
+
 it("runs the selected CLI through initialization, drift and repeat apply", async () => {
-  const { spawnSync } = await vi.importActual<typeof import("node:child_process")>("node:child_process");
+  const { execFileSync, spawnSync } = await vi.importActual<typeof import("node:child_process")>("node:child_process");
   const home = path.join(root, "home");
   fs.mkdirSync(home);
   const env = {
@@ -149,6 +224,8 @@ it("runs the selected CLI through initialization, drift and repeat apply", async
     HOME: home, USERPROFILE: home, JUE_HOME: path.join(home, ".ai-jue"),
     AI_JUE_DISABLE_AUTO_INSTALL: "1", npm_config_offline: "true",
   };
+  // The CLI walks up to the nearest Git root. TMPDIR may be inside another checkout.
+  execFileSync("git", ["init", "--quiet"], { cwd: root, env });
   const invoke = async (command: string, status: number) => {
     await host.commands.get("ai-jue." + command)!();
     const { process: bin, args, options } = host.executeTask.mock.lastCall![0].execution;

@@ -1,9 +1,6 @@
-# Jue 3.1.4
+# Jue 3.1.7 and base preset 3.1.7
 
-Skill-only configurations preserve existing Codex and Claude Code hooks and Claude Code rules, commands and agents.
+Check Git exclusions before creating a private skill repository or publishing an update. Publication previews catch omitted attachments even when the skill body is unchanged. Both guides explain how to keep private files excluded.
 
-Extension fixture checks now reject unknown types and invalid registered values. Use runtime references for token parameters in URLs. The CLI and base preset require the updated validation path.
-
-- ai-jue-core@v3.1.4
-- ai-jue@v3.1.4
-- jue-preset-base@v3.1.4
+- ai-jue@v3.1.7
+- jue-preset-base@v3.1.7

@@ -1,7 +1,7 @@
 {
   "planner": {
     "description": "Neutral fixture agent",
-    "content": "Plan the work.",
-    "prompt": "Plan the work."
+    "content": "List the target skill paths.",
+    "prompt": "List the target skill paths."
   }
 }

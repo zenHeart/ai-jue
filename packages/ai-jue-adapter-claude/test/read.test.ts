@@ -28,14 +28,14 @@ describe("Claude Code Adapter read() — project fixture", () => {
     const canonical = await read({ scope: "project", artifactRoot: fixture("project") });
     expect(canonical.commands?.review).toMatchObject({
       "argument-hint": "[path]",
-      content: expect.stringContaining("Review the changes"),
+      content: expect.stringContaining("Read the skill at $1"),
     });
   });
 
   it("reads a flat agent file", async () => {
     const canonical = await read({ scope: "project", artifactRoot: fixture("project") });
     expect(canonical.agents?.planner).toMatchObject({
-      content: expect.stringContaining("planning subagent"),
+      content: expect.stringContaining("List the skill files"),
     });
   });
 
@@ -44,7 +44,7 @@ describe("Claude Code Adapter read() — project fixture", () => {
     expect(canonical.skills?.summarize).toMatchObject({
       name: "summarize",
       "allowed-tools": ["Read"],
-      content: expect.stringContaining("three neutral bullet points"),
+      content: expect.stringContaining("name and allowed tools"),
     });
   });
 

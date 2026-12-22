@@ -42,19 +42,19 @@ const PORTABLE_CANONICAL: CanonicalDocument = {
   commands: {
     test: {
       name: "test",
-      description: "Run tests",
+      description: "Verify the projected command",
       triggers: ["/test"],
-      content: "Run the full unit test suite.",
-      prompt: "Run the full unit test suite.",
+      content: "Return the converted command marker.",
+      prompt: "Return the converted command marker.",
     },
   },
   skills: {
     review: {
       name: "review",
-      description: "Review code changes",
+      description: "Read the portable checklist",
       "allowed-tools": ["Read", "Grep"],
-      content: "Inspect the diff for regressions.",
-      prompt: "Inspect the diff for regressions.",
+      content: "Read references/guide.md.",
+      prompt: "Read references/guide.md.",
       references: {
         "guide.md": "# Review checklist",
       },
@@ -65,10 +65,10 @@ const PORTABLE_CANONICAL: CanonicalDocument = {
   },
   agents: {
     reviewer: {
-      description: "Code reviewer",
+      description: "Checklist reader",
       skills: ["review"],
-      content: "Review pull requests thoroughly.",
-      prompt: "Review pull requests thoroughly.",
+      content: "Use the review skill and return its checklist.",
+      prompt: "Use the review skill and return its checklist.",
     },
   },
   hooks: {
@@ -260,7 +260,7 @@ describe("cross-adapter conversion regressions (A.write -> A.read -> B.write -> 
         expect(canonical2.context?.global).toContain("Use strict TypeScript types.");
         expect(canonical2.context?.global).toContain("src/**/*.ts");
         const command = canonical2.skills?.["jue-command-test"];
-        expect(command?.content).toContain("Run the full unit test suite.");
+        expect(command?.content).toContain("Return the converted command marker.");
         expect(command?.files?.["agents/openai.yaml"]).toContain("allow_implicit_invocation: false");
       }
       expect(Object.keys(canonical2.agents ?? {})).toEqual(Object.keys(canonical1.agents ?? {}));

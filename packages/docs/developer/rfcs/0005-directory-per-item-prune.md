@@ -1,6 +1,11 @@
 # RFC-0005：directoryPerItem 孤儿条目删除
 
-> 状态：Implemented
+> 状态：Superseded
+>
+> [RFC-0010](0010-shared-assets-and-runtime.md) 取代自动删除规则。
+> 从 [Jue 3.0](https://github.com/zenHeart/ai-jue/pull/52) 起，共享映射保留本次未声明的目录。删除须核验归属、完整基线与本次授权。
+> 下文记录原决策及当时的验收标准。
+>
 > 关联：[Issue #26](https://github.com/zenHeart/ai-jue/issues/26)、
 > [Issue #35](https://github.com/zenHeart/ai-jue/issues/35)
 
@@ -48,8 +53,8 @@
 
 ## 兼容 / 迁移
 
-再次 apply 时，已投影目标上的过期条目目录会被删除。`--dry-run` / `--check`
-预先显示 `-` 行。
+原实现会在再次 apply 时删除目标上的过期条目目录。`--dry-run` / `--check`
+当时会预先显示 `-` 行。
 
 ## 验收标准
 

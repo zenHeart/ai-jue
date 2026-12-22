@@ -30,7 +30,7 @@ function fullDocument(): CanonicalDocument {
       style: { content: "Use TypeScript.\n", globs: ["*.ts"], alwaysApply: true },
     },
     commands: {
-      review: { prompt: "Review the change.\n", description: "Review helper" },
+      review: { prompt: "Return the command marker.\n", description: "Review helper" },
     },
     skills: {
       demo: {
@@ -97,7 +97,7 @@ describe("writeCanonicalDocument", () => {
       globs: ["*.ts"],
       alwaysApply: true,
     });
-    expect(loaded.commands?.review).toMatchObject({ prompt: "Review the change.\n" });
+    expect(loaded.commands?.review).toMatchObject({ prompt: "Return the command marker.\n" });
     expect(loaded.skills?.demo).toMatchObject({
       content: "Demo skill body.\n",
       references: { "guides/start.md": "Start here\n" },

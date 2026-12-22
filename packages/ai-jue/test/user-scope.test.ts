@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -44,6 +45,56 @@ function canonical(): CanonicalDocument {
 }
 
 describe("user scope Adapter mappings", () => {
+  it.each(["project", "user"])("protects Antigravity %s skills omitted from a later apply", scope => {
+    const home = tempHome();
+    const project = tempHome();
+    const cli = path.resolve(__dirname, "../dist/cli.js");
+    const env = {
+      PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
+      HOME: home, USERPROFILE: home, AI_JUE_DISABLE_AUTO_INSTALL: "1",
+    };
+    execFileSync("git", ["init", "-q"], { cwd: project, env });
+    const configure = (name?: string, attachments = true) => {
+      const demo = { ...canonical().skills?.demo, name, description: "Demo skill" };
+      const config = {
+        extensions: [path.resolve(__dirname, "../../ai-jue-adapter-antigravity")],
+        skills: name ? { [name]: { ...demo, references: attachments ? demo.references : undefined } } : {},
+      };
+      fs.writeFileSync(path.join(project, "jue.config.js"), "module.exports = " + JSON.stringify(config));
+    };
+    configure("demo");
+    const apply = (...flags: string[]) => execFileSync(process.execPath, [
+      cli, "apply", "--adapter", "antigravity", "--scope", scope, ...flags,
+    ], { cwd: project, env, stdio: "pipe", timeout: 15000 });
+    const projectRoot = path.join(project, ".agents/skills");
+    const userRoot = path.join(home, ".gemini/config/skills");
+    const root = scope === "project" ? projectRoot : userRoot;
+    const other = scope === "project" ? userRoot : projectRoot;
+    const skill = path.join(root, "demo");
+    const original = path.join(root, "personal", "SKILL.md");
+    fs.mkdirSync(path.dirname(original), { recursive: true });
+    fs.writeFileSync(original, "---\nname: personal\ndescription: Personal skill\n---\nKeep me");
+    apply("--dry-run");
+    expect(fs.existsSync(skill)).toBe(false);
+    apply();
+    expect(fs.readFileSync(path.join(skill, "SKILL.md"), "utf8")).toContain("Demo skill body");
+    expect(fs.readFileSync(path.join(skill, "references/guide.md"), "utf8")).toBe("Nested guide\n");
+    apply("--check");
+    expect(fs.existsSync(path.join(other, "demo"))).toBe(false);
+
+    const before = fs.readFileSync(path.join(skill, "SKILL.md"));
+    configure("demo", false);
+    expect(() => apply()).toThrow(/complete attachment list/);
+    configure("renamed");
+    apply();
+    configure();
+    apply();
+    expect(fs.readFileSync(path.join(skill, "SKILL.md"))).toEqual(before);
+    expect(fs.readFileSync(path.join(skill, "references/guide.md"), "utf8")).toBe("Nested guide\n");
+    expect(fs.readFileSync(path.join(root, "renamed/SKILL.md"), "utf8")).toContain("Demo skill body");
+    expect(fs.readFileSync(original, "utf8")).toContain("Keep me");
+  }, 50000);
+
   it("keeps Claude user paths unchanged", async () => {
     const home = tempHome();
     const adapter = claudeExtension.adapters[0];

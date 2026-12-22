@@ -24,7 +24,7 @@ npx jue apply --adapter antigravity
 | hooks | `hooks.json` 中按事件命名的分组 |
 | mcp | `mcp_config.json` 中的 `mcpServers` |
 
-项目配置的自动确认状态为 `unconfirmed`。在 Agy 中打开该工作区，调用刚生成的技能，核对结果。MCP 凭据使用运行时变量引用，例如 `${AGY_TOKEN}`。
+项目和用户配置的自动确认状态均为 `unconfirmed`。在 Antigravity 桌面端重新加载工作区，打开技能菜单，核对名称和描述，再调用技能并检查附件中的示例内容。用户级技能还应在另一个空项目中可见。MCP 凭据使用运行时变量引用，例如 `${AGY_TOKEN}`。
 
 ## 生成插件并在 Agy 中安装
 
@@ -34,7 +34,7 @@ npx jue apply --adapter antigravity
 module.exports = {
   extensions: ["ai-jue-adapter-antigravity"],
   skills: {
-    review: { name: "review", description: "Review a change.", prompt: "Review the change." }
+    review: { name: "review", description: "Identify the installed Jue plugin skill.", prompt: "Return jue-plugin-marker." }
   },
   tools: {
     antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } }
@@ -51,7 +51,7 @@ git init
 ../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin --dry-run
 ```
 
-确认后再写入。适配器会在隔离的 HOME 中校验插件。安装插件会更新你的个人 Agy 配置。
+确认后再写入。适配器在临时用户目录中运行 Agy 严格校验。找不到 `agy` 时，状态为 `unconfirmed`。校验失败时，状态为 `failed`，生成的文件仍在输出目录。请先在本机运行下面的校验命令查看详情，修正后再安装。安装插件会更新你的个人 Agy 配置。
 
 ```bash
 ../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin
@@ -60,7 +60,16 @@ agy plugin install .
 agy plugin list --json
 ```
 
-检查列表中是否有 `my-jue-plugin`、版本 `0.1.0`、`enabled: true` 和技能 `review`。包含 MCP 服务时，插件和服务都用短名称，为工具名留出空间。如果严格校验提示前缀过长，缩短插件名或服务名后重新校验。
+检查列表中是否有 `my-jue-plugin`、版本 `0.1.0`、`enabled: true` 和技能 `review`。要验证调用效果，在新会话中选择该插件的 `review` 技能，核对回复是否包含 `jue-plugin-marker`。包含 MCP 服务时，插件和服务都用短名称，为工具名留出空间。如果严格校验提示前缀过长，缩短插件名或服务名后重新校验。
+
+## 技能改名或移除后如何核对
+
+`jue apply --check` 检查本次选中的输出。即使检查通过，菜单里也可能还有旧名称。
+
+1. 备份来源、目标和附件。在 `.agents/skills/` 和 `~/.gemini/config/skills/` 中分别查找新旧名称。处理副本前，先确认还有哪些工具读取项目目录。
+2. 遇到附件清单冲突时，先恢复来源中缺少的附件，再预览。要试用精简后的内容，可在独立的空 Git 仓库中生成。
+3. 每次打包插件都用新的空输出目录。安装前逐项核对 `skills/` 下的名称，安装后对照 `agy plugin list --json` 返回的完整 `skills` 清单。新旧名称同时存在时，严格校验也可能通过。
+4. 重新加载桌面工作区，查看菜单并调用新技能。如果旧名称仍在，先定位来源再分享。
 
 ## 官方文档
 

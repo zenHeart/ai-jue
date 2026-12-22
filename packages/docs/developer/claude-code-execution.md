@@ -16,9 +16,24 @@ macOS 上仅在隔离测试账户中验证 Claude。初始化超时时先记录�
 
 macOS 和 Linux 上，清单脚本为每次探测创建独立进程组。无论收到有效回复还是超时，脚本都会清理该组内残留的助手进程。删除测试目录前，确认没有进程仍在使用它。
 
-Windows 的 `smoke-personal-sync.js --native` 使用临时目录，预检会在创建 Git 样本前报告目录不符。保留常规同步测试，另在专用测试账户中单独运行 `scripts/verify-personal-skill.js`。将该进程的 `HOME` 指向测试账户的系统用户目录，确认该目录下的 `.agents/skills/review/SKILL.md` 与 `.claude/skills/review/SKILL.md` 均为合成技能，且两份 `references/check.md` 的内容均为 `test marker`（无尾部换行）。从空目录用脚本绝对路径运行。此固定样本仅用于清单检查，模型验收另用随机附件。
+Windows 的 `smoke-personal-sync.js --native` 使用临时目录，预检会在创建 Git 样本前报告目录不符。保留常规同步测试，在专用测试账户中将进程的 `HOME` 指向系统用户目录，再从空目录用绝对路径运行 `scripts/verify-personal-skill.js`。
 
 Windows 子进程需要继承 `PATH`、`SystemRoot`、`ComSpec` 和 `PATHEXT` 才能按预期查找命令。检查受限 PowerShell 时，分别验证语言模式、子命令退出码和预期输出。单独记录 Codex 原生沙箱的结果。
+
+### 清单探针使用的固定样本
+
+在测试账户的 `.agents/skills/review/` 和 `.claude/skills/review/` 下各准备一份以下 `SKILL.md`，在两个目录的 `references/check.md` 中分别写入 `test marker`（无尾部换行）。已有同名资产时换用干净的测试环境，保留原文件。
+
+```md
+---
+description: Review fixture
+name: review
+---
+
+version one
+```
+
+脚本先核对两份正文与附件。存在同名的 `.claude/commands/review.md` 时停止。Codex 清单必须返回启用的用户技能、预期路径和描述。Claude Code 初始化清单必须只有一个名为 `review` 的条目，来源为 `user` 且描述与样本一致。清单验证后，按上文另用随机附件验证实际调用。
 
 ## Claude 原生验证
 

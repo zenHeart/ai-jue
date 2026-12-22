@@ -1,5 +1,5 @@
 ---
-description: Reviews generated changes.
+description: Checks the project skill.
 ---
 
-Review generated changes.
+Report the marker from the project review skill.

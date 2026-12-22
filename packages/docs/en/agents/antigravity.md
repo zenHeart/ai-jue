@@ -37,7 +37,7 @@ Start in an empty folder named `asset-repo`. Run `npm init -y` and `npm install 
 module.exports = {
   extensions: ["ai-jue-adapter-antigravity"],
   skills: {
-    review: { name: "review", description: "Review a change.", prompt: "Review the change." }
+    review: { name: "review", description: "Identify the installed Jue plugin skill.", prompt: "Return jue-plugin-marker." }
   },
   tools: {
     antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } }
@@ -54,7 +54,7 @@ git init
 ../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin --dry-run
 ```
 
-Apply after review. The Adapter validates the plugin with an isolated home. Installing it updates your personal Agy configuration.
+Apply after review. The Adapter runs strict plugin validation in a temporary home. A missing `agy` returns `unconfirmed`. If validation returns `failed`, the generated files remain in the output directory. Run the validation command below locally for details and fix the errors before installing. Installation updates your personal Agy configuration.
 
 ```bash
 ../asset-repo/node_modules/.bin/jue apply --adapter antigravity --config ../asset-repo --artifact plugin
@@ -63,9 +63,18 @@ agy plugin install .
 agy plugin list --json
 ```
 
-Look for `my-jue-plugin`, version `0.1.0`, `enabled: true` and the `review` skill. For plugins with MCP servers, keep both names short to leave room for tool names. If strict validation flags the prefix length, shorten the plugin or server name and validate again. Use runtime references such as `${AGY_TOKEN}` for credentials.
+Look for `my-jue-plugin`, version `0.1.0`, `enabled: true` and the `review` skill. To verify invocation, start a fresh session, select the plugin’s `review` skill and check for `jue-plugin-marker` in the response. For plugins with MCP servers, keep both names short to leave room for tool names. If strict validation flags the prefix length, shorten the plugin or server name and validate again. Use runtime references such as `${AGY_TOKEN}` for credentials.
 
-Project customizations return `unconfirmed`. Open the project in Agy and invoke the generated skill to verify discovery.
+Project and user customizations return `unconfirmed`. Reload the workspace in the Antigravity desktop app, check the skill name and description in the skill menu, then invoke the skill and verify the example in its attachment. Check user skills from a second empty project too.
+
+## After renaming or removing a skill
+
+`jue apply --check` checks the selected outputs. An old name can still appear in the menu when the check passes.
+
+1. Back up the source and target, including attachments. Check both names in `.agents/skills/` and `~/.gemini/config/skills/`. Check which other tools read the project directory before changing a copy.
+2. If the attachment list conflicts, restore the missing source attachments and preview again. To test a smaller set, generate it in a separate empty Git repository.
+3. Build plugins in a fresh empty output directory. Check the exact names under `skills/` before installing, then compare the entire `skills` list from `agy plugin list --json`. Strict validation can pass with both names present.
+4. Reload the desktop workspace, check the menu and invoke the new skill. If the old name remains, locate its source before sharing the result.
 
 ## Official sources
 

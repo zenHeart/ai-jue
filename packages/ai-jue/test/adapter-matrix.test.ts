@@ -31,7 +31,7 @@ describe('adapter contract matrix', () => {
     fs.writeFileSync(path.join(TEST_DIR, 'AGENTS.md'), 'Local instructions.');
     await applyExtension(codexExtension, {
       rules: { docs: { globs: 'docs/**', alwaysApply: false, prompt: 'Keep links relative.' } },
-      commands: { lint: { triggers: ['/lint'], content: 'Check links.' } },
+      commands: { lint: { triggers: ['/lint'], content: 'Check the projected rule scope.' } },
     }, TEST_DIR);
     const doc = await read(project);
     expect(fs.readFileSync(path.join(TEST_DIR, 'AGENTS.md'), 'utf8')).toContain('Local instructions.');
@@ -41,7 +41,7 @@ describe('adapter contract matrix', () => {
   });
 
   it('rejects unsafe rules, hidden commands and skill collisions before writing', async () => {
-    const commands = { test: { prompt: 'Run tests.' } };
+    const commands = { test: { prompt: 'Return the command marker.' } };
     for (const skills of [
       { 'jue-command-test': { content: 'Keep this.' } },
       { existing: { name: 'JUE-COMMAND-TEST', content: 'Keep this.' } },
@@ -73,8 +73,8 @@ describe('adapter contract matrix', () => {
       skills: {
         review: {
           name: 'review',
-          description: 'Review skill',
-          prompt: 'Review skill',
+          description: 'Read the attached role',
+          prompt: 'Read references/protocol/roles/reviewer.md',
           references: {
             'protocol/roles/reviewer.md': '# Reviewer role',
           },
@@ -90,7 +90,7 @@ describe('adapter contract matrix', () => {
         },
       },
       commands: {
-        test: { description: 'Run tests', prompt: 'Run test suite', triggers: ['/test'] },
+        test: { description: 'Check command projection', prompt: 'Return the projected command marker.', triggers: ['/test'] },
       },
       hooks: {
         PostToolUse: {
@@ -115,7 +115,7 @@ describe('adapter contract matrix', () => {
         claude: { permissions: { allow: ['Read'] } },
       },
       agents: {
-        reviewer: { description: 'Reviewer', prompt: 'Review changes', skills: ['review'] },
+        reviewer: { description: 'Reviewer', prompt: 'Use the review skill to read the attached role.', skills: ['review'] },
       },
     };
 
@@ -147,7 +147,7 @@ describe('adapter contract matrix', () => {
     const projected = path.join(TEST_DIR, '.agents/skills/jue-command-test');
     expect(agentsMd).toContain('Use strict typing');
     expect(agentsMd).toContain('src/**/*.ts');
-    expect(fs.readFileSync(path.join(projected, 'SKILL.md'), 'utf8')).toContain('Run test suite');
+    expect(fs.readFileSync(path.join(projected, 'SKILL.md'), 'utf8')).toContain('Return the projected command marker.');
     expect(fs.readFileSync(path.join(projected, 'agents/openai.yaml'), 'utf8'))
       .toContain('allow_implicit_invocation: false');
     const codexAgent = parseToml(
@@ -167,14 +167,14 @@ describe('adapter contract matrix', () => {
     // own), so context.global is written directly into CLAUDE.md rather
     // than via a separate AGENTS.md + `@AGENTS.md` import.
     expect(claude).toContain('Global context');
-    expect(codexSkill).toContain('Review skill');
+    expect(codexSkill).toContain('Read references/protocol/roles/reviewer.md');
     expect(
       fs.readFileSync(
         path.join(TEST_DIR, '.agents', 'skills', 'review', 'search.md'),
         'utf8',
       ),
     ).toBe('Root sidecar');
-    expect(codexAgent.developer_instructions).toBe('Review changes');
+    expect(codexAgent.developer_instructions).toBe('Use the review skill to read the attached role.');
     // tools.codex and mcp.servers are not projected for Codex project scope.
     expect(codexConfig.approval_policy).toBeUndefined();
     expect(codexConfig.mcp_servers).toBeUndefined();
@@ -192,7 +192,7 @@ describe('adapter contract matrix', () => {
     // rename (see packages/docs/agents/claude-code.md); `alwaysApply` has no
     // verified Claude-native equivalent, so it passes through unrenamed.
     expect(claudeRule).toContain('alwaysApply: true');
-    expect(claudeSkill).toContain('Review skill');
+    expect(claudeSkill).toContain('Read references/protocol/roles/reviewer.md');
     expect(
       fs.readFileSync(
         path.join(TEST_DIR, '.claude', 'skills', 'review', 'search.md'),
@@ -214,8 +214,8 @@ describe('adapter contract matrix', () => {
         'utf8',
       ),
     ).toBe('# Reviewer role');
-    expect(claudeCommand).toContain('Run test suite');
-    expect(claudeAgent).toContain('Review changes');
+    expect(claudeCommand).toContain('Return the projected command marker.');
+    expect(claudeAgent).toContain('Use the review skill to read the attached role.');
     expect(agentsMd).toContain('Global context');
     expect(claudeSettings.permissions.allow).toEqual(['Read']);
     expect(claudeSettings.hooks.PostToolUse[0].matcher).toBe('Edit|Write');

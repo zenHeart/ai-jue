@@ -34,6 +34,10 @@ With the ai-jue extension installed from this repository, in the VS Code command
 
 An update reporting **Local edits** keeps your changes. For a **Conflict**, click **Manage sync**, then **Compare and resolve** to inspect both versions before choosing one. Other skills can update independently.
 
+Confirm **Use incoming** to replace the entire selected skill, including its attachments. Check the updated file count and any remaining conflicts. Open **Compare and resolve** again to start with the next conflict.
+
+Choose **Publish local** to review the change summary for the entire skill, including attachments and deletions. Confirm **Publish** to send it.
+
 | Task | Command |
 | --- | --- |
 | List skills on the old device | `jue init --from claude --scope user --dry-run` |
@@ -48,6 +52,10 @@ An update reporting **Local edits** keeps your changes. For a **Conflict**, clic
 | Undo the last local write | Disable automatic receive, then run `jue apply --sync --undo` |
 | Disconnect | `jue apply --sync --disconnect` keeps the installed skills |
 
+If you see `Git excluded`, Jue stopped before creating the remote repository or publishing a commit. Check the repository and skill `.gitignore` files and your global Git ignore rules. Keep private files excluded. Place only approved attachments in allowed paths, update their references in the skill and preview again.
+
+Copy the full `revision` from history. Choose a commit containing the skill’s `SKILL.md` and add `--dry-run` to review the files and attachments. Once you confirm the changes, omit `--dry-run` to publish that version of the skill as a new commit.
+
 Personal sync covers Claude Code, Codex, Grok Build skills with attachments. Codex and Grok Build share one copy. Select either for that directory. Sync comparisons and conflict keys for the shared directory use `codex/NAME`. Repeat `--adapter` and `--skill` when binding to select the device scope. Changes to configuration, scripts or dependencies require review of the new commit. Every 15 minutes while you are signed in, Jue checks for updates in the user profile you selected when enabling automatic receive. Offline devices retain their installed version. Diagnostics report the applied Git commit in `version` and local edits in `pending`. Verify native loading in a fresh Agent session.
 
 The first preview stops at the trust prompt. Replace `COMMIT` with the full hash after checking the repository, including its configuration and dependencies. The trusted preview executes the repository configuration and lists planned writes. Publish only reviewed skill folders and attachments. After publishing, run `jue apply --sync` on each device, including the sender.
@@ -55,6 +63,7 @@ The first preview stops at the trust prompt. Replace `COMMIT` with the full hash
 - **Project to user** — In a configured project, preview `jue apply --skill review --adapter claude --scope user --dry-run`. Review all writes and deletions before removing `--dry-run`. Publish the selected user skill to share it with another device.
 - **User to project** — In the destination project, run `jue init --from claude --scope user --skill review --dry-run`, review conflicts and repeat without `--dry-run`. Preview `jue apply --skill review --adapter claude --scope project --dry-run` and apply. The user copy stays installed.
 - **Duplicates and conflicts** — Identical files stay unchanged. Compare edits to the same skill and merge manually before publishing. Accepting the incoming version replaces the entire selected skill.
+- **Offline history** — Run `jue inspect --sync --history` to review the bound branch as of the last successful fetch. The latest entry may still have unresolved local conflicts. Reconnect before restoring a revision.
 - **Background receive** — Plain skill Markdown and Markdown references can arrive unattended. Review other changes by commit. Jue allows five minutes for the initial clone and 60 seconds for each fetch or push before starting cleanup. Cleanup time depends on system load. A failed fetch preserves installed files. Check `status` and `lastApplied` with `jue inspect --sync --diagnostics`, verify non-interactive Git access, then retry or wait for the next interval. After moving the CLI, turn automatic updates off and on to refresh its path.
 
 Each activation binds a fresh job to the account and runtime directory. Scheduled and manual updates share the device lock. A job starting during registration waits briefly. Disabling or re-enabling invalidates the previous job.

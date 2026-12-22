@@ -29,8 +29,8 @@ describe('toCanonicalDocument', () => {
       context: { global: 'Project-specific constraints.' },
       rules: { style: { content: 'Use tabs.' } },
       commands: { build: { prompt: 'Build the project.' } },
-      skills: { review: { name: 'review', description: 'Check changes', content: 'Review the diff.' } },
-      agents: { planner: { content: 'Plan the work.' } },
+      skills: { review: { name: 'review', description: 'Portable skill fixture', content: 'Return the skill fixture marker.' } },
+      agents: { planner: { content: 'List the target skill paths.' } },
       hooks: { onSave: 'echo saved' },
       mcp: { servers: { local: { command: 'node', args: ['server.js'] } } },
     };

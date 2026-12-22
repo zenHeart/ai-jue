@@ -1,5 +1,4 @@
 import fs from "fs";
-import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import claudeExtension from "ai-jue-adapter-claude";
@@ -13,11 +12,12 @@ import { BUILTIN_ADAPTER_BOOTSTRAP } from "../src/builtin-adapter-bootstrap";
 import { handler } from "../src/commands/apply";
 import { initI18n } from "../src/i18n";
 import { logger } from "../src/logger";
+import { createTempProject } from "./helpers/temp-project";
 
 const roots: string[] = [];
 
 function tempRoot(label: string): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), label));
+  const root = createTempProject(label);
   roots.push(root);
   return root;
 }
