@@ -15,6 +15,10 @@ Artifact 差异和确认。
 
 多 Adapter 包在 `apply` 中通过 `package#adapterId` 或 Adapter 元数据别名选取目标。单 Adapter 包可以直接使用包名。在 `inspect --extension <package>` 中用 `--adapter <id>` 选择诊断和夹具检查的目标。
 
+例如，团队把两个 Adapter 和共用的 `team/badge` 能力放在 `team-provider` 包中。在 `jue.config.js` 里用 `extensions: ["team-provider"]` 信任这个包，运行 `jue apply --adapter team-provider#one --adapter team-provider#two --dry-run` 分别核对两个目标。把示例包名和 ID 换成实际值。
+
+`extensions` 按包授权，`#adapterId` 用于选择目标。同一安装目录的多个选择共用一次能力注册。来自不同目录的同名类型仍会冲突，即使包名和版本相同。请核对各自来源，再保留一个提供方。
+
 入口模块在导入阶段不得读写文件、联网、执行进程或修改全局状态。npm
 `peerDependencies` 声明消费者兼容的 `ai-jue-core` 版本，`devDependencies`
 以相同的有界版本提供本地构建依赖，`exports` 声明入口。Adapter 不把

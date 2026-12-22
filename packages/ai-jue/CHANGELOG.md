@@ -1,3 +1,7 @@
+## [3.1.21] (2026-12-22)
+
+- Register shared capability types once when multiple Adapter selections refer to the same Extension installation. Keep rejecting duplicate types from different installations.
+
 ## [3.1.20] (2026-12-22)
 
 - Resolve explicit bundle identities before preset defaults. Use the Hermes name and version for its own skill plugin.

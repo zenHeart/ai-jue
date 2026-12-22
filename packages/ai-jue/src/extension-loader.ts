@@ -271,6 +271,7 @@ export function loadCapabilityRegistry(
   baseDir: string = process.cwd(),
 ): CapabilityRegistry {
   const entries = [];
+  const registered = new Set<string>();
   for (const pathOrPackage of pathOrPackages) {
     const selection = pathOrPackage.trim();
     if (!selection) continue;
@@ -278,6 +279,10 @@ export function loadCapabilityRegistry(
     const packageName = separator > 0 ? selection.slice(0, separator) : selection;
     const resolved = resolveExtensionPackage(packageName, baseDir);
     assertExtensionPackageCompatible(resolved);
+    // Adapter selectors share a package's registrations. Separate installs must still conflict.
+    const directory = fs.realpathSync(resolved.packageDir);
+    if (registered.has(directory)) continue;
+    registered.add(directory);
     const definition = loadExtensionGuarded(resolved.entryPath);
     entries.push(...capabilityEntries(resolved, definition));
   }
