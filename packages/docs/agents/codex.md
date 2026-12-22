@@ -23,7 +23,7 @@ commands、tools、MCP config、hooks、assets、apps 和 marketplace metadata�
 | `skills` / `commands` | `.agents/skills/*/SKILL.md` |
 | `agents` | `.codex/agents/*.toml` |
 | `hooks` | `.codex/hooks.json` 或单一规范配置表达 |
-| `mcp.servers` | project/user 根下的 `.codex/config.toml`；Plugin 为 `.mcp.json` |
+| `mcp.servers` | 项目读取 `.codex/config.toml`，写入提示 `degraded`。用户级读写 `~/.codex/config.toml`，插件读写 `.mcp.json` |
 | target-specific settings | `tools.codex` |
 | Artifact | project-native config 或 Codex Plugin（`.codex-plugin/plugin.json`） |
 | Confirm | Plugin：真实 `codex plugin marketplace add`+`plugin add`+`plugin list --json`（隔离 `CODEX_HOME`）；project/user：无对应原生校验工具，如实返回 `unconfirmed` |
