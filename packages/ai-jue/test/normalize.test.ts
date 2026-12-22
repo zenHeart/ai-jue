@@ -25,12 +25,12 @@ describe('normalizeConfig', () => {
       },
       skills: {
         review: {
-          prompt: 'Review skill',
+          prompt: 'Return the skill marker',
         },
       },
       commands: {
         explain: {
-          content: 'Explain code',
+          content: 'Explain the skill metadata',
         },
       },
       hooks: {
@@ -47,17 +47,17 @@ describe('normalizeConfig', () => {
       },
       agents: {
         reviewer: {
-          content: 'Review prompt',
+          content: 'Return the agent marker',
           skills: ['review-skill'],
         },
       },
     } as any);
 
     expect(normalized.rules?.style?.content).toBe('Use strict typing');
-    expect(normalized.skills?.review?.content).toBe('Review skill');
-    expect(normalized.skills?.review?.prompt).toBe('Review skill');
-    expect(normalized.commands?.explain?.prompt).toBe('Explain code');
-    expect(normalized.commands?.explain?.content).toBe('Explain code');
+    expect(normalized.skills?.review?.content).toBe('Return the skill marker');
+    expect(normalized.skills?.review?.prompt).toBe('Return the skill marker');
+    expect(normalized.commands?.explain?.prompt).toBe('Explain the skill metadata');
+    expect(normalized.commands?.explain?.content).toBe('Explain the skill metadata');
     expect(normalized.rules?.style?.prompt).toBe('Use strict typing');
     expect(normalized.hooks?.['pre-commit']).toEqual({
       script: 'npm test',
@@ -69,8 +69,8 @@ describe('normalizeConfig', () => {
         tools: ['Edit', 'Write'],
       },
     ]);
-    expect(normalized.agents?.reviewer?.prompt).toBe('Review prompt');
-    expect(normalized.agents?.reviewer?.content).toBe('Review prompt');
+    expect(normalized.agents?.reviewer?.prompt).toBe('Return the agent marker');
+    expect(normalized.agents?.reviewer?.content).toBe('Return the agent marker');
     expect(normalized.agents?.reviewer?.skills).toEqual(['review-skill']);
     expect(normalized.context?.global).toBe('');
   });

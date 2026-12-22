@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a change.
+description: Identify the project skill.
 ---
 
-Review the change and report actionable findings.
+Return jue-project-marker.

@@ -34,7 +34,7 @@ npx jue apply --adapter antigravity
 module.exports = {
   extensions: ["ai-jue-adapter-antigravity"],
   skills: {
-    review: { name: "review", description: "Review a change.", prompt: "Review the change." }
+    review: { name: "review", description: "Identify the installed Jue plugin skill.", prompt: "Return jue-plugin-marker." }
   },
   tools: {
     antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } }
@@ -60,7 +60,7 @@ agy plugin install .
 agy plugin list --json
 ```
 
-检查列表中是否有 `my-jue-plugin`、版本 `0.1.0`、`enabled: true` 和技能 `review`。包含 MCP 服务时，插件和服务都用短名称，为工具名留出空间。如果严格校验提示前缀过长，缩短插件名或服务名后重新校验。
+检查列表中是否有 `my-jue-plugin`、版本 `0.1.0`、`enabled: true` 和技能 `review`。要验证调用效果，在新会话中选择该插件的 `review` 技能，核对回复是否包含 `jue-plugin-marker`。包含 MCP 服务时，插件和服务都用短名称，为工具名留出空间。如果严格校验提示前缀过长，缩短插件名或服务名后重新校验。
 
 ## 技能改名或移除后如何核对
 

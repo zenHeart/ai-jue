@@ -24,15 +24,15 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
     review: {
       name: "review",
       description: "Project skill fixture.",
-      content: "Return the project skill marker.",
-      prompt: "Return the project skill marker.",
+      content: "Return jue-project-marker.",
+      prompt: "Return jue-project-marker.",
     },
   },
   agents: {
     reviewer: {
-      description: "Reviews generated changes.",
-      content: "Review generated changes.",
-      prompt: "Review generated changes.",
+      description: "Checks the project skill.",
+      content: "Report the marker from the project review skill.",
+      prompt: "Report the marker from the project review skill.",
     },
   },
   hooks: {
@@ -89,8 +89,9 @@ describe("antigravity plugin artifact", () => {
       }),
     );
     const roundTripped = await read({ artifactRoot: output, scope: "project", artifactKind: "plugin" });
-    expect(roundTripped).toEqual(canonical);
     fs.rmSync(output, { recursive: true, force: true });
+    expect(roundTripped).toEqual(canonical);
+    expect(roundTripped.skills?.review?.content).toContain("jue-plugin-marker");
   });
 
   it("rejects literal MCP credentials", async () => {
@@ -118,7 +119,9 @@ describe("antigravity user scope", () => {
       applyChangesOrThrow(root, await write(SYNTHETIC_CANONICAL, { artifactRoot: root, scope: "user" }));
       expect(fs.existsSync(path.join(root, ".gemini", "AGENTS.md"))).toBe(true);
       expect(fs.existsSync(path.join(root, ".gemini", "config", "skills", "review", "SKILL.md"))).toBe(true);
-      expect(await read({ artifactRoot: root, scope: "user" })).toEqual(SYNTHETIC_CANONICAL);
+      const received = await read({ artifactRoot: root, scope: "user" });
+      expect(received).toEqual(SYNTHETIC_CANONICAL);
+      expect(received.skills?.review?.content).toContain("jue-project-marker");
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

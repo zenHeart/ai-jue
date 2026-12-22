@@ -41,8 +41,8 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
   agents: {
     planner: {
       description: "Neutral agent",
-      content: "Plan the work.",
-      prompt: "Plan the work.",
+      content: "List the target skill paths.",
+      prompt: "List the target skill paths.",
     },
   },
   skills: {
@@ -50,8 +50,8 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
       name: "summarize",
       description: "Neutral skill",
       "allowed-tools": ["Read"],
-      content: "Summarize the content.",
-      prompt: "Summarize the content.",
+      content: "Report the skill name from SKILL.md.",
+      prompt: "Report the skill name from SKILL.md.",
     },
   },
   hooks: {

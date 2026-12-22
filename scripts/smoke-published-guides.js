@@ -167,7 +167,7 @@ try {
   const plugin = path.join(tmp, "jue-plugin");
   put(path.join(assets, "jue.config.js"), "module.exports = " + JSON.stringify({
     extensions: ["ai-jue-adapter-antigravity"],
-    skills: { review: { name: "review", description: "Review a change.", prompt: "Review the change." } },
+    skills: { review: { name: "review", description: "Identify the installed Jue plugin skill.", prompt: "Return jue-plugin-marker." } },
     tools: { antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } } },
   }));
   fs.symlinkSync(path.join(project, "node_modules"), path.join(assets, "node_modules"), "dir");
@@ -175,6 +175,7 @@ try {
   const generate = "apply --adapter antigravity --config ../asset-repo --artifact plugin";
   for (const locale of ["", "en"]) {
     const page = read(path.join(docs, locale, "agents/antigravity.md"));
+    assert.ok(page.includes('prompt: "Return jue-plugin-marker."'));
     for (const suffix of [" --dry-run", ""]) {
       assert.ok(page.split("\n").includes("../asset-repo/node_modules/.bin/jue " + generate + suffix));
     }
@@ -186,7 +187,9 @@ try {
   const manifest = JSON.parse(read(path.join(plugin, "plugin.json")));
   assert.equal(manifest.name, "my-jue-plugin");
   assert.equal(manifest.version, "0.1.0");
-  assert.match(read(path.join(plugin, "skills/review/SKILL.md")), /name: review/);
+  const pluginSkill = read(path.join(plugin, "skills/review/SKILL.md"));
+  assert.match(pluginSkill, /name: review/);
+  assert.match(pluginSkill, /^Return jue-plugin-marker\.$/m);
   assert.ok(!fs.existsSync(path.join(assets, "plugin.json")));
   // Each source must independently invalidate a previously clean Codex project.
   const governance = path.join(tmp, "governance");
@@ -411,7 +414,7 @@ try {
   const inventory = () => JSON.parse(jue(quickstarts, "inspect --assets --adapter codex", other))
     .skills.find(skill => skill.name === "shared-check");
   const shared = ".agents/skills/shared-check/SKILL.md";
-  const body = "---\nname: shared-check\ndescription: Shared check\n---\nReview the change.";
+  const body = "---\nname: shared-check\ndescription: Shared check\n---\nReturn the shared skill marker.";
   put(path.join(other, shared), body);
   assert.equal(inventory().sameName, false);
   put(path.join(home, shared), body);

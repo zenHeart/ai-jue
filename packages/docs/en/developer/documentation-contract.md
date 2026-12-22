@@ -17,7 +17,7 @@ Keep the three meanings of Jue, the cost of fragmented configuration and experie
 
 Start with a problem the reader has when reusing an asset. Show the source, what Jue will do, what stays under the user's control and how to check the result in the destination. Link to the matching Guide. During review, remove Jue from the example mentally. If the reader could still follow exactly the same steps, explain the missing contribution or drop the example.
 
-Protect the task and observable result in tests. Let labels, layout and example count evolve. Treat sample prompts in conversion fixtures as input data. Verify that an update to the original reaches the destination with the expected attachments.
+Protect the task and observable result in tests. Let labels, layout and example count evolve. Use distinct markers for sources, destinations or attachments in conversion fixtures. When testing intent recognition, describe the asset operation and assert the detected intent. Verify that an update to the original reaches the destination with the expected attachments.
 
 ## Closed concept set
 
