@@ -144,6 +144,8 @@ one command runnable from a clean environment via
 `scripts/verify-claude-mvp-gate.js` — see that README's "Claude MVP Gate"
 section.
 
+After `npm run build`, run `node scripts/verify-claude-native.js` from the repository root. It generates a plugin in a temporary directory, runs strict validation, then forces a write failure and validates the plugin again after rollback. `SKIPPED` means only those two checks ran. Add `--invoke` to call a model once you have confirmed the budget and authentication.
+
 ## 4. Current gaps
 
 | Level | Status | Gap |

@@ -267,6 +267,19 @@ describe("selected skill lifecycle", () => {
     expect(fs.readdirSync(path.dirname(path.dirname(unrelated)))).toEqual(["private"]);
     invoke(args);
     invoke([...args, "--check"]);
+    const references = "skills/jue/references";
+    const source = path.resolve(__dirname, "../../jue-preset-base", references);
+    const installed = path.join(home, ".agents", references);
+    for (const file of fs.readdirSync(source, { recursive: true, encoding: "utf8" })) {
+      const original = path.join(source, file);
+      if (fs.statSync(original).isFile()) {
+        expect(fs.readFileSync(path.join(installed, file))).toEqual(fs.readFileSync(original));
+      }
+    }
+    const attachment = path.join(installed, "reuse.md");
+    write(attachment, "local notes");
+    invoke([...args, "--check"], 1);
+    expect(fs.readFileSync(attachment, "utf8")).toBe("local notes");
     expect(fs.readFileSync(unrelated, "utf8")).toBe("unchanged");
     expect(fs.readdirSync(project)).toEqual(["jue.config.js"]);
   }, 30000);

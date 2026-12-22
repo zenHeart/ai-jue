@@ -48,4 +48,6 @@ Codex's native `command` and `commandWindows` fields round-trip without loss. On
 | Read | Implemented | `packages/ai-jue-adapter-codex/src/read.ts` |
 | Write | Implemented | `packages/ai-jue-adapter-codex/src/write.ts`, driven by the Core executor; `jue apply --adapter codex --dry-run/--check` verified working |
 | Artifact | Implemented | Both project and Plugin (`.codex-plugin/plugin.json`) are implemented |
-| Confirm | Implemented | Plugin goes through real `codex plugin marketplace add`/`plugin add`/`plugin list --json` (replayable via `scripts/verify-codex-native.js`); project/user scopes honestly report `unconfirmed` |
+| Confirm | Implemented | The Codex CLI checks plugin installation and enablement in a temporary `CODEX_HOME`. Project and user configurations return `unconfirmed`. |
+
+After `npm run build`, run `node scripts/verify-codex-native.js` from the repository root. It reads back the project's `AGENTS.md`, then generates a separate test plugin and installs it in isolation with `codex plugin marketplace add` and `codex plugin add`. The check passes only when `codex plugin list --json` reports that plugin with both `installed` and `enabled` set to `true`. A missing Codex CLI causes a nonzero exit. To verify discovery of a specific skill, check the skill list in a fresh session in the target project.

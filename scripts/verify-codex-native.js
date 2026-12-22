@@ -1,77 +1,46 @@
 #!/usr/bin/env node
-/**
- * JUE-301 native verification script for the Codex Adapter.
- *
- * Replays the full Codex round-trip in an isolated CODEX_HOME (never touches
- * the operator's real `~/.codex/`):
- *   1. Build a neutral Codex project fixture in a temp dir.
- *   2. Run our own Adapter's `read()` + `write()` to materialise the project.
- *   3. Run our own `confirm()` to do the marketplace add → plugin add →
- *      plugin list --json round-trip.
- *   4. Read the written project back and verify the round-trip.
- *
- * Like `scripts/verify-claude-native.js`, this is NOT part of `npm test` —
- * the marketplace round-trip is fast but takes a few seconds and the
- * install/load is observable to Codex's daemon.
- *
- * Usage: node scripts/verify-codex-native.js
- */
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-
-const repoRoot = path.resolve(__dirname, "..");
-
-function loadAdapter() {
-  return {
-    read: require(path.join(repoRoot, "packages/ai-jue-adapter-codex/dist/read.js")).read,
-    write: require(path.join(repoRoot, "packages/ai-jue-adapter-codex/dist/write.js")).write,
-    confirm: require(path.join(repoRoot, "packages/ai-jue-adapter-codex/dist/confirm.js")).confirm,
-    toCanonicalDocument: require(path.join(repoRoot, "packages/ai-jue-core/dist/index.js")).toCanonicalDocument,
-  };
-}
+/** Run after npm run build. Only a live Codex plugin confirmation can pass. */
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { applyChangesOrThrow } = require("ai-jue-core");
+const adapter = require("ai-jue-adapter-codex").default.adapters.find(({ id }) => id === "codex");
 
 async function main() {
-  const { read, write, confirm, toCanonicalDocument } = loadAdapter();
-  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-301-codex-verify-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-codex-verify-"));
   try {
-    // Build a minimal Codex project fixture: just AGENTS.md; no agents/
-    // skills/hooks — keep the round-trip minimal so any failure points at
-    // a real shape mismatch.
-    fs.writeFileSync(path.join(workDir, "AGENTS.md"), "");
+    const project = { scope: "project", artifactRoot: root, artifactKind: "project" };
+    const context = { global: "Keep the source instructions in this project." };
+    const skill = { name: "jue-probe", description: "Identify the isolated fixture", content: "Reply JUE_PROBE." };
+    const source = { context, skills: { [skill.name]: skill } };
+    applyChangesOrThrow(root, await adapter.write(source, project));
+    const current = await adapter.read(project);
+    assert.deepEqual(current.context, context);
+    assert.equal(current.skills[skill.name].content, skill.content);
+    console.log("Codex project instructions and skill read back.");
 
-    console.log("[1/3] read() → Canonical");
-    const canonical = await read({ scope: "project", artifactRoot: workDir });
-    console.log("      read() returned:", JSON.stringify(canonical));
-
-    // Materialise context.global so the write() actually emits a managed
-    // block (otherwise the canonical round-trip is vacuously empty).
-    const withContext = { ...canonical, context: { global: "Jue Codex native verify context." } };
-    console.log("[2/3] write() → applyChangesOrThrow");
-    const changes = await write(withContext, { scope: "project", artifactRoot: workDir, artifactKind: "project" });
-    fs.mkdirSync(path.join(workDir, ".claude"), { recursive: true }); // not used, but no-op
-    const { applyChangesOrThrow } = require(path.join(repoRoot, "packages/ai-jue-core/dist/index.js"));
-    applyChangesOrThrow(workDir, changes);
-
-    const reRead = await read({ scope: "project", artifactRoot: workDir });
-    if (JSON.stringify(reRead) !== JSON.stringify(withContext)) {
-      throw new Error(`read(write(read(N))) round-trip mismatch: ${JSON.stringify(reRead)} !== ${JSON.stringify(withContext)}`);
-    }
-
-    console.log("[3/3] confirm() — native Codex plugin round-trip");
-    const confirmation = await confirm([], { scope: "project", artifactRoot: workDir, artifactKind: "project" });
-    console.log("      confirm() returned:", JSON.stringify(confirmation));
-    if (confirmation.status === "failed") {
-      throw new Error(`codex confirm() reported 'failed' evidence=${confirmation.evidence}`);
-    }
-
-    console.log("\nJue-301 Codex Adapter native verify passed.");
+    // Transfer only the portable skill. Stage the generated plugin, never the project.
+    const plugin = {
+      scope: "project",
+      artifactKind: "plugin",
+      artifactRoot: path.join(root, "plugin"),
+      pluginManifest: { name: "jue-native-probe", version: "0.1.0", description: "Isolated Jue plugin check" },
+    };
+    fs.mkdirSync(plugin.artifactRoot);
+    const changes = await adapter.write({ skills: current.skills }, plugin);
+    const results = applyChangesOrThrow(plugin.artifactRoot, changes);
+    const readback = await adapter.read(plugin);
+    assert.equal(readback.skills[skill.name].content, skill.content);
+    const { status, evidence } = await adapter.confirm(results, plugin);
+    if (status !== "confirmed") throw new Error(`Codex plugin ${status}: ${evidence}`);
+    console.log(evidence);
   } finally {
-    fs.rmSync(workDir, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true });
   }
 }
 
 main().catch((error) => {
   console.error("Codex native verify FAILED:", error.message);
-  process.exit(1);
+  process.exitCode = 1;
 });

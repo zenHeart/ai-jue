@@ -15,7 +15,7 @@ vi.mock("child_process", async (importOriginal) => {
   };
 });
 
-import { execFileSync } from "child_process";
+import { execFileSync, spawnSync } from "child_process";
 import { confirm } from "../src/confirm";
 import { write } from "../src/write";
 
@@ -44,6 +44,19 @@ describe("codex confirm()", () => {
     const result = await confirm([], { scope: "project", artifactRoot: root, artifactKind: "project" });
     expect(result).toEqual({ target: "codex", status: "unconfirmed" });
     expect(vi.mocked(execFileSync)).not.toHaveBeenCalled();
+  });
+
+  it("fails the native verification script when Codex is unavailable", () => {
+    const root = tempDir("jue-codex-confirm-offline-");
+    const script = path.resolve(__dirname, "../../../scripts/verify-codex-native.js");
+    const result = spawnSync(process.execPath, [script], {
+      cwd: root,
+      env: { HOME: root, USERPROFILE: root, CODEX_HOME: root, PATH: root, SystemRoot: process.env.SystemRoot },
+      encoding: "utf8",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("unconfirmed");
+    expect(result.stderr).toContain("codex CLI is unavailable");
   });
 
   it("fails when .codex-plugin/plugin.json is missing", async () => {

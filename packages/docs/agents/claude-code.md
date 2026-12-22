@@ -124,6 +124,8 @@ fixture→Canonical→Artifact→原生确认链路可由
 `scripts/verify-claude-mvp-gate.js` 从干净环境一条命令重放，见该 README"Claude
 MVP Gate"一节。
 
+完成 `npm run build` 后，在仓库根目录运行 `node scripts/verify-claude-native.js`。脚本会在临时目录生成插件，先做严格校验，再模拟写入中断，回滚后重新验证。看到 `SKIPPED` 表示只完成了这两项。确认预算与认证后，加 `--invoke` 才会调用模型。
+
 ## 4. 当前差距
 
 | 层级 | 状态 | 缺口 |

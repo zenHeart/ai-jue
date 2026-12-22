@@ -54,14 +54,11 @@ describe('jue-preset-base integration', () => {
     const chinese = await resolveFinalConfig({ presets: ['base'], language: 'zh' }, source);
 
     expect(Object.keys(english.skills ?? {})).toEqual(ASSET_SKILLS);
-    for (const locale of [english, chinese]) {
+    for (const [locale, suffix] of [[english, '.en.md'], [chinese, '.md']] as const) {
       const skill = locale.skills?.jue;
-      const links = [...(skill?.content ?? '').matchAll(/references\/([a-z.]+\.md)/g)];
-      expect(links).toHaveLength(4);
-      expect(links.map(([, ref]) => ref)).toEqual(
-        expect.arrayContaining([expect.stringMatching(/^preset(\.en)?\.md$/)]),
-      );
-      for (const [, ref] of links) expect(skill?.references?.[ref]).toBeTruthy();
+      const links = [...(skill?.content ?? '').matchAll(/references\/([a-z0-9._-]+\.md)/gi)].map(([, ref]) => ref);
+      for (const topic of ['extract', 'reuse', 'preset', 'sync']) expect(links).toContain(topic + suffix);
+      for (const ref of links) expect(skill?.references?.[ref]).toBeTruthy();
     }
     for (const name of ASSET_SKILLS) {
       expect(english.skills?.[name]?.name).toBe(name);

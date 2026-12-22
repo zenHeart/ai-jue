@@ -328,7 +328,6 @@ async function verifyGuides() {
     if (name === "ai-jue") assert.ok(pkg.files.some(f => f.path === "dist/cli.js"));
     if (name === "jue-preset-base") {
       assert.deepEqual(pkg.files.filter(f => f.path.endsWith("/SKILL.md")).map(f => f.path), ["skills/jue/SKILL.md"]);
-      assert.equal(pkg.files.filter(f => f.path.startsWith("skills/jue/references/")).length, 8);
     }
     return path.join(tmp, pkg.filename);
   });
@@ -352,6 +351,14 @@ async function verifyGuides() {
     assert.equal(installed.name, name);
     assert.equal(installed.version, expected.version, name);
     console.log("Verified", name + "@" + installed.version);
+  }
+  if (candidate) {
+    const refs = "jue-preset-base/skills/jue/references";
+    const source = path.join(docs, "..", refs);
+    const installed = path.join(project, "node_modules", refs);
+    const files = fs.readdirSync(source).sort();
+    assert.deepEqual(fs.readdirSync(installed).sort(), files);
+    for (const file of files) assert.equal(read(path.join(installed, file)), read(path.join(source, file)), file);
   }
   // Exercise the installed SDK directly. CLI selection supplies an explicit kind.
   for (const name of names.filter(name => name.startsWith("ai-jue-adapter-"))) {

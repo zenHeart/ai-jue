@@ -1,14 +1,24 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawnSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 
 const repoRoot = path.resolve(__dirname, "..");
 const cliPath = path.join(repoRoot, "packages", "ai-jue", "dist", "cli.js");
 const nodeModulesPath = path.join(repoRoot, "node_modules");
 
+// Bound CLI root discovery even when TMPDIR is inside another checkout.
+function createProject(prefix) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  execFileSync("git", ["init", "--quiet", "--template="], {
+    cwd: root,
+    env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, PATHEXT: process.env.PATHEXT },
+  });
+  return root;
+}
+
 function runApplySmoke(preset) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `ai-jue-smoke-${preset}-`));
+  const tmpDir = createProject(`ai-jue-smoke-${preset}-`);
   try {
     checkPreset(preset, tmpDir);
     if (preset === "internal" && process.argv.includes("--native")) {
@@ -133,7 +143,7 @@ function checkPreset(preset, tmpDir) {
  * again, so there is no real time gap for external drift to land in.
  */
 function runCoreExecutorSmoke() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ai-jue-smoke-core-executor-"));
+  const tmpDir = createProject("ai-jue-smoke-core-executor-");
   const configFile = path.join(tmpDir, "jue.config.js");
   fs.writeFileSync(
     configFile,
