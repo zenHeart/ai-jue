@@ -324,9 +324,10 @@ async function loadPresetRecursive(
       (entry): entry is string => Boolean(entry),
     ),
   );
+  let archiveRoot: string | undefined;
   if (sourceOptions.frozen) {
     const root = sourceOptions.baseDir ?? process.cwd();
-    (sourceOptions.checkPackage ?? lockedPackages(root))(parentPresetPath ?? root, packageName, presetPath);
+    archiveRoot = (sourceOptions.checkPackage ?? lockedPackages(root))(parentPresetPath ?? root, packageName, presetPath);
   }
   // Validate the complete list before resolving a child. Dropping an entry silently
   // would make an incomplete team preset look up to date on the next check.
@@ -361,7 +362,7 @@ async function loadPresetRecursive(
     metadata.data?.capabilities,
     presetPath,
     userLanguage,
-    sourceOptions,
+    { ...sourceOptions, archiveRoot },
   );
   mergedConfig = mergeConfigWithLayeredContext(
     mergedConfig,

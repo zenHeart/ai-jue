@@ -81,6 +81,10 @@ function packExtension() {
     peerDependencies: peer, devDependencies: peer,
   }));
   put(path.join(dir, "index.cjs"), read(path.join(core, "test/fixtures/neutral-adapter/extension.cjs")));
+  return packDirectory(dir);
+}
+
+function packDirectory(dir) {
   const [pkg] = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json"], { cwd: dir, env }));
   return path.join(dir, pkg.filename);
 }
@@ -356,7 +360,14 @@ async function verifyGuides() {
       key.startsWith("node_modules/") && !entry.link && !entry.dev));
     put(path.join(project, "package-lock.json"), JSON.stringify({lockfileVersion: 3, packages: {"": {}, ...registry}}));
   }
-  install(...dependencies, "../team", packExtension());
+  // The frozen consumer must restore the preset's own file references from npm ci.
+  const portable = path.join(tmp, "portable");
+  put(path.join(portable, "package.json"), JSON.stringify({
+    name: "jue-preset-portable", version: "1.0.0",
+    ai: { capabilities: { evidence: { type: "rule", source: "file:./capabilities/evidence" } } },
+  }));
+  put(path.join(portable, "capabilities/evidence/prompt.md"), "Keep the bundled evidence marker.");
+  install(...dependencies, "../team", packExtension(), packDirectory(portable));
   execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], {cwd: project, env, stdio: "inherit"});
   for (const name of names) {
     const installed = JSON.parse(read(path.join(project, "node_modules", name, "package.json")));
@@ -467,12 +478,13 @@ async function verifyGuides() {
   const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=" + os.devNull, ...args], { cwd: project, env });
   git("init", "-q");
   const projectConfig = path.join(project, "jue.config.js");
-  put(projectConfig, 'module.exports={extensions:["ai-jue-adapter-codex"],context:{global:"Managed"},skills:{probe:{prompt:"First"}}}');
+  put(projectConfig, 'module.exports={extensions:["ai-jue-adapter-codex"],presets:["portable"],context:{global:"Managed"},skills:{probe:{prompt:"First"}}}');
   put(path.join(project, "AGENTS.md"), "User instructions\n");
   git("add", "package.json", "package-lock.json", "AGENTS.md", "jue.config.js");
   git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "Inputs");
   const frozen = "apply --adapter codex --frozen";
   apply(null, frozen);
+  assert.match(read(path.join(project, "AGENTS.md")), /Keep the bundled evidence marker/);
   const probe = path.join(project, ".agents/skills/probe/SKILL.md");
   const expected = read(probe);
   git("check-ignore", ".agents/skills/probe/SKILL.md");

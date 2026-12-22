@@ -1,3 +1,7 @@
+## [3.1.22] (2026-12-22)
+
+- Use CLI 3.1.22 to restore capabilities bundled with locked team presets.
+
 ## [3.1.21] (2026-12-22)
 
 - Require CLI 3.1.21 for projects selecting multiple Adapters from a package with shared capability types.

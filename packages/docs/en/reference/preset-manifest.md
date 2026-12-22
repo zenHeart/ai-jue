@@ -8,7 +8,7 @@ A Preset is a declarative Capability package, conventionally named
   "name": "jue-preset-team",
   "version": "1.0.0",
   "files": ["AGENTS.md", "skills", "capabilities"],
-  "dependencies": { "jue-preset-base": "^3.1.21" },
+  "dependencies": { "jue-preset-base": "^3.1.22" },
   "ai": {
     "presets": ["base"],
     "capabilities": {
@@ -39,10 +39,12 @@ If the preview reports `jue-preset-team/package.json#ai.presets`, fix the list i
 | Field | Required | Type |
 | --- | --- | --- |
 | `source` | Yes | `file:` / `npm:` / `github:` |
-| `type` | Yes | `skill` / `agent` / `command` / `rule` / `hook` / `mcp` |
+| `type` | Yes | `skill` / `agent` / `command` / `rule` / `hook` / `mcp` or a type registered by a trusted Extension, such as `team/badge` |
 | `ref` | Conditional | Git ref |
 | `path` | No | Relative path inside the source |
 | `integrity` | No | Subresource Integrity hash |
+
+Package `capabilities/review/` with the manifest above. The path is relative to the declaring preset. Follow [frozen restore](./cli/capability.md) to verify delivery. For a custom type such as `team/badge`, declare the [Extension that registers it](./extension-api.md) in your project and choose an Adapter that handles the type.
 
 Use an installed npm package name or shorthand in `presets` for a whole preset. A single Capability with `github:` downloads a public repository archive anonymously. On a 404, check the repository, revision and public visibility. For private content, select a single item from an [installed team package](../guide/local-preset-development.md#private-preset) by exact version or use `file:` with an authorized local directory.
 
