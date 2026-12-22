@@ -17,6 +17,8 @@ executes source scripts while resolving it.
 
 For `type: "mcp"`, the reference name selects one server from `mcp.json` or, when that file is absent, `package.json`. Supply a local `command` or a remote `url`. Check the exact name in the declared server map. Only a package with a `bin` entry and no MCP declaration uses the default `npx` command. [Preview one connection](../guide/creating-a-preset.md).
 
+Jue reads public `github:` archives anonymously. For private sources, prefer an [installed direct dependency](../guide/local-preset-development.md#private-preset).
+
 An exact `npm:<name>@<version>` source first checks whether the declaring
 Preset (or project) lists `<name>` as a direct dependency. If it does, Jue
 resolves that package with Node package resolution from the declaring package

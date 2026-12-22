@@ -51,6 +51,37 @@ npm 默认链接本地目录。改动 `../team/rules/evidence.md` 再预览，�
 
 如果只看到项目自身的要求，先核对预设源包的 [`ai.presets` 依赖列表](../reference/preset-manifest.md)。例如，团队预设引用基础预设时写成 `"presets": ["base"]`。修改源包后更新消费项目的依赖，再次预览。
 
+## 团队预设在私有仓库里，怎样交给同事？ {#private-preset}
+
+把仓库地址交给 npm，把包名交给 Jue。以这里的 `jue-preset-team` 为例，仓库根目录是上面的团队包，消费项目已有 CLI 和适配器。先确认开发机或 CI 已有仓库读取权限，将下面的依赖合并到消费项目的 `package.json`。替换组织、仓库和完整提交 SHA。凭据留在本机或 CI 的授权环境。
+
+```json
+{
+  "devDependencies": {
+    "jue-preset-team": "git+ssh://git@github.com/ORG/REPO.git#COMMIT_SHA"
+  }
+}
+```
+
+**复用整套规范。** 先审阅来源和打包清单，运行 `npm install --ignore-scripts` 和 `npm ls jue-preset-team`。保留上面的 `presets: ["team"]`，按表格核对两个目标的预览。将依赖声明和锁文件一起提交。更换提交时同步更新锁文件。
+
+**只借用手册连接。** 在另一个空项目中安装同一个包，将配置改成下面这份。版本取自已安装包的 `package.json`。用 `npx jue apply --adapter claude --dry-run` 确认只计划写入 `.mcp.json`，再应用并核对 `mcpServers.handbook`。示例地址只用于核对文件。
+
+```js
+module.exports = {
+  extensions: ["ai-jue-adapter-claude"],
+  capabilities: {
+    handbook: { type: "mcp", source: "npm:jue-preset-team@1.0.0" }
+  }
+}
+```
+
+先用 `npm ls --depth=0 jue-preset-team` 核对项目直接依赖和版本。此处由 npm 锁文件记录摘要。给单项引用设置 `integrity` 会改走归档解析，缺少已安装的直接依赖时也可能通过 `npm pack` 查询配置的仓库。私有包无法确认时，先修复安装，或用 [`file:` 示例](./creating-a-preset.md)读取已授权的本地目录。
+
+**CI 需要冻结重建。** 若 Git 依赖的锁记录缺少 `integrity`，请在已审阅的检出目录运行 `npm pack --ignore-scripts`，将归档放在获准共享的私有位置。让 CI 在同一路径取得相同归档。消费项目用 `npm install -D --ignore-scripts ./vendor/jue-preset-team-1.0.0.tgz` 替换 Git 依赖，确认锁文件含摘要，提交配置及依赖变更后按[冻结重建](../reference/cli/capability.md)验证。
+
+[npm 的 Git 依赖语法](https://docs.npmjs.com/cli/v10/configuring-npm/package-json/#git-urls-as-dependencies)核对于 2026-12-22。
+
 ## 两个 Agent 都要写 AGENTS.md 怎么办？ {#shared-instructions}
 
 Codex 会把规则放进 `AGENTS.md`，Agy 和 OpenClaw 可能只需要其中的项目指令。若你还安装并声明了 Agy 适配器，用 `npx jue apply --adapter codex --adapter antigravity --dry-run` 检查这份示例。看到两个目标和同一路径的冲突提示时，先保留原件。即使上一次只写过其中一端，反复切换写入也可能让另一端失去规则。

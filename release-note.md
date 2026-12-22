@@ -1,10 +1,8 @@
-# Preserve shared instructions when converting between Agents
+# Reuse mirrored GitHub capabilities in offline checks
 
-Jue reuses a shared AGENTS.md in place. Converting an OpenClaw project to Codex keeps the original instructions intact. When Codex needs to fold an Agy rule back into the source file, Jue stops before writing any target, including when the file would be created for the first time.
+A GitHub archive applied from a mirror now populates the same cache as a direct download. Projects that used an earlier mirror can apply the reviewed archive once with the mirror available, then repeat the preview and frozen check offline.
 
-Capturing handwritten project instructions from Codex, Agy or OpenClaw preserves the original file, including its final newline. Matching Agy rules and subagents can stay in place despite Markdown formatting differences. Review differences in metadata, attachments and managed blocks separately.
+A 404 from an anonymous GitHub request now points to repository visibility, the revision and local alternatives. For private packages, install the approved dependency with npm and select the full preset or a single named capability. The bilingual guide covers Git pins and the archive digest required for frozen rebuilds.
 
-Preview with `jue apply --from antigravity --adapter codex --dry-run`. For separate rule sets, apply a team preset in another project. If earlier runs left duplicate text, compare it with a known good backup before editing. The update leaves existing text intact.
-
-- ai-jue@v3.1.18
-- jue-preset-base@v3.1.18
+- ai-jue@v3.1.19
+- jue-preset-base@v3.1.19

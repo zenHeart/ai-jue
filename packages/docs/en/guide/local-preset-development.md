@@ -51,6 +51,37 @@ npm links the local directory by default. Change `../team/rules/evidence.md` and
 
 If only the project’s own instructions appear, check the [`ai.presets` dependency list](../reference/preset-manifest.md) in the source package. For example, use `"presets": ["base"]` to include the base preset. After correcting the source, update the dependency in the consuming project and preview again.
 
+## How can teammates reuse a preset from a private repository? {#private-preset}
+
+Give npm the repository location and Jue the package name. Here the team repository contains `jue-preset-team` at its root. Start with the CLI and Adapters installed in the consuming project. Confirm that the workstation or CI already has read access, then merge this dependency into its `package.json`. Substitute the organization, repository and full commit SHA. Keep credentials in the local or CI environment.
+
+```json
+{
+  "devDependencies": {
+    "jue-preset-team": "git+ssh://git@github.com/ORG/REPO.git#COMMIT_SHA"
+  }
+}
+```
+
+**Reuse the full preset.** Review the source and package contents. Run `npm install --ignore-scripts` and `npm ls jue-preset-team`. Keep `presets: ["team"]` from the example above and compare both previews with the table. Commit the dependency declaration and lockfile together. Refresh the lockfile when changing the commit.
+
+**Reuse just the handbook connection.** Install the same package in a separate empty project and use this configuration. Match the version in the installed package’s `package.json`. Run `npx jue apply --adapter claude --dry-run` and expect only `.mcp.json`. After applying, check `mcpServers.handbook`. The example URL is for inspecting files only.
+
+```js
+module.exports = {
+  extensions: ["ai-jue-adapter-claude"],
+  capabilities: {
+    handbook: { type: "mcp", source: "npm:jue-preset-team@1.0.0" }
+  }
+}
+```
+
+Check the direct dependency and version with `npm ls --depth=0 jue-preset-team`. Keep the digest in the npm lockfile here. Setting `integrity` on the reference selects archive resolution. A missing direct installation can also trigger an `npm pack` lookup in the configured registry. For a private package, resolve installation problems first or use [`file:`](./creating-a-preset.md) with an authorized local checkout.
+
+**Rebuild in frozen CI.** If the Git dependency lacks `integrity` in the lockfile, run `npm pack --ignore-scripts` in the reviewed checkout. Keep the archive in an approved private location and make the same bytes available at the same relative path in CI. Replace the Git dependency with `npm install -D --ignore-scripts ./vendor/jue-preset-team-1.0.0.tgz`. Verify the lockfile digest, commit the configuration and dependency changes and follow [frozen rebuilds](../reference/cli/capability.md).
+
+[npm Git dependency syntax](https://docs.npmjs.com/cli/v10/configuring-npm/package-json/#git-urls-as-dependencies) checked on 2026-12-22.
+
 ## What if both Agents use AGENTS.md? {#shared-instructions}
 
 Codex folds rules into `AGENTS.md`. Agy and OpenClaw may expect only the project instructions there. If you also installed and declared the Agy Adapter, try `npx jue apply --adapter codex --adapter antigravity --dry-run` with this example. When the conflict message names two targets and one path, keep the original. Alternating individual writes can remove rules needed by the other Agent.

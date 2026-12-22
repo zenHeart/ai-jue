@@ -427,6 +427,51 @@ describe('Capability Source', () => {
     );
   }, 30_000);
 
+  it.each(['github:example/team', 'npm:jue-preset-team@1.0.0'])(
+    'reuses a mirrored %s archive in frozen read-only checks',
+    async source => {
+      const root = tempDir();
+      const mirrorDir = path.join(root, 'mirror');
+      const cacheDir = path.join(root, 'cache');
+      const handbook = { type: 'http', url: 'https://handbook.example.invalid/mcp' };
+      const mcp = { servers: { handbook } };
+      const archive = createRawTgz([
+        { name: 'team/mcp.json', content: Buffer.from(JSON.stringify(mcp)) },
+      ]);
+      const ref = {
+        type: 'mcp', source, integrity: sri(archive),
+        ...(source.startsWith('github:') ? { ref: 'a'.repeat(40) } : {}),
+      };
+      const key = path.basename(capabilityCacheDestination(ref, cacheDir));
+      fs.mkdirSync(mirrorDir);
+      const file = path.join(mirrorDir, key + '.tgz');
+      fs.writeFileSync(file, archive);
+      const options = { cacheDir, frozen: true, fetch: vi.fn() };
+      const resolve = (extra: { mirrorDir?: string; readOnly?: boolean }) =>
+        loadCapabilityRefs({ handbook: ref }, root, undefined, { ...options, ...extra });
+      expect((await resolve({ mirrorDir })).config.mcp).toEqual(mcp);
+      fs.writeFileSync(file, 'changed');
+      await expect(resolve({ mirrorDir })).rejects.toThrow(/integrity/i);
+      expect((await resolve({ readOnly: true })).config.mcp).toEqual(mcp);
+      expect(options.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it('reports an anonymous GitHub lookup failure without disclosing the source or response', async () => {
+    const root = tempDir();
+    const ref = { type: 'mcp', source: 'github:example/team', ref: 'v1' };
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) =>
+      new Response('response marker', { status: 404 }));
+    const result = loadCapabilityRefs({ handbook: ref }, root, undefined, {
+      cacheDir: path.join(root, 'cache'), fetch: fetch as typeof globalThis.fetch,
+    });
+    await expect(result).rejects.toThrow(/404.*public.*ref.*npm:.*file:/i);
+    await expect(result).rejects.not.toThrow(/example|response marker/);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][1]).toMatchObject({ method: 'GET', redirect: 'error' });
+    expect(fetch.mock.calls[0][1]?.headers).toBeUndefined();
+  });
+
   it('fails read-only resolution before fetching or creating an uncached remote source', async () => {
     const root = tempDir();
     const cacheDir = path.join(root, 'cache');
