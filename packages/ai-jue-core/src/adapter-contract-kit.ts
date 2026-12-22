@@ -73,8 +73,16 @@ export interface AdapterContractSuiteOptions {
   securityRejectionCases?: SecurityRejectionCase[];
 }
 
-function freshTempDir(target: string, suffix: string): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `jue-contract-${target}-${suffix}-`));
+/** Keep generated files available until the Adapter and any native confirmation settle. */
+function withTempRoot(run: (root: string) => Promise<void>) {
+  return async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jue-contract-'));
+    try {
+      await run(root);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+    }
+  };
 }
 
 /**
@@ -96,30 +104,27 @@ export function defineAdapterContractSuite(options: AdapterContractSuiteOptions)
   } = options;
 
   describe(`${adapter.target} adapter contract`, () => {
-    it('normalize(read(write(C))) = normalize(C) for a synthetic Canonical fixture', async () => {
-      const root = freshTempDir(adapter.target, 'synthetic');
+    it('normalize(read(write(C))) = normalize(C) for a synthetic Canonical fixture', withTempRoot(async (root) => {
       const changes = await adapter.write(syntheticCanonical, { artifactRoot: root, scope: 'project' });
       applyChangesOrThrow(root, changes);
       const roundTripped = await adapter.read({ artifactRoot: root, scope: 'project' });
       expect(roundTripped).toEqual(syntheticCanonical);
-    });
+    }));
 
-    it('a second write() with the same synthetic Canonical produces zero changes (idempotent)', async () => {
-      const root = freshTempDir(adapter.target, 'idempotent');
+    it('a second write() with the same synthetic Canonical produces zero changes (idempotent)', withTempRoot(async (root) => {
       applyChangesOrThrow(root, await adapter.write(syntheticCanonical, { artifactRoot: root, scope: 'project' }));
       const second = await adapter.write(syntheticCanonical, { artifactRoot: root, scope: 'project' });
       expect(second).toEqual([]);
-    });
+    }));
 
     for (const uc of unmanagedFieldCases) {
-      it(`preserves unmanaged content in an existing "${uc.relativePath}" (${uc.name})`, async () => {
-        const root = freshTempDir(adapter.target, `unmanaged-${uc.name}`);
+      it(`preserves unmanaged content in an existing "${uc.relativePath}" (${uc.name})`, withTempRoot(async (root) => {
         const absolute = path.join(root, uc.relativePath);
         fs.mkdirSync(path.dirname(absolute), { recursive: true });
         fs.writeFileSync(absolute, uc.seedContent);
         applyChangesOrThrow(root, await adapter.write(syntheticCanonical, { artifactRoot: root, scope: 'project' }));
         uc.assertPreserved(fs.readFileSync(absolute, 'utf8'));
-      });
+      }));
     }
 
     for (const sc of securityRejectionCases) {
@@ -131,9 +136,8 @@ export function defineAdapterContractSuite(options: AdapterContractSuiteOptions)
     }
 
     for (const fixture of nativeFixtures) {
-      it(`normalize(read(write(read(N)))) = normalize(read(N)) for the "${fixture.name}" native fixture`, async () => {
+      it(`normalize(read(write(read(N)))) = normalize(read(N)) for the "${fixture.name}" native fixture`, withTempRoot(async (freshRoot) => {
         const nativeCanonical = await adapter.read({ artifactRoot: fixture.root, scope: 'project', ...fixture.readContext });
-        const freshRoot = freshTempDir(adapter.target, fixture.name);
         fixture.setupTempRoot?.(freshRoot);
         applyChangesOrThrow(
           freshRoot,
@@ -141,21 +145,20 @@ export function defineAdapterContractSuite(options: AdapterContractSuiteOptions)
         );
         const roundTripped = await adapter.read({ artifactRoot: freshRoot, scope: 'project', ...fixture.readContext });
         expect(roundTripped).toEqual(nativeCanonical);
-      });
+      }));
 
       if (fixture.confirmNatively) {
         it(
           `passes native confirmation for the "${fixture.name}" Artifact kind`,
-          async () => {
+          withTempRoot(async (freshRoot) => {
             const nativeCanonical = await adapter.read({ artifactRoot: fixture.root, scope: 'project', ...fixture.readContext });
-            const freshRoot = freshTempDir(adapter.target, `confirm-${fixture.name}`);
             fixture.setupTempRoot?.(freshRoot);
             applyChangesOrThrow(
               freshRoot,
               await adapter.write(nativeCanonical, { artifactRoot: freshRoot, scope: 'project', ...fixture.writeContext }),
             );
             await fixture.confirmNatively!(freshRoot);
-          },
+          }),
           fixture.nativeConfirmationTimeoutMs,
         );
       }

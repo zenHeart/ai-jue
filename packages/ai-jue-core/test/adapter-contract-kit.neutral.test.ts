@@ -1,5 +1,6 @@
+import fs from "fs";
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { defineAdapterContractSuite } from "../src/adapter-contract-kit";
 import type { CanonicalDocument } from "../src/canonical-document";
 import { confirm } from "./fixtures/neutral-adapter/confirm";
@@ -64,9 +65,23 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
   },
 };
 
+const outputs = new Set<string>();
+
+afterAll(() => {
+  for (const root of outputs) expect(fs.existsSync(root)).toBe(false);
+  expect(fs.existsSync(path.join(NATIVE_ROOT, "project"))).toBe(true);
+});
+
 defineAdapterContractSuite({
   testApi: { describe, expect, it },
-  adapter: { target: "neutral-agent", read, write },
+  adapter: {
+    target: "neutral-agent",
+    read,
+    write(document, context) {
+      outputs.add(context.artifactRoot);
+      return write(document, context);
+    },
+  },
   syntheticCanonical: SYNTHETIC_CANONICAL,
   unmanagedFieldCases: [
     {

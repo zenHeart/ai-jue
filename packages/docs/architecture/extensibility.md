@@ -86,6 +86,8 @@ Jue 项目的开发 Artifact
 | 预览与 CI | `jue apply --dry-run`、`jue apply --check` | 在写入前查看差异，在 CI 中验证漂移和确认状态 |
 | 规范同步 | `jue-preset-internal` 的治理规则与文档合同 | 让 README、Architecture、Reference、Spec 和实现状态保持同源 |
 
+从 `ai-jue-core@3.1.7` 起，`ai-jue-core/testkit` 在每个用例结束时清理自己创建的临时目录，包括断言失败的情况。原生样例目录由调用方保留。需要核对生成文件时，在 `confirmNatively` 返回前完成读取。
+
 这些能力属于同一套 Extension 与 Preset 工作流。新增能力应优先复用已有入口，只有
 在现有合同无法表达时才提交 RFC 扩展公共机制。
 
