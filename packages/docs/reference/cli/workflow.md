@@ -6,6 +6,7 @@
 
 - `jue init --from claude --skill review --dry-run` 预览项目技能收录。用 `--scope user` 读取个人技能，用 `--destination user` 写入个人来源。核对 `files` 和 `conflicts`，确认后去掉预览参数。
 - `jue init --adapter codex --yes` 以默认预设 base 初始化项目配置。使用 `--from` 选择整套原生资产时先预览全部文件。
+- 首次生成配置时，`jue init --from <package#adapterId> --yes` 默认把选中的 Adapter 设为目标。单 Adapter 包可直接填包名。要把收录的内容交给 Codex，追加 `--adapter codex`。检查 `jue.config.js` 中的 `extensions` 和 `targets`，再运行 `jue apply --dry-run`。
 - `jue init --sync-tools git --dry-run` 检查 Git，`github` 同时检查 GitHub CLI。安装需授权。
 
 ## jue apply

@@ -44,6 +44,8 @@ If your project lists trusted packages in `extensions`, include both ends of the
 
 Give `--from` one source name, such as `--from claude`. If the project already has a different `AGENTS.md` on first capture, compare both sets of instructions and keep the content you need. Resolve the conflict, then repeat the capture to create `jue.config.js`.
 
+To maintain the captured files in Jue and send them to Codex, run `jue init --from claude --adapter codex --yes` after previewing. Install the default preset with `npm install -D jue-preset-base` if needed. Then run `jue apply --dry-run` to preview the combined project. For an existing configuration, check the target yourself. If a previous capture selected the wrong package, keep your files, correct the package in `extensions` and the Adapter key in `targets`, then preview again.
+
 When you explicitly select a whole project with `--from`, an empty source stops the command with exit code `1`. Run `jue inspect --assets` at the project root and check the source and file contents before retrying. If the files already match, repeated capture reports that they are up to date and direct conversion with `--check` returns `0`.
 
 ## Pick one personal skill

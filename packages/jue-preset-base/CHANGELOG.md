@@ -1,3 +1,7 @@
+## [3.1.14] (2026-12-22)
+
+- Require Jue 3.1.14 to preserve the chosen Adapter between project capture and the first apply.
+
 ## [3.1.13] (2026-12-22)
 
 - Require Jue 3.1.13 so direct conversion validates and preserves Extension values.

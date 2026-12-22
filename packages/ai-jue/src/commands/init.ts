@@ -11,7 +11,7 @@ import { logger } from "../logger";
 import {
   BUILTIN_ADAPTER_BOOTSTRAP,
 } from "../builtin-adapter-bootstrap";
-import { resolveAdapterAlias } from "../adapter-discovery";
+import { adapterPackageName, resolveAdapterAlias } from "../adapter-discovery";
 import { detectAgents } from "../discovery";
 import { loadAdapterSelection } from "../extension-loader";
 import { ASSET_DIR, CONFIG_FILE, workspaceRoot } from "../paths";
@@ -157,18 +157,25 @@ ${extensions}${targets}};
 `;
 }
 
+interface InitSource {
+  packageName: string;
+  adapter: Adapter;
+}
+
 async function resolveSourceAdapter(
   from: string | undefined,
   cwd: string,
   yes: boolean,
-): Promise<Adapter | undefined> {
-  if (from?.trim()) {
-    return loadAdapterSelection(resolveAdapterAlias(from.trim(), cwd), cwd);
-  }
+): Promise<InitSource | undefined> {
+  const load = (name: string): InitSource => {
+    const selection = resolveAdapterAlias(name, cwd);
+    return { packageName: adapterPackageName(selection), adapter: loadAdapterSelection(selection, cwd) };
+  };
+  if (from?.trim()) return load(from.trim());
   // Inventory must not import installed third-party packages or interpret shared files as a client.
   const detected = detectAgents(cwd).filter(id => canResolveBuiltinAdapter("ai-jue-adapter-" + id, cwd));
   if (detected.length === 0) return undefined;
-  if (detected.length === 1) return loadAdapterSelection(resolveAdapterAlias(detected[0], cwd), cwd);
+  if (detected.length === 1) return load(detected[0]);
   if (yes) {
     throw new Error(t("commands.init.multiple_sources", {
       names: detected.join(", "),
@@ -180,32 +187,34 @@ async function resolveSourceAdapter(
   const answer = await askQuestion(t("commands.init.source_selection_prompt"));
   const selected = detected[Number(answer) - 1];
   if (!selected) throw new Error(t("commands.init.invalid_source_selection"));
-  return loadAdapterSelection(resolveAdapterAlias(selected, cwd), cwd);
+  return load(selected);
 }
 
-async function resolveTemplateOptions(
-  source: Adapter | undefined,
+function resolveTemplateOptions(
+  source: InitSource | undefined,
   adapters: string[] | undefined,
   cwd: string,
-): Promise<ConfigTemplateOptions> {
+): ConfigTemplateOptions {
   const builtins = BUILTIN_ADAPTER_BOOTSTRAP
     .map((entry) => entry.packageName)
     .filter((packageName) => canResolveBuiltinAdapter(packageName, cwd));
   const explicit = (adapters ?? []).map((adapter) => resolveAdapterAlias(adapter, cwd));
+  const targets: NonNullable<ConfigTemplateOptions["targets"]> = {};
+  const addTarget = (adapter: Adapter) => {
+    const key = adapter.metadata?.configKey ?? adapter.id;
+    const artifact = adapter.metadata?.defaultArtifact;
+    targets[key] = artifact ? { artifact } : {};
+  };
+  // A provider can replace a built-in ID. Reconstructing its package from that ID can switch writers.
+  if (source && !explicit.length) {
+    addTarget(source.adapter);
+    const extensions = builtins.includes(source.packageName) ? builtins : [source.packageName];
+    return { extensions, targets };
+  }
   const extensions = [...new Set(explicit.length ? explicit : builtins)];
-  const targetSelections = explicit.length > 0
-    ? explicit
-    : source
-      ? [resolveAdapterAlias(source.id, cwd)]
-      : builtins;
-  const targets: Record<string, { artifact?: string }> = {};
-  for (const selection of targetSelections) {
+  for (const selection of extensions) {
     try {
-      const adapter = loadAdapterSelection(selection, cwd);
-      const key = adapter.metadata?.configKey ?? adapter.id;
-      targets[key] = adapter.metadata?.defaultArtifact
-        ? { artifact: adapter.metadata.defaultArtifact }
-        : {};
+      addTarget(loadAdapterSelection(selection, cwd));
     } catch {
       targets[selection] = {};
     }
@@ -228,7 +237,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
 
   // Resolve the source before creating config or offering installs, including auto-detection.
   const source = await resolveSourceAdapter(options.from, cwd, yes);
-  const canonical = await source?.read({ artifactRoot: cwd, scope: "project" });
+  const canonical = await source?.adapter.read({ artifactRoot: cwd, scope: "project" });
   const hasAssets = canonical && hasSourceAssets(canonical);
   if (options.from?.trim() && !hasAssets) {
     throw new Error(t("common.empty_source", { source: options.from }));
@@ -255,7 +264,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
       const preset = await askQuestion(t("commands.init.ask_preset"));
       selectedPreset = (preset || "base").trim() || "base";
     }
-    const template = await resolveTemplateOptions(source, options.adapters, cwd);
+    const template = resolveTemplateOptions(source, options.adapters, cwd);
     const content = renderConfigTemplate(selectedPreset, esm, template);
     if (dryRun) {
       logger.info(t("commands.init.config_preview"));
@@ -303,7 +312,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
 
   if (source && canonical) {
     if (!hasAssets) {
-      logger.warn(t("common.empty_source", { source: source.id }));
+      logger.warn(t("common.empty_source", { source: source.adapter.id }));
       return;
     }
     const result = writeCanonicalDocument(canonical, cwd, { dryRun });

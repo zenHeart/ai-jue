@@ -44,6 +44,8 @@ npx jue apply --from claude --adapter codex --dry-run
 
 在 `--from` 后填写一个来源名称，例如 `--from claude`。首次收录时，如果项目已有不同的 `AGENTS.md`，先比较两份指令并保留需要的内容。解决冲突后再运行收录命令创建 `jue.config.js`。
 
+要把收录后的文件交给 Jue 维护并适配到 Codex，预览后运行 `jue init --from claude --adapter codex --yes`。缺少默认预设时用 `npm install -D jue-preset-base` 补齐。再用 `jue apply --dry-run` 查看组合结果。已有配置会保留，请自行核对目标。若之前收录时选错了包，保留原件，修正 `extensions` 中的包名和 `targets` 中的 Adapter 配置键，再次预览。
+
 明确指定 `--from` 读取整个项目时，找不到可用内容会以退出码 `1` 停止。回到项目根目录运行 `jue inspect --assets`，核对来源和文件内容后重试。已有相同内容时，重复收录会提示已一致，直接适配的 `--check` 返回 `0`。
 
 ## 我只想收录一个个人技能
