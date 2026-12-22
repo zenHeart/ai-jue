@@ -720,6 +720,22 @@ function resolveNpm(
   }
 }
 
+/** Both transports must populate the layout used by read-only and frozen resolution. */
+function cacheGithubArchive(cacheDir: string, archive: Buffer): string {
+  const archivePath = path.join(cacheDir, 'source.tgz');
+  const tmpArchivePath = `${archivePath}.tmp-${process.pid}-${Date.now()}`;
+  fs.mkdirSync(cacheDir, { recursive: true });
+  fs.writeFileSync(tmpArchivePath, archive);
+  try {
+    const root = extractArchive(tmpArchivePath, path.join(cacheDir, 'unpacked'));
+    fs.renameSync(tmpArchivePath, archivePath);
+    return root;
+  } catch (error) {
+    fs.rmSync(tmpArchivePath, { force: true });
+    throw error;
+  }
+}
+
 async function resolveGithub(
   name: string,
   ref: CapabilityRef,
@@ -768,6 +784,12 @@ async function resolveGithub(
     signal,
     timeoutMs,
   );
+  if (response.status === 404) {
+    throw new Error(
+      'Unable to fetch github: Capability archive (404). Check public repository visibility and ref. ' +
+      'For private sources use an installed npm: dependency or an authorized file: checkout.',
+    );
+  }
   if (!response.ok) {
     throw new Error(`Unable to fetch github: Capability archive (${response.status})`);
   }
@@ -775,18 +797,7 @@ async function resolveGithub(
   if (ref.integrity !== undefined) {
     assertIntegrity(name, ref.integrity, archive);
   }
-  const archivePath = path.join(cacheDir, 'source.tgz');
-  const tmpArchivePath = `${archivePath}.tmp-${process.pid}-${Date.now()}`;
-  fs.mkdirSync(cacheDir, { recursive: true });
-  fs.writeFileSync(tmpArchivePath, archive);
-  try {
-    const root = extractArchive(tmpArchivePath, unpackedDir);
-    fs.renameSync(tmpArchivePath, archivePath);
-    return root;
-  } catch (error) {
-    fs.rmSync(tmpArchivePath, { force: true });
-    throw error;
-  }
+  return cacheGithubArchive(cacheDir, archive);
 }
 
 async function resolveSource(
@@ -865,8 +876,12 @@ async function resolveSource(
     if (ref.integrity !== undefined) {
       assertIntegrity(name, ref.integrity, archiveBytes);
     }
-    root = extractArchive(mirrorArchive, destination);
-    writeCachedArchive(`${destination}.tgz`, archiveBytes);
+    if (ref.source.startsWith('github:')) {
+      root = cacheGithubArchive(destination, archiveBytes);
+    } else {
+      root = extractArchive(mirrorArchive, destination);
+      writeCachedArchive(`${destination}.tgz`, archiveBytes);
+    }
   } else if (ref.source.startsWith('npm:')) {
     root = resolveNpm(name, ref, baseDir, destination, options);
   } else {

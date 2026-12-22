@@ -1,3 +1,7 @@
+## [3.1.19] (2026-12-22)
+
+- Use the same cache layout for mirrored and downloaded GitHub archives. Frozen checks can reuse the verified copy. An anonymous 404 now suggests checking visibility and the revision, with local options for private sources.
+
 ## [3.1.18] (2026-12-22)
 
 - Reuse shared project instructions in place during direct conversion. Stop the whole batch if a target would write a rule back into the source AGENTS.md. Keep the final newline when capturing the same handwritten instructions. Compare Markdown entries by metadata and text while keeping attachments byte-exact.

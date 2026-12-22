@@ -14,11 +14,13 @@ Preset 在 `package.json#ai.capabilities` 使用相同引用形状。
 
 | 字段 | 必需 | 含义 |
 | --- | --- | --- |
-| `source` | 是 | `file:`、精确 `npm:`、固定 `github:`；`url:` 为规划 |
+| `source` | 是 | `file:`、精确 `npm:`、固定的公开 `github:` |
 | `type` | 是 | 单个 Canonical Capability 类型：`skill`、`agent`、`command`、`rule`、`hook` 或 `mcp` |
 | `ref` | GitHub 条件必需 | 冻结时使用完整提交 SHA |
 | `path` | 否 | 来源内安全相对路径 |
 | `integrity` | 否（远程来源推荐） | Subresource Integrity 摘要（如 `sha256-<base64>`），声明时校验归档字节 |
+
+在 `github:` 上，Jue 匿名读取公开归档。私有来源优先使用[已安装的直接依赖](../guide/local-preset-development.md#private-preset)。
 
 精确 `npm:<name>@<version>` 先查看声明该引用的 Preset（或项目）`package.json`
 是否把 `<name>` 列为直接依赖。若是，则从该包目录做 Node 包解析，核验已安装

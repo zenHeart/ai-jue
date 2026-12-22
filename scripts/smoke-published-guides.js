@@ -106,23 +106,29 @@ function verifyTeamPreset() {
   execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-fund", "--no-audit",
     path.join(source, archive.filename)], {cwd: client, env});
 
-  // Follow the one-server example without evaluating code from Markdown.
-  const connection = path.join(tmp, "handoff", "connection");
-  const ref = { type: "mcp", source: "file:../team" };
-  assert.ok(example.includes('handbook: { type: "mcp", source: "file:../team" }'));
-  put(path.join(connection, "jue.config.js"), "module.exports=" + JSON.stringify({
-    extensions: ["ai-jue-adapter-claude"], capabilities: { handbook: ref },
-  }));
-  const server = path.join(connection, ".mcp.json");
-  const preview = jue(null, "apply --adapter claude --dry-run", connection);
-  assert.ok(preview.includes(".mcp.json"));
-  assert.deepEqual(fs.readdirSync(connection), ["jue.config.js"]);
-  jue(null, "apply --adapter claude", connection);
-  jue(null, "apply --adapter claude --check", connection);
-  assert.deepEqual(JSON.parse(read(server)), {
-    mcpServers: { handbook: { type: "http", url: "https://handbook.example.invalid/mcp" } },
-  });
-  assert.ok(!fs.existsSync(path.join(connection, ".claude")));
+  // Both documented sources should select only the named connection from the full preset.
+  const installed = `npm:${manifest.name}@${manifest.version}`;
+  for (const [page, connection, sourceRef] of [
+    [example, path.join(tmp, "handoff", "connection"), "file:../team"],
+    [local, client, installed],
+  ]) {
+    assert.ok(page.includes(`handbook: { type: "mcp", source: "${sourceRef}" }`));
+    put(path.join(connection, "jue.config.js"), "module.exports=" + JSON.stringify({
+      extensions: ["ai-jue-adapter-claude"],
+      capabilities: { handbook: { type: "mcp", source: sourceRef } },
+    }));
+    const before = fs.readdirSync(connection);
+    const preview = jue(null, "apply --adapter claude --dry-run", connection);
+    assert.ok(preview.includes(".mcp.json"));
+    assert.deepEqual(fs.readdirSync(connection), before);
+    jue(null, "apply --adapter claude", connection);
+    jue(null, "apply --adapter claude --check", connection);
+    assert.deepEqual(JSON.parse(read(path.join(connection, ".mcp.json"))), {
+      mcpServers: { handbook: { type: "http", url: "https://handbook.example.invalid/mcp" } },
+    });
+    assert.ok(!fs.existsSync(path.join(connection, ".claude")));
+    assert.ok(!fs.existsSync(path.join(connection, "CLAUDE.md")));
+  }
 
   const rule = "Include the check command";
   const handoff = "Summarize the change";
@@ -227,7 +233,7 @@ function verifyTeamPreset() {
   declare(["team"]);
   jue(null, command + " --check", nested);
   // A native target file copied into a preset must not look like an empty source.
-  put(path.join(wrapper, "mcp.json"), read(server));
+  put(path.join(wrapper, "mcp.json"), read(path.join(client, ".mcp.json")));
   for (const suffix of [" --dry-run", " --check", ""]) {
     jue(null, command + suffix, nested, 1);
     assert.equal(read(output), delivered);

@@ -1,3 +1,7 @@
+## [3.1.19] (2026-12-22)
+
+- Require Jue 3.1.19 so installations can check mirrored GitHub sources offline after applying them.
+
 ## [3.1.18] (2026-12-22)
 
 - Require Jue 3.1.18 and check shared instructions before converting between Agents in one project.
