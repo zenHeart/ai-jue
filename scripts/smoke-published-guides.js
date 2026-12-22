@@ -328,7 +328,7 @@ async function verifyGuides() {
     if (name === "ai-jue") assert.ok(pkg.files.some(f => f.path === "dist/cli.js"));
     if (name === "jue-preset-base") {
       assert.deepEqual(pkg.files.filter(f => f.path.endsWith("/SKILL.md")).map(f => f.path), ["skills/jue/SKILL.md"]);
-      assert.equal(pkg.files.filter(f => f.path.startsWith("skills/jue/references/")).length, 6);
+      assert.equal(pkg.files.filter(f => f.path.startsWith("skills/jue/references/")).length, 8);
     }
     return path.join(tmp, pkg.filename);
   });
