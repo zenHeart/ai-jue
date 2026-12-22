@@ -1,3 +1,7 @@
+## [3.1.10] (2026-12-22)
+
+- Prepare the initial main branch for private skill repositories on Git 2.25.1, including when the local default branch has another name.
+
 ## [3.1.9] (2026-12-22)
 
 - Keep check exit codes when previewing changes. Reject empty or ambiguous source, destination and sync options before loading a project or receiving skills.

@@ -1,10 +1,6 @@
-# User scope isolation for native adapters
+# Create private skill repositories on Git 2.25.1
 
-A plugin manifest at the home root can coexist with user skills. Direct Adapter calls use native user paths even when artifactKind is omitted. Use project scope and a dedicated plugin directory for plugin reads, writes and validation.
+Jue initializes an empty local repository and sets its first branch to main before asking GitHub to create the private repository. Existing repositories and the user's default Git branch setting stay unchanged.
 
-- ai-jue-core@v3.1.6
-- ai-jue-adapter-antigravity@v3.1.2
-- ai-jue-adapter-claude@v3.1.4
-- ai-jue-adapter-codex@v3.1.4
-- ai-jue-adapter-hermes@v3.1.1
-- ai-jue-adapter-openclaw@v3.0.1
+- ai-jue@v3.1.10
+- jue-preset-base@v3.1.10

@@ -8,7 +8,8 @@ import { git, stagePublication, transfer } from "../src/personal-sync/git";
 it("terminates a stalled Git transport and permits a subsequent fetch", async () => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "jue transport "));
   try {
-    git(cwd, "init", "-b", "main");
+    git(cwd, "init");
+    git(cwd, "symbolic-ref", "HEAD", "refs/heads/main");
     git(
       cwd,
       "-c",
@@ -108,7 +109,7 @@ it("keeps the full Git object ID separate from the history label", () => {
 it("checks exclusions only for untracked files inside the selected skill", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue stage "));
   try {
-    git(root, "init", "-b", "main");
+    git(root, "init");
     fs.mkdirSync(path.join(root, "review"));
     fs.writeFileSync(path.join(root, "review/check.md"), "original");
     git(root, "add", "--", "review/check.md");

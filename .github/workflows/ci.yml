@@ -55,6 +55,9 @@ jobs:
     - name: Smoke Apply (base/internal)
       run: npm run smoke-apply
 
+    - name: Verify three isolated sync clients on Linux
+      run: node scripts/smoke-personal-sync.js
+
     - name: Verify bilingual guides against candidate archives
       run: node scripts/smoke-published-guides.js --candidate
 
