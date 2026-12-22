@@ -1,3 +1,7 @@
+## [3.1.11] (2026-12-22)
+
+- Require Jue 3.1.11 for consistent Adapter selection and all-or-nothing checks on explicit project targets.
+
 ## [3.1.10] (2026-12-22)
 
 - Require Jue 3.1.10 so installations include the private skill repository initialization fix for Git 2.25.1.

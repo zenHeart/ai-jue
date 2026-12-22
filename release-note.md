@@ -1,6 +1,6 @@
-# Create private skill repositories on Git 2.25.1
+# Honor project Adapter selection
 
-Jue initializes an empty local repository and sets its first branch to main before asking GitHub to create the private repository. Existing repositories and the user's default Git branch setting stay unchanged.
+Project apply resolves the requested ID against declared Extensions before conventional package names. Duplicate Adapter IDs and explicit selections containing unlisted packages stop the whole batch before target files change.
 
-- ai-jue@v3.1.10
-- jue-preset-base@v3.1.10
+- ai-jue@v3.1.11
+- jue-preset-base@v3.1.11

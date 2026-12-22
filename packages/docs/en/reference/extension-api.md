@@ -63,6 +63,11 @@ merge functions. A Capability-only Extension may use an empty `adapters` array.
 An Extension with neither Adapters nor Capabilities fails validation.
 `adapter.id` is process-wide unique. Conflicts fail.
 
+To replace an implementation, keep just one provider of that ID in `extensions`.
+For project configuration, `jue apply --adapter <id>` matches the declared Adapters
+before trying conventional package names. Duplicate IDs or an explicitly selected
+package outside the allowlist stop the whole batch before any target files change.
+
 ## `Adapter`
 
 Declare relative paths in `metadata.skillRoots`. Use `categorized` for a single category layer. Set `readsProjectInstructions` when a project consumes the root `AGENTS.md` directly. The host keeps the original instructions outside the managed block.

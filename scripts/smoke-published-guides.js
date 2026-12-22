@@ -99,6 +99,7 @@ function verifyExtension() {
   jue(null, command + " --dry-run", root);
   jue(null, command + " --dry-run --check", root, 3);
   jue(null, command + " --config=", root, 1);
+  jue(null, command + " --adapter codex", root, 1);
   assert.equal(read(output), '{"keep":true}');
   jue(null, command, root);
   jue(null, command + " --check", root);

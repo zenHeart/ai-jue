@@ -113,12 +113,45 @@ describe("Adapter metadata discovery", () => {
 
   it("fails closed when a metadata alias is ambiguous", () => {
     const root = tempRoot("jue-adapter-catalog-ambiguous-");
-    const first = writeAdapterPackage(root, { name: "ai-jue-adapter-first", aliases: ["shared"] });
-    const second = writeAdapterPackage(root, { name: "ai-jue-adapter-second", aliases: ["shared"] });
+    const first = writeAdapterPackage(root, { name: "ai-jue-adapter-first", id: "first", aliases: ["shared"] });
+    const second = writeAdapterPackage(root, { name: "ai-jue-adapter-second", id: "second", aliases: ["shared"] });
 
     const catalog = loadAdapterCatalog([first, second], root);
 
     expect(() => catalog.resolve("shared")).toThrow(/ambiguous/);
+  });
+
+  it("rejects duplicate IDs even when package load failures would be skipped", () => {
+    const root = tempRoot("jue-adapter-conflict-");
+    const first = writeAdapterPackage(root, { name: "first-provider", id: "codex" });
+    const second = writeAdapterPackage(root, { name: "second-provider", id: "codex" });
+    expect(() => loadAdapterCatalog([first, second], root, { onError: vi.fn() }))
+      .toThrow(/codex.*first-provider.*second-provider/);
+  });
+
+  it.each([
+    { adapter: ["codex"], targets: {}, code: 0 },
+    { adapter: ["codex"], targets: {}, code: 0, shadow: true },
+    { adapter: ["custom-provider", "other-provider"], targets: {}, code: 1 },
+    { adapter: [], targets: { codex: {}, "other-provider": {} }, code: 1 },
+  ])("uses the declared provider or rejects the entire explicit selection %j", async ({ adapter, targets, code, shadow }) => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-replace-");
+    const name = writeAdapterPackage(root, { name: "custom-provider", id: "codex" });
+    if (shadow) writeAdapterPackage(root, { name: "ai-jue-adapter-custom-provider", id: "unlisted" });
+    writeAdapterPackage(root, { name: "other-provider" });
+    fs.writeFileSync(path.join(root, "jue.config.js"),
+      "module.exports = " + JSON.stringify({ extensions: [name], targets }));
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      await handler({ adapter, "dry-run": true } as any, {
+        spawnSync: () => { throw new Error("Unexpected Adapter installation"); },
+      });
+      expect(process.exitCode).toBe(code);
+    } finally {
+      process.chdir(originalCwd);
+    }
   });
 
   it("auto-discovers an installed third-party Adapter without a host table", async () => {

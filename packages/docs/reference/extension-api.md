@@ -58,6 +58,10 @@ Extension 自身的名称、版本、入口和兼容版本直接取 npm `package
 Capability 的 Extension 可以使用空的 `adapters` 数组；没有 Adapter 和 Capability
 的定义直接失败。`adapter.id` 在进程内必须唯一；冲突直接失败。
 
+替换某个目标的实现时，在 `extensions` 中只保留一个提供该 ID 的包。项目配置执行
+`jue apply --adapter <id>` 时，先从声明的包中匹配 ID，再尝试按约定解析包名。
+若多个包声明相同 ID，或显式选择的目标中有包未获准使用，整批停止，目标文件保持原样。
+
 ## `Adapter`
 
 `metadata.skillRoots` 声明项目和用户技能的相对路径。目录按类别再分一层时设置 `categorized`。项目直接使用根 `AGENTS.md` 时设置 `readsProjectInstructions`，宿主将用户原文保留在管理区外。
