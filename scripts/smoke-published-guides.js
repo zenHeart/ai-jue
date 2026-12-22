@@ -115,12 +115,12 @@ function verifyExtension() {
   console.log("External Extension apply, read-back and schema checks passed.");
 }
 
-try {
+async function verifyGuides() {
   fs.mkdirSync(home);
   const compose = path.join(tmp, "compose");
   const capture = path.join(tmp, "capture");
   const local = path.join(tmp, "local");
-  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "ai-jue-adapter-hermes", "ai-jue-adapter-antigravity", "jue-preset-base"];
+  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "ai-jue-adapter-hermes", "ai-jue-adapter-openclaw", "ai-jue-adapter-antigravity", "jue-preset-base"];
   const dependencies = names.map(name => {
     const cwd = path.join(docs, "..", name);
     const {version} = JSON.parse(read(path.join(cwd, "package.json")));
@@ -154,6 +154,18 @@ try {
     assert.equal(installed.name, name);
     assert.equal(installed.version, expected.version, name);
     console.log("Verified", name + "@" + installed.version);
+  }
+  // Exercise the installed SDK directly. CLI selection supplies an explicit kind.
+  for (const name of names.filter(name => name.startsWith("ai-jue-adapter-"))) {
+    const adapter = require(path.join(project, "node_modules", name)).default.adapters[0];
+    const root = path.join(tmp, name);
+    const skill = text => "---\nname: probe\ndescription: Scope check\n---\n" + text;
+    const layout = adapter.metadata.skillRoots;
+    for (const dir of ["", ".claude-plugin", ".codex-plugin"]) put(path.join(root, dir, "plugin.json"), "{}");
+    put(path.join(root, "skills/probe/SKILL.md"), skill("Plugin"));
+    put(path.join(root, layout.user, layout.categorized ? "general" : "", "probe/SKILL.md"), skill("User"));
+    const doc = await adapter.read({ scope: "user", artifactRoot: root });
+    assert.equal(doc.skills?.probe?.content, "User", name);
   }
   verifyExtension();
   for (const cwd of [capture, compose, other]) fs.symlinkSync(path.join(project, "node_modules"), path.join(cwd, "node_modules"), "dir");
@@ -457,6 +469,6 @@ try {
     execFileSync(path.join(runtime, "bin/jue"), ["apply", "--base-skills", "--scope", "user", "--adapter", "codex", "--lang", "en", "--check"], {cwd: other, env});
   }
   console.log("Direct conversion, capture, conflict, composition, refresh and reuse passed.");
-} finally {
-  fs.rmSync(tmp, { recursive: true, force: true });
 }
+
+verifyGuides().finally(() => fs.rmSync(tmp, { recursive: true, force: true }));

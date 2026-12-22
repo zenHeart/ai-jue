@@ -1,6 +1,10 @@
-# Jue 3.1.9 and base preset 3.1.9
+# User scope isolation for native adapters
 
-CI checks now report pending changes even when combined with a preview. An empty or ambiguous selector stops the command before it can fall back to another configuration or target. In scripts, omit unused selectors and repeat --adapter for multiple targets.
+A plugin manifest at the home root can coexist with user skills. Direct Adapter calls use native user paths even when artifactKind is omitted. Use project scope and a dedicated plugin directory for plugin reads, writes and validation.
 
-- ai-jue@v3.1.9
-- jue-preset-base@v3.1.9
+- ai-jue-core@v3.1.6
+- ai-jue-adapter-antigravity@v3.1.2
+- ai-jue-adapter-claude@v3.1.4
+- ai-jue-adapter-codex@v3.1.4
+- ai-jue-adapter-hermes@v3.1.1
+- ai-jue-adapter-openclaw@v3.0.1

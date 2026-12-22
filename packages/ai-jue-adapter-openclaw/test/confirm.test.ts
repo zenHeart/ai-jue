@@ -12,6 +12,17 @@ describe("openclaw compatible-bundle confirmation", () => {
     roots.length = 0;
   });
 
+  it("keeps unrelated home fixtures out of user workspace confirmation", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-user-"));
+    roots.push(root);
+    fs.mkdirSync(path.join(root, ".codex-plugin"));
+    fs.writeFileSync(path.join(root, ".codex-plugin", "plugin.json"), "{}");
+    fs.writeFileSync(path.join(root, "openclaw.json"), "{}");
+    await expect(confirm([], { scope: "user", artifactRoot: root })).resolves.toMatchObject({
+      status: "unconfirmed", evidence: expect.stringContaining("user skills"),
+    });
+  });
+
   it("returns unconfirmed structural evidence when the native CLI is unavailable", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-confirm-"));
     roots.push(root);

@@ -1,3 +1,7 @@
+## [3.1.4] (2026-12-22)
+
+- Reject plugin confirmation in user scope before invoking Claude Code. Use project scope for plugin validation.
+
 ## [3.1.3] (2026-12-22)
 
 - Preserve unlisted user MCP servers when adding or replacing a server in .claude.json.

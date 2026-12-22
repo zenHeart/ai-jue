@@ -1,3 +1,7 @@
+## [3.0.1] (2026-12-22)
+
+- Keep user operations in .openclaw/workspace and reject user bundle writes before delegation. Confirm user skills and hooks in OpenClaw.
+
 ## [3.0.0] (2026-12-15)
 
 - Breaking change. Use Core 3 and recognize Claude and Codex manifests for compatible bundles.

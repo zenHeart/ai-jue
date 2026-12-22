@@ -1,3 +1,7 @@
+## [3.1.1] (2026-12-22)
+
+- Read categorized user skills and validate the .hermes workspace even when the home directory contains a skill plugin.
+
 ## [3.0.0] (2026-12-15)
 
 - Breaking change. Build and load Hermes artifacts with the Core 3 Adapter contract.

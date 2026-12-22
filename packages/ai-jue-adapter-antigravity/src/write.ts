@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import type { ArtifactChange, CanonicalDocument, WriteContext as CoreWriteContext } from "ai-jue-core";
-import { warnWindowsPosixHooks, writeCapabilities } from "ai-jue-core";
+import { scopedArtifactKind, warnWindowsPosixHooks, writeCapabilities } from "ai-jue-core";
 import { agents } from "./capabilities/agents";
 import { context } from "./capabilities/context";
 import { detectArtifactKind, type AntigravityArtifactKind } from "./capabilities/layout";
@@ -30,14 +30,12 @@ function commandSkills(canonical: CanonicalDocument): Record<string, unknown> {
 }
 
 export async function write(canonical: CanonicalDocument, writeContext: WriteContext): Promise<ArtifactChange[]> {
-  const artifactKind = (writeContext.artifactKind ?? detectArtifactKind(writeContext.artifactRoot) ?? "project") as AntigravityArtifactKind;
-  if (artifactKind === "plugin" && writeContext.scope === "user") {
-    throw new Error("Antigravity Plugin artifacts are project-scoped; use a project apply for plugin output.");
-  }
+  const artifactKind = (scopedArtifactKind(writeContext, "project")
+    ?? detectArtifactKind(writeContext.artifactRoot) ?? "project") as AntigravityArtifactKind;
   if (artifactKind === "plugin" && canonical.context?.global) {
     throw new Error("Antigravity Plugin artifacts do not include context.global; use a project artifact for AGENTS.md.");
   }
-  const scope = artifactKind === "plugin" ? "project" : writeContext.scope;
+  const scope = writeContext.scope;
   const canonicalForWrite: Record<string, unknown> = { ...canonical };
   if (canonical.skills !== undefined || canonical.commands !== undefined) {
     canonicalForWrite.skills = commandSkills(canonical);

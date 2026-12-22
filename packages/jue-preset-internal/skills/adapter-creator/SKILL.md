@@ -3,7 +3,7 @@ name: adapter-creator
 description: Creates or optimizes ai-jue Agent Adapters (Native ⇄ Canonical DSL). Use when user asks to "create adapter for [agent]", "add support for [agent]", or "optimize/update [agent] adapter".
 compatibility: Works in ai-jue monorepo with TypeScript/npm workspaces.
 metadata:
-  version: 6.3.0
+  version: 6.3.1
   tags: [adapter, capability-mapping, native-verification, equivalence-contracts, agentic-workflow, shared-contract-tests]
 ---
 
@@ -37,6 +37,11 @@ Start from `packages/ai-jue-adapter-claude/test/contract.test.ts` or
 synthetic text unique to each asset, unrelated user content and one nested
 attachment. Keep an invalid case. For Antigravity consult
 `references/antigravity-native-mapping.md`.
+
+For user scope, put a plugin marker and a different copy of the same skill
+at the home root. Omit `artifactKind` and verify native read-back and a
+clean second write. Reject explicit plugin reads and writes before delegation.
+Extend `packages/ai-jue/test/user-scope.test.ts` for each built-in target.
 
 ## 3. Declare the Adapter
 

@@ -27,6 +27,11 @@ project-only; only an Adapter with verified user-native paths declares `user`.
 Adding a scope therefore changes the Core contract and the Adapters that opt in,
 without duplicating metadata across every package.
 
+User reads and writes start at the home directory and use the target’s native
+layout. Detect plugins from directory markers only in project scope. Direct
+Adapter calls must check an explicit `artifactKind` against `scope` before
+reading files, planning changes or delegating to another writer.
+
 ## Three required behaviors
 
 | Method | Purpose | Side effects |

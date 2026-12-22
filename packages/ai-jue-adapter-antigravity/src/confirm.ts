@@ -2,6 +2,7 @@ import { execFileSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { scopedArtifactKind } from "ai-jue-core";
 import type { ArtifactResult, Confirmation, ConfirmContext as CoreConfirmContext } from "ai-jue-core";
 
 export interface ConfirmContext extends CoreConfirmContext {
@@ -20,7 +21,7 @@ function isolatedEnv(home: string): NodeJS.ProcessEnv {
 
 /** Validate directly so even the first Agy process runs with an isolated home. */
 export async function confirm(_results: ArtifactResult[], context: ConfirmContext): Promise<Confirmation> {
-  if ((context.artifactKind ?? "project") !== "plugin") {
+  if (scopedArtifactKind(context, "project") !== "plugin") {
     return {
       target: TARGET,
       status: "unconfirmed",

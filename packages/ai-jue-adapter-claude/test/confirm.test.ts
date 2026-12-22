@@ -97,7 +97,7 @@ describe("confirm()", () => {
         await expect(
           confirm([], {
             artifactRoot,
-            scope: "user",
+            scope: "project",
             artifactKind: "plugin",
           }),
         ).resolves.toMatchObject({ status: "confirmed" });

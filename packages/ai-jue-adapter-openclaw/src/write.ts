@@ -1,4 +1,4 @@
-import { writeCapabilities } from "ai-jue-core";
+import { scopedArtifactKind, writeCapabilities } from "ai-jue-core";
 import type {
   ArtifactChange,
   CanonicalDocument,
@@ -108,11 +108,12 @@ export async function write(
   canonical: CanonicalDocument,
   writeContext: WriteContext,
 ): Promise<ArtifactChange[]> {
-  const kind = (writeContext.artifactKind ?? "workspace") as string;
+  const kind = writeContext.artifactKind === "project" ? "workspace"
+    : scopedArtifactKind(writeContext, "workspace") ?? "workspace";
   if (kind === "compatible-bundle" || kind === "plugin" || kind === "bundle") {
     return writeCompatibleBundle(canonical, writeContext);
   }
-  if (kind === "workspace" || kind === "project") {
+  if (kind === "workspace") {
     return writeWorkspace(canonical, writeContext);
   }
   throw new Error(

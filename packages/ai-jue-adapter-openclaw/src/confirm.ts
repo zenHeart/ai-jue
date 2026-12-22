@@ -2,7 +2,7 @@ import { execFileSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { isWithinRoot, type ArtifactResult, type Confirmation, type ConfirmContext as CoreConfirmContext } from "ai-jue-core";
+import { isWithinRoot, scopedArtifactKind, type ArtifactResult, type Confirmation, type ConfirmContext as CoreConfirmContext } from "ai-jue-core";
 import {
   detectArtifactKind,
   isCompatibleBundleLayout,
@@ -286,7 +286,10 @@ export async function confirm(
   _results: ArtifactResult[],
   context: ConfirmContext,
 ): Promise<Confirmation> {
-  const requestedKind = context.artifactKind ?? detectArtifactKind(context.artifactRoot);
+  const requestedKind = scopedArtifactKind(context, "workspace") ?? detectArtifactKind(context.artifactRoot);
+  if (context.scope === "user") {
+    return { target: TARGET, status: "unconfirmed", evidence: "Verify user skills and hooks in the OpenClaw workspace." };
+  }
   if (["compatible-bundle", "plugin", "bundle"].includes(requestedKind)) {
     return confirmCompatibleBundle(context);
   }

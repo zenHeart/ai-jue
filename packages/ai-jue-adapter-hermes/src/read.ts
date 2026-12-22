@@ -1,4 +1,4 @@
-import { mergeReadToolValues, readCapabilities, resolveReadArtifactKind, toCanonicalDocument } from "ai-jue-core";
+import { mergeReadToolValues, readCapabilities, resolveReadArtifactKind, scopedArtifactKind, toCanonicalDocument } from "ai-jue-core";
 import type { CanonicalDocument, ReadContext as CoreReadContext } from "ai-jue-core";
 import { context } from "./capabilities/context";
 import { cron } from "./capabilities/cron";
@@ -24,7 +24,7 @@ export type ReadContext = CoreReadContext;
 export async function read(readContext: ReadContext): Promise<CanonicalDocument> {
   const { artifactRoot, tools } = readContext;
   const kind = resolveReadArtifactKind(
-    readContext.artifactKind,
+    scopedArtifactKind(readContext, "workspace"),
     ["workspace", "skill-plugin", "plugin"] as const,
     () => detectArtifactKind(artifactRoot),
     "workspace",
