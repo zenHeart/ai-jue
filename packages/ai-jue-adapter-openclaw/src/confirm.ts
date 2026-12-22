@@ -110,27 +110,14 @@ function validateBundleStructure(root: string): string {
   return `${marker.format} marker ${path.relative(root, marker.manifest).split(path.sep).join("/")}`;
 }
 
-function pluginIdFromList(value: unknown, manifestName: string, root: string): string | undefined {
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const found = pluginIdFromList(item, manifestName, root);
-      if (found) return found;
-    }
-    return undefined;
-  }
-  if (!value || typeof value !== "object") return undefined;
-  const record = value as Record<string, unknown>;
-  const serialized = JSON.stringify(record);
-  const matchesName =
-    record.name === manifestName ||
-    record.id === manifestName ||
-    serialized.includes(root);
-  if (matchesName && typeof record.id === "string") return record.id;
-  for (const child of Object.values(record)) {
-    const found = pluginIdFromList(child, manifestName, root);
-    if (found) return found;
-  }
-  return undefined;
+/** A different installed plugin can have the expected format. Check one native record at a time. */
+function bundleId(record: unknown, name: string, version: string | undefined, format: string): string | undefined {
+  if (!record || typeof record !== "object") return;
+  const entry = record as Record<string, unknown>;
+  if (typeof entry.id !== "string" || !entry.id.trim() || (entry.name ?? entry.id) !== name) return;
+  if (version !== undefined && entry.version !== version) return;
+  if (entry.enabled !== true || entry.status !== "loaded") return;
+  if (entry.format === "bundle" && entry.bundleFormat === format) return entry.id;
 }
 
 async function confirmCompatibleBundle(context: ConfirmContext): Promise<Confirmation> {
@@ -147,9 +134,14 @@ async function confirmCompatibleBundle(context: ConfirmContext): Promise<Confirm
 
   const marker = bundleMarker(context.artifactRoot)!;
   let manifestName = "";
+  let version: string | undefined;
   try {
-    const manifest = JSON.parse(fs.readFileSync(marker.manifest, "utf8")) as { name?: unknown };
+    const manifest = JSON.parse(fs.readFileSync(marker.manifest, "utf8")) as { name?: unknown; version?: unknown };
     manifestName = typeof manifest.name === "string" ? manifest.name : "";
+    if (manifest.version !== undefined && (typeof manifest.version !== "string" || !manifest.version.trim())) {
+      return { target: TARGET, status: "failed", evidence: "Invalid bundle manifest version" };
+    }
+    version = manifest.version;
   } catch {
     return { target: TARGET, status: "failed", evidence: "bundle manifest contains invalid JSON" };
   }
@@ -200,42 +192,33 @@ async function confirmCompatibleBundle(context: ConfirmContext): Promise<Confirm
     );
     const help = plugins("install", "--help");
     const options = /(?:^|\s)--accept-capabilities(?=\s|$)/.test(help) ? ["--accept-capabilities"] : [];
-    const installOutput = plugins("install", context.artifactRoot, ...options);
-    const listOutput = plugins("list", "--json");
-    let listJson: unknown;
-    try {
-      listJson = JSON.parse(listOutput);
-    } catch {
+    plugins("install", context.artifactRoot, ...options);
+    const identify = (record: unknown) => bundleId(record, manifestName, version, marker.format);
+    const list = JSON.parse(plugins("list", "--json"));
+    const entries: unknown = Array.isArray(list) ? list : list?.plugins;
+    const ids = Array.isArray(entries)
+      ? entries.map(identify).filter((id): id is string => id !== undefined)
+      : [];
+    if (ids.length !== 1) {
       return {
         target: TARGET,
         status: "failed",
-        evidence: `openclaw plugins list --json returned non-JSON: ${listOutput.slice(0, 500)}`,
+        evidence: "Expected one loaded OpenClaw bundle matching the manifest name, version and format",
       };
     }
-    const pluginId = pluginIdFromList(listJson, manifestName, context.artifactRoot);
-    if (!pluginId) {
+    const [id] = ids;
+    const details = JSON.parse(plugins("inspect", id, "--json"));
+    if (identify(details?.plugin) !== id) {
       return {
         target: TARGET,
         status: "failed",
-        evidence: "OpenClaw plugin inventory is missing the installed manifest identity",
-      };
-    }
-    const inspectOutput = plugins("inspect", pluginId);
-    const evidence = `${installOutput}\n${listOutput}\n${inspectOutput}`;
-    if (
-      !/["']?format["']?\s*[:=]\s*["']?bundle/i.test(evidence) ||
-      !new RegExp(`["']?bundle\\s*format["']?\\s*[:=]\\s*["']?${marker.format}`, "i").test(evidence)
-    ) {
-      return {
-        target: TARGET,
-        status: "failed",
-        evidence: "OpenClaw inspect did not report the generated bundle marker format",
+        evidence: "OpenClaw plugin details differ from the expected loaded bundle",
       };
     }
     return {
       target: TARGET,
       status: "confirmed",
-      evidence: `openclaw plugins install → list --json → inspect confirmed Format: bundle (${structure}) in isolated profile`,
+      evidence: `openclaw plugins install → list --json → inspect --json confirmed a loaded bundle (${structure}) in isolated profile`,
     };
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error
