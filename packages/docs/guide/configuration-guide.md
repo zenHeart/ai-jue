@@ -33,3 +33,11 @@ npx jue apply --config ../project --adapter claude --check
 1. CommonJS 项目保留 `module.exports =`，在 `package.json` 声明了 `"type": "module"` 的项目选择 `export default`。按 Tab 选择 `codex` 或 `claude`，保存文件。
 2. 运行 **Check Updates**，预期退出码为 3。确认只有示例技能需要写入，再运行 **Apply Configuration**。在 Codex 查看 `.agents/skills/jue-sample/SKILL.md`，在 Claude Code 查看 `.claude/skills/jue-sample/SKILL.md`。
 3. 将配置里的 `jue-sample-v1` 改为 `jue-sample-v2`。检查差异，应用后再次检查，预期退出码为 0。新开会话调用 `jue-sample`，核对返回的标记。文件检查和客户端调用分别验收。
+
+### 给技能配上团队手册
+
+想让团队成员使用同一份手册连接时，先在空项目选 `claude`。在上例的 `skills:` **上一行**插入 `ai-mcp` 片段，让 `mcp` 与 `skills` 并列。已有 `mcp` 时只添加缺少的服务，先检查名称是否重复。
+
+1. 运行 **Check Updates**，确认包含 `.mcp.json`。应用后打开该文件，检查 `mcpServers` 中的服务名和地址。回到 `jue.config.js` 修改地址，再次检查应只列出手册配置的变化。
+2. `.invalid` 地址仅供核对文件。启动客户端前，换成团队批准的地址并重新应用，或从源文件和输出文件中移除示例项。凭据留在本机。用新会话查询一条已知条目，单独验证连接。
+3. 要同时交付指令、规则、命令、技能、子 Agent、Hooks 和 MCP，请[组合成团队预设](./creating-a-preset.md)，再[对照两端输出](./local-preset-development.md)。Codex 项目会提示 MCP 降级（`degraded`），保留现有项目配置。退出码 0 只说明目标文件符合写入计划。需要交付 MCP 时，先核对 [Codex 的用户级和插件路径](../agents/codex.md)。

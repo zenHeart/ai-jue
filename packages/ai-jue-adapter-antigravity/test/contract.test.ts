@@ -97,6 +97,49 @@ describe("antigravity plugin artifact", () => {
     }
   });
 
+  it.each([
+    ["project", ".agents", { command: "node" }, { url: "https://example.invalid" }],
+    ["user", ".gemini/config", { url: "https://example.invalid" }, { command: "node" }],
+    ["project", ".agents", {}, { command: "node", url: "https://example.invalid" }],
+    ["plugin", ".", { args: [] }, { url: "https://example.invalid" }],
+    ["plugin", ".", { env: {} }, { url: "https://example.invalid" }],
+    ["plugin", ".", { url: "https://example.invalid", command: "node" }, { command: "node" }],
+  ] as const)("stops before planning mixed MCP transports in %s (%j, %j)", async (kind, dir, prior, incoming) => {
+    const root = fs.mkdtempSync(path.join(__dirname, "mixed-"));
+    try {
+      const file = path.join(root, dir, "mcp_config.json");
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const original = JSON.stringify({ mcpServers: { handbook: prior } }, null, 2);
+      fs.writeFileSync(file, original);
+      await expect(write({ mcp: { servers: { handbook: incoming } } }, {
+        artifactRoot: root, scope: kind === "user" ? "user" : "project",
+        artifactKind: kind === "plugin" ? "plugin" : "project",
+        pluginManifest: { name: "team" },
+      })).rejects.toThrow(/handbook.*url.*command/);
+      expect(fs.readFileSync(file, "utf8")).toBe(original);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps unselected entries out of the transport check, including on a second apply", async () => {
+    const root = fs.mkdtempSync(path.join(__dirname, "unselected-"));
+    try {
+      const file = path.join(root, ".agents/mcp_config.json");
+      const keep = { url: "https://existing.invalid", args: [] };
+      fs.mkdirSync(path.dirname(file));
+      fs.writeFileSync(file, JSON.stringify({ mcpServers: { keep } }));
+      const web = { url: "https://handbook.example.invalid/mcp", headers: { "X-Demo": "marker" } };
+      const config = { mcp: { servers: { web } } };
+      const context = { artifactRoot: root, scope: "project" as const };
+      applyChangesOrThrow(root, await write(config, context));
+      expect(JSON.parse(fs.readFileSync(file, "utf8")).mcpServers).toEqual({ keep, web });
+      expect(await write(config, context)).toEqual([]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("writes and reads a plugin with its manifest", async () => {
     const root = path.join(FIXTURES_ROOT, "plugin");
     const canonical = await read({ artifactRoot: root, scope: "project", artifactKind: "plugin" });

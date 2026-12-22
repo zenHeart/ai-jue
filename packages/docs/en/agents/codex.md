@@ -23,7 +23,7 @@ skills, commands, tools, MCP config, hooks, assets, apps, and marketplace metada
 | `skills` / `commands` | `.agents/skills/*/SKILL.md` |
 | `agents` | `.codex/agents/*.toml` |
 | `hooks` | `.codex/hooks.json` or one canonical config form |
-| `mcp.servers` | project/user `.codex/config.toml`; Plugin `.mcp.json` |
+| `mcp.servers` | Read project `.codex/config.toml` (writes report `degraded`), read and write user `~/.codex/config.toml` and Plugin `.mcp.json` |
 | target-specific settings | `tools.codex` |
 | Artifact | project-native config or Codex Plugin (`.codex-plugin/plugin.json`) |
 | Confirm | Plugin: real `codex plugin marketplace add`+`plugin add`+`plugin list --json` (isolated `CODEX_HOME`); project/user: no equivalent native validator, honestly reports `unconfirmed` |

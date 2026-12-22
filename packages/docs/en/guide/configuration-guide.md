@@ -33,3 +33,11 @@ Create an empty `jue.config.js` and select the `jue-config` template with **Inse
 1. Keep `module.exports =` for CommonJS or select `export default` if `package.json` declares `"type": "module"`. Press Tab to choose `codex` or `claude`, then save the file.
 2. Run **Check Updates** and expect exit code 3. Confirm that only the sample skill is pending, then run **Apply Configuration**. Look for `.agents/skills/jue-sample/SKILL.md` in Codex or `.claude/skills/jue-sample/SKILL.md` in Claude Code.
 3. Change `jue-sample-v1` to `jue-sample-v2` in the configuration. Check for drift, apply and check again. Expect exit code 0. In a new session, invoke `jue-sample` and verify the returned marker separately from the file check.
+
+### Give the skill access to a team handbook
+
+To share a handbook connection, choose `claude` in the empty project above. Insert the `ai-mcp` snippet **on the line above** `skills:` so that `mcp` and `skills` are siblings. If you already have an `mcp` section, check for duplicate names and add only the missing server.
+
+1. Run **Check Updates** and look for `.mcp.json`. Apply, open the file and check the name and URL under `mcpServers`. Edit the URL in `jue.config.js` and check again. Only the handbook configuration should change.
+2. The `.invalid` URL is for checking files. Before starting the client, replace it with an approved endpoint and apply again, or remove the sample from both source and output. Keep credentials local. Verify connectivity separately by looking up a known entry in a fresh session.
+3. To share instructions, rules, commands, skills, subagents, hooks and MCP together, [create a team preset](./creating-a-preset.md) and [compare both outputs](./local-preset-development.md). Codex reports project MCP as `degraded` and leaves the project configuration in place. Exit code 0 only confirms that files match the write plan. For MCP delivery, review [Codex user and plugin paths](../agents/codex.md) first.

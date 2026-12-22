@@ -38,6 +38,8 @@ Codex reports `degraded` for rules, commands and MCP. Rules join the instruction
 
 Proceed only after accepting the differences and reviewing the hook and MCP configuration.
 
+Check for a server named `handbook` in the project’s `.mcp.json` first. Claude Code, WorkBuddy and Hermes merge fields by name in projects. WorkBuddy and Agy also merge fields in user settings. Switching a local command to HTTP can leave the old `command` and `args` alongside the new URL even when `--check` returns 0. If names collide, stop and compare a copy. Choose a distinct name for the example.
+
 ```bash
 npx jue apply --adapter claude --adapter codex
 npx jue apply --adapter claude --adapter codex --check

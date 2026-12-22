@@ -11,7 +11,7 @@ const cli = path.join(path.dirname(require.resolve("ai-jue/package.json")), "dis
 it.each([
   ["commonjs", "codex", ".agents"],
   ["module", "claude", ".claude"],
-])("applies the %s snippet to %s without replacing existing commands", (type, target, folder) => {
+])("applies the %s snippet to %s and checks project MCP delivery without replacing existing commands", (type, target, folder) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "jue-snippet-"));
   try {
     const cwd = path.join(home, "project");
@@ -28,15 +28,17 @@ it.each([
     fs.writeFileSync(command, "Original command marker");
     const config = path.join(cwd, "jue.config.js");
     expect(template.prefix).toBe("jue-config");
-    const body = template.body.join("\n")
+    const render = (lines: string[]) => lines.join("\n")
       .replace("${1|module.exports =,export default|}", type === "module" ? "export default" : "module.exports =")
       .replace("${2|codex,claude|}", target).replace("$2", target)
       .replace(/\$\{\d+:([^}]+)\}/g, "$1");
+    const body = render(template.body);
     fs.writeFileSync(config, body);
     const invoke = (status: number, ...args: string[]) => {
       const result = spawnSync(process.execPath, [cli, "apply", ...args], { cwd, env, encoding: "utf8", timeout: 15000 });
       expect(result.status, result.stdout + result.stderr).toBe(status);
       expect(fs.readFileSync(command, "utf8")).toBe("Original command marker");
+      return result.stdout + result.stderr;
     };
     const skill = path.join(cwd, folder, "skills/jue-sample/SKILL.md");
     invoke(3, "--check");
@@ -50,6 +52,36 @@ it.each([
     invoke(0, "--check");
     expect(fs.readFileSync(skill, "utf8")).toContain("jue-sample-v2");
     expect(fs.existsSync(path.join(cwd, folder === ".agents" ? ".claude" : ".agents", "skills"))).toBe(false);
+
+    const mcp = snippets["MCP Server Config"];
+    expect(mcp.prefix).toBe("ai-mcp");
+    const connection = render(mcp.body);
+    const file = path.join(cwd, ".mcp.json");
+    const previous = { keep: { command: "local-marker" } };
+    const original = JSON.stringify({ mcpServers: previous });
+    fs.writeFileSync(file, original);
+    const combined = body.replace("  skills:", connection + "\n  skills:").replace("jue-sample-v1", "jue-sample-v2");
+    if (target === "codex") {
+      fs.writeFileSync(config, combined);
+      expect(invoke(0, "--check")).toMatch(/capability=mcp level=degraded/);
+      invoke(0);
+      expect(fs.readFileSync(file, "utf8")).toBe(original);
+      expect(fs.existsSync(path.join(cwd, ".codex/config.toml"))).toBe(false);
+    } else {
+      for (const site of ["handbook", "updated"]) {
+        fs.writeFileSync(config, combined.replace("handbook.example", site + ".example"));
+        const before = fs.readFileSync(file, "utf8");
+        expect(invoke(3, "--check")).toContain(".mcp.json");
+        expect(fs.readFileSync(file, "utf8")).toBe(before);
+        invoke(0);
+        invoke(0, "--check");
+        expect(JSON.parse(fs.readFileSync(file, "utf8")).mcpServers).toEqual({
+          ...previous,
+          "jue-handbook": { type: "http", url: `https://${site}.example.invalid/mcp` },
+        });
+      }
+    }
+    expect(fs.readFileSync(skill, "utf8")).toContain("jue-sample-v2");
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

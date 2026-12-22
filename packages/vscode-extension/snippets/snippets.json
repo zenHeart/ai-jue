@@ -21,13 +21,13 @@
         "body": [
             "  mcp: {",
             "    servers: {",
-            "      '${1:server-name}': {",
-            "        command: '${2:uvx}',",
-            "        args: ['${3:mcp-server-package}']",
+            "      '${1:jue-handbook}': {",
+            "        type: 'http',",
+            "        url: '${2:https://handbook.example.invalid/mcp}'",
             "      }",
             "    }",
             "  },"
         ],
-        "description": "MCP Server Configuration"
+        "description": "Preview a Claude Code project MCP server above skills. Replace the sample URL before connecting."
     }
 }

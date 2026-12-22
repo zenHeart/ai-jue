@@ -1,3 +1,7 @@
+## [3.1.4] (2026-12-22)
+
+- Stop before writing a selected MCP server that mixes a URL with local process fields. Check the merged entry even if the file already matches the plan.
+
 ## [3.1.3] (2026-12-22)
 
 - Keep rule metadata in a stable order when converting an authored project rule in place.

@@ -38,6 +38,8 @@ Codex 对规则、命令和 MCP 都提示 `degraded`。规则合入指令，命�
 
 只在接受这些差异、审查过 Hook 和 MCP 之后执行。
 
+先检查项目的 `.mcp.json` 中是否有同名的 `handbook`。Claude Code、WorkBuddy 和 Hermes 的项目配置会按服务名合并字段。WorkBuddy 和 Agy 的用户配置也会合并字段。从本地命令改为 HTTP 后，即使 `--check` 返回 0，新地址旁也可能留有旧的 `command` 和 `args`。遇到重名先停下，在副本中比较，给示例另选名称。
+
 ```bash
 npx jue apply --adapter claude --adapter codex
 npx jue apply --adapter claude --adapter codex --check
