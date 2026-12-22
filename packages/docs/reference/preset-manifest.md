@@ -8,7 +8,7 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
   "name": "jue-preset-team",
   "version": "1.0.0",
   "files": ["AGENTS.md", "skills", "capabilities"],
-  "dependencies": { "jue-preset-base": "^3.1.15" },
+  "dependencies": { "jue-preset-base": "^3.1.16" },
   "ai": {
     "presets": ["base"],
     "capabilities": {
@@ -29,6 +29,10 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
 | `capabilities` | 否 | `Record<string, CapabilityRef>` | 外部叶子引用 |
 
 至少存在一项本地 Capability、`presets` 或 `capabilities`。
+
+团队预设依赖另一份预设时，在 `dependencies` 里安装对应的 npm 包，在 `ai.presets` 里列出要组合的名称。即使只依赖一个，也写成 `["base"]`。每个名称去掉首尾空白后必须有内容。只有本地资产时可以省略 `ai` 或使用 `"presets": []`。
+
+若预览报告 `jue-preset-team/package.json#ai.presets`，请在该预设的源包里修正列表，更新项目依赖，再用 `npx jue apply --adapter codex --dry-run` 核对团队指令和附件。此前若有遗漏，先对照原件再应用。
 
 ## `CapabilityRef`
 

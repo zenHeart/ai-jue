@@ -1,7 +1,8 @@
 import { lockedPackages } from './frozen';
 import path from 'path';
 import fs from 'fs';
-import { MergedConfig } from './config';
+import { ConfigError, type MergedConfig, PresetMetadataSchema } from './config';
+import { t } from './i18n';
 import { mergeConfigWithLayeredContext } from './merge';
 import { loadCapabilityRefs } from './capability-source';
 import type {
@@ -295,19 +296,6 @@ export async function resolvePreset(
   return loadPresetRecursive(presetName, userLanguage, [], sourceOptions);
 }
 
-function extractNestedPresets(packageJson: any): string[] {
-  const candidate =
-    packageJson?.ai?.presets;
-  if (!Array.isArray(candidate)) return [];
-  return candidate
-    .map((item: unknown) => String(item).trim())
-    .filter(Boolean);
-}
-
-function extractCapabilityRefs(packageJson: any): unknown {
-  return packageJson?.ai?.capabilities;
-}
-
 async function loadPresetRecursive(
   presetName: string,
   userLanguage: string | undefined,
@@ -335,13 +323,19 @@ async function loadPresetRecursive(
     const root = sourceOptions.baseDir ?? process.cwd();
     (sourceOptions.checkPackage ?? lockedPackages(root))(parentPresetPath ?? root, packageName, presetPath);
   }
-  const nestedPresets = extractNestedPresets(packageJson);
-  const capabilityRefs = extractCapabilityRefs(packageJson);
+  // Validate the complete list before resolving a child. Dropping an entry silently
+  // would make an incomplete team preset look up to date on the next check.
+  const metadata = PresetMetadataSchema.safeParse(packageJson.ai);
+  if (!metadata.success) {
+    const issue = metadata.error.issues[0];
+    const field = issue.path.map(key => typeof key === 'number' ? `[${key}]` : `.${String(key)}`).join('');
+    throw new ConfigError(`${packageName}/package.json#ai${field}: ${t('common.invalid_preset') || issue.message}`);
+  }
 
   let mergedConfig: MergedConfig = {};
   let mergedExtensions: Record<string, Record<string, unknown>> | undefined;
 
-  for (const nestedPresetName of nestedPresets) {
+  for (const nestedPresetName of metadata.data?.presets ?? []) {
     const nestedPreset = await loadPresetRecursive(
       nestedPresetName,
       userLanguage,
@@ -359,7 +353,7 @@ async function loadPresetRecursive(
   }
 
   const capabilityResult = await loadCapabilityRefs(
-    capabilityRefs,
+    metadata.data?.capabilities,
     presetPath,
     userLanguage,
     sourceOptions,

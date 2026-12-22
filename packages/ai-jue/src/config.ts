@@ -35,9 +35,17 @@ const CapabilityRefSchema = z.object({
   status: z.never().optional(),
 }).strict();
 
+const PresetNamesSchema = z.array(z.string().trim().min(1));
+
+// A leaf package can declare an empty dependency list. Project selections must be nonempty.
+export const PresetMetadataSchema = z.object({
+  presets: PresetNamesSchema.optional(),
+  capabilities: z.unknown().optional(),
+}).optional();
+
 const ConfigSchema = z
   .looseObject({
-    presets: z.array(z.string().trim().min(1)).min(1).optional(),
+    presets: PresetNamesSchema.min(1).optional(),
     runtimeDir: z.string().trim().min(1).optional(),
     extensions: z.array(z.string()).optional(),
     language: z.string().optional(),

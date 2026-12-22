@@ -4,6 +4,7 @@ const resources = {
   en: {
     translation: {
       common: {
+        invalid_preset: "Use an object for ai and an array of nonempty names for ai.presets.",
         invalid_selector: "Provide one nonempty value for --{{option}}.",
         invalid_source: "Provide one source name, for example --from claude.",
         empty_source: "No project assets found for {{source}}. Run jue inspect --assets at the project root and check the source files.",
@@ -192,6 +193,7 @@ const resources = {
         error: "错误: {{message}}",
         warning: "警告: {{message}}",
         success: "成功: {{message}}",
+        invalid_preset: "请将 ai 写成对象，ai.presets 写成由非空名称组成的数组。",
         invalid_selector: "请为 --{{option}} 指定一个非空值。",
         invalid_source: "请指定一个来源，例如 --from claude。",
         empty_source: "未找到 {{source}} 可读取的项目资产。请在项目根目录运行 jue inspect --assets 并核对来源文件。",

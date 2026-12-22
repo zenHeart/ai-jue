@@ -1,3 +1,7 @@
+## [3.1.16] (2026-12-22)
+
+- Require Jue 3.1.16 and check nested preset names when reviewing a team package.
+
 ## [3.1.15] (2026-12-22)
 
 - Require Jue 3.1.15 and check for conflicting shared instructions before adapting a team preset to multiple Agents.
