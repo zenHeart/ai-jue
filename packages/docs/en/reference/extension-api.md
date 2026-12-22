@@ -68,6 +68,8 @@ For project configuration, `jue apply --adapter <id>` matches the declared Adapt
 before trying conventional package names. Duplicate IDs or an explicitly selected
 package outside the allowlist stop the whole batch before any target files change.
 
+For `jue apply --from <source> --adapter <target>`, list both packages in `extensions` when you use an allowlist. Select the source by ID, alias or `package#adapterId`. Jue resolves packages relative to the configuration and reads native files from the workspace. It validates namespaced values from `read()` against the registered schemas before passing them to the target. An undeclared source, an unknown capability or an invalid value stops the conversion before writing.
+
 ## `Adapter`
 
 Declare relative paths in `metadata.skillRoots`. Use `categorized` for a single category layer. Set `readsProjectInstructions` when a project consumes the root `AGENTS.md` directly. The host keeps the original instructions outside the managed block.

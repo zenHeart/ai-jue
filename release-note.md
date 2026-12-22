@@ -1,9 +1,8 @@
-# Keep projected rules and subagents in sync with their preset
+# Preserve custom capabilities during direct conversion
 
-Jue records a local baseline for newly generated rules and subagents under .agents. Updates now reach Antigravity projects without treating generated files as originals. Preserve older files without a baseline and compare them before migration. The bilingual team preset example covers project instructions and all six built-in capabilities.
+Jue now passes namespaced values from the source Adapter to the target through the same schema checks used for configured capabilities. Earlier versions could report success while dropping a field. Review affected files against a backup before applying again.
 
-Project rules and subagents can still be edited after conversion in place. The Antigravity Adapter keeps rule metadata in a stable order and uses MCP URL and command fields for transport selection. Build plugins in a fresh directory to avoid retaining old fields.
+If your project sets `extensions`, list both source and target packages there. Select your trusted source by ID, alias or `package#adapterId`. An undeclared source or invalid capability stops conversion before writing.
 
-- ai-jue-adapter-antigravity@v3.1.3
-- ai-jue@v3.1.12
-- jue-preset-base@v3.1.12
+- ai-jue@v3.1.13
+- jue-preset-base@v3.1.13

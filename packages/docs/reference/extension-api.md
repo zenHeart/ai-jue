@@ -62,6 +62,8 @@ Capability 的 Extension 可以使用空的 `adapters` 数组；没有 Adapter �
 `jue apply --adapter <id>` 时，先从声明的包中匹配 ID，再尝试按约定解析包名。
 若多个包声明相同 ID，或显式选择的目标中有包未获准使用，整批停止，目标文件保持原样。
 
+执行 `jue apply --from <source> --adapter <target>` 时，若设置了 `extensions`，请同时声明来源包和目标包。来源可按 ID、别名或 `package#adapterId` 选择。Jue 从配置目录解析包，从工作区读取原生文件。来源 `read()` 返回的命名空间能力值经已注册的 Schema 校验后交给目标。来源未获准、能力未注册或值无效时，转换在写入前停止。
+
 ## `Adapter`
 
 `metadata.skillRoots` 声明项目和用户技能的相对路径。目录按类别再分一层时设置 `categorized`。项目直接使用根 `AGENTS.md` 时设置 `readsProjectInstructions`，宿主将用户原文保留在管理区外。

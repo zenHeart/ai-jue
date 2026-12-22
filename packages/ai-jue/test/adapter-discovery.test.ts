@@ -29,6 +29,7 @@ function writeAdapterPackage(
     id?: string;
     aliases?: string[];
     discovery?: string[];
+    instructions?: string;
     secondAdapter?: boolean;
     secondAdapterId?: string;
   } = {},
@@ -63,7 +64,7 @@ function writeAdapterPackage(
       discovery: ${JSON.stringify(options.discovery ?? [".thirdparty"])},
     },
     capabilities: ${JSON.stringify(capabilities)},
-    read: async () => ({}),
+    read: async () => (${JSON.stringify(options.instructions ? { context: { global: options.instructions } } : {})}),
     write: async () => [],
     confirm: async () => ({ target: ${JSON.stringify(id)}, status: "unconfirmed" }),
   })`;
@@ -149,6 +150,32 @@ describe("Adapter metadata discovery", () => {
         spawnSync: () => { throw new Error("Unexpected Adapter installation"); },
       });
       expect(process.exitCode).toBe(code);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
+  it.each([
+    ["codex", 0], ["portable", 0], ["custom-provider#codex", 0], ["other-provider", 1],
+  ] as const)("uses only declared providers for --from %s", async (from, code) => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-source-");
+    const config = path.join(root, "config");
+    const name = writeAdapterPackage(config, {
+      name: "custom-provider", id: "codex", aliases: ["portable"], instructions: "Team instructions",
+    });
+    writeAdapterPackage(root, { name: "other-provider", instructions: "Unlisted" });
+    writeAdapterPackage(root, { name: "ai-jue-adapter-custom-provider", id: "codex", instructions: "Shadow" });
+    fs.writeFileSync(path.join(config, "jue.config.js"),
+      "module.exports = " + JSON.stringify({ extensions: [name, "ai-jue-adapter-claude"] }));
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      await handler({ from, adapter: ["claude"], config } as any);
+      expect(process.exitCode).toBe(code);
+      const target = path.join(root, "CLAUDE.md");
+      if (code === 0) expect(fs.readFileSync(target, "utf8")).toContain("Team instructions");
+      else expect(fs.existsSync(target)).toBe(false);
     } finally {
       process.chdir(originalCwd);
     }

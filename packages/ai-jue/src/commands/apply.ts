@@ -8,7 +8,7 @@ import fs from "fs";
 import chokidar from "chokidar";
 import { spawnSync } from "child_process";
 import { loadConfig, MergedConfig } from "../config";
-import { resolveFinalConfig } from "../resolver";
+import { attachExtensionValues, resolveFinalConfig } from "../resolver";
 import pc from "picocolors";
 import ora from "ora";
 import { createInterface } from "readline/promises";
@@ -162,6 +162,21 @@ export function filterEnabledAdapters(
     const adapter = catalog?.resolveAdapter(adapterName);
     return isTargetEnabled(config, adapter?.id ?? packageName, adapter?.metadata);
   });
+}
+
+function declaredExtensionsOf(config: MergedConfig): string[] | null {
+  return Array.isArray(config.extensions)
+    ? config.extensions.map(entry => entry.trim()).filter(Boolean)
+    : null;
+}
+
+/** Match the source against the same project allowlist as the targets before reading files. */
+function sourceAdapterFor(from: string, config: MergedConfig, baseDir: string) {
+  const declared = declaredExtensionsOf(config);
+  if (!declared) return loadAdapterSelection(resolveAdapterAlias(from, baseDir), baseDir);
+  const source = loadAdapterCatalog(declared.map(adapterPackageName), baseDir).resolveAdapter(from);
+  if (!source) throw new Error(t("commands.apply.source_not_declared", { source: from }));
+  return source;
 }
 
 function resolveDeclaredPackageName(selection: string, baseDir: string = process.cwd()): string {
@@ -634,12 +649,7 @@ async function runAdapters(
   const spinner = ora(t("commands.apply.finding_adapters")).start();
   const cwd = options.baseDir ?? process.cwd();
   const discoveredPackages = options.frozen ? [] : await findAdapterPackageNames(cwd);
-  const declaredExtensions = Array.isArray(config.extensions)
-    ? config.extensions
-        .filter((entry): entry is string => typeof entry === "string")
-        .map((entry) => entry.trim())
-        .filter(Boolean)
-    : null;
+  const declaredExtensions = declaredExtensionsOf(config);
   const declaredPackages = declaredExtensions
     ? declaredExtensions.map((entry) => {
         const selector = adapterPackageName(entry);
@@ -1049,10 +1059,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         if (frozen) {
           throw new Error(t("commands.apply.from_frozen_error"));
         }
-        const sourceAdapter = loadAdapterSelection(
-          resolveAdapterAlias(from, process.cwd()),
-          process.cwd(),
-        );
+        const sourceAdapter = sourceAdapterFor(from, config, configRoot);
         const tools: Record<string, Record<string, unknown>> = {};
         const canonical = await sourceAdapter.read({
           artifactRoot: workspace,
@@ -1072,6 +1079,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           tools: { ...tools, ...(config.tools ?? {}) },
           language: runtimeLang || config.language,
         } as MergedConfig;
+        attachExtensionValues(finalConfig, canonical.extensions);
       } else {
         const checkPackage = frozen ? lockedPackages(configRoot) : undefined;
         if (checkPackage) {
