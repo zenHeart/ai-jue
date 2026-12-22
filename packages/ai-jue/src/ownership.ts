@@ -72,6 +72,7 @@ export interface OwnershipOptions {
   home: string;
   runtimeDir?: string;
   source: string;
+  authored?: ReadonlyMap<string, string>;
 }
 
 /** Keep receipts per physical asset so overlapping Adapters share one baseline. */

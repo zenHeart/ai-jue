@@ -132,6 +132,11 @@ function selectDualModeEntries(
   ];
 }
 
+interface ProjectInputs {
+  generated(file: string): boolean;
+  authored(section: string, name: string, body: string): void;
+}
+
 async function loadNamedAssetDir(
   config: MergedConfig,
   dirPath: string,
@@ -139,7 +144,7 @@ async function loadNamedAssetDir(
   preferredFiles: string[],
   userLanguage?: string,
   selected?: ReadonlySet<string>,
-  generated?: (path: string) => boolean,
+  inputs?: ProjectInputs,
 ): Promise<void> {
   if (!assetStat(dirPath)) return;
 
@@ -150,8 +155,8 @@ async function loadNamedAssetDir(
   await Promise.all(
     assetEntries.map(async ({ entry, assetName }) => {
       if (selected?.size && !selected.has(assetName)) return;
-      if (entry.isDirectory() && section === 'skills' && generated?.('skills/' + assetName)) return;
-      if (entry.isFile() && section !== 'skills' && generated?.(section + '/' + entry.name)) return;
+      if (entry.isDirectory() && section === 'skills' && inputs?.generated('skills/' + assetName)) return;
+      if (entry.isFile() && section !== 'skills' && inputs?.generated(section + '/' + entry.name)) return;
       const directory = entry.isDirectory() ? path.join(dirPath, entry.name) : undefined;
       const file = directory ? findLocalizedFile(directory, preferredFiles, userLanguage) : path.join(dirPath, entry.name);
       if (!file) return;
@@ -161,6 +166,8 @@ async function loadNamedAssetDir(
         directory && section === 'agents' ? readJsonIfExists(path.join(directory, 'index.json')) : {},
         directory && section === 'skills' ? loadAssetBundle(directory) : {},
       ]);
+      if (entry.isFile() && entry.name === assetName + '.md')
+        inputs?.authored(section, assetName, body);
       const { attributes, content } = parseMarkdownWithFrontmatter(body);
       (config[section] ??= {})[assetName] = {
         ...metadata,
@@ -241,11 +248,11 @@ async function loadMcpConfig(config: MergedConfig, dirPath: string): Promise<voi
   config.mcp = await readJsonIfExists(mcpPath);
 }
 
-export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, selected?: ReadonlySet<string>, shared = false, generated?: (path: string) => boolean): Promise<MergedConfig> {
+export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, selected?: ReadonlySet<string>, shared = false, inputs?: ProjectInputs): Promise<MergedConfig> {
   const config: MergedConfig = {};
 
   if (selected) {
-    await loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], userLanguage, selected, generated);
+    await loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], userLanguage, selected, inputs);
     return config;
   }
   if (!config.context) config.context = {};
@@ -256,9 +263,9 @@ export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, 
   }
 
   await Promise.all([
-    loadNamedAssetDir(config, path.join(dirPath, 'rules'), 'rules', ['prompt.md', 'AGENTS.md'], userLanguage, undefined, generated),
-    loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], userLanguage, undefined, generated),
-    loadNamedAssetDir(config, path.join(dirPath, 'agents'), 'agents', ['prompt.md', 'AGENTS.md'], userLanguage, undefined, generated),
+    loadNamedAssetDir(config, path.join(dirPath, 'rules'), 'rules', ['prompt.md', 'AGENTS.md'], userLanguage, undefined, inputs),
+    loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], userLanguage, undefined, inputs),
+    loadNamedAssetDir(config, path.join(dirPath, 'agents'), 'agents', ['prompt.md', 'AGENTS.md'], userLanguage, undefined, inputs),
     loadNamedAssetDir(config, path.join(dirPath, 'commands'), 'commands', ['prompt.md'], userLanguage),
     loadHooks(config, path.join(dirPath, 'hooks'), userLanguage),
     !shared && loadToolConfigs(config, path.join(dirPath, 'tools')),

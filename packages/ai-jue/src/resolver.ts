@@ -10,7 +10,7 @@ import path from 'path';
 import fs from 'fs';
 import { normalizeConfig } from './normalize';
 import { layeredInstructions, mergeConfigWithLayeredContext } from './merge';
-import { resolvePathWithinRoot, stripManagedBlock, stripManagedBlocksPreservingText, toCanonicalDocument } from 'ai-jue-core';
+import { hashArtifactContent, resolvePathWithinRoot, stripManagedBlock, stripManagedBlocksPreservingText, toCanonicalDocument } from 'ai-jue-core';
 import { assertProjectInputs } from './frozen';
 import { isProjectMarkdown, ASSET_DIR, CONFIG_FILE, userHome } from './paths';
 import {
@@ -29,6 +29,7 @@ export interface ResolveFinalConfigOptions extends CapabilitySourceOptions {
   /** Directory that owns jue.config.js and .agents/. Defaults to cwd. */
   configRoot?: string;
   home?: string;
+  authored?: Map<string, string>;
 }
 
 /**
@@ -39,7 +40,7 @@ export async function resolveFinalConfig(
   userConfig: MergedConfig,
   sourceOptions: ResolveFinalConfigOptions = {},
 ): Promise<MergedConfig> {
-  const { configRoot = process.cwd(), ...options } = sourceOptions;
+  const { configRoot = process.cwd(), authored, ...options } = sourceOptions;
   const capabilitySourceOptions = { baseDir: configRoot, ...options };
   const home = userHome(options.home);
   const store = ownership(configRoot, path.relative(configRoot, home) ? 'project' : 'user', {
@@ -84,11 +85,16 @@ export async function resolveFinalConfig(
 
   const local = resolvePathWithinRoot(configRoot, ASSET_DIR, { rejectSymlinks: true });
   if (fs.existsSync(local)) {
-    const assets = await loadAssetsFromDir(local, contentLanguage, sourceOptions.selectedSkills, true,
-      file => {
+    const assets = await loadAssetsFromDir(local, contentLanguage, sourceOptions.selectedSkills, true, {
+      generated(file) {
         const relative = ASSET_DIR + '/' + file;
         return store.generated(relative, isProjectMarkdown(relative));
-      });
+      },
+      authored(section, name, body) {
+        if ((section === 'rules' || section === 'agents') && !userConfig[section]?.[name])
+          authored?.set(ASSET_DIR + '/' + section + '/' + name + '.md', hashArtifactContent(body));
+      },
+    });
     // A missing receipt can mean either an original or a stale projection.
     // Never let the latter silently shadow a new upstream version.
     for (const [name, localSkill] of Object.entries(assets.skills ?? {})) {

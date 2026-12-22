@@ -1023,6 +1023,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         assertCommitted(configRoot, path.join(configRoot, CONFIG_FILE));
       const config: MergedConfig = starter ? {} : await loadConfig(configRoot);
       const ownership = runtime.personalSkillsOnly ? undefined : {
+        authored: new Map<string, string>(),
         home, runtimeDir: configRoot === workspace ? config.runtimeDir : undefined,
         source: starter ? "jue-preset-base" : from ? workspace + "#" + from : configRoot,
       };
@@ -1087,6 +1088,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         }
         registry = loadCapabilityRegistry(config.extensions ?? [], configRoot);
         finalConfig = await resolveFinalConfig(config, {
+          authored: ownership?.authored,
           frozen, checkPackage,
           selectedSkills: runtime.renderNames ? new Set(runtime.renderNames) : names ?? (grokOnly ? new Set<string>() : undefined),
           home,

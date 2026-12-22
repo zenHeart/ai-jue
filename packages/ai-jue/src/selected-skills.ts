@@ -39,6 +39,9 @@ export function planAssetReceipts(
   for (const change of markdown) {
     if (change.scope !== "project" || change.ownership !== "full" || change.kind === "delete")
       throw new Error("Review project file ownership before removing or replacing " + change.path);
+    // Native formatting of this exact input keeps it author-owned and visible to Git.
+    if (change.kind === "update" && change.beforeHash && options.source === context.artifactRoot &&
+        options.authored?.get(change.path) === change.beforeHash) continue;
     const receipt = store.plan(change.path, [change], preview);
     if (receipt) {
       receipts.push(receipt);
