@@ -152,6 +152,10 @@ function verifyTeamPreset() {
     jue(page, command + " --check", cwd);
     for (const [file, marker] of Object.entries(expected))
       assert.ok(read(path.join(cwd, file)).includes(marker), names + ": " + file);
+    if (names === "antigravity") {
+      const { mcpServers } = JSON.parse(read(path.join(cwd, ".agents/mcp_config.json")));
+      assert.deepEqual(mcpServers.handbook, { url: "https://handbook.example.invalid/mcp" });
+    }
     if (page) {
       assert.ok(read(path.join(cwd, "AGENTS.md")).includes(context));
       assert.ok(!fs.existsSync(path.join(cwd, ".codex/config.toml")));

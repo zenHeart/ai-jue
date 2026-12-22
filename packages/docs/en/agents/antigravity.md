@@ -18,6 +18,8 @@ Jue maps Google Antigravity project, user, and plugin surfaces through the
 | hooks | `hooks.json` named event groups | Implemented |
 | mcp | `mcp_config.json` and `mcpServers` | Implemented |
 
+When packaging the [team preset](../guide/creating-a-preset.md) as a plugin, keep `AGENTS.md` in the project. Agy 1.6.2 infers HTTP from `url` and stdio from `command` (strict validation on 2026-12-22). The Adapter omits the matching `type` when writing. Existing directories can retain older fields. Generate upgrades in a fresh directory, compare server names, addresses and local options, then run strict validation below.
+
 Project and user component paths follow Antigravity's customization discovery.
 Plugin directories use the same component names at the plugin root and include
 `plugin.json`.

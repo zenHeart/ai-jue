@@ -1,3 +1,7 @@
+## [3.1.3] (2026-12-22)
+
+- Omit redundant HTTP and stdio transport labels when writing MCP servers so Agy can validate the generated plugin in strict mode.
+
 ## [3.1.2] (2026-12-22)
 
 - Keep user assets under .gemini/config when a plugin manifest is present in the home directory.

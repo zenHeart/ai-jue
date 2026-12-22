@@ -26,6 +26,8 @@ npx jue apply --adapter antigravity
 | hooks | `hooks.json` 中按事件命名的分组 |
 | mcp | `mcp_config.json` 中的 `mcpServers` |
 
+把[团队预设](../guide/creating-a-preset.md)打成插件时，将项目指令 `AGENTS.md` 留在项目。Agy 1.6.2 根据 `url` 识别 HTTP，根据 `command` 识别 stdio（2026-12-22 严格校验）。适配器写入时省去对应的 `type`。已有目录可能保留旧字段，升级时请在新空目录生成插件，对照两个版本的服务名、地址和本地选项，再运行下方严格校验。
+
 项目和用户配置的自动确认状态均为 `unconfirmed`。在 Antigravity 桌面端重新加载工作区，打开技能菜单，核对名称和描述，再调用技能并检查附件中的示例内容。用户级技能还应在另一个空项目中可见。MCP 凭据使用运行时变量引用，例如 `${AGY_TOKEN}`。
 
 ## 生成插件并在 Agy 中安装

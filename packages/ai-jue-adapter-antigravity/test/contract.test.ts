@@ -73,6 +73,30 @@ defineAdapterContractSuite({
 });
 
 describe("antigravity plugin artifact", () => {
+  it("projects MCP transports through url and command without changing the source or other servers", async () => {
+    const root = fs.mkdtempSync(path.join(__dirname, "transport-"));
+    try {
+      const file = path.join(root, "mcp_config.json");
+      const keep = { command: "existing" };
+      fs.writeFileSync(file, JSON.stringify({ mcpServers: { keep } }));
+      const web = { url: "https://handbook.example.invalid/mcp" };
+      const local = { command: "node", args: ["sample.js"] };
+      const servers = { web: { ...web, type: "http" }, local: { ...local, type: "stdio" } };
+      const context = {
+        artifactRoot: root, scope: "project" as const, artifactKind: "plugin",
+        pluginManifest: { name: "team", version: "0.1.0" },
+      };
+      applyChangesOrThrow(root, await write({ mcp: { servers } }, context));
+      expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual({ mcpServers: { keep, web, local } });
+      expect((await read(context)).mcp?.servers).toEqual({ keep, web, local });
+      expect(servers.web.type).toBe("http");
+      expect(servers.local.type).toBe("stdio");
+      expect(await write({ mcp: { servers } }, context)).toEqual([]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("writes and reads a plugin with its manifest", async () => {
     const root = path.join(FIXTURES_ROOT, "plugin");
     const canonical = await read({ artifactRoot: root, scope: "project", artifactKind: "plugin" });
