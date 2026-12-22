@@ -1,8 +1,7 @@
-# Keep team instructions when a nested preset is misconfigured
+# Preserve Agy MCP settings during transport changes
 
-Earlier versions could skip a dependency or coerce its name and report an incomplete projection as up to date. Jue now stops before applying a malformed preset and reports the package and field.
+The Antigravity Adapter now checks the resulting server entry before writing project, user or plugin files. If a selected server combines a URL with command, args or env, preview and apply stop and identify the server. The check also detects a mixed entry left by an earlier run.
 
-In the source package.json use an object for ai and an array of nonempty names for ai.presets, even for a single dependency. Update the dependency in the consuming project, preview the affected targets and compare against the original instructions and attachments before applying. Presets with no dependencies can omit the list or use an empty array.
+Back up mcp_config.json and compare the source and destination. Use distinct names to keep both transports. Review the fields before retrying and validate the generated plugin with Agy.
 
-- ai-jue@v3.1.16
-- jue-preset-base@v3.1.16
+- ai-jue-adapter-antigravity@v3.1.4

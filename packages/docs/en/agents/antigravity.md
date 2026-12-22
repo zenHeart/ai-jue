@@ -22,6 +22,8 @@ Jue maps Google Antigravity project, user, and plugin surfaces through the
 
 When packaging the [team preset](../guide/creating-a-preset.md) as a plugin, keep `AGENTS.md` in the project. Agy 1.6.2 infers HTTP from `url` and stdio from `command` (strict validation on 2026-12-22). The Adapter omits the matching `type` when writing. Existing directories can retain older fields. Generate upgrades in a fresh directory, compare server names, addresses and local options, then run strict validation below.
 
+When changing an MCP server from a local command to HTTP or back, preview first. The Adapter stops before writing if a selected server would combine `url` with `command`, `args` or `env`, even with an empty list or map. Check the source and the existing entry in `mcp_config.json`. Use a different server name to keep both, or back up the file and reconcile the fields before retrying.
+
 Project and user component paths follow Antigravity's customization discovery.
 Plugin directories use the same component names at the plugin root and include
 `plugin.json`.

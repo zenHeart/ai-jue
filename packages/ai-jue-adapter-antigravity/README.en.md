@@ -8,6 +8,8 @@ Google Antigravity (`agy`) Adapter for the Canonical DSL.
 npm install -D ai-jue-adapter-antigravity
 ```
 
+When changing an MCP server from a local command to HTTP or back, preview first. The Adapter stops before writing if a selected server would combine `url` with `command`, `args` or `env`, even with an empty list or map. Check the source and the existing entry in `mcp_config.json`. Use a different server name to keep both, or back up the file and reconcile the fields before retrying.
+
 ## Native surface
 
 | Artifact | Root | Capabilities |
