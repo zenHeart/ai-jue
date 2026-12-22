@@ -168,13 +168,7 @@ function resolveExplicitAuthor(explicit: Record<string, unknown> | undefined) {
   return undefined;
 }
 
-/**
- * Minimal plugin identity for Claude/Codex manifests when tools.* does not
- * supply one. Always includes `author` — `claude plugin validate --strict`
- * (RFC-0002's native confirmation path) reports a missing-author warning as
- * a failure, so a manifest without one can never pass native confirmation.
- */
-export function resolvePluginManifest(
+function explicitPluginManifest(
   config: Record<string, unknown> | null | undefined,
   adapterShort: string,
 ): PluginManifestIdentity | undefined {
@@ -196,6 +190,26 @@ export function resolvePluginManifest(
     };
   }
 
+  return undefined;
+}
+
+/**
+ * Minimal plugin identity for Claude/Codex manifests when tools.* does not
+ * supply one. Always includes `author` — `claude plugin validate --strict`
+ * (RFC-0002's native confirmation path) reports a missing-author warning as
+ * a failure, so a manifest without one can never pass native confirmation.
+ */
+export function resolvePluginManifest(
+  config: Record<string, unknown> | null | undefined,
+  adapterShort: string,
+): PluginManifestIdentity | undefined {
+  return explicitPluginManifest(config, adapterShort) ?? defaultPluginManifest(config, adapterShort);
+}
+
+function defaultPluginManifest(
+  config: Record<string, unknown> | null | undefined,
+  adapterShort: string,
+): PluginManifestIdentity | undefined {
   const presets = config?.presets;
   const presetName =
     (Array.isArray(presets) && typeof presets[0] === "string" && presets[0]) ||
@@ -239,10 +253,12 @@ export function resolveBundlePluginManifest(
   config: Record<string, unknown> | null | undefined,
   adapterShort: string,
 ): PluginManifestIdentity | undefined {
+  // A derived name must never mask an explicit manifest later in the shared writer order.
   return (
-    resolvePluginManifest(config, "claude") ??
-    resolvePluginManifest(config, "codex") ??
-    resolvePluginManifest(config, adapterShort)
+    explicitPluginManifest(config, "claude") ??
+    explicitPluginManifest(config, "codex") ??
+    explicitPluginManifest(config, adapterShort) ??
+    defaultPluginManifest(config, "codex")
   );
 }
 
@@ -263,7 +279,7 @@ export function resolveApplyPluginManifest(
     return undefined;
   }
   const key = adapterShort;
-  if (key === "antigravity") {
+  if (key === "antigravity" || artifactKind === "skill-plugin") {
     return withoutVariables(resolvePluginManifest(config, key) ?? resolvePluginManifest({}, "codex"));
   }
   return withoutVariables(resolveBundlePluginManifest(config, adapterShort));

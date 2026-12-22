@@ -63,6 +63,10 @@ Bundle 映射要点（官方）：
 
 ## 3. 转换边界
 
+生成 `compatible-bundle` 时，用 `tools.openclaw.bundleAdapter` 指定已安装的插件适配器。先按 Claude、Codex 的顺序找显式插件声明，再使用 `tools.openclaw.pluginManifest`，最后才从预设推导。核对受委托适配器生成的清单和 OpenClaw 的插件列表。
+
+确认时，Jue 在临时配置中读取本机 `openclaw plugins install --help`，只在帮助列出 `--accept-capabilities` 时传入该选项。安装后核对清单中的插件身份和 `plugins inspect` 的格式。
+
 - Workspace MCP 保持在项目级 Artifact 之外，保护用户的全局 `openclaw.json`。
 - `compatible-bundle` 默认通过 `tools.openclaw.bundleAdapter` 选择 Extension。
   旧配置中的 `bundleFormat: "claude" | "codex" | "auto"` 会在合并配置

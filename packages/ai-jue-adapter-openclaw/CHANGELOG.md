@@ -1,3 +1,7 @@
+## [3.0.2] (2026-12-22)
+
+- Check local install options before confirming a compatible bundle. Verify the installed identity and bundle format in an isolated profile.
+
 ## [3.0.1] (2026-12-22)
 
 - Keep user operations in .openclaw/workspace and reject user bundle writes before delegation. Confirm user skills and hooks in OpenClaw.

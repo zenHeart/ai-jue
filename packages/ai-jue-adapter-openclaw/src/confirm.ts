@@ -193,24 +193,15 @@ async function confirmCompatibleBundle(context: ConfirmContext): Promise<Confirm
     }
     fs.mkdirSync(profileDir);
     createdProfile = true;
-    const installOutput = execFileSync(
-      "openclaw",
-      [
-        "--profile",
-        profile,
-        "plugins",
-        "install",
-        context.artifactRoot,
-        "--force",
-        "--accept-capabilities",
-      ],
+    // Older CLIs reject unknown options. Choose the invocation before any install side effect.
+    const plugins = (...args: string[]) => execFileSync(
+      "openclaw", ["--profile", profile, "plugins", ...args],
       { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: verification.env },
     );
-    const listOutput = execFileSync(
-      "openclaw",
-      ["--profile", profile, "plugins", "list", "--json"],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: verification.env },
-    );
+    const help = plugins("install", "--help");
+    const options = /(?:^|\s)--accept-capabilities(?=\s|$)/.test(help) ? ["--accept-capabilities"] : [];
+    const installOutput = plugins("install", context.artifactRoot, ...options);
+    const listOutput = plugins("list", "--json");
     let listJson: unknown;
     try {
       listJson = JSON.parse(listOutput);
@@ -229,11 +220,7 @@ async function confirmCompatibleBundle(context: ConfirmContext): Promise<Confirm
         evidence: "OpenClaw plugin inventory is missing the installed manifest identity",
       };
     }
-    const inspectOutput = execFileSync(
-      "openclaw",
-      ["--profile", profile, "plugins", "inspect", pluginId],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: verification.env },
-    );
+    const inspectOutput = plugins("inspect", pluginId);
     const evidence = `${installOutput}\n${listOutput}\n${inspectOutput}`;
     if (
       !/["']?format["']?\s*[:=]\s*["']?bundle/i.test(evidence) ||

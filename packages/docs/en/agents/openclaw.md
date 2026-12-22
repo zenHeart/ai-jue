@@ -65,6 +65,10 @@ Bundle mapping highlights:
 
 ## 3. Conversion boundary
 
+For a `compatible-bundle`, choose an installed writer with `tools.openclaw.bundleAdapter`. Jue looks for an explicit Claude manifest, then Codex, then `tools.openclaw.pluginManifest`, before deriving a name from the preset. Check the generated manifest and the OpenClaw plugin inventory.
+
+During confirmation, Jue checks the local `openclaw plugins install --help` in a temporary profile and passes `--accept-capabilities` only if listed. It checks the installed plugin identity and the format reported by `plugins inspect`.
+
 - Workspace MCP stays outside the project-level Artifact, protecting the
   user's global `openclaw.json`.
 - `compatible-bundle` selects an Extension through

@@ -236,6 +236,29 @@ describe("resolveBundlePluginManifest", () => {
 });
 
 describe("resolveApplyPluginManifest", () => {
+  it.each([
+    ["codex", "plugin"],
+    ["openclaw", "compatible-bundle"],
+    ["hermes", "skill-plugin"],
+  ])("honors the explicit %s manifest before preset defaults", (key, kind) => {
+    const pluginManifest = { name: "team-pack", version: "4.5.6", description: "Shared checklist" };
+    const tools = { [key]: { pluginManifest } };
+    for (const presets of [[], ["team"]]) {
+      expect(resolveApplyPluginManifest({ tools, presets }, key, kind)).toMatchObject(pluginManifest);
+    }
+  });
+
+  it("keeps the Hermes skill pack independent of the shared bundle", () => {
+    const config = { presets: ["team"], tools: {
+      claude: { pluginManifest: { name: "shared" } },
+      hermes: { pluginManifest: { name: "personal", version: "1.2.0" } },
+    } };
+    expect(resolveApplyPluginManifest(config, "hermes", "skill-plugin")).toMatchObject({
+      name: "personal", version: "1.2.0",
+    });
+    expect(resolveApplyPluginManifest(config, "codex", "plugin")?.name).toBe("shared");
+  });
+
   it("uses the Agy plugin identity even when another adapter has a manifest", () => {
     const config = { tools: {
       claude: { pluginManifest: { name: "claude-only" } },

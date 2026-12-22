@@ -46,6 +46,8 @@ recorded by the Adapter documentation.
 
 ## 3. Conversion boundary
 
+To distribute Hermes skills, set `name`, `version` and `description` in `tools.hermes.pluginManifest`. Preview with `jue apply --adapter hermes --artifact skill-plugin --dry-run`. After applying, check the name and version in `plugin.yaml`. Hermes keeps its own plugin identity even when other Agents have manifests.
+
 - Hermes general plugins may register Python tools/hooks/commands/platforms;
   `skill-plugin` selects the `register_skill` capability as a lightweight
   distribution surface for Canonical skills, keeping the distributed text

@@ -34,6 +34,8 @@ With `--scope user`, Jue updates the named [MCP servers](https://developers.open
 
 ## 3. Conversion boundary
 
+To package a team preset, set `name` and `version` in `tools.codex.pluginManifest`. Check the output directory and verify `.codex-plugin/plugin.json`. Shared plugin manifests use an explicit Claude name first, then an explicit Codex name, before deriving one from the first preset.
+
 `AGENTS.md` scope must survive conversion. App/runtime tools, marketplace
 metadata and authorization are preserved by the Adapter or handled as Artifact install
 facets. Jue manages one hook representation per layer.
