@@ -32,10 +32,10 @@ describe('adapter capability snapshot', () => {
         },
       },
       skills: {
-        review: { content: 'Review skill content', description: 'Review skill' },
+        review: { content: 'Return the skill marker.', description: 'Identify the skill' },
       },
       commands: {
-        review: { prompt: 'Run review flow', description: 'Review command', triggers: ['/review'] },
+        review: { prompt: 'Return the command marker.', description: 'Identify the command', triggers: ['/review'] },
       },
       hooks: {
         'pre-commit': 'npm test',
@@ -49,7 +49,7 @@ describe('adapter capability snapshot', () => {
         claude: { permissions: { allow: ['Read'] } },
       },
       agents: {
-        reviewer: { prompt: 'Review as agent', skills: ['review'] },
+        reviewer: { prompt: 'Report the marker from the review skill.', skills: ['review'] },
       },
     };
 

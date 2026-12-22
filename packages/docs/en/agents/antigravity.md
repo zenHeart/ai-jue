@@ -37,7 +37,7 @@ Start in an empty folder named `asset-repo`. Run `npm init -y` and `npm install 
 module.exports = {
   extensions: ["ai-jue-adapter-antigravity"],
   skills: {
-    review: { name: "review", description: "Review a change.", prompt: "Review the change." }
+    review: { name: "review", description: "Identify the installed Jue plugin skill.", prompt: "Return jue-plugin-marker." }
   },
   tools: {
     antigravity: { pluginManifest: { name: "my-jue-plugin", version: "0.1.0" } }
@@ -63,7 +63,7 @@ agy plugin install .
 agy plugin list --json
 ```
 
-Look for `my-jue-plugin`, version `0.1.0`, `enabled: true` and the `review` skill. For plugins with MCP servers, keep both names short to leave room for tool names. If strict validation flags the prefix length, shorten the plugin or server name and validate again. Use runtime references such as `${AGY_TOKEN}` for credentials.
+Look for `my-jue-plugin`, version `0.1.0`, `enabled: true` and the `review` skill. To verify invocation, start a fresh session, select the plugin’s `review` skill and check for `jue-plugin-marker` in the response. For plugins with MCP servers, keep both names short to leave room for tool names. If strict validation flags the prefix length, shorten the plugin or server name and validate again. Use runtime references such as `${AGY_TOKEN}` for credentials.
 
 Project and user customizations return `unconfirmed`. Reload the workspace in the Antigravity desktop app, check the skill name and description in the skill menu, then invoke the skill and verify the example in its attachment. Check user skills from a second empty project too.
 

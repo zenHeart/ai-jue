@@ -6,5 +6,4 @@ allowed-tools:
   - Grep
 ---
 
-Search the neutral fixture repository for the requested term using Grep, then
-summarize matches with Read.
+Find the plugin skill with Grep and report its allowed tools with Read.

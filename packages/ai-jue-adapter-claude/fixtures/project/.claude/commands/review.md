@@ -1,7 +1,6 @@
 ---
-description: Review a neutral fixture diff
+description: Identify a skill by path
 argument-hint: "[path]"
 ---
 
-Review the changes at $1 for correctness and clarity. This is neutral fixture
-content with no project-specific detail.
+Read the skill at $1 and report its name and attachment paths.

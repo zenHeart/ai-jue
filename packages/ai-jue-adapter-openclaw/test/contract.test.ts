@@ -59,8 +59,8 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
       name: "summarize",
       description: "Neutral fixture skill",
       "allowed-tools": ["Read"],
-      content: "Summarize the content.",
-      prompt: "Summarize the content.",
+      content: "Report the skill name from SKILL.md.",
+      prompt: "Report the skill name from SKILL.md.",
     },
   },
   hooks: {

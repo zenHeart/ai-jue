@@ -4,12 +4,15 @@ globs:
   - "README*.md"
   - "packages/docs/**/*.md"
   - "packages/docs/.vitepress/**/*.ts"
+  - "packages/*/test/**/*"
+  - "packages/*/fixtures/**/*"
+  - "scripts/smoke-*.js"
 alwaysApply: true
 ---
 
 # Documentation Concept Budget
 
-When creating or reviewing public documentation:
+When creating or reviewing public documentation and its test fixtures:
 
 1. Describe only the current model and executable user path.
 2. Do not teach removed, rejected, or nonexistent concepts through negative
@@ -27,5 +30,8 @@ When creating or reviewing public documentation:
    If removing Jue leaves the task unchanged, revise the example.
 8. Test the documented workflow and observable output. Let wording and
    layout evolve. Keep sample asset contents separate from product claims.
+   Use distinct markers in conversion fixtures so a test
+   can identify the source, target or attachment. For intent detection,
+   describe the asset operation and assert the classification.
 9. Scan both locales for stale terms and commands before declaring the
    documentation complete.

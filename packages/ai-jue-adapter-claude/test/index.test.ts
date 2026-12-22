@@ -99,13 +99,13 @@ describe('ai-jue-adapter-claude Extension', () => {
 
   it('writes agents to .claude/agents/', async () => {
     await applyProject(
-      { agents: { 'code-reviewer': { description: 'Reviews code for quality', content: 'You are a code reviewer.' } } },
+      { agents: { 'skill-reader': { description: 'Reads skill metadata', content: 'Report the name from SKILL.md.' } } },
       TEST_DIR,
     );
 
-    const content = fs.readFileSync(path.join(TEST_DIR, '.claude', 'agents', 'code-reviewer.md'), 'utf8');
-    expect(content).toContain('description: Reviews code for quality');
-    expect(content).toContain('You are a code reviewer.');
+    const content = fs.readFileSync(path.join(TEST_DIR, '.claude', 'agents', 'skill-reader.md'), 'utf8');
+    expect(content).toContain('description: Reads skill metadata');
+    expect(content).toContain('Report the name from SKILL.md.');
   });
 
   it('writes hooks into .claude/settings.json and MCP servers into .mcp.json', async () => {

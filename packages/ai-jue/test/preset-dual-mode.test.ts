@@ -23,7 +23,7 @@ description: Synthetic analyst agent
 model: inherit
 ---
 # Synthetic Analyst
-Perform structured analysis without side effects.`,
+Return the flat agent marker.`,
     );
 
     // 2. Directory-based agent
@@ -36,7 +36,7 @@ name: synthetic-coordinator
 description: Synthetic multi-role coordinator agent
 ---
 # Synthetic Coordinator
-Coordinate specialized roles.`,
+Return the directory agent marker.`,
     );
     const config = await loadAssetsFromDir(dir, 'en');
 
@@ -45,13 +45,13 @@ Coordinate specialized roles.`,
     expect(config.agents?.['synthetic-analyst']?.name).toBe('synthetic-analyst');
     expect(config.agents?.['synthetic-analyst']?.description).toBe('Synthetic analyst agent');
     expect(config.agents?.['synthetic-analyst']?.model).toBe('inherit');
-    expect(config.agents?.['synthetic-analyst']?.prompt).toContain('Perform structured analysis');
+    expect(config.agents?.['synthetic-analyst']?.prompt).toContain('Return the flat agent marker');
 
     // Verify directory-based agent
     expect(config.agents?.['synthetic-coordinator']).toBeDefined();
     expect(config.agents?.['synthetic-coordinator']?.name).toBe('synthetic-coordinator');
     expect(config.agents?.['synthetic-coordinator']?.description).toBe('Synthetic multi-role coordinator agent');
-    expect(config.agents?.['synthetic-coordinator']?.prompt).toContain('Coordinate specialized roles');
+    expect(config.agents?.['synthetic-coordinator']?.prompt).toContain('Return the directory agent marker');
   });
 
   it('loads flat single-file commands alongside directory-based commands', async () => {
@@ -61,29 +61,29 @@ Coordinate specialized roles.`,
 
     // Flat command
     fs.writeFileSync(
-      path.join(commandsDir, 'format-all.md'),
+      path.join(commandsDir, 'flat-command.md'),
       `---
-description: Format all files
+description: Flat command fixture
 ---
-Run format across source files.`,
+Return the flat command marker.`,
     );
 
     // Directory command
-    const lintDir = path.join(commandsDir, 'lint-check');
+    const lintDir = path.join(commandsDir, 'directory-command');
     fs.mkdirSync(lintDir, { recursive: true });
     fs.writeFileSync(
       path.join(lintDir, 'prompt.md'),
       `---
-description: Run linter checks
+description: Directory command fixture
 ---
-Execute linter on codebase.`,
+Return the directory command marker.`,
     );
 
     const config = await loadAssetsFromDir(dir, 'en');
-    expect(config.commands?.['format-all']?.description).toBe('Format all files');
-    expect(config.commands?.['format-all']?.prompt).toContain('Run format across source files');
-    expect(config.commands?.['lint-check']?.description).toBe('Run linter checks');
-    expect(config.commands?.['lint-check']?.prompt).toContain('Execute linter on codebase');
+    expect(config.commands?.['flat-command']?.description).toBe('Flat command fixture');
+    expect(config.commands?.['flat-command']?.prompt).toContain('Return the flat command marker');
+    expect(config.commands?.['directory-command']?.description).toBe('Directory command fixture');
+    expect(config.commands?.['directory-command']?.prompt).toContain('Return the directory command marker');
   });
 
   it('loads flat single-file rules alongside directory-based rules', async () => {
@@ -97,7 +97,7 @@ Execute linter on codebase.`,
       `---
 title: Code Style Rule
 ---
-Maintain consistent code conventions.`,
+Keep skill names consistent across targets.`,
     );
 
     // Directory rule
@@ -108,14 +108,14 @@ Maintain consistent code conventions.`,
       `---
 title: Security Policy
 ---
-Enforce least privilege access.`,
+Preserve variable references in MCP configuration.`,
     );
 
     const config = await loadAssetsFromDir(dir, 'en');
     expect(config.rules?.['code-style']?.title).toBe('Code Style Rule');
-    expect(config.rules?.['code-style']?.content).toContain('Maintain consistent code conventions');
+    expect(config.rules?.['code-style']?.content).toContain('Keep skill names consistent across targets');
     expect(config.rules?.['security-policy']?.title).toBe('Security Policy');
-    expect(config.rules?.['security-policy']?.content).toContain('Enforce least privilege access');
+    expect(config.rules?.['security-policy']?.content).toContain('Preserve variable references in MCP configuration');
   });
 
   it('loads flat single-file hooks alongside directory-based hooks', async () => {
