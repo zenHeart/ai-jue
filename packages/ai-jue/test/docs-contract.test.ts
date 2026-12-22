@@ -564,6 +564,15 @@ describe("documentation contract", () => {
     );
   });
 
+  it("keeps direct conversion ownership proposed and reproducible in both languages", () => {
+    for (const prefix of ["", "en/"]) {
+      const page = readRepoFile("packages/docs", prefix, "developer/rfcs/0019-direct-source-identity.md");
+      for (const term of ["Proposed", "0010-shared-assets-and-runtime.md", "red-team", "blue-team",
+        "jue apply --from claude --adapter codex", ".agents/skills/example/SKILL.md"])
+        expect(page).toContain(term);
+    }
+  });
+
   it("keeps RFC directories symmetric and canonically named", () => {
     expect(listRfcDirectoryFiles("en")).toEqual(listRfcDirectoryFiles("zh"));
     for (const locale of ["zh", "en"] as const) {
