@@ -193,6 +193,19 @@ function verifyExtension() {
   assert.deepEqual(JSON.parse(jue(null, inspect, root, 2)), [
     { name: "invalid", ok: false }, { name: "unknown", ok: false }, { name: "valid", ok: true },
   ]);
+  // Native values must survive direct conversion independently of the configured source.
+  const direct = "apply --from fixture --adapter fixture";
+  const native = read(output).replace("sample", "native");
+  put(output, native);
+  jue(null, direct + " --check", root);
+  jue(null, direct, root);
+  assert.equal(read(output), native);
+  for (const name of ["invalid", "unknown"]) {
+    const input = read(path.join(root, "fixtures", name, "neutral.json"));
+    put(output, input);
+    jue(null, direct, root, 1);
+    assert.equal(read(output), input);
+  }
   console.log("External Extension apply, read-back and schema checks passed.");
 }
 

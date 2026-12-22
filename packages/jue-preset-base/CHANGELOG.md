@@ -1,3 +1,7 @@
+## [3.1.13] (2026-12-22)
+
+- Require Jue 3.1.13 so direct conversion validates and preserves Extension values.
+
 ## [3.1.12] (2026-12-22)
 
 - Require Jue 3.1.12 to keep generated project rules and subagents in step with the preset. Document team configuration alongside personal skills.

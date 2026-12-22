@@ -22,6 +22,11 @@ import {
 /** Internal bridge carrying Extension-owned Canonical values to Adapters. */
 export const RESOLVED_EXTENSION_CAPABILITIES = Symbol.for('ai-jue.resolved-extension-capabilities');
 
+/** Keep canonical values separate from the trusted package names in config.extensions. */
+export function attachExtensionValues(config: MergedConfig, values?: Record<string, Record<string, unknown>>): void {
+  if (values) Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, { value: values });
+}
+
 /** Root user text is already visible to native AGENTS.md consumers. */
 export const PROJECT_INSTRUCTIONS = Symbol('project-instructions');
 
@@ -131,13 +136,6 @@ export async function resolveFinalConfig(
   const normalized = normalizeConfig(finalConfig);
   const parsed = ConfigSchema.parse(normalized);
   if (projectInstructions) Object.defineProperty(parsed, PROJECT_INSTRUCTIONS, { value: projectInstructions });
-  if (extensionValues) {
-    Object.defineProperty(parsed, RESOLVED_EXTENSION_CAPABILITIES, {
-      value: extensionValues,
-      enumerable: false,
-      configurable: false,
-      writable: false,
-    });
-  }
+  attachExtensionValues(parsed, extensionValues);
   return parsed;
 }

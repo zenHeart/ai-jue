@@ -1,3 +1,7 @@
+## [3.1.13] (2026-12-22)
+
+- Use declared source Adapters for direct conversion. Preserve namespaced capability values and validate them before writing. Projects with an extensions list must declare both source and target packages.
+
 ## [3.1.12] (2026-12-22)
 
 - Track newly generated project rule and subagent files under .agents so they follow preset updates. Stop before replacing local edits or removing files whose ownership needs review.
