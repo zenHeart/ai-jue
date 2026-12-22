@@ -1,6 +1,5 @@
-# Restore capabilities shipped inside locked npm presets
+# Honor paused MCP servers in Codex user settings
 
-A team can distribute a preset that references its own files with a relative file source. After npm ci verifies the locked package, frozen preview, apply and check use the files from that package. Project files and local links still require a matching Git commit.
+Reapply user settings with the updated Codex Adapter to translate disabled servers to enabled = false in config.toml. Verify the state locally with codex mcp list --json.
 
-- ai-jue@v3.1.22
-- jue-preset-base@v3.1.22
+- ai-jue-adapter-codex@v3.1.5

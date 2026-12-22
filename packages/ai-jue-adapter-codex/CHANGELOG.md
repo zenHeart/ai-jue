@@ -1,3 +1,7 @@
+## [3.1.5] (2026-12-22)
+
+- Map MCP `disabled` to Codex TOML `enabled` in both directions. Reapply user settings to update existing entries. Conflicting flags stop the write.
+
 ## [3.1.4] (2026-12-22)
 
 - Keep user skills under .agents/skills when a Codex plugin shares the home root. Reject user plugin writes and validation.
