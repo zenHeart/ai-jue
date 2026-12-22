@@ -14,6 +14,7 @@
 - `jue apply --base-skills --adapter codex --scope user` 安装个人入口。
 - `jue apply --skill review --adapter claude --dry-run` 只预览指定技能。确认后去掉 `--dry-run`，再加 `--check` 核对文件。
 - `--config` 选择来源，`--scope project|user` 选择目标。`--from` 直接读原生来源。`--all` 处理全部启用目标，`--skip-unsupported` 跳过不支持的类型，`--artifact` 选择产物形态。
+- 直接转换时，来源和目标共用的项目指令保留在原位。改写来源的 [共享指令冲突](../../guide/local-preset-development.md#shared-instructions) 会在写入前停止整批操作。
 - `--watch` 监听项目来源。团队安装先看[冻结重建](./capability.md)，个人接收用 [`jue apply --sync`](../../guide/cross-device-sync.md)。
 
 联合预览、检查和写入都会比较同一路径的输出。两个目标要求不同的内容时，配置冲突返回 `1`，保留原文件。共用项目指令时，即使其中一端已是最新，也要核对另一端想写入的内容。见[共享指令示例](../../guide/local-preset-development.md#shared-instructions)。

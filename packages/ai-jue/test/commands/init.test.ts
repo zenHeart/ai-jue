@@ -54,6 +54,45 @@ function seedClaudeProject(): void {
 }
 
 describe("jue init --from", () => {
+  it.each(["codex", "antigravity", "openclaw"])("retains the handwritten %s instructions during capture", async from => {
+    const cwd = tempProject();
+    process.chdir(cwd);
+    const original = "Keep the checklist.\r\nRecord the outcome.\r\n";
+    write("AGENTS.md", original);
+    const options = { from, cwd, yes: true, ensurePresetInstalled: false };
+    await runInitFlow({ ...options, dryRun: true });
+    expect(fs.existsSync("jue.config.js")).toBe(false);
+    await runInitFlow(options);
+    await runInitFlow(options);
+    expect(fs.existsSync("jue.config.js")).toBe(true);
+    expect(fs.readFileSync("AGENTS.md", "utf8")).toBe(original);
+  });
+
+  it("captures Agy rules and agents in place when only Markdown formatting differs", async () => {
+    const cwd = tempProject();
+    process.chdir(cwd);
+    const rule = "---\ntrigger: model_decision\ndescription: Verify evidence\n---\n\nInclude proof.\n";
+    const agent = "---\nname: verifier\ndescription: Inspect the handoff\n---\n\nCheck the proof.\n";
+    write(".agents/rules/evidence.md", rule);
+    write(".agents/agents/verifier.md", agent);
+    const options = { from: "antigravity", cwd, yes: true, ensurePresetInstalled: false };
+    await runInitFlow(options);
+    await runInitFlow(options);
+    expect(fs.readFileSync(".agents/rules/evidence.md", "utf8")).toBe(rule);
+    expect(fs.readFileSync(".agents/agents/verifier.md", "utf8")).toBe(agent);
+  });
+
+  it("keeps managed instructions separate from a handwritten source", async () => {
+    const cwd = tempProject();
+    process.chdir(cwd);
+    const original = "Local notes.\n<!-- AI-JUE:START -->\nGenerated notes.\n<!-- AI-JUE:END -->\n";
+    write("AGENTS.md", original);
+    await expect(runInitFlow({ from: "codex", cwd, yes: true, ensurePresetInstalled: false }))
+      .rejects.toThrow("AGENTS.md");
+    expect(fs.existsSync("jue.config.js")).toBe(false);
+    expect(fs.readFileSync("AGENTS.md", "utf8")).toBe(original);
+  });
+
   it("extracts a Claude project into .agents and generates an apply-ready config", async () => {
     const root = tempProject();
     process.chdir(root);

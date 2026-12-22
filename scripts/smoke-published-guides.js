@@ -156,6 +156,7 @@ function verifyTeamPreset() {
     const cwd = path.join(client, names);
     const targets = names.split(" ");
     const extensions = targets.map(name => "ai-jue-adapter-" + name);
+    if (names === "antigravity") extensions.push("ai-jue-adapter-codex");
     put(path.join(cwd, "jue.config.js"), "module.exports=" + JSON.stringify({presets: ["team"], extensions}));
     let command = "apply --adapter " + targets.join(" --adapter ");
     if (names === "hermes") {
@@ -173,6 +174,14 @@ function verifyTeamPreset() {
     if (names === "antigravity") {
       const { mcpServers } = JSON.parse(read(path.join(cwd, ".agents/mcp_config.json")));
       assert.deepEqual(mcpServers.handbook, { url: "https://handbook.example.invalid/mcp" });
+      const convert = "apply --from antigravity --adapter codex";
+      assert.ok(local.includes("npx jue " + convert + " --dry-run"));
+      const source = read(path.join(cwd, "AGENTS.md"));
+      for (const suffix of [" --dry-run", " --check", "", ""]) {
+        jue(null, convert + suffix, cwd, 1);
+        assert.equal(read(path.join(cwd, "AGENTS.md")), source);
+        assert.ok(!fs.existsSync(path.join(cwd, ".codex")));
+      }
     }
     if (page) {
       assert.ok(read(path.join(cwd, "AGENTS.md")).includes(context));
