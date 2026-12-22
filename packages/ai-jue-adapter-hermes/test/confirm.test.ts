@@ -27,6 +27,18 @@ describe("hermes skill-plugin confirmation", () => {
     roots.length = 0;
   });
 
+  it("validates only the Hermes workspace when the home also has a plugin", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-hermes-user-"));
+    roots.push(root);
+    fs.mkdirSync(path.join(root, ".hermes"));
+    fs.writeFileSync(path.join(root, "plugin.yaml"), "name: fixture\n");
+    fs.writeFileSync(path.join(root, "__init__.py"), MANAGED_INIT_SOURCE);
+    vi.mocked(execFileSync).mockReturnValue("OK");
+    await confirm([], { artifactRoot: root, scope: "user" });
+    expect(vi.mocked(execFileSync).mock.calls.map(([cmd, args]) => [cmd, args]))
+      .toEqual([["tirith", ["config", "validate", path.join(root, ".hermes")]]]);
+  });
+
   it("keeps a valid structure unconfirmed when the Hermes CLI is unavailable", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-hermes-confirm-"));
     const emptyPath = fs.mkdtempSync(path.join(os.tmpdir(), "jue-hermes-empty-path-"));

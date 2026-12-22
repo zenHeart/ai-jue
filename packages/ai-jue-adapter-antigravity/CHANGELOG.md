@@ -1,3 +1,7 @@
+## [3.1.2] (2026-12-22)
+
+- Keep user assets under .gemini/config when a plugin manifest is present in the home directory.
+
 # Changelog
 
 ## [3.1.1] (2026-12-22)

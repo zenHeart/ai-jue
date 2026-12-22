@@ -1,4 +1,4 @@
-import { writeCapabilities } from "ai-jue-core";
+import { scopedArtifactKind, writeCapabilities } from "ai-jue-core";
 import type {
   ArtifactChange,
   CanonicalDocument,
@@ -24,7 +24,8 @@ export async function write(
   canonical: CanonicalDocument,
   writeContext: WriteContext,
 ): Promise<ArtifactChange[]> {
-  const kind = writeContext.artifactKind ?? "workspace";
+  const kind = writeContext.artifactKind === "project" ? "workspace"
+    : scopedArtifactKind(writeContext, "workspace") ?? "workspace";
 
   if (kind === "skill-plugin" || kind === "plugin") {
     if (extractHermesCron(writeContext.toolsConfig) !== undefined) {
@@ -39,7 +40,7 @@ export async function write(
         "or omit --artifact for workspace apply (skills + mcp).",
     );
   }
-  if (kind !== "workspace" && kind !== "project") {
+  if (kind !== "workspace") {
     throw new Error(
       `Hermes adapter does not support artifact kind "${kind}". Supported: workspace, skill-plugin.`,
     );

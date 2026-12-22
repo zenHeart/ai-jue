@@ -1,4 +1,5 @@
 import { execFileSync } from "child_process";
+import { scopedArtifactKind } from "ai-jue-core";
 import type {
   ArtifactResult,
   Confirmation,
@@ -20,7 +21,7 @@ const TARGET = "claude-code";
  * fabricated pass.
  */
 export async function confirm(_results: ArtifactResult[], context: ConfirmContext): Promise<Confirmation> {
-  if ((context.artifactKind ?? "project") !== "plugin") {
+  if (scopedArtifactKind(context, "project") !== "plugin") {
     return { target: TARGET, status: "unconfirmed" };
   }
 

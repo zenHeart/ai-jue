@@ -1,3 +1,7 @@
+## [3.1.6] (2026-12-22)
+
+- Resolve user Artifact kinds before an Adapter can auto-detect a project plugin at the home root.
+
 ## [3.1.5] (2026-12-22)
 
 - Read managed Markdown blocks in Windows checkouts without importing surrounding user notes. Preserve existing CRLF delimiters when updating the block.

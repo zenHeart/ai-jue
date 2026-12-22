@@ -7,6 +7,7 @@ import {
   defineExtension,
   mergeReadToolValues,
   resolveReadArtifactKind,
+  scopedArtifactKind,
 } from '../src/extension-host';
 
 type CanonicalKey = keyof CapabilitySupport;
@@ -25,6 +26,18 @@ function neutralAdapter(overrides: Partial<Adapter> = {}): Adapter {
     ...overrides,
   };
 }
+
+describe('scopedArtifactKind', () => {
+  it.each(['workspace', 'project'] as const)('pins the user %s layout before detection', kind => {
+    const user = { scope: 'user', artifactRoot: 'home' } as const;
+    expect(scopedArtifactKind(user, kind)).toBe(kind);
+    expect(scopedArtifactKind({ ...user, artifactKind: kind }, kind)).toBe(kind);
+    expect(() => scopedArtifactKind({ ...user, artifactKind: 'plugin' }, kind)).toThrow(/User scope/);
+    const project = { scope: 'project', artifactRoot: 'fixture' } as const;
+    expect(scopedArtifactKind(project, kind)).toBeUndefined();
+    expect(scopedArtifactKind({ ...project, artifactKind: 'plugin' }, kind)).toBe('plugin');
+  });
+});
 
 describe('assertAdapter', () => {
   it('accepts a well-formed Adapter', () => {

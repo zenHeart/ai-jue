@@ -1,4 +1,4 @@
-import { readCapabilities, resolveReadArtifactKind, toCanonicalDocument } from "ai-jue-core";
+import { readCapabilities, resolveReadArtifactKind, scopedArtifactKind, toCanonicalDocument } from "ai-jue-core";
 import type { CanonicalDocument, ReadContext as CoreReadContext } from "ai-jue-core";
 import { agents } from "./capabilities/agents";
 import { commands } from "./capabilities/commands";
@@ -13,7 +13,7 @@ export type ReadContext = CoreReadContext;
 export async function read(readContext: ReadContext): Promise<CanonicalDocument> {
   const { artifactRoot } = readContext;
   const artifactKind = resolveReadArtifactKind(
-    readContext.artifactKind,
+    scopedArtifactKind(readContext, "workspace"),
     ["workspace", "compatible-bundle", "plugin", "bundle"] as const,
     () => detectArtifactKind(artifactRoot),
     "workspace",

@@ -1,3 +1,7 @@
+## [3.1.4] (2026-12-22)
+
+- Keep user skills under .agents/skills when a Codex plugin shares the home root. Reject user plugin writes and validation.
+
 ## [3.1.3] (2026-12-22)
 
 - Preserve unlisted user MCP servers in config.toml and skip reformatting equivalent settings.

@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { warnWindowsPosixHooks, writeCapabilities } from "ai-jue-core";
+import { scopedArtifactKind, warnWindowsPosixHooks, writeCapabilities } from "ai-jue-core";
 import type {
   ArtifactChange,
   CanonicalDocument,
@@ -9,7 +9,7 @@ import type {
 import { agents } from "./capabilities/agents";
 import { projectGovernance } from "./capabilities/governance";
 import { context } from "./capabilities/context";
-import { isProjectLayout, type CodexArtifactKind } from "./capabilities/layout";
+import type { CodexArtifactKind } from "./capabilities/layout";
 import { hooks } from "./capabilities/hooks";
 import { mcp } from "./capabilities/mcp";
 import { writeCodexPluginManifest, type CodexPluginManifest } from "./capabilities/manifest";
@@ -32,9 +32,7 @@ export async function write(
   canonical: CanonicalDocument,
   writeContext: WriteContext,
 ): Promise<ArtifactChange[]> {
-  const artifactKind = (
-    writeContext.artifactKind ?? (isProjectLayout(writeContext.artifactRoot) ? "project" : "project")
-  ) as CodexArtifactKind;
+  const artifactKind = (scopedArtifactKind(writeContext, "project") ?? "project") as CodexArtifactKind;
 
   if (writeContext.scope === "user") {
     const unsupported = [

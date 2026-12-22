@@ -4,8 +4,8 @@ import os from "os";
 import path from "path";
 import { pathToFileURL } from "url";
 import * as yaml from "js-yaml";
-import { isWithinRoot, type ArtifactResult, type Confirmation, type ConfirmContext as CoreConfirmContext } from "ai-jue-core";
-import { detectArtifactKind, MANAGED_INIT_SOURCE, type HermesArtifactKind } from "./capabilities/layout";
+import { isWithinRoot, scopedArtifactKind, type ArtifactResult, type Confirmation, type ConfirmContext as CoreConfirmContext } from "ai-jue-core";
+import { detectArtifactKind, hermesRoot, MANAGED_INIT_SOURCE, type HermesArtifactKind } from "./capabilities/layout";
 
 export interface ConfirmContext extends CoreConfirmContext {
   artifactKind?: HermesArtifactKind;
@@ -116,7 +116,7 @@ export async function confirm(
   _results: ArtifactResult[],
   context: ConfirmContext,
 ): Promise<Confirmation> {
-  if ((context.artifactKind ?? detectArtifactKind(context.artifactRoot)) === "skill-plugin") {
+  if ((scopedArtifactKind(context, "workspace") ?? detectArtifactKind(context.artifactRoot)) === "skill-plugin") {
     const manifest = path.join(context.artifactRoot, "plugin.yaml");
     const initializer = path.join(context.artifactRoot, "__init__.py");
     if (
@@ -208,7 +208,11 @@ export async function confirm(
     }
   }
 
-  if (!existsSync(context.artifactRoot)) {
+  const workspace = hermesRoot(context.artifactRoot, context.scope);
+  if (!existsSync(workspace)) {
+    if (context.scope === "user") {
+      return { target: TARGET, status: "unconfirmed", evidence: "No Hermes user workspace to validate" };
+    }
     return { target: TARGET, status: "failed", evidence: "artifactRoot does not exist" };
   }
   // Stage the workspace under a fresh HOME so `tirith config validate`
@@ -220,7 +224,7 @@ export async function confirm(
     // did) makes Node treat the whole string as a literal executable
     // name and always throw ENOENT, since execFileSync never invokes a
     // shell to tokenize it.
-    const result = execFileSync("tirith", ["config", "validate", context.artifactRoot], {
+    const result = execFileSync("tirith", ["config", "validate", workspace], {
       encoding: "utf8",
       env: minimalEnvironment(tempHome),
       stdio: ["ignore", "pipe", "pipe"],

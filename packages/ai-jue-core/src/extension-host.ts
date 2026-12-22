@@ -57,6 +57,18 @@ export interface ReadContext extends ArtifactTargetContext {
   tools?: Record<string, Record<string, unknown>>;
 }
 
+/** Pin user operations before layout detection. A home may itself contain an unrelated plugin. */
+export function scopedArtifactKind(
+  { scope, artifactKind }: ArtifactTargetContext,
+  nativeKind: 'project' | 'workspace',
+): string | undefined {
+  if (scope !== 'user') return artifactKind;
+  if (artifactKind !== undefined && artifactKind !== nativeKind) {
+    throw new Error(`User scope requires artifactKind "${nativeKind}", received "${artifactKind}"`);
+  }
+  return nativeKind;
+}
+
 /** Resolve an explicit read Artifact kind before Adapter auto-detection. */
 export function resolveReadArtifactKind<T extends string>(
   requested: string | undefined,

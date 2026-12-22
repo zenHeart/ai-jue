@@ -2,8 +2,10 @@ import { execFileSync } from "node:child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyChangesOrThrow, type CanonicalDocument } from "ai-jue-core";
+import antigravityExtension from "ai-jue-adapter-antigravity";
+import workbuddyExtension from "ai-jue-adapter-workbuddy";
 import claudeExtension from "ai-jue-adapter-claude";
 import codexExtension from "ai-jue-adapter-codex";
 import openclawExtension from "ai-jue-adapter-openclaw";
@@ -45,6 +47,49 @@ function canonical(): CanonicalDocument {
 }
 
 describe("user scope Adapter mappings", () => {
+  it.each([
+    { adapter: antigravityExtension.adapters[0], artifactKind: "plugin" },
+    { adapter: codexExtension.adapters[0], artifactKind: "plugin" },
+    { adapter: claudeExtension.adapters[0], artifactKind: "plugin" },
+    { adapter: openclawExtension.adapters[0], artifactKind: "compatible-bundle" },
+    { adapter: hermesExtension.adapters[0], artifactKind: "skill-plugin" },
+    { adapter: workbuddyExtension.adapters[0], artifactKind: "plugin" },
+  ] as const)("keeps $adapter.id user skills separate from a plugin in the same home", async ({ adapter, artifactKind }) => {
+    const artifactRoot = tempHome();
+    const user = { scope: "user", artifactRoot } as const;
+    const skill = {
+      name: "demo", description: "Layout probe", content: "User skill",
+      references: { "nested/guide.md": "User guide\n" },
+      scripts: { "nested/example.js": "// User script\n" },
+      assets: { "nested/sample.bin": { encoding: "base64", content: "AP+A" } },
+    } as const;
+    const input = { skills: { demo: skill } };
+    const pluginManifest = { name: "fixture", version: "0.1.0" };
+    // Use the real Hermes initializer and flat plugin skills as a competing layout.
+    applyChangesOrThrow(artifactRoot, await hermesExtension.adapters[0].write({
+      skills: { demo: { ...skill, content: "Plugin skill\n" } },
+    }, { scope: "project", artifactRoot, artifactKind: "skill-plugin", pluginManifest }));
+    for (const dir of ["", ".codex-plugin", ".claude-plugin"]) {
+      fs.mkdirSync(path.join(artifactRoot, dir), { recursive: true });
+      fs.writeFileSync(path.join(artifactRoot, dir, "plugin.json"), JSON.stringify(pluginManifest));
+    }
+    const changes = await adapter.write(input, user);
+    expect(changes.every(change => change.scope === "user")).toBe(true);
+    applyChangesOrThrow(artifactRoot, changes);
+    expect((await adapter.read(user)).skills?.demo).toMatchObject(skill);
+    expect(await adapter.write(input, user)).toEqual([]);
+    expect(fs.readFileSync(path.join(artifactRoot, "skills/demo/SKILL.md"), "utf8")).toContain("Plugin skill");
+
+    const artifactWriter = vi.fn(async () => []);
+    const invalid = { ...user, artifactKind, pluginManifest, artifactWriter };
+    await expect(adapter.read(invalid)).rejects.toThrow();
+    await expect(adapter.write(input, invalid)).rejects.toThrow();
+    expect(artifactWriter).not.toHaveBeenCalled();
+    if (adapter.metadata?.artifacts.some(a => a.id === artifactKind)) {
+      await expect(adapter.confirm([], invalid)).rejects.toThrow(/User scope/);
+    }
+  });
+
   it.each(["project", "user"])("protects Antigravity %s skills omitted from a later apply", scope => {
     const home = tempHome();
     const project = tempHome();
