@@ -564,6 +564,15 @@ describe("documentation contract", () => {
     );
   });
 
+  it("keeps shared output preservation proposed and reproducible in both languages", () => {
+    for (const prefix of ["", "en/"]) {
+      const page = readRepoFile("packages/docs", prefix, "developer/rfcs/0020-shared-output.md");
+      for (const term of ["Proposed", "0010-shared-assets-and-runtime.md", "team-a", "team-b",
+        "jue apply --adapter team-a --adapter team-b --dry-run", "shared.md"])
+        expect(page).toContain(term);
+    }
+  });
+
   it("keeps RFC directories symmetric and canonically named", () => {
     expect(listRfcDirectoryFiles("en")).toEqual(listRfcDirectoryFiles("zh"));
     for (const locale of ["zh", "en"] as const) {
