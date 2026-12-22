@@ -165,6 +165,34 @@ function verifyTeamPreset() {
   console.log("Bilingual team preset verified from an npm archive across six Adapters.");
 }
 
+// A trusted local package can provide an existing Adapter ID under a different config key.
+function verifyCapturedProvider() {
+  const root = path.join(tmp, "captured-client");
+  put(path.join(root, "provider/package.json"), JSON.stringify({
+    name: "team-provider", version: "1.0.0", main: "index.cjs", peerDependencies: { "ai-jue-core": "^3.0.0" },
+  }));
+  fs.symlinkSync(path.join(project, "node_modules"), path.join(root, "node_modules"), "dir");
+  put(path.join(root, "provider/index.cjs"), `
+    const { defineExtension, managedMarkdownFile, CANONICAL_CAPABILITY_TYPES } = require("ai-jue-core");
+    const file = managedMarkdownFile({ filePath: root => require("node:path").join(root, "handoff.md") });
+    exports.default = defineExtension({ adapters: [{
+      id: "codex",
+      metadata: { configKey: "team", artifacts: [{ id: "project" }], defaultArtifact: "project" },
+      capabilities: Object.fromEntries(CANONICAL_CAPABILITY_TYPES.map(type => [type, "supported"])),
+      read: async () => ({ context: { global: "Team handoff instructions" } }),
+      write: async (doc, { artifactRoot }) => file.write(artifactRoot, doc.context.global, "codex"),
+      confirm: async () => ({ target: "codex", status: "unconfirmed" }),
+    }] });
+  `);
+  const init = "init --from ./provider --yes";
+  jue(null, init + " --dry-run", root);
+  assert.ok(!fs.existsSync(path.join(root, "jue.config.js")));
+  jue(null, init, root);
+  apply(null, "apply", root);
+  assert.match(read(path.join(root, "handoff.md")), /Team handoff instructions/);
+  assert.ok(!fs.existsSync(path.join(root, ".codex")));
+}
+
 function verifyExtension() {
   const root = path.join(tmp, "external-client");
   const output = path.join(root, "neutral.json");
@@ -262,6 +290,7 @@ async function verifyGuides() {
     assert.equal(doc.skills?.probe?.content, "User", name);
   }
   verifyExtension();
+  verifyCapturedProvider();
   verifyTeamPreset();
   for (const cwd of [capture, compose, other]) fs.symlinkSync(path.join(project, "node_modules"), path.join(cwd, "node_modules"), "dir");
   const starter = path.join(tmp, "starter");

@@ -6,6 +6,7 @@ Start with [one skill](../../guide/start-with-a-prompt.md). Use these controls f
 
 - `jue init --from claude --skill review --dry-run` previews capture. Use `--scope user` to read personal skills and `--destination user` to save a personal source. Check `files` and `conflicts` before removing the preview flag.
 - `jue init --adapter codex --yes` initializes a project with the default preset base. Preview the whole inventory when using `--from` for full native capture.
+- When creating a configuration, `jue init --from <package#adapterId> --yes` uses that Adapter as the default target. For a package with one Adapter, pass its package name. Add `--adapter codex` to target Codex instead. Check `extensions` and `targets` in `jue.config.js`, then run `jue apply --dry-run`.
 - `jue init --sync-tools git --dry-run` checks Git. Choose `github` to also check GitHub CLI. Get approval before installation.
 
 ## jue apply

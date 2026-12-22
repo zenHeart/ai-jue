@@ -10,6 +10,8 @@ import workbuddyExtension from "ai-jue-adapter-workbuddy";
 import { loadAdapterCatalog, resolveAdapterAlias } from "../src/adapter-discovery";
 import { BUILTIN_ADAPTER_BOOTSTRAP } from "../src/builtin-adapter-bootstrap";
 import { handler } from "../src/commands/apply";
+import { runInitFlow } from "../src/commands/init";
+import { loadConfig } from "../src/config";
 import { initI18n } from "../src/i18n";
 import { logger } from "../src/logger";
 import { createTempProject } from "./helpers/temp-project";
@@ -30,6 +32,7 @@ function writeAdapterPackage(
     aliases?: string[];
     discovery?: string[];
     instructions?: string;
+    configKey?: string;
     secondAdapter?: boolean;
     secondAdapterId?: string;
   } = {},
@@ -58,7 +61,7 @@ function writeAdapterPackage(
     id: ${JSON.stringify(id)},
     metadata: {
       aliases: ${JSON.stringify(aliases)},
-      configKey: ${JSON.stringify(id)},
+      configKey: ${JSON.stringify(id === options.id ? options.configKey ?? id : id)},
       defaultArtifact: "project",
       artifacts: [{ id: "project", aliases: ["auto"] }],
       discovery: ${JSON.stringify(options.discovery ?? [".thirdparty"])},
@@ -179,6 +182,27 @@ describe("Adapter metadata discovery", () => {
     } finally {
       process.chdir(originalCwd);
     }
+  });
+
+  it.each([
+    ["custom-source", "codex"],
+    ["custom-source#portable", "team"],
+    ["./node_modules/custom-source", "team"],
+  ])("keeps the selected source %s as the default target after capture", async (from, id) => {
+    await initI18n("en");
+    const root = tempRoot("jue-init-provider-");
+    writeAdapterPackage(root, {
+      name: "custom-source", id, aliases: ["portable"], configKey: "handoff",
+      secondAdapter: from.includes("#"), instructions: "Team instructions",
+    });
+    writeAdapterPackage(root, { name: "ai-jue-adapter-team", id: "shadow" });
+    await runInitFlow({ cwd: root, from, yes: true, ensurePresetInstalled: false });
+    const config = await loadConfig(root);
+    expect(config.extensions).toEqual([from.split("#")[0]]);
+    expect(config.targets).toEqual({ handoff: { artifact: "project" } });
+    expect(fs.readFileSync(path.join(root, "AGENTS.md"), "utf8")).toContain("Team instructions");
+    const catalog = loadAdapterCatalog(config.extensions!, root);
+    expect(catalog.resolveAdapter("handoff")?.id).toBe(id);
   });
 
   it("auto-discovers an installed third-party Adapter without a host table", async () => {

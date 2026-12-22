@@ -1,8 +1,8 @@
-# Preserve custom capabilities during direct conversion
+# Keep the selected Adapter after project capture
 
-Jue now passes namespaced values from the source Adapter to the target through the same schema checks used for configured capabilities. Earlier versions could report success while dropping a field. Review affected files against a backup before applying again.
+When creating a configuration with `jue init --from`, Jue keeps the selected source as the default target and reads its configuration key and artifact from the loaded Adapter. A custom provider can share a built-in ID without switching writers on the next apply. Use `--adapter` to choose a different target.
 
-If your project sets `extensions`, list both source and target packages there. Select your trusted source by ID, alias or `package#adapterId`. An undeclared source or invalid capability stops conversion before writing.
+Existing configuration files stay unchanged. Review `extensions` and `targets` in earlier projects, then run `jue apply --dry-run` to confirm the destination before writing.
 
-- ai-jue@v3.1.13
-- jue-preset-base@v3.1.13
+- ai-jue@v3.1.14
+- jue-preset-base@v3.1.14
