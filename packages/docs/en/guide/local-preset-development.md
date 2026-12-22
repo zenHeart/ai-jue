@@ -47,6 +47,8 @@ A zero exit from `--check` means the projected files match. Check and remove the
 
 npm links the local directory by default. Change `../team/rules/evidence.md` and preview again. Only the Claude rule file and Codex `AGENTS.md` should change. If the preview differs, check `npm ls` and [project overrides](./presets.md#compose). Before distributing, run `npm pack --ignore-scripts` in `team/`, replace `../team` with the resulting `.tgz` path in another empty project and repeat the checks.
 
+If only the project’s own instructions appear, check the [`ai.presets` dependency list](../reference/preset-manifest.md) in the source package. For example, use `"presets": ["base"]` to include the base preset. After correcting the source, update the dependency in the consuming project and preview again.
+
 ## What if both Agents use AGENTS.md? {#shared-instructions}
 
 Codex folds rules into `AGENTS.md`. Agy and OpenClaw may expect only the project instructions there. If you also installed and declared the Agy Adapter, try `npx jue apply --adapter codex --adapter antigravity --dry-run` with this example. When the conflict message names two targets and one path, keep the original. Alternating individual writes can remove rules needed by the other Agent.

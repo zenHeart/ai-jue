@@ -8,7 +8,7 @@ A Preset is a declarative Capability package, conventionally named
   "name": "jue-preset-team",
   "version": "1.0.0",
   "files": ["AGENTS.md", "skills", "capabilities"],
-  "dependencies": { "jue-preset-base": "^3.1.15" },
+  "dependencies": { "jue-preset-base": "^3.1.16" },
   "ai": {
     "presets": ["base"],
     "capabilities": {
@@ -29,6 +29,10 @@ A Preset is a declarative Capability package, conventionally named
 | `capabilities` | No | `Record<string, CapabilityRef>` | External leaf references |
 
 At least one local Capability, Preset, or Capability reference is required.
+
+When a team preset builds on another preset, install the npm package through `dependencies` and list the names to compose in `ai.presets`. Use an array even for one name, such as `["base"]`. Each name must contain text after trimming whitespace. A preset with only local assets can omit `ai` or use `"presets": []`.
+
+If the preview reports `jue-preset-team/package.json#ai.presets`, fix the list in the source package and update the project dependency. Run `npx jue apply --adapter codex --dry-run` and check the team instructions and attachments against the originals before applying.
 
 ## `CapabilityRef`
 

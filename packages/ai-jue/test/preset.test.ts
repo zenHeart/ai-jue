@@ -315,6 +315,29 @@ Create adapter docs first, then implementation.`,
     }
   });
 
+  it.each([
+    { ai: null, field: 'ai' },
+    { ai: ['base'], field: 'ai' },
+    { ai: { presets: 'base' }, field: 'ai.presets' },
+    { ai: { presets: null }, field: 'ai.presets' },
+    { ai: { presets: ['missing', '  '] }, field: 'ai.presets[1]' },
+    { ai: { presets: [7] }, field: 'ai.presets[0]' },
+  ])('rejects malformed nested metadata $ai before resolving dependencies', async ({ ai, field }) => {
+    const baseDir = makeTempDir();
+    try {
+      for (const [name, metadata] of [['team', { presets: ['handoff'] }], ['handoff', ai]] as const) {
+        const dir = path.join(baseDir, 'node_modules', 'jue-preset-' + name);
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ ai: metadata }));
+      }
+      await expect(loadPreset('team', 'en', { baseDir })).rejects.toThrow(
+        'jue-preset-handoff/package.json#' + field,
+      );
+    } finally {
+      fs.rmSync(baseDir, { recursive: true, force: true });
+    }
+  });
+
   it('fails explicitly on recursive Preset cycles', async () => {
     const projectDir = makeTempDir();
     const nodeModules = path.join(projectDir, 'node_modules');

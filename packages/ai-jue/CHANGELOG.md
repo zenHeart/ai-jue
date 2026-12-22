@@ -1,3 +1,7 @@
+## [3.1.16] (2026-12-22)
+
+- Reject malformed nested preset lists before writing partial results. Identify the package and invalid field without echoing the value.
+
 ## [3.1.15] (2026-12-22)
 
 - Check shared paths before previewing or applying multiple targets. Stop when project instructions would alternate between two different versions, even if one target is already up to date.

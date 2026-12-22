@@ -178,6 +178,27 @@ function verifyTeamPreset() {
   jue(null, together, shared, 1);
   assert.equal(read(path.join(shared, "AGENTS.md")), original);
   assert.ok(!fs.existsSync(path.join(shared, ".agents/rules/evidence.md")));
+
+  // A broken dependency declaration must not replace previously delivered team instructions.
+  const nested = path.join(client, "nested");
+  const wrapper = path.join(nested, "node_modules/jue-preset-delivery");
+  const manifestFile = path.join(wrapper, "package.json");
+  const declare = presets => put(manifestFile, JSON.stringify({ name: "jue-preset-delivery", ai: { presets } }));
+  put(path.join(wrapper, "AGENTS.md"), "Keep the handoff concise.");
+  put(path.join(nested, "jue.config.js"), 'module.exports={presets:["delivery"],extensions:["ai-jue-adapter-codex"]}');
+  const command = "apply --adapter codex";
+  declare(["team"]);
+  apply(null, command, nested);
+  const output = path.join(nested, "AGENTS.md");
+  const delivered = read(output);
+  assert.ok(delivered.includes(context) && delivered.includes(rule) && delivered.includes("Keep the handoff concise."));
+  declare("team");
+  for (const suffix of [" --dry-run", " --check", ""]) {
+    jue(null, command + suffix, nested, 1);
+    assert.equal(read(output), delivered);
+  }
+  declare(["team"]);
+  jue(null, command + " --check", nested);
   console.log("Bilingual team preset verified from an npm archive across six Adapters.");
 }
 
