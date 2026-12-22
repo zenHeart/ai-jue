@@ -71,6 +71,39 @@ describe("openclaw compatible-bundle confirmation", () => {
     }
   });
 
+  it.skipIf(process.platform === "win32").each([false, true])(
+    "selects install arguments from the local CLI help (accept-capabilities: %s)",
+    async (supported) => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-help-"));
+      roots.push(root);
+      fs.mkdirSync(path.join(root, ".codex-plugin"));
+      fs.writeFileSync(path.join(root, ".codex-plugin/plugin.json"), JSON.stringify({ name: "probe" }));
+      fs.mkdirSync(path.join(root, "skills/review"), { recursive: true });
+      fs.writeFileSync(path.join(root, "skills/review/SKILL.md"), "Review");
+      fs.writeFileSync(path.join(root, "openclaw"), `#!/bin/sh
+case "$4" in
+  install)
+    if [ "$5" = "--help" ]; then echo "Options: ${supported ? "--accept-capabilities" : "--pin"}"; exit 0; fi
+    case " $* " in
+      *" --accept-capabilities "*) exit ${supported ? 0 : 1} ;;
+      *) exit ${supported ? 1 : 0} ;;
+    esac ;;
+  list) echo '{"plugins":[{"id":"probe"}]}' ;;
+  inspect) echo "Format: bundle"; echo "Bundle format: codex" ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o700 });
+      const originalPath = process.env.PATH;
+      process.env.PATH = root;
+      try {
+        const result = await confirm([], { scope: "project", artifactRoot: root, artifactKind: "compatible-bundle" });
+        expect(result.status, result.evidence).toBe("confirmed");
+      } finally {
+        process.env.PATH = originalPath;
+      }
+    },
+  );
+
   it("fails when a bundle hook is missing its handler", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-openclaw-confirm-invalid-"));
     roots.push(root);

@@ -1,3 +1,8 @@
+## [3.1.20] (2026-12-22)
+
+- Resolve explicit bundle identities before preset defaults. Use the Hermes name and version for its own skill plugin.
+- Align the bundled installation guide with the base preset. Verify attachments against the installed package and preview a complete project configuration or a single capability.
+
 ## [3.1.19] (2026-12-22)
 
 - Use the same cache layout for mirrored and downloaded GitHub archives. Frozen checks can reuse the verified copy. An anonymous 404 now suggests checking visibility and the revision, with local options for private sources.

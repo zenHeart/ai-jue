@@ -36,6 +36,8 @@ commands、tools、MCP config、hooks、assets、apps 和 marketplace metadata�
 
 ## 3. 转换边界
 
+为团队预设生成插件时，在 `tools.codex.pluginManifest` 中填写 `name` 和 `version`。确认输出目录后，核对 `.codex-plugin/plugin.json`。共享插件配置优先采用显式声明的 Claude 名称，其次是 Codex 名称，最后才从第一个预设推导。
+
 - `AGENTS.md` 的层级作用域必须保留，不能压平成无范围文本。
 - Codex Plugin 中的 app、tool runtime、marketplace metadata 和授权状态不是
   Canonical Capability，进入 未由 Jue 管理的目标原生字段 或 Artifact 生成。

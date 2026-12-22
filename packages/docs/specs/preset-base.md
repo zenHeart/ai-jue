@@ -1,7 +1,7 @@
 # jue-preset-base 规范
 
 > 状态：Draft
-> 版本：3.1.19
+> 版本：3.1.20
 
 ## 1. 定位
 
@@ -45,7 +45,7 @@ Command 元数据写入 prompt frontmatter，Skill 元数据写入 `SKILL.md` fr
 
 ### 3.3 一个公开技能
 
-`skills/jue/SKILL.md` 与英文版本按意图加载 `references/` 中的提取、复用和同步步骤。每个流程都要先预览、确认范围并在新会话验证。
+`skills/jue/SKILL.md` 与英文版本按意图加载 `references/` 中的提取、复用、预设编写和同步步骤。每个流程都要先预览、确认范围并在新会话验证。
 
 ### 3.4 扩展 Command
 

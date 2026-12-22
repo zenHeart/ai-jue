@@ -42,6 +42,8 @@ Adapter 实现状态见 [implementation-status](../developer/implementation-stat
 
 ## 3. 转换边界
 
+为 Hermes 单独分发技能时，在 `tools.hermes.pluginManifest` 中填写 `name`、`version` 和 `description`。运行 `jue apply --adapter hermes --artifact skill-plugin --dry-run`，确认目录后再写入。核对 `plugin.yaml` 中的名称和版本，其他 Agent 的插件配置与 Hermes 分开生效。
+
 - Hermes general plugin 可注册 Python tools/hooks/commands/platforms；`skill-plugin`
   选择其中的 `register_skill` 能力作为轻量分发面，Canonical 文本能力保持与该边界一致。
 - 分发 skills：`skill-plugin` 生成 `register_skill` 样板 + flat `skills/`；

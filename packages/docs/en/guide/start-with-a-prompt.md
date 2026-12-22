@@ -33,6 +33,7 @@ In Grok Build ask it to use the `jue` skill. Run `grok inspect --json` locally t
 | [Extract](./discover-assets.md) | Find recurring checks in local sessions for this project. Show a redacted draft only. | Evidence and a repeatable check |
 | [Capture](./migration.md) | Save Claude Code’s review skill and checklist in this project. Compare duplicates first. | New files and differences |
 | [Reuse](./user-scope-and-reuse.md) | Preview making review available in Codex across my projects. | User folder and attachments |
+| [Create a team preset](./creating-a-preset.md) | Turn our recurring handoff into one preset. Show which rules, commands and tools each Agent can use. | Source files, package contents and previews in two Agents |
 | [Compose](./presets.md) | Add a project check to our team preset. Keep its checklist. | Local instructions and shared files |
 | [Sync](./cross-device-sync.md) | Take review to my second computer. Show me what I would share first. | Private repository, revision and scope |
 
@@ -63,6 +64,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 In an existing npm project install the base preset alone. Review the plan and remove `--dry-run` to apply.
 
 ```bash
-npm install -D jue-preset-base@3.1.19
+npm install -D jue-preset-base@3.1.20
 npx jue apply --base-skills --adapter codex --dry-run
 ```
