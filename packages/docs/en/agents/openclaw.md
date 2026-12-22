@@ -61,13 +61,15 @@ Bundle mapping highlights:
 | `hooks` | Workspace: `HOOK.md`+`handler.js`; Bundle: prefer Codex base to execute |
 | `commands` / `agents` / `mcp.servers` | Workspace: honest `degraded`; Bundle: per official mapping / detect-only |
 | Artifact | `workspace` \| `compatible-bundle` (RFC-0002) |
-| Confirm | Workspace: `openclaw --profile … config validate`; Bundle: `plugins install` + `inspect` (`Format: bundle`) |
+| Confirm | Workspace: `openclaw --profile … config validate`; Bundle: install in a temporary profile and compare `plugins list --json` with `plugins inspect <id> --json` |
 
 ## 3. Conversion boundary
 
 For a `compatible-bundle`, choose an installed writer with `tools.openclaw.bundleAdapter`. Jue looks for an explicit Claude manifest, then Codex, then `tools.openclaw.pluginManifest`, before deriving a name from the preset. Check the generated manifest and the OpenClaw plugin inventory.
 
-During confirmation, Jue checks the local `openclaw plugins install --help` in a temporary profile and passes `--accept-capabilities` only if listed. It checks the installed plugin identity and the format reported by `plugins inspect`.
+During confirmation, Jue checks the local `openclaw plugins install --help` in a temporary profile and passes `--accept-capabilities` only if listed. After installation, Jue locates the manifest entry in `plugins list --json` and uses its ID for `plugins inspect <id> --json`.
+
+If confirmation fails, start with the generated `.claude-plugin/plugin.json` or `.codex-plugin/plugin.json`. In a test profile where the plugin is installed, compare the inventory and details for the same ID. Check the manifest name and any declared version. Look for `enabled: true`, `status: loaded`, `format: bundle` and a `bundleFormat` matching the directory (`claude` or `codex`). Finally, start a fresh session in your working profile and check the skill and its attachments.
 
 - Workspace MCP stays outside the project-level Artifact, protecting the
   user's global `openclaw.json`.

@@ -59,13 +59,15 @@ Bundle 映射要点（官方）：
 | `commands` / `agents` / `mcp.servers` | Workspace：诚实 `degraded`（无安全的项目级写入面）；Bundle：按上表映射或 detect-only |
 | user scope | `~/.openclaw/workspace/` 下的 `AGENTS.md`、`skills/` 与 `hooks/`；MCP 保持全局只读边界 |
 | Artifact | `workspace` \| `compatible-bundle`（RFC-0002） |
-| Confirm | Workspace：`openclaw --profile … config validate`；Bundle：`plugins install` + `inspect`（Format: bundle） |
+| Confirm | Workspace：`openclaw --profile … config validate`；Bundle：临时安装后比对 `plugins list --json` 和 `plugins inspect <id> --json` |
 
 ## 3. 转换边界
 
 生成 `compatible-bundle` 时，用 `tools.openclaw.bundleAdapter` 指定已安装的插件适配器。先按 Claude、Codex 的顺序找显式插件声明，再使用 `tools.openclaw.pluginManifest`，最后才从预设推导。核对受委托适配器生成的清单和 OpenClaw 的插件列表。
 
-确认时，Jue 在临时配置中读取本机 `openclaw plugins install --help`，只在帮助列出 `--accept-capabilities` 时传入该选项。安装后核对清单中的插件身份和 `plugins inspect` 的格式。
+确认时，Jue 在临时配置中读取本机 `openclaw plugins install --help`，只在帮助列出 `--accept-capabilities` 时传入该选项。安装后，Jue 从 `plugins list --json` 中定位清单对应的插件，再用这个 ID 运行 `plugins inspect <id> --json`。
+
+若确认失败，按以下顺序排查。先检查生成目录中的 `.claude-plugin/plugin.json` 或 `.codex-plugin/plugin.json`，再用已安装该插件的测试配置核对列表和详情。两处记录应指向同一 ID，名称与清单一致，声明了版本时还要匹配版本。检查 `enabled: true`、`status: loaded`、`format: bundle`，以及与目录对应的 `bundleFormat`（`claude` 或 `codex`）。最后在实际使用的工作区打开新会话，核对要复用的技能和附件。
 
 - Workspace MCP 保持在项目级 Artifact 之外，保护用户的全局 `openclaw.json`。
 - `compatible-bundle` 默认通过 `tools.openclaw.bundleAdapter` 选择 Extension。

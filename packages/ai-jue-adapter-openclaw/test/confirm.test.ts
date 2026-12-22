@@ -80,6 +80,9 @@ describe("openclaw compatible-bundle confirmation", () => {
       fs.writeFileSync(path.join(root, ".codex-plugin/plugin.json"), JSON.stringify({ name: "probe" }));
       fs.mkdirSync(path.join(root, "skills/review"), { recursive: true });
       fs.writeFileSync(path.join(root, "skills/review/SKILL.md"), "Review");
+      const record = JSON.stringify({
+        id: "probe", name: "probe", enabled: true, status: "loaded", format: "bundle", bundleFormat: "codex",
+      });
       fs.writeFileSync(path.join(root, "openclaw"), `#!/bin/sh
 case "$4" in
   install)
@@ -88,8 +91,8 @@ case "$4" in
       *" --accept-capabilities "*) exit ${supported ? 0 : 1} ;;
       *) exit ${supported ? 1 : 0} ;;
     esac ;;
-  list) echo '{"plugins":[{"id":"probe"}]}' ;;
-  inspect) echo "Format: bundle"; echo "Bundle format: codex" ;;
+  list) echo '{"plugins":[${record}]}' ;;
+  inspect) echo '{"plugin":${record}}' ;;
   *) exit 1 ;;
 esac
 `, { mode: 0o700 });

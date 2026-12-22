@@ -1,3 +1,7 @@
+## [3.0.3] (2026-12-22)
+
+- Match a single enabled, loaded bundle across OpenClaw inventory and JSON inspection. Check the manifest name, declared version, plugin ID and bundle format. Keep raw CLI output out of error messages.
+
 ## [3.0.2] (2026-12-22)
 
 - Check local install options before confirming a compatible bundle. Verify the installed identity and bundle format in an isolated profile.
