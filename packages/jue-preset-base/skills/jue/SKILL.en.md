@@ -11,6 +11,7 @@ Run `jue inspect --assets` at the project root. Pass `--adapter codex`, `--adapt
 
 - Use `references/extract.en.md` to mine experience, collect existing assets or reconcile duplicates. Add `--sessions` only for requested history analysis.
 - Use `references/reuse.en.md` for full project configuration, team presets, changing Agents or installing one skill. Keep project-only requests within the project.
+- Use `references/preset.en.md` to distill a proven practice into a new team preset or iterate an existing one.
 - Use `references/sync.en.md` for sharing and new devices. Show scope and obtain explicit authorization for publishing or background sync.
 
 Reuse the inventory. Lead with the most useful action and how to verify it. Ask only about consequential target choices, permissions or conflicts. Report source, preview, writes and fresh-session readback separately.
