@@ -1,4 +1,6 @@
-# Capture one project skill
+# Migrate project assets or select one skill
+
+To migrate a full configuration, [preview the Claude Code source and target differences](./discover-assets.md). Compare rules, commands, subagents, hooks and MCP settings. The `--skill review` option below selects one skill and its attachments.
 
 Ask `/jue` to save the Claude Code review skill and checklist in the project for Codex. Compare duplicates first. In Codex select `$jue`. Start with the two [example files](./getting-started.md).
 

@@ -1,6 +1,6 @@
 # 预设目录
 
-预设把一组可复用的技能、规则和命令装进一个 npm 包。先选想复用的内容，再选[插件或项目文件](./plugins.md)交给目标 Agent。
+预设用一个 npm 包组合指令、规则、命令、技能、子 Agent、Hooks 和 MCP 配置。先看[同一份预设的不同输出](../guide/local-preset-development.md)，再选[插件或项目文件](./plugins.md)。用 [Extension](../developer/extensions.md) 接入新目标或命名空间能力。
 
 ## 官方基础预设 · jue-preset-base
 

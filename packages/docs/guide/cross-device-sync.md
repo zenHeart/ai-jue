@@ -1,5 +1,7 @@
 # 在第二台设备复用个人技能
 
+本页的个人同步传递选定的技能和附件。要同步规则、命令、项目指令、子 Agent、Hooks 或 MCP 声明，请[组合团队预设](./creating-a-preset.md)，提交项目配置和依赖锁，再在每台设备[预览并应用](./local-preset-development.md)。权限和凭据留在设备上。
+
 [安装后](./start-with-a-prompt.md)，在 Claude Code 用 `/jue`，在 Codex 用 `$jue`。
 
 1. **设备 A** 上说“让 review 在我的所有项目里可用，列出要分享给私有仓的文件”。核对附件后确认发布。

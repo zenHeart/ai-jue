@@ -12,7 +12,7 @@ import { normalizeConfig } from './normalize';
 import { layeredInstructions, mergeConfigWithLayeredContext } from './merge';
 import { resolvePathWithinRoot, stripManagedBlock, stripManagedBlocksPreservingText, toCanonicalDocument } from 'ai-jue-core';
 import { assertProjectInputs } from './frozen';
-import { ASSET_DIR, CONFIG_FILE, userHome } from './paths';
+import { isProjectMarkdown, ASSET_DIR, CONFIG_FILE, userHome } from './paths';
 import {
   loadCapabilityRefs,
   mergeCapabilityExtensions,
@@ -85,7 +85,10 @@ export async function resolveFinalConfig(
   const local = resolvePathWithinRoot(configRoot, ASSET_DIR, { rejectSymlinks: true });
   if (fs.existsSync(local)) {
     const assets = await loadAssetsFromDir(local, contentLanguage, sourceOptions.selectedSkills, true,
-      name => store.generated(ASSET_DIR + '/skills/' + name));
+      file => {
+        const relative = ASSET_DIR + '/' + file;
+        return store.generated(relative, isProjectMarkdown(relative));
+      });
     // A missing receipt can mean either an original or a stale projection.
     // Never let the latter silently shadow a new upstream version.
     for (const [name, localSkill] of Object.entries(assets.skills ?? {})) {

@@ -1,4 +1,6 @@
-# 把一个技能收进项目
+# 收录整套项目资产或单个技能
+
+要迁移整套配置，先[预览 Claude Code 来源和目标差异](./discover-assets.md)，逐项核对规则、命令、子 Agent、Hooks 与 MCP。下面的 `--skill review` 限定到单个技能和附件。
 
 对 `/jue` 说“把 Claude Code 的 review 和检查清单放到项目里，供 Codex 使用。同名先比较。”在 Codex 中用 `$jue`。从[示例](./getting-started.md)的两个源文件开始。
 

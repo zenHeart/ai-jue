@@ -4,6 +4,7 @@
 
 | What you have | Where to start | What to look for |
 | --- | --- | --- |
+| Team instructions, rules, commands, skills, subagents, hooks and MCP | [Build one team preset](./creating-a-preset.md) | [Compare outputs](./local-preset-development.md) and identify separate setup |
 | A project used by several Agents | [Find reusable assets](./discover-assets.md) | Identify the source, destination and attachments |
 | A Claude Code skill | [Use it directly in Codex](./getting-started.md) | Codex finds the skill in this project |
 | Assets shared by several Agents | [Capture them in the project](./migration.md) | One reviewable, versioned `.agents/` directory |

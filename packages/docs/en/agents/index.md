@@ -5,6 +5,21 @@ current implementation. It does not redefine the [Canonical
 model](../specs/canonical-model.md) or [Extension](../architecture/index.md)
 protocols.
 
+## Where does each part of a preset go? {#outputs}
+
+Use the [team handoff preset](../guide/creating-a-preset.md) to compare project files. OpenClaw and Hermes use workspace output. Paths show what Jue generates. Verify native discovery, event execution and service connections separately.
+
+| Agent | Instructions | Rule | Command | Skill | Subagent | Hook | MCP |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Code | `CLAUDE.md` | `.claude/rules` | `.claude/commands` | `.claude/skills` | `.claude/agents` | `.claude/settings.json` | `.mcp.json` |
+| Codex | `AGENTS.md` | `AGENTS.md` | `jue-command-handoff` | `.agents/skills` | `.codex/agents/*.toml` | `.codex/hooks.json` | — |
+| Antigravity / Agy | `AGENTS.md` | `.agents/rules` | `.agents/skills/handoff` | `.agents/skills` | `.agents/agents` | `.agents/hooks.json` | `.agents/mcp_config.json` |
+| WorkBuddy | `.codebuddy/CODEBUDDY.md` | `.codebuddy/rules` | `.workbuddy/commands` | `.workbuddy/skills` | `.workbuddy/agents` | `.workbuddy/settings.json` | `.mcp.json` |
+| OpenClaw | `AGENTS.md` | — | — | `skills` | — | `hooks/SessionStart/` | — |
+| Hermes | `MEMORY.md` | × | — | `skills/general` | — | × | `config.yaml` |
+
+A dash means this example reports a conversion warning and writes no corresponding setting. A cross stops the batch with exit 2. On Hermes, preview with `--skip-unsupported` only after accepting the omissions. [Review Codex rule and command conversion](../guide/local-preset-development.md). [WorkBuddy desktop connectors](../guide/migration.md#workbuddy) require user scope. [Grok Build](./grok.md) shares skill directories with Codex.
+
 ## Shared maturity levels
 
 | Level | Meaning |

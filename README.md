@@ -6,7 +6,9 @@
 
 你和 Claude Code 排查了一次重复扣款，整理出一份审查清单。下周换到 Codex，怎样让它沿用这份清单？同事补了一条重试检查，你又该更新哪一份？
 
-选定一份原件，ai-jue 把技能和附件一起交给你使用的 Agent。可以[用两个示例文件试一次](#把一份审查清单交给-codex)，也可以[从你遇到的问题开始](#典型场景)。
+Jue 帮你发现已有的 Agent 能力，组装成[团队预设](https://jue.zenheart.site/guide/creating-a-preset.html)，再由适配器转换成各个 Agent 的原生文件。项目指令、规则、命令、技能、子 Agent、Hooks 和 MCP 配置可以一起维护。团队通过项目和预设版本同步变更，个人技能还可以跨设备同步。
+
+可以[用两个示例文件试一次](#把一份审查清单交给-codex)，也可以[从你遇到的问题开始](#典型场景)。
 
 ## 为什么叫 ai-jue (AI 诀)？
 
@@ -35,6 +37,7 @@
 | [从 Claude Code 换到 Codex](https://jue.zenheart.site/guide/getting-started.html) | 保留 Claude 原件，先预览给 Codex 的文件，包括 review 的检查清单。 | 逐项核对预览。应用后，在 Codex 新会话里读回清单。 |
 | [想把个人经验交给项目维护](https://jue.zenheart.site/guide/migration.html) | 只预览收录 Claude 的 review 和附件，同名先比较。 | 核对差异和冲突，再决定是否由项目维护原件。 |
 | [每个项目都要复制同一个技能](https://jue.zenheart.site/guide/user-scope-and-reuse.html) | 把项目的 review 放到我的 Claude Code 用户目录，先预览。 | 应用后打开另一个项目，核对加载路径和附件。 |
+| [两种 Agent 要执行同一套交接规范](https://jue.zenheart.site/guide/local-preset-development.html) | 预览团队预设在 Claude Code 和 Codex 中的规则、命令和工具连接，标出差异。 | Claude 生成独立规则文件，Codex 合入 AGENTS.md。确认哪些连接需要单独配置。 |
 | [团队清单少了一项项目特有的检查](https://jue.zenheart.site/guide/presets.html) | 保留团队预设里的清单，只给这个项目加一条重试检查，先预览给 Codex。 | 新会话能同时读到团队附件和项目新增的要求。 |
 | [换电脑后找不到原来的技能](https://jue.zenheart.site/guide/cross-device-sync.html) | 列出同步 review 时会离开本机的文件，先别发布。 | 先确认分享范围。授权同步后，在另一台设备核对附件。 |
 
@@ -67,7 +70,7 @@ npx jue apply --from claude --adapter codex --check
 从 2.x 升级到 3.x 前，请先备份原件并停用原有同步任务。选择 Codex、Claude Code 或 Grok Build，复制下面整段。
 
 ```text
-请为当前用户安装 Jue 和当前 Codex、Claude Code 或 Grok Build 的 jue 技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 npm 均提供 3.1.11 时继续。
+请为当前用户安装 Jue 和当前 Codex、Claude Code 或 Grok Build 的 jue 技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 npm 均提供 3.1.12 时继续。
 macOS 或 Linux 用 https://jue.zenheart.site/install.sh，传入 codex、claude 或 grok 和 zh。Windows 用 https://jue.zenheart.site/install.ps1，传入 -Agent codex、-Agent claude 或 -Agent grok 和 -Lang zh。
 补齐用户级 Node.js 和 npm，将 jue 加入 PATH。保留项目文件和已有技能，同名差异先展示。验证 jue --version、当前 Agent 的 jue/SKILL.md 和 references/ 下的六份文件。若沙箱阻止写入，只为本次安装请求授权。无法授权时，说明缺少什么，给我适合当前系统和 Agent 的终端安装命令。验证通过再继续。
 回到当前目录运行 jue inspect --assets，推荐一项能复用的技能和验证方法。没有候选就请我示范一次。读取历史、安装到其他 Agent、安装系统工具、发布或开启后台同步前先问我。

@@ -4,6 +4,7 @@
 
 | 我手上有 | 从这里开始 | 完成后能看到什么 |
 | --- | --- | --- |
+| 团队的指令、规则、命令、技能、子 Agent、Hooks 和 MCP | [创建一份团队预设](./creating-a-preset.md) | [对照两端输出](./local-preset-development.md)，明确哪些要单独配置 |
 | 一个用过几个 Agent 的项目 | [找出可复用的资产](./discover-assets.md) | 能辨认出来源文件、目标路径和附件 |
 | Claude Code 技能 | [直接给 Codex 用](./getting-started.md) | Codex 在当前项目发现同一技能 |
 | 多个 Agent 要长期共用的内容 | [沉淀到项目](./migration.md) | 一份可以提交、评审和更新的 `.agents/` |

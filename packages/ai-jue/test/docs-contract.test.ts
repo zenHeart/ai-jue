@@ -223,7 +223,7 @@ describe("documentation contract", () => {
     const guideUrl = (page: string) => `https://jue.zenheart.site/${prefix}guide/${page}.html`;
     // Keep the route to each task in the example itself. Footer links alone do not exercise it.
     const examples = section(scenarios);
-    for (const page of ["discover-assets", "getting-started", "migration", "user-scope-and-reuse", "presets", "cross-device-sync"]) {
+    for (const page of ["discover-assets", "getting-started", "migration", "user-scope-and-reuse", "presets", "local-preset-development", "cross-device-sync"]) {
       expect(examples, page).toContain(`](${guideUrl(page)})`);
       expect(readRepoFile("packages/docs", prefix, "guide", page + ".md")).toMatch(/^# /m);
     }
@@ -310,6 +310,26 @@ describe("documentation contract", () => {
         expect(content).toContain("start-with-a-prompt");
         expect(content).toContain(`/${prefix}guide/presets.html`);
       }
+    }
+  });
+
+  it("connects team setup to native output and capability limits", () => {
+    for (const locale of ["", "en"]) {
+      const read = (page: string) => readRepoFile("packages/docs", locale, page + ".md");
+      expect(read("guide/index")).toContain("./creating-a-preset.md");
+      expect(read("guide/creating-a-preset")).toContain("./local-preset-development.md");
+      const reuse = readRepoFile("packages/jue-preset-base/skills/jue/references", locale ? "reuse.en.md" : "reuse.md");
+      for (const token of ["AGENTS.md", "rules/", "commands/", "skills/", "agents/", "hooks/", "mcp.json",
+        "apply --adapter claude --adapter codex --dry-run", "apply --skill review --adapter codex --dry-run"])
+        expect(reuse).toContain(token);
+      const comparison = read("guide/local-preset-development");
+      for (const token of ["degraded", "AGENTS.md", "jue-command-handoff", "verifier.toml",
+        "SessionStart", "handbook", "--adapter claude --adapter codex --check"])
+        expect(comparison).toContain(token);
+      const outputs = read("agents/index");
+      for (const target of ["Claude Code", "Codex", "Antigravity", "WorkBuddy", "OpenClaw", "Hermes"])
+        expect(outputs).toContain("| " + target);
+      expect(outputs).toContain("--skip-unsupported");
     }
   });
 

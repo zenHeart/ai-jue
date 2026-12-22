@@ -1,5 +1,7 @@
 # Antigravity / Agy
 
+项目的 `.agents/rules/*.md` 和 `.agents/agents/*.md` 也能作为项目原件。Jue 为新生成的文件记录本机基线，更新预设时核对原件与生成文件。遇到本地修改时先比较。没有基线的旧文件请保留，先在空项目或用独立的 [配置来源](../guide/configuration-guide.md) 对照预览。
+
 使用 `antigravity` 适配器可以把同一份预设应用到项目、个人配置或 Agy 插件。项目组件写入 `.agents/`，个人组件写入 `~/.gemini/config/`，插件组件与 `plugin.json` 放在同一目录。
 
 ## 应用到项目

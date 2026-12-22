@@ -41,7 +41,7 @@ else
   ( set -C; od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$root/device.key" )
 fi
 bin="$root/bin"
-app="$root/runtime/3.1.11"
+app="$root/runtime/3.1.12"
 [[ "$HOME" == /* && "$HOME" != / && ! -L $root && ! -L $bin && ! -L "$root/runtime" && ! -L $app ]] || exit 1
 mkdir -p "$bin" "$app"
 cd "$app"
@@ -78,8 +78,8 @@ if [[ -z $node ]]; then
   node="$runtime/bin/node"
 fi
 export PATH="$(dirname "$node"):$PATH"
-if [[ ! -x "$app/node_modules/.bin/jue" ]] || ! "$node" -e 'process.exit(require("./node_modules/jue-preset-base/package.json").version==="3.1.11"?0:1)' 2>/dev/null; then
-  npm install --prefix "$app" --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@3.1.11
+if [[ ! -x "$app/node_modules/.bin/jue" ]] || ! "$node" -e 'process.exit(require("./node_modules/jue-preset-base/package.json").version==="3.1.12"?0:1)' 2>/dev/null; then
+  npm install --prefix "$app" --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@3.1.12
 fi
 test -x "$app/node_modules/.bin/jue"
 {

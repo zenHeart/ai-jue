@@ -35,6 +35,43 @@ describe("runAdapterList per-adapter isolation", () => {
     vi.restoreAllMocks();
   });
 
+  it.each(["rules", "agents"])("refreshes generated project %s without treating them as local overrides", async section => {
+    const root = createTempProject("jue-preset-refresh-");
+    const prev = process.cwd();
+    const home = path.join(root, "home");
+    const dir = path.join(root, "node_modules/jue-preset-team");
+    const input = path.join(dir, section, "verify.md");
+    const output = path.join(root, ".agents", section, "verify.md");
+    const run = async (options = {}) => {
+      await handler({ adapter: ["antigravity"], ...options } as any, { ...noRealInstallRuntime, userHome: home });
+      return process.exitCode;
+    };
+    try {
+      fs.mkdirSync(home);
+      fs.mkdirSync(path.dirname(input), { recursive: true });
+      fs.writeFileSync(path.join(dir, "package.json"), '{"name":"jue-preset-team","version":"1.0.0"}');
+      fs.writeFileSync(path.join(root, "jue.config.js"),
+        'module.exports={presets:["team"],extensions:["ai-jue-adapter-antigravity"]}');
+      fs.writeFileSync(input, "Team handoff v1");
+      process.chdir(root);
+      expect(await run({ "dry-run": true })).toBe(0);
+      expect(fs.existsSync(output)).toBe(false);
+      expect(await run()).toBe(0);
+      expect(await run({ check: true })).toBe(0);
+      fs.writeFileSync(input, "Team handoff v2");
+      expect(await run({ check: true })).toBe(3);
+      expect(fs.readFileSync(output, "utf8")).toContain("v1");
+      expect(await run()).toBe(0);
+      expect(fs.readFileSync(output, "utf8")).toContain("v2");
+      fs.writeFileSync(output, "Local edit");
+      expect(await run()).not.toBe(0);
+      expect(fs.readFileSync(output, "utf8")).toBe("Local edit");
+    } finally {
+      process.chdir(prev);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("blocks a real Adapter's unsupported capability before writing", async () => {
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-unsupported-"));
     vi.spyOn(logger, "error").mockImplementation(() => {});

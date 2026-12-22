@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { ASSET_DIR, CONFIG_FILE } from './paths';
+import { isProjectMarkdown, ASSET_DIR, CONFIG_FILE } from './paths';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { gitExecutable } from './git-executable';
@@ -32,6 +32,7 @@ export function assertProjectInputs(root: string, generated: (dir: string) => bo
   const others = git(root, 'ls-files', '-z', '--others', '--', ...inputs);
   const checked = new Set<string>();
   for (const file of (tracked + others).split('\0').filter(Boolean)) {
+    if (isProjectMarkdown(file) && generated(file)) continue;
     const skill = file.match(/^\.agents\/skills\/[^/]+(?=\/)/)?.[0];
     if (skill && (checked.has(skill) || generated(skill))) {
       checked.add(skill);

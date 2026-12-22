@@ -1,5 +1,7 @@
 # Antigravity / Agy
 
+Project files in `.agents/rules/*.md` and `.agents/agents/*.md` can also be originals. Jue records a local baseline for newly generated files and checks it when refreshing the preset. Compare local edits first. Keep older files without a baseline and preview in an empty project or with a separate [configuration source](../guide/configuration-guide.md).
+
 Jue maps Google Antigravity project, user, and plugin surfaces through the
 `antigravity` Adapter. Project files use `.agents/`, personal files use
 `~/.gemini/config/`, and plugin metadata uses `plugin.json`.

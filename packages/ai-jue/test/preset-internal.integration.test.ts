@@ -10,6 +10,9 @@ import { applyExtension } from './helpers/apply-extension';
 describe('jue-preset-internal bootstrap integration', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-jue-internal-integration-'));
 
+  // Resolve workspace packages without importing the developer's generated project assets.
+  const source = { configRoot: outDir, baseDir: process.cwd() };
+
   beforeEach(() => {
     if (fs.existsSync(outDir)) {
       fs.rmSync(outDir, { recursive: true, force: true });
@@ -24,7 +27,7 @@ describe('jue-preset-internal bootstrap integration', () => {
   });
 
   it('loads internal AGENTS, internal commands, and nested base commands', async () => {
-    const config = await resolveFinalConfig({ presets: ['internal'], language: 'zh-CN' } as any);
+    const config = await resolveFinalConfig({ presets: ['internal'], language: 'zh-CN' }, source);
 
     expect(config.context?.global).toBeTruthy();
     expect(config.commands?.['repo-governance']?.prompt).toBeTruthy();
@@ -33,7 +36,7 @@ describe('jue-preset-internal bootstrap integration', () => {
   });
 
   it('consumes internal preset across all adapters for self-bootstrap outputs', async () => {
-    const config = await resolveFinalConfig({ presets: ['internal'], language: 'zh-CN' } as any);
+    const config = await resolveFinalConfig({ presets: ['internal'], language: 'zh-CN' }, source);
 
     await Promise.all([
       applyExtension(claudeExtension, config, outDir),

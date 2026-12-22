@@ -4,6 +4,21 @@
 定义 [Canonical](../specs/canonical-model.md) 或
 [Extension](../architecture/index.md) 协议。
 
+## 一份预设在各端生成什么？ {#outputs}
+
+用[团队交接预设](../guide/creating-a-preset.md)对照项目文件。OpenClaw 与 Hermes 使用工作区输出。表中路径表示 Jue 的生成结果，客户端加载、事件触发和服务连通要分别验证。
+
+| Agent | 指令 | 规则 | 命令 | 技能 | 子 Agent | Hook | MCP |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Code | `CLAUDE.md` | `.claude/rules` | `.claude/commands` | `.claude/skills` | `.claude/agents` | `.claude/settings.json` | `.mcp.json` |
+| Codex | `AGENTS.md` | `AGENTS.md` | `jue-command-handoff` | `.agents/skills` | `.codex/agents/*.toml` | `.codex/hooks.json` | — |
+| Antigravity / Agy | `AGENTS.md` | `.agents/rules` | `.agents/skills/handoff` | `.agents/skills` | `.agents/agents` | `.agents/hooks.json` | `.agents/mcp_config.json` |
+| WorkBuddy | `.codebuddy/CODEBUDDY.md` | `.codebuddy/rules` | `.workbuddy/commands` | `.workbuddy/skills` | `.workbuddy/agents` | `.workbuddy/settings.json` | `.mcp.json` |
+| OpenClaw | `AGENTS.md` | — | — | `skills` | — | `hooks/SessionStart/` | — |
+| Hermes | `MEMORY.md` | × | — | `skills/general` | — | × | `config.yaml` |
+
+“—”表示此例提示降级，该项没有对应写入。“×”表示整批以退出码 2 停止。Hermes 一行展示接受缺项后用 `--skip-unsupported` 预览的范围。[Codex 规则与命令](../guide/local-preset-development.md)会变换形式。[WorkBuddy 桌面连接器](../guide/migration.md#workbuddy)需要用户作用域。[Grok Build](./grok.md) 与 Codex 共用技能目录。
+
 ## 统一成熟度
 
 | 层级 | 含义 |

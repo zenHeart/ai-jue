@@ -1,6 +1,6 @@
 import type { OwnershipOptions } from "./ownership";
 import { excludeGenerated } from "./project-git";
-import { planSkillReceipts } from "./selected-skills";
+import { planAssetReceipts } from "./selected-skills";
 import pc from "picocolors";
 import os from "os";
 import path from "path";
@@ -347,7 +347,7 @@ export interface PreparedCoreAdapter {
   scope: ApplyScope;
   artifactKind: string;
   changes: ArtifactChange[];
-  receipts?: ReturnType<typeof planSkillReceipts>;
+  receipts?: ReturnType<typeof planAssetReceipts>;
   capabilityWarnings: CapabilityDegradationWarning[];
   confirmContext: ConfirmContext;
 }
@@ -480,7 +480,7 @@ export async function prepareCoreAdapter(
     ? withoutUnsupportedCapabilities(canonical, capabilityWarnings)
     : canonical;
   const changes = await adapter.write(projectedCanonical, skipUnsupported ? { ...writeContext, skipUnsupported } : writeContext);
-  const receipts = options.ownership && planSkillReceipts(
+  const receipts = options.ownership && planAssetReceipts(
     adapter, projectedCanonical, writeContext, changes, options.ownership,
     Boolean(options.check || options.dryRun), Boolean(options.selectedSkills),
   );
@@ -573,14 +573,14 @@ export function executePrepared(plans: PreparedCoreAdapter[]): ExecutionResult[]
   }
   const results = applyExecutionBatch(entries);
   if (results.slice(plans.length).some(result => !["applied", "no-change"].includes(result.status)))
-    throw new Error("Could not record the skill baseline. Review the runtime directory.");
+    throw new Error("Could not record the asset baseline. Review the runtime directory.");
   if (results.every(result => result.status === "applied" || result.status === "no-change")) {
     for (const { artifactRoot, receipts } of plans) {
       if (!receipts?.generated.length) continue;
       try {
         excludeGenerated(artifactRoot, receipts.generated);
       } catch {
-        logger.warn("Generated skills were saved. Review local Git exclusions before committing.");
+        logger.warn("Generated assets were saved. Review local Git exclusions before committing.");
       }
     }
   }

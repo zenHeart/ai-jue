@@ -1,5 +1,7 @@
 # 找出值得复用的资产
 
+要迁移整套项目配置，先用 `jue inspect --assets` 找 Agent 标记和技能，再用下面的 `init --from claude --dry-run` 读取指令、规则、命令、技能、子 Agent、Hook 和 MCP 配置。对比目标的 `apply` 预览，按[交接规范示例](./local-preset-development.md)核对转换和遗漏。
+
 [安装 Jue](./start-with-a-prompt.md) 后，对 `/jue`（Codex 中用 `$jue`）说“这个项目有什么技能能换个 Agent 用？推荐一个，列出附件”。要从经验中提取，可以加一句“从本机历史会话里找反复做的检查，先给脱敏草稿”。
 
 Jue 先匹配当前项目。项目没有匹配会话时，再查从个人主目录启动的会话。保存前核对建议的范围和文件清单。

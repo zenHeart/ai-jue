@@ -1,3 +1,7 @@
+## [3.1.12] (2026-12-22)
+
+- Track newly generated project rule and subagent files under .agents so they follow preset updates. Stop before replacing local edits or removing files whose ownership needs review.
+
 ## [3.1.11] (2026-12-22)
 
 - Resolve project Adapter IDs against declared packages first. Reject duplicate IDs and stop the entire selection before writing when a requested or configured package is outside the allowlist.

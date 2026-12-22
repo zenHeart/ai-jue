@@ -2,14 +2,16 @@
 
 简体中文 · [English](README.en.md)
 
-用 `jue` 找到值得复用的做法，保存一份来源，组合团队预设，在其他 Agent 和设备中继续使用。3.0 包含破坏性变更，升级前请备份原件并停用原有同步任务。
+Jue 帮你发现已有的 Agent 能力，组装成[团队预设](https://jue.zenheart.site/guide/creating-a-preset.html)，再由适配器转换成各个 Agent 的原生文件。项目指令、规则、命令、技能、子 Agent、Hooks 和 MCP 配置可以一起维护。团队通过项目和预设版本同步变更，个人技能还可以跨设备同步。
+
+3.0 包含破坏性变更，升级前请备份原件并停用原有同步任务。
 
 这个 npm 预设包含 CLI 和 Codex、Claude Code 适配器。个人安装只添加一个技能。项目选择完整预设时还会加载项目指令与命令。
 
 ## 复制给 Codex、Claude Code 或 Grok Build
 
 ```text
-请为当前用户安装 Jue 和当前 Codex、Claude Code 或 Grok Build 的 jue 技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 npm 均提供 3.1.11 时继续。
+请为当前用户安装 Jue 和当前 Codex、Claude Code 或 Grok Build 的 jue 技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 npm 均提供 3.1.12 时继续。
 macOS 或 Linux 用 https://jue.zenheart.site/install.sh，传入 codex、claude 或 grok 和 zh。Windows 用 https://jue.zenheart.site/install.ps1，传入 -Agent codex、-Agent claude 或 -Agent grok 和 -Lang zh。
 补齐用户级 Node.js 和 npm，将 jue 加入 PATH。保留项目文件和已有技能，同名差异先展示。验证 jue --version、当前 Agent 的 jue/SKILL.md 和 references/ 下的六份文件。若沙箱阻止写入，只为本次安装请求授权。无法授权时，说明缺少什么，给我适合当前系统和 Agent 的终端安装命令。验证通过再继续。
 回到当前目录运行 jue inspect --assets，推荐一项能复用的技能和验证方法。没有候选就请我示范一次。读取历史、安装到其他 Agent、安装系统工具、发布或开启后台同步前先问我。

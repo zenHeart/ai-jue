@@ -1,6 +1,6 @@
 # Preset catalog
 
-A preset is an npm package of reusable skills, rules and commands. Choose the content here, then choose [a plugin or project files](./plugins.md) for your Agent.
+One npm preset combines instructions, rules, commands, skills, subagents, hooks and MCP settings. [Compare target outputs](../guide/local-preset-development.md), then choose [a plugin or project files](./plugins.md). An [Extension](../developer/extensions.md) can add a target or a namespaced capability.
 
 ## Official starter preset · jue-preset-base
 

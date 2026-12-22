@@ -1,27 +1,48 @@
-# Test a local preset before publishing
+# What changes when two Agents use one preset?
 
-Run these commands in a consuming project with `package.json` next to the [preset directory](./creating-a-preset.md).
+Start in an empty CommonJS project with a `package.json` beside the [team preset](./creating-a-preset.md). Run these commands in the consuming project. Use a copy if you already have configuration.
 
 ```bash
-npm install -D ai-jue ai-jue-adapter-codex ../team
+npm install -D ai-jue ai-jue-adapter-claude ai-jue-adapter-codex ../team
 npm ls jue-preset-team
 ```
 
-By default npm links the external directory at `node_modules/jue-preset-team`. Create `jue.config.js` in a clean CommonJS project. For an existing configuration add `"team"` to the presets and allow the Codex adapter.
+**`jue.config.js`**
 
 ```js
 module.exports = {
   presets: ["team"],
-  extensions: ["ai-jue-adapter-codex"]
+  extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"]
 }
 ```
 
 ```bash
-npx jue apply --adapter codex --dry-run
-npx jue apply --adapter codex
-npx jue apply --adapter codex --check
+npx jue apply --adapter claude --adapter codex --dry-run
 ```
 
-Edit `../team/skills/review/references/team.md`, then preview again. Only the corresponding attachment should change. If nothing changes, confirm the link with `npm ls` and check [project overrides](./configuration-guide.md) at the same path.
+## Compare the preview before writing
 
-Before distribution run `npm pack --ignore-scripts` in `team/`. Install the resulting `.tgz` in a clean project and repeat the checks to catch files omitted from the package.
+| Team requirement | Claude Code | Codex |
+| --- | --- | --- |
+| Project instructions | `CLAUDE.md` | `AGENTS.md` |
+| Rule | `.claude/rules/evidence.md` | `AGENTS.md` → `Rule: evidence` |
+| Command | `.claude/commands/handoff.md` | `.agents/skills/jue-command-handoff/SKILL.md` + `agents/openai.yaml` |
+| Skill + checklist | `.claude/skills/review/` | `.agents/skills/review/` |
+| Subagent | `.claude/agents/verifier.md` | `.codex/agents/verifier.toml` |
+| SessionStart hook | `.claude/settings.json` | `.codex/hooks.json` |
+| Project MCP | `.mcp.json` → `handbook` | Conversion warning, no project MCP write |
+
+Codex reports `degraded` for rules, commands and MCP. Rules join the instructions, commands become explicitly invoked skills and the handbook service stays out of the project configuration. If you depend on the service, stop at preview and review [Codex scopes and plugin formats](../agents/codex.md). Confirm any change of scope separately.
+
+## Verify updates
+
+Proceed only after accepting the differences and reviewing the hook and MCP configuration.
+
+```bash
+npx jue apply --adapter claude --adapter codex
+npx jue apply --adapter claude --adapter codex --check
+```
+
+A zero exit from `--check` means the projected files match. Check and remove the placeholder service from both source and output before opening a fresh session. Ask both Agents to repeat the handoff rule and explicitly invoke the handoff entry point. Verify connectivity and hook execution separately.
+
+npm links the local directory by default. Change `../team/rules/evidence.md` and preview again. Only the Claude rule file and Codex `AGENTS.md` should change. If the preview differs, check `npm ls` and [project overrides](./presets.md#compose). Before distributing, run `npm pack --ignore-scripts` in `team/`, replace `../team` with the resulting `.tgz` path in another empty project and repeat the checks.

@@ -139,7 +139,7 @@ async function loadNamedAssetDir(
   preferredFiles: string[],
   userLanguage?: string,
   selected?: ReadonlySet<string>,
-  generated?: (name: string) => boolean,
+  generated?: (path: string) => boolean,
 ): Promise<void> {
   if (!assetStat(dirPath)) return;
 
@@ -149,7 +149,9 @@ async function loadNamedAssetDir(
   const assetEntries = selectDualModeEntries(section, entries, userLanguage);
   await Promise.all(
     assetEntries.map(async ({ entry, assetName }) => {
-      if ((selected?.size && !selected.has(assetName)) || (entry.isDirectory() && generated?.(assetName))) return;
+      if (selected?.size && !selected.has(assetName)) return;
+      if (entry.isDirectory() && section === 'skills' && generated?.('skills/' + assetName)) return;
+      if (entry.isFile() && section !== 'skills' && generated?.(section + '/' + entry.name)) return;
       const directory = entry.isDirectory() ? path.join(dirPath, entry.name) : undefined;
       const file = directory ? findLocalizedFile(directory, preferredFiles, userLanguage) : path.join(dirPath, entry.name);
       if (!file) return;
@@ -239,7 +241,7 @@ async function loadMcpConfig(config: MergedConfig, dirPath: string): Promise<voi
   config.mcp = await readJsonIfExists(mcpPath);
 }
 
-export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, selected?: ReadonlySet<string>, shared = false, generated?: (name: string) => boolean): Promise<MergedConfig> {
+export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, selected?: ReadonlySet<string>, shared = false, generated?: (path: string) => boolean): Promise<MergedConfig> {
   const config: MergedConfig = {};
 
   if (selected) {
@@ -254,9 +256,9 @@ export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, 
   }
 
   await Promise.all([
-    loadNamedAssetDir(config, path.join(dirPath, 'rules'), 'rules', ['prompt.md', 'AGENTS.md'], userLanguage),
+    loadNamedAssetDir(config, path.join(dirPath, 'rules'), 'rules', ['prompt.md', 'AGENTS.md'], userLanguage, undefined, generated),
     loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], userLanguage, undefined, generated),
-    loadNamedAssetDir(config, path.join(dirPath, 'agents'), 'agents', ['prompt.md', 'AGENTS.md'], userLanguage),
+    loadNamedAssetDir(config, path.join(dirPath, 'agents'), 'agents', ['prompt.md', 'AGENTS.md'], userLanguage, undefined, generated),
     loadNamedAssetDir(config, path.join(dirPath, 'commands'), 'commands', ['prompt.md'], userLanguage),
     loadHooks(config, path.join(dirPath, 'hooks'), userLanguage),
     !shared && loadToolConfigs(config, path.join(dirPath, 'tools')),
