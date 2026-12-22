@@ -1,5 +1,7 @@
 import * as vscode from "vscode";
 import { execFile } from "child_process";
+import { realpathSync } from "fs";
+import { userHome, workspaceRoot } from "ai-jue/dist/paths";
 import { promisify } from "util";
 import * as path from "path";
 import * as os from "os";
@@ -423,6 +425,28 @@ async function manage(device: Device): Promise<void> {
   }
   if (choice === "Publish local") await publishSkill(key, result.version);
 }
+
+/** Keep task scope, CLI resolution and the Git root used by Jue on the same folder. */
+async function projectFolder(): Promise<vscode.WorkspaceFolder | undefined> {
+  const folders = vscode.workspace.workspaceFolders;
+  if (!folders?.length) throw new Error("Open a workspace first.");
+  const required = "Open a trusted local workspace to run project commands.";
+  if (!vscode.workspace.isTrusted) throw new Error(required);
+  const folder = folders.length === 1 ? folders[0] : await vscode.window.showWorkspaceFolderPick({
+    placeHolder: "Choose the project for ai-jue",
+  });
+  if (!folder) return;
+  const { scheme, fsPath } = folder.uri;
+  const stillOpen = vscode.workspace.workspaceFolders?.some(f => f.uri.scheme === scheme && f.uri.fsPath === fsPath);
+  if (!vscode.workspace.isTrusted || scheme !== "file" || !stillOpen) throw new Error(required);
+  const cwd = realpathSync(fsPath);
+  const home = userHome();
+  if (cwd === home) throw new Error("Open a project folder instead of your home directory.");
+  if (workspaceRoot(cwd, home) !== cwd)
+    throw new Error("Open the Git repository root in VS Code to run ai-jue project commands.");
+  return folder;
+}
+
 export function activate(context: vscode.ExtensionContext) {
   const status = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Right,
@@ -477,10 +501,8 @@ export function activate(context: vscode.ExtensionContext) {
   for (const name of ["init", "apply", "check"]) {
     context.subscriptions.push(
       command("ai-jue." + name, async () => {
-        const folder = vscode.workspace.workspaceFolders?.[0];
-        if (!folder) throw new Error("Open a workspace first.");
-        if (!vscode.workspace.isTrusted || folder.uri.scheme !== "file")
-          throw new Error("Open a trusted local workspace to run project commands.");
+        const folder = await projectFolder();
+        if (!folder) return;
         const cwd = folder.uri.fsPath;
         const args = name === "check" ? ["apply", "--check"] : [name];
         const task = new vscode.Task(

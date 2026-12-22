@@ -8,6 +8,7 @@ const host = vi.hoisted(() => ({
   commands: new Map<string, () => Promise<void>>(),
   workspace: { isTrusted: true, workspaceFolders: [] as { uri: { fsPath: string; scheme: string } }[] },
   executeTask: vi.fn(),
+  pickFolder: vi.fn(),
   showErrorMessage: vi.fn(),
   showInformationMessage: vi.fn(),
   showWarningMessage: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock("vscode", () => ({
     showInformationMessage: host.showInformationMessage,
     showWarningMessage: host.showWarningMessage,
     showQuickPick: host.showQuickPick,
+    showWorkspaceFolderPick: host.pickFolder,
     showInputBox: host.showInputBox,
   },
   workspace: {
@@ -46,13 +48,14 @@ vi.mock("vscode", () => ({
     constructor(public process: string, public args: string[], public options: object) {}
   },
   Task: class {
-    constructor(_definition: object, _scope: object, _name: string, _source: string, public execution: object) {}
+    constructor(_definition: object, public scope: object, _name: string, _source: string, public execution: object) {}
   },
 }));
 
 let root: string;
 beforeEach(() => {
   root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "jue editor & ")));
+  fs.mkdirSync(path.join(root, ".git"));
   host.workspace.workspaceFolders.push({ uri: { fsPath: root, scheme: "file" } });
   activate({ subscriptions: [] } as unknown as Parameters<typeof activate>[0]);
 });
@@ -71,11 +74,79 @@ it.each([
   ["check", ["apply", "--check"]],
 ] as const)("starts %s with the extension CLI in an empty project", async (name, args) => {
   await host.commands.get("ai-jue." + name)!();
+  expect(host.pickFolder).not.toHaveBeenCalled();
   const cli = path.join(path.dirname(require.resolve("ai-jue/package.json")), "dist", "cli.js");
   expect(host.executeTask).toHaveBeenCalledWith(expect.objectContaining({
     execution: { process: "node", args: [cli, ...args], options: { cwd: root } },
     presentationOptions: expect.objectContaining({ focus: true }),
   }));
+});
+
+function secondFolder() {
+  const folder = { uri: { fsPath: path.join(root, "second project"), scheme: "file" } };
+  fs.mkdirSync(path.join(folder.uri.fsPath, ".git"), { recursive: true });
+  host.workspace.workspaceFolders.push(folder);
+  return folder;
+}
+
+it.each(["init", "apply", "check"])("uses the selected folder and its CLI for %s", async name => {
+  const folder = secondFolder();
+  const cwd = folder.uri.fsPath;
+  const local = path.join(cwd, "node_modules", "ai-jue");
+  fs.mkdirSync(local, { recursive: true });
+  fs.writeFileSync(path.join(local, "package.json"), '{"name":"ai-jue"}');
+  host.pickFolder.mockResolvedValueOnce(folder);
+  await host.commands.get("ai-jue." + name)!();
+  expect(host.pickFolder).toHaveBeenCalledOnce();
+  expect(host.executeTask).toHaveBeenCalledOnce();
+  const task = host.executeTask.mock.calls[0][0];
+  expect(task.scope).toBe(folder);
+  expect(task.execution.options.cwd).toBe(cwd);
+  expect(task.execution.args[0]).toBe(path.join(local, "dist", "cli.js"));
+});
+
+it.each(["init", "apply", "check"])("does not fall back to the first folder after cancelling %s", async name => {
+  secondFolder();
+  await host.commands.get("ai-jue." + name)!();
+  expect(host.executeTask).not.toHaveBeenCalled();
+  expect(host.showErrorMessage).not.toHaveBeenCalled();
+});
+
+it.each(["removed", "remote", "untrusted"])("rejects the %s destination when the picker returns", async state => {
+  const folder = secondFolder();
+  host.pickFolder.mockImplementationOnce(() => {
+    if (state === "removed") host.workspace.workspaceFolders.pop();
+    if (state === "remote") folder.uri.scheme = "vscode-remote";
+    if (state === "untrusted") host.workspace.isTrusted = false;
+    return folder;
+  });
+  await host.commands.get("ai-jue.apply")!();
+  expect(host.executeTask).not.toHaveBeenCalled();
+  expect(host.showErrorMessage).toHaveBeenCalledOnce();
+});
+
+it.each(["init", "apply", "check"])("stops %s before the CLI can select an enclosing Git root", async name => {
+  const child = path.join(root, "subproject");
+  fs.mkdirSync(child);
+  host.workspace.workspaceFolders[0].uri.fsPath = child;
+  await host.commands.get("ai-jue." + name)!();
+  expect(host.executeTask).not.toHaveBeenCalled();
+  expect(host.showErrorMessage).toHaveBeenCalledWith(expect.stringMatching(/repository root/i));
+});
+
+it("keeps the home directory out of project tasks", async () => {
+  host.workspace.workspaceFolders[0].uri.fsPath = os.homedir();
+  await host.commands.get("ai-jue.init")!();
+  expect(host.executeTask).not.toHaveBeenCalled();
+});
+
+it("accepts a linked worktree inside a repository", async () => {
+  const linked = path.join(root, "linked");
+  fs.mkdirSync(linked);
+  fs.writeFileSync(path.join(linked, ".git"), "gitdir: ../.git/worktrees/linked");
+  host.workspace.workspaceFolders[0].uri.fsPath = linked;
+  await host.commands.get("ai-jue.check")!();
+  expect(host.executeTask.mock.calls[0][0].execution.options.cwd).toBe(linked);
 });
 
 it("respects a workspace installation with spaces in its path", async () => {
@@ -215,7 +286,7 @@ it("preserves a real replacement failure even with a report on stdout", async ()
   expect(host.showInformationMessage).toHaveBeenCalledTimes(1);
 });
 
-it("runs the selected CLI through initialization, drift and repeat apply", async () => {
+it.each(["single", "multi"])("runs the CLI through initialization, drift and repeat apply in a %s-root workspace", async layout => {
   const { execFileSync, spawnSync } = await vi.importActual<typeof import("node:child_process")>("node:child_process");
   const home = path.join(root, "home");
   fs.mkdirSync(home);
@@ -225,7 +296,10 @@ it("runs the selected CLI through initialization, drift and repeat apply", async
     AI_JUE_DISABLE_AUTO_INSTALL: "1", npm_config_offline: "true",
   };
   // The CLI walks up to the nearest Git root. TMPDIR may be inside another checkout.
-  execFileSync("git", ["init", "--quiet"], { cwd: root, env });
+  const folder = layout === "multi" ? secondFolder() : host.workspace.workspaceFolders[0];
+  const project = folder.uri.fsPath;
+  host.pickFolder.mockResolvedValue(folder);
+  execFileSync("git", ["init", "--quiet"], { cwd: project, env });
   const invoke = async (command: string, status: number) => {
     await host.commands.get("ai-jue." + command)!();
     const { process: bin, args, options } = host.executeTask.mock.lastCall![0].execution;
@@ -235,10 +309,10 @@ it("runs the selected CLI through initialization, drift and repeat apply", async
     expect(result.status, result.stdout + result.stderr).toBe(status);
   };
   await invoke("init", 0);
-  const config = path.join(root, "jue.config.js");
+  const config = path.join(project, "jue.config.js");
   expect(fs.readFileSync(config, "utf8")).toContain("ai-jue-adapter-codex");
   await invoke("check", 3);
-  const skill = path.join(root, ".agents/skills/jue/SKILL.md");
+  const skill = path.join(project, ".agents/skills/jue/SKILL.md");
   expect(fs.existsSync(skill)).toBe(false);
   await invoke("apply", 0);
   expect(fs.readFileSync(skill, "utf8")).toContain("name: jue");
@@ -246,4 +320,8 @@ it("runs the selected CLI through initialization, drift and repeat apply", async
   await invoke("apply", 0);
   fs.writeFileSync(config, "throw new Error('fixture failure')");
   await invoke("check", 1);
+  if (layout === "multi") {
+    expect(fs.existsSync(path.join(root, "jue.config.js"))).toBe(false);
+    expect(fs.existsSync(path.join(root, ".agents"))).toBe(false);
+  }
 }, 60000);

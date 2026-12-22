@@ -20,6 +20,8 @@ npx jue apply --config ../project --adapter claude --check
 
 Open the command palette in a trusted local project. The repository’s VS Code extension uses the project installation of `ai-jue` when available and its bundled version for an empty project. Make sure VS Code can find Node.js on `PATH`.
 
+For a Git project, open the repository root. In a multi-root workspace, choose a folder each time you run one of the commands below. Select the same folder for the check and the apply. Cancelling the picker stops the operation. Personal skill sync uses the device binding independently of this choice.
+
 1. Run **ai-jue: Initialize**, choose a preset and installation option in the task terminal, then review the generated `jue.config.js`.
 2. Run **ai-jue: Check Updates** (`apply --check`). Exit code 3 means changes are pending. Review the paths in the terminal. If the plan removes commands or changes hooks you want to keep, revise the configuration before continuing.
 3. Run **ai-jue: Apply Configuration**. Run **Check Updates** again and expect exit code 0.

@@ -20,6 +20,8 @@ npx jue apply --config ../project --adapter claude --check
 
 在已信任的本地项目中打开命令面板。仓库的 VS Code 扩展优先使用项目安装的 `ai-jue`，空白项目使用扩展自带的版本。请确保 VS Code 能在 `PATH` 中找到 Node.js。
 
+在 Git 项目中，直接打开仓库根目录。若工作区有多个文件夹，每次运行下列命令时都要选择目标文件夹。检查和应用时选同一项。取消选择会停止本次操作。个人技能同步使用设备绑定，独立于项目选择。
+
 1. 运行 **ai-jue: Initialize**，在任务终端选择预设和安装方式，检查生成的 `jue.config.js`。
 2. 运行 **ai-jue: Check Updates**（`apply --check`），退出码 3 表示存在待应用的变更。核对终端列出的路径。若计划会删除要保留的命令或改动已有 Hooks，先调整配置。
 3. 运行 **ai-jue: Apply Configuration**，再运行 **Check Updates**，预期退出码为 0。
