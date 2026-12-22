@@ -145,17 +145,11 @@ it.skipIf(process.platform === "win32")("requires both user fixtures and matchin
   const reference = path.join(path.dirname(claude), "references/check.md");
   const body = "---\ndescription: Review fixture\nname: review\n---\n\nversion one";
   const entry = { name: "review", description: "Review fixture", source: "user" };
-  // Only these two stand-ins are on PATH. Keep stdin open until the verifier finishes.
+  // Reuse one executable so first launches of newly written scripts do not
+  // consume the probe timeout on macOS. Only the two fixture links are on PATH.
+  const stub = fileURLToPath(new URL("./fixtures/inventory-client.sh", import.meta.url));
   function client(name: string, reply: object) {
-    const file = path.join(home, name);
-    put(file + ".json", JSON.stringify(reply) + "\n");
-    put(file, `#!/bin/sh
-read -r request
-IFS= read -r reply < "$0.json"
-printf '%s\\n' "$reply"
-while read -r request; do :; done
-`);
-    fs.chmodSync(file, 0o700);
+    put(path.join(home, name + ".json"), JSON.stringify(reply) + "\n");
   }
   function inventory(commands: object[], scope = "user") {
     client("codex", { id: 2, result: { data: [{ skills: [
@@ -166,6 +160,7 @@ while read -r request; do :; done
     } });
   }
   try {
+    for (const name of ["codex", "claude"]) fs.symlinkSync(stub, path.join(home, name));
     fs.mkdirSync(cwd);
     put(codex, body);
     put(path.join(path.dirname(codex), "references/check.md"), "test marker");
