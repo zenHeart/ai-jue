@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -72,6 +73,43 @@ afterEach(() => {
 });
 
 describe('installed npm Capability resolution from the declaring Preset', () => {
+  it('uses the locked owner for bundled files without extending it to other sources', async () => {
+    const root = fs.realpathSync(tempDir());
+    const git = (...args: string[]) => execFileSync('git', ['-c', 'core.hooksPath=' + os.devNull, ...args], { cwd: root });
+    const name = 'jue-preset-declaring';
+    const dir = path.join(root, 'node_modules', name);
+    const dependencies = { [name]: '1.0.0' };
+    const locked = { version: '1.0.0', integrity: 'sha512-Zml4dHVyZQ==' };
+    const options = { baseDir: root, frozen: true, readOnly: true };
+    const configure = (source: string) => {
+      const ref = { type: 'skill', source, path: 'shared-skill' };
+      fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
+        name, version: '1.0.0', ai: { capabilities: { 'shared-skill': ref } },
+      }));
+    };
+    writeSkill(path.join(dir, 'content/shared-skill'), 'Bundled marker');
+    configure('file:./content');
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ dependencies }));
+    fs.writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({
+      packages: { '': { dependencies }, ['node_modules/' + name]: locked },
+    }));
+    git('init', '-q');
+    git('add', 'package.json', 'package-lock.json');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Lock the team preset');
+
+    const result = await loadPreset('declaring', undefined, options);
+    expect(result.skills?.['shared-skill']?.prompt).toContain('Bundled marker');
+    for (const other of ['../sibling', 'node_modules/another']) {
+      writeSkill(path.join(dir, other, 'shared-skill'), 'Independent marker');
+      configure('file:./' + other);
+      await expect(loadPreset('declaring', undefined, options)).rejects.toThrow(/Git commit/);
+    }
+    // A project declaration pointing at the same bytes still needs its own proof.
+    await expect(loadCapabilityRefs({
+      review: { type: 'skill', source: 'file:./node_modules/jue-preset-declaring/content/shared-skill' },
+    }, root, undefined, options)).rejects.toThrow(/Git commit/);
+  });
+
   it('reuses a nested installed direct dependency without npm pack', async () => {
     const root = tempDir();
     const presetDir = path.join(root, 'preset');

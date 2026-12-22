@@ -8,7 +8,7 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
   "name": "jue-preset-team",
   "version": "1.0.0",
   "files": ["AGENTS.md", "skills", "capabilities"],
-  "dependencies": { "jue-preset-base": "^3.1.21" },
+  "dependencies": { "jue-preset-base": "^3.1.22" },
   "ai": {
     "presets": ["base"],
     "capabilities": {
@@ -39,10 +39,12 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
 | 字段 | 必需 | 类型 |
 | --- | --- | --- |
 | `source` | 是 | `file:` / `npm:` / `github:` |
-| `type` | 是 | `skill` / `agent` / `command` / `rule` / `hook` / `mcp` |
+| `type` | 是 | `skill` / `agent` / `command` / `rule` / `hook` / `mcp` 或受信 Extension 注册的类型，如 `team/badge` |
 | `ref` | 条件 | Git ref |
 | `path` | 否 | 来源内相对路径 |
 | `integrity` | 否 | Subresource Integrity 哈希 |
+
+上例的 `capabilities/review/` 与 `package.json` 一起打包，路径相对于声明它的预设。按[冻结重建](./cli/capability.md)检查团队交付。若使用 `team/badge` 这样的自定义类型，在项目中声明[提供该类型的 Extension](./extension-api.md)，再选择能够处理它的 Adapter。
 
 整包用 `presets` 引用已安装的 npm 包名或简写。单项能力的 `github:` 从公开仓库匿名下载归档。遇到 404 时核对仓库、提交和公开可见性。私有内容可用[已安装的团队包](../guide/local-preset-development.md#private-preset)，按精确版本引用其中一项，或用 `file:` 引用已获授权的本地目录。
 

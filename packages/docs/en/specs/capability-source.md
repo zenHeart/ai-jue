@@ -10,10 +10,9 @@ export default {
 
 Presets use the same shape under `package.json#ai.capabilities`. Required fields
 are `source` and `type`; `ref`, `path`, and `integrity` apply when needed.
-`type` is one of `skill`, `agent`, `command`, `rule`, `hook`, or `mcp`. Each
-reference resolves exactly one Capability; use a Preset for a collection.
-Publishers normalize third-party content before distribution; Jue never
-executes source scripts while resolving it.
+Choose a built-in `type` (`skill`, `agent`, `command`, `rule`, `hook` or `mcp`) or a registered namespaced type. Each reference selects one Capability. Use a Preset for a collection.
+
+For a type such as `team/badge`, declare the [trusted Extension](../reference/extension-api.md) in the project. Jue uses its registered loader, schema and merge function to read, validate and combine values. Check how the target Adapter maps that type. The source directory supplies data only.
 
 For `type: "mcp"`, the reference name selects one server from `mcp.json` or, when that file is absent, `package.json`. Supply a local `command` or a remote `url`. Check the exact name in the declared server map. Only a package with a `bin` entry and no MCP declaration uses the default `npx` command. [Preview one connection](../guide/creating-a-preset.md).
 

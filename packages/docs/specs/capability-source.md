@@ -15,7 +15,7 @@ Preset 在 `package.json#ai.capabilities` 使用相同引用形状。
 | 字段 | 必需 | 含义 |
 | --- | --- | --- |
 | `source` | 是 | `file:`、精确 `npm:`、固定的公开 `github:` |
-| `type` | 是 | 单个 Canonical Capability 类型：`skill`、`agent`、`command`、`rule`、`hook` 或 `mcp` |
+| `type` | 是 | 内置类型（`skill`、`agent`、`command`、`rule`、`hook`、`mcp`）或已注册的命名空间类型 |
 | `ref` | GitHub 条件必需 | 冻结时使用完整提交 SHA |
 | `path` | 否 | 来源内安全相对路径 |
 | `integrity` | 否（远程来源推荐） | Subresource Integrity 摘要（如 `sha256-<base64>`），声明时校验归档字节 |
@@ -29,9 +29,7 @@ Preset 在 `package.json#ai.capabilities` 使用相同引用形状。
 
 嵌套 Preset 从其父 Preset 包目录解析，不依赖进程 cwd。
 
-`type` 是 Canonical 类型判别字段，不是可执行扩展点。每个引用只解析一个
-Capability；需要引用多个 Capability 时使用 Preset。发布者应先把第三方内容整理
-为对应 Canonical 目录格式；Jue 不加载来源中的转换代码或脚本。
+每个引用选择一项能力，组合多项能力时使用 Preset。对于 `team/badge` 这样的命名空间类型，项目先声明[受信 Extension](../reference/extension-api.md)。Jue 用它注册的加载器读取内容，按其 Schema 校验值，合并时使用对应的合并函数。请核对目标 Adapter 对该类型的映射。来源目录仅提供数据。
 
 `skill` 来源以 `SKILL.md` 为主文档，并保留 `references/`、`scripts/`、
 `assets/` 及其他根相对 sidecar 的路径和字节。`package.json`、缓存档案、符号链接、

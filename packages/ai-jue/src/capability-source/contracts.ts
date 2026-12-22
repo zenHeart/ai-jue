@@ -13,6 +13,8 @@ export interface CapabilitySourceOptions {
   /** Maximum archive size in bytes for remote fetches (default: 64 MiB). */
   maxArchiveBytes?: number;
   frozen?: boolean;
+  /** Verified npm archive owning this preset’s references, scoped to this layer only. */
+  archiveRoot?: string;
   checkPackage?: ReturnType<typeof import('../frozen').lockedPackages>;
   mirrorDir?: string;
   /** For dry-run/check/diagnostics: permit direct files and populated caches only. */

@@ -3,7 +3,7 @@ import { isProjectMarkdown, ASSET_DIR, CONFIG_FILE } from './paths';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { gitExecutable } from './git-executable';
-import { resolvePathWithinRoot, stripManagedBlock } from 'ai-jue-core';
+import { isWithinRoot, resolvePathWithinRoot, stripManagedBlock } from 'ai-jue-core';
 import { readPackageManifest } from './package-resolver';
 
 function git(root: string, ...args: string[]): string {
@@ -23,6 +23,16 @@ export function assertCommitted(root: string, ...inputs: string[]): void {
   } catch {
     throw new Error('Frozen input must match the checked-out Git commit: ' + paths.join(', '));
   }
+}
+
+/** npm ci verifies an archive as a unit. Other packages and project files need their own evidence. */
+export function assertFrozenFile(root: string, file: string, archiveRoot?: string): void {
+  if (archiveRoot && isWithinRoot(archiveRoot, file) &&
+      !path.relative(archiveRoot, file).toLowerCase().split(path.sep).includes('node_modules')) {
+    resolvePathWithinRoot(root, path.relative(root, file), { rejectSymlinks: true });
+    return;
+  }
+  assertCommitted(root, file);
 }
 
 /** Compare only project inputs. Generated files beside them are valid outputs, never inputs. */
@@ -69,7 +79,7 @@ export function lockedPackages(root: string) {
   // Each apply (including a watch rerun) starts fresh. File-only projects need no npm lock.
   let packages: Record<string, PackageEntry> | undefined;
   const key = (file: string) => path.relative(root, file).split(path.sep).join('/');
-  return (owner: string, name: string, dir: string): void => {
+  return (owner: string, name: string, dir: string): string | undefined => {
     if (!packages) {
       const lock = path.join(root, 'package-lock.json');
       assertCommitted(root, lock, path.join(root, 'package.json'));
@@ -85,7 +95,7 @@ export function lockedPackages(root: string) {
     if (/(^|\/)node_modules\//.test(key(dir))) {
       if (!/^sha(256|384|512)-[A-Za-z0-9+/]+=*$/.test(entry.integrity ?? ''))
         throw new Error('Missing npm integrity for ' + name);
-      return;
+      return dir;
     }
     const link = packages?.['node_modules/' + name];
     if (!link?.link || link.resolved !== key(dir)) throw new Error('Unverified npm link for ' + name);

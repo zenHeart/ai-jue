@@ -1,4 +1,4 @@
-import { assertCommitted, lockedPackages } from '../frozen';
+import { assertFrozenFile, lockedPackages } from '../frozen';
 import { ensureUserRuntime } from '../ownership';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -818,7 +818,7 @@ async function resolveSource(
   if (ref.source.startsWith('file:')) {
     const dir = resolveFile(ref, baseDir);
     const selected = ref.path ? safeChild(dir, ref.path) : dir;
-    if (options.frozen) assertCommitted(project, selected);
+    if (options.frozen) assertFrozenFile(project, selected, options.archiveRoot);
     return selected;
   }
   if (options.frozen && ref.source.startsWith('github:') && !/^[a-f0-9]{40}$/i.test(ref.ref ?? ''))

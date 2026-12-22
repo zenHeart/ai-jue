@@ -1,6 +1,6 @@
-# Share capability types across Adapters in one Extension
+# Restore capabilities shipped inside locked npm presets
 
-A project can select several Adapters from one installed Extension and reuse the same registered capability types across targets. If different packages register the same type, Jue still reports a conflict before writing. Declare the trusted package once in `extensions` and select each target with `--adapter package#adapterId`.
+A team can distribute a preset that references its own files with a relative file source. After npm ci verifies the locked package, frozen preview, apply and check use the files from that package. Project files and local links still require a matching Git commit.
 
-- ai-jue@v3.1.21
-- jue-preset-base@v3.1.21
+- ai-jue@v3.1.22
+- jue-preset-base@v3.1.22

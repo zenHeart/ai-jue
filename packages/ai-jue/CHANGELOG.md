@@ -1,3 +1,7 @@
+## [3.1.22] (2026-12-22)
+
+- Restore file references shipped inside locked npm presets during frozen apply and check.
+
 ## [3.1.21] (2026-12-22)
 
 - Register shared capability types once when multiple Adapter selections refer to the same Extension installation. Keep rejecting duplicate types from different installations.
