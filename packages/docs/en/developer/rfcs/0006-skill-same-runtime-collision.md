@@ -3,7 +3,7 @@
 > Status: Proposed
 > Tracking: [Issue #31](https://github.com/zenHeart/ai-jue/issues/31),
 > [Issue #30](https://github.com/zenHeart/ai-jue/issues/30),
-> [RFC-0005](0005-directory-per-item-prune.md)
+> [RFC-0010](0010-shared-assets-and-runtime.md)
 
 ## Context
 
@@ -35,7 +35,7 @@ Skills one runtime will discover.
 
 ## Alternatives
 
-1. **Adapter discovery evidence plus Core planning** (accepted direction):
+1. **Adapter discovery evidence plus Core planning** (proposed):
    roots and precedence stay Adapter methods; Core compares identity,
    authorization, and hashes, then emits ArtifactChange.
 2. A public “Discovery Root” concept: the six concepts already express this.
@@ -43,7 +43,7 @@ Skills one runtime will discover.
 
 ## Decision
 
-Accept alternative 1 as the direction. If the public Extension API needs a
+We propose alternative 1. If the public Extension API needs a
 discovery-root field, this RFC must reach Accepted first. The current status
 is Proposed and is not an implementation contract.
 
@@ -70,8 +70,10 @@ For each normalized name visible to one runtime:
    unmanaged copy and report selected versus ignored path owners.
 4. Same name with different bundle or frontmatter identity: fail before write
    with redacted path and source diagnostics.
-5. A previously managed extra entry retires only through RFC-0005 recoverable
-   delete.
+5. Keep previously managed copies by default. Under
+   [RFC-0010](0010-shared-assets-and-runtime.md), removal requires verified
+   ownership, a complete baseline and explicit authorization for this operation.
+   Preserve local edits. Matching content alone grants no removal rights.
 
 `--dry-run` and `--check` use the same plan and write nothing. Unsupported or
 unverified runtimes report `unconfirmed` for native selectors.

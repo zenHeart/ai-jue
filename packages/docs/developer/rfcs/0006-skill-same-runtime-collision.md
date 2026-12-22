@@ -3,7 +3,7 @@
 > 状态：Proposed
 > 关联：[Issue #31](https://github.com/zenHeart/ai-jue/issues/31)、
 > [Issue #30](https://github.com/zenHeart/ai-jue/issues/30)、
-> [RFC-0005](0005-directory-per-item-prune.md)
+> [RFC-0010](0010-shared-assets-and-runtime.md)
 
 ## 背景
 
@@ -31,14 +31,14 @@ apply 今天按 Adapter 独立规划，Core 看不到“同一运行时将发现
 
 ## 候选方案
 
-1. **Adapter 发现证据 + Core 规划**（采用）：发现根与优先级留在 Adapter
+1. **Adapter 发现证据 + Core 规划**（建议）：发现根与优先级留在 Adapter
    方法；Core 比较身份、授权、哈希并生成 ArtifactChange。
 2. 新增“Discovery Root”公共概念：六概念已能表达，无需第七个。
 3. 只在各 Adapter 内各自去重：同一运行时跨根规则会分叉。
 
 ## 决策
 
-采用方案 1。公开 Extension API 若需新增发现根字段，必须先把本 RFC 推到
+建议采用方案 1。公开 Extension API 若需新增发现根字段，必须先把本 RFC 推到
 Accepted。当前状态是 Proposed，不得当已接受合同实现。
 
 核验过的事实（2026-08-27）：
@@ -57,7 +57,8 @@ Skill 身份 = 规范化 frontmatter `name` + 完整 bundle 哈希；目录名�
 2. 多个字节相同的受管候选：按 Adapter 已核验优先级选一处，其余不再写入。
 3. 受管候选与内容相同的未受管候选：保留未受管副本，报告选中/忽略的路径归属。
 4. 同名但内容或 frontmatter 不同：写入前失败，只输出脱敏路径与来源。
-5. 先前受管的多余条目只通过 RFC-0005 的可恢复 delete 退役。
+5. 默认保留先前受管的副本。依照 [RFC-0010](0010-shared-assets-and-runtime.md)，
+   移除前须核验归属、完整基线和本次明确授权。保留本地修改。内容相同本身不授予删除权。
 
 `--dry-run` 与 `--check` 使用同一规划，零写入。不支持或未核验的运行时对原生
 选择器报告 `unconfirmed`。
