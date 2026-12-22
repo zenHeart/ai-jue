@@ -1,5 +1,6 @@
-# Clean up Adapter contract test outputs
+# Share capability types across Adapters in one Extension
 
-The shared testkit now removes its temporary output after each case, including failed assertions. Adapter authors can inspect generated files inside `confirmNatively` before it returns. Caller-owned native fixtures stay in place.
+A project can select several Adapters from one installed Extension and reuse the same registered capability types across targets. If different packages register the same type, Jue still reports a conflict before writing. Declare the trusted package once in `extensions` and select each target with `--adapter package#adapterId`.
 
-- ai-jue-core@v3.1.7
+- ai-jue@v3.1.21
+- jue-preset-base@v3.1.21

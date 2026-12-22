@@ -16,6 +16,10 @@ Artifact changes, and confirmation per Adapter.
 
 For a multi-Adapter package, select an `apply` target by `package#adapterId` or Adapter metadata alias. A single-Adapter package accepts its package name. For diagnostics and fixtures, use `inspect --extension <package> --adapter <id>`.
 
+Suppose your team bundles two Adapters and a shared `team/badge` capability in `team-provider`. Trust the package with `extensions: ["team-provider"]` in `jue.config.js`. Run `jue apply --adapter team-provider#one --adapter team-provider#two --dry-run` to review both targets. Substitute your package name and IDs.
+
+`extensions` grants trust at the package level. Use `#adapterId` to select a target. Selections from the same installation share one capability registration. Identical types from different directories still conflict, even when package names and versions match. Check their origins and keep one provider.
+
 Module import performs no file write, network access, process execution, or
 global mutation. npm `peerDependencies` declares the consumer-compatible
 `ai-jue-core` version, while `devDependencies` repeats the same bounded range

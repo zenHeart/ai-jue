@@ -272,10 +272,12 @@ function verifyCapturedProvider() {
 function verifyExtension() {
   const root = path.join(tmp, "external-client");
   const output = path.join(root, "neutral.json");
-  put(path.join(root, "jue.config.js"), "module.exports = " + JSON.stringify({
-    extensions: ["neutral-extension"],
+  const configFile = path.join(root, "jue.config.js");
+  const configure = extensions => put(configFile, "module.exports = " + JSON.stringify({
+    extensions,
     capabilities: { badge: { type: "neutral/badge", source: "file:./source" } },
   }));
+  configure(["neutral-extension"]);
   fs.symlinkSync(path.join(project, "node_modules"), path.join(root, "node_modules"), "dir");
   put(path.join(root, "source/badge.txt"), "sample");
   put(output, '{"keep":true}');
@@ -289,7 +291,7 @@ function verifyExtension() {
   jue(null, command + " --check", root);
   jue(null, command + " --check --dry-run", root);
   assert.deepEqual(JSON.parse(read(output)), { keep: true, features: { neutral: { badge: "sample" } } });
-  const inspect = "inspect --extension neutral-extension --fixtures fixtures";
+  const inspect = "inspect --extension neutral-extension --adapter fixture --fixtures fixtures";
   put(path.join(root, "fixtures/valid/neutral.json"), read(output));
   assert.deepEqual(JSON.parse(jue(null, inspect, root)), [{ name: "valid", ok: true }]);
   put(path.join(root, "fixtures/invalid/neutral.json"), '{"features":{"neutral":{"badge":23}}}');
@@ -310,6 +312,17 @@ function verifyExtension() {
     jue(null, direct, root, 1);
     assert.equal(read(output), input);
   }
+  // Both selected Adapters consume the same registered type from this installed package.
+  configure(["neutral-extension#fixture", "neutral-extension#mirror"]);
+  put(output, native);
+  const mirror = path.join(root, "mirror.json");
+  const copy = "apply --from fixture --adapter mirror";
+  jue(null, copy + " --dry-run", root);
+  assert.ok(!fs.existsSync(mirror));
+  jue(null, copy, root);
+  jue(null, copy + " --check", root);
+  assert.equal(read(output), native);
+  assert.deepEqual(JSON.parse(read(mirror)), { features: { neutral: { badge: "native" } } });
   console.log("External Extension apply, read-back and schema checks passed.");
 }
 

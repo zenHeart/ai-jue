@@ -1,3 +1,7 @@
+## [3.1.21] (2026-12-22)
+
+- Require CLI 3.1.21 for projects selecting multiple Adapters from a package with shared capability types.
+
 ## [3.1.20] (2026-12-22)
 
 - Add bilingual guidance for turning proven practices into team presets, checking package contents and comparing target previews. Distinguish whole presets from individual public and private sources.

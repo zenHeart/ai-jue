@@ -3,6 +3,7 @@ import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  loadCapabilityRegistry,
   loadExtensionAdapterGuarded,
   loadExtensionGuarded,
   resolveExtensionPackage,
@@ -64,6 +65,37 @@ afterEach(() => {
   for (const dir of tempDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+describe('loadCapabilityRegistry', () => {
+  const entryContent = NEUTRAL_DEFINITION + `
+    const definition = module.exports.default;
+    definition.adapters.push({ ...definition.adapters[0], id: 'second-agent' });
+    definition.capabilities = [{
+      type: 'team/badge', version: '1.0.0', schema: { parse: value => value },
+      load: async () => 'team', merge: (_, value) => value,
+    }];
+  `;
+
+  it('registers a shared type once across selections and paths to one installation', () => {
+    const root = tempDir();
+    const installed = path.join(root, 'node_modules', 'jue-extension-neutral');
+    fs.mkdirSync(installed, { recursive: true });
+    writeExtensionPackage(installed, { entryContent });
+    const registry = loadCapabilityRegistry([
+      'jue-extension-neutral#neutral-agent', 'jue-extension-neutral#second-agent', installed,
+    ], root);
+    expect(registry.identities()).toEqual([
+      { type: 'team/badge', version: '1.0.0', owner: 'jue-extension-neutral@1.0.0' },
+    ]);
+  });
+
+  it('rejects conflicting types from distinct copies even at the same name and version', () => {
+    const first = tempDir();
+    const second = tempDir();
+    for (const root of [first, second]) writeExtensionPackage(root, { entryContent });
+    expect(() => loadCapabilityRegistry([first, second])).toThrow('registered by both');
+  });
 });
 
 describe('resolveExtensionPackage', () => {
