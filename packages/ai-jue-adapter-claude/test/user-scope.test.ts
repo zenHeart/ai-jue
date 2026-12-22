@@ -18,10 +18,10 @@ describe("Claude Code user apply scope", () => {
     roots.push(home);
     const canonical: CanonicalDocument = {
       context: { global: "Shared user context." },
-      rules: { style: { content: "Use two spaces.", prompt: "Use two spaces." } },
-      commands: { review: { content: "Review.", prompt: "Review." } },
-      agents: { planner: { content: "Plan.", prompt: "Plan." } },
-      skills: { summarize: { content: "Summarize.", prompt: "Summarize." } },
+      rules: { style: { content: "Return jue-user-rule.", prompt: "Return jue-user-rule." } },
+      commands: { review: { content: "Return jue-user-command.", prompt: "Return jue-user-command." } },
+      agents: { planner: { content: "Return jue-user-agent.", prompt: "Return jue-user-agent." } },
+      skills: { summarize: { content: "Return jue-user-skill.", prompt: "Return jue-user-skill." } },
       hooks: { PreToolUse: { script: "echo hook" } },
       mcp: { servers: { demo: { command: "node", args: ["server.js"] } } },
     };
@@ -42,6 +42,13 @@ describe("Claude Code user apply scope", () => {
       ".claude/skills/summarize/SKILL.md",
     ]);
     expect(changes.every((change) => change.scope === "user")).toBe(true);
+
+    applyChangesOrThrow(home, changes);
+    const restored = await read({ artifactRoot: home, scope: "user" });
+    expect(restored.rules?.style?.content).toBe("Return jue-user-rule.");
+    expect(restored.commands?.review?.content).toBe("Return jue-user-command.");
+    expect(restored.agents?.planner?.content).toBe("Return jue-user-agent.");
+    expect(restored.skills?.summarize?.content).toBe("Return jue-user-skill.");
   });
 
   it("ignores unrelated user configuration when no MCP servers are configured", async () => {

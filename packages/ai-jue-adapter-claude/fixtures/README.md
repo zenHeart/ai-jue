@@ -19,7 +19,7 @@ documentation.
 | `plugin/` | Plugin, manifest present | `skills`, `commands`, `agents`, `hooks`, `mcp.servers` (wrapped `mcpServers` shape) | Same six Capability types packaged as an installable Plugin; also carries every target-private field below |
 | `plugin-auto-discovered/` | Plugin, **no** manifest | `skills` | Proves manifest-optional runtime auto-discovery (see finding below) |
 | `marketplace/` | marketplace index | — | Shows a marketplace entry carrying a field (`lspServers`) that would otherwise live in a Plugin's own manifest |
-| `conflicts/` | Plugin, manifest present | `skills` + `commands` sharing one name | Same-name skill/command collision; native `validate` does not flag it |
+| `conflicts/` | Plugin, manifest present | `skills` + `commands` sharing one name | Read the two markers from separate Canonical entries. Test client invocation separately. |
 | `failures/empty-skill/` | bare skill component (no manifest; not meant to be validated as an installable Plugin) | `skills` | Empty skill body — exercises Jue's own `requireCapabilityBody` invariant, not a native Claude Code failure |
 | `failures/invalid-hook-event/` | Plugin, manifest present | `hooks` | Native `claude plugin validate` failure: invalid hook event name. Jue's `read()` (JUE-106) does **not** re-validate event names — it passes `NotARealEvent` through as data, since Canonical's `HookSchema` does not enumerate valid Claude event names either; that enumeration is Claude's own job via `plugin validate` |
 | `failures/unsafe-path-reference/` | Plugin, manifest present | `hooks` | Hook `command` referencing a path outside the Plugin boundary; neither native `validate` nor Jue's `read()` (JUE-106) flags it — hook `command` is an opaque shell string to both, not a structured path, so Jue does not attempt shell-string path sanitization |
@@ -53,8 +53,8 @@ claude plugin validate ./plugin --strict
 # Auto-discovered Plugin (no plugin.json): validate REQUIRES a manifest and fails
 claude plugin validate ./plugin-auto-discovered
 
-# Skill/command name collision: validate passes — the collision is silent
-claude plugin validate ./conflicts
+# Check the manifest with a same-named skill and command
+claude plugin validate ./conflicts --strict
 
 # Invalid hook event name: real, reproducible failure
 claude plugin validate ./failures/invalid-hook-event

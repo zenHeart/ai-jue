@@ -27,8 +27,8 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
     style: {
       description: "Neutral rule",
       globs: ["src/**/*.ts"],
-      content: "Use two spaces.",
-      prompt: "Use two spaces.",
+      content: "Return jue-neutral-rule.",
+      prompt: "Return jue-neutral-rule.",
     },
   },
   commands: {

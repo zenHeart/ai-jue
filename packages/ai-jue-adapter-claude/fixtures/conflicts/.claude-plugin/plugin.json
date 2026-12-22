@@ -1,6 +1,6 @@
 {
   "name": "jue-fixture-conflicts",
   "version": "1.0.0",
-  "description": "Neutral fixture Plugin with a skill and command sharing one name, to exercise the silent-override collision found in JUE-104.",
+  "description": "A skill and a command with the same name and distinct markers.",
   "author": { "name": "ai-jue fixtures" }
 }

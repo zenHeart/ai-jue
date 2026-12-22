@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: Keep generated examples readable.
+description: Identify the project rule.
 ---
 
-Use readable names in examples.
+Return jue-project-rule.

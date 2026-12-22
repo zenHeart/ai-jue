@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Keep plugin examples readable.
+description: Identify the plugin rule.
 ---
 
-Use readable names in plugin examples.
+Return jue-plugin-rule.
