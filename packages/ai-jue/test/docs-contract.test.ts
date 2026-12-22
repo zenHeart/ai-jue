@@ -343,6 +343,11 @@ describe("documentation contract", () => {
       const record = readRepoFile(...dir, file).split("\n## ")[0];
       expect(record).toContain("Superseded");
       expect(record).toContain("(0010-shared-assets-and-runtime.md)");
+
+      const collision = readRepoFile(...dir, "0006-skill-same-runtime-collision.md");
+      const contract = collision.split(/^## (?:详细合同|Contract)$/m)[1]?.split(/^## /m)[0];
+      expect(contract).toContain("(0010-shared-assets-and-runtime.md)");
+      expect(contract).not.toContain("RFC-0005");
     }
   });
 
