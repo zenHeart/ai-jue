@@ -46,3 +46,9 @@ npx jue apply --adapter claude --adapter codex --check
 `--check` 返回 0 表示可写入的文件与预期一致。核对并移除来源和目标中的示例占位服务后，再开新会话，请两端分别复述交接规则，显式调用交接入口。工具连通和 Hook 执行要单独验证。
 
 npm 默认链接本地目录。改动 `../team/rules/evidence.md` 再预览，预期只有 Claude 规则文件和 Codex 的 `AGENTS.md` 改变。如有偏差，先看 `npm ls` 和[项目覆盖](./presets.md#compose)。分发前在 `team/` 运行 `npm pack --ignore-scripts`，在另一个空项目将安装命令的 `../team` 换成生成的 `.tgz` 路径，重复验证。
+
+## 两个 Agent 都要写 AGENTS.md 怎么办？ {#shared-instructions}
+
+Codex 会把规则放进 `AGENTS.md`，Agy 和 OpenClaw 可能只需要其中的项目指令。若你还安装并声明了 Agy 适配器，用 `npx jue apply --adapter codex --adapter antigravity --dry-run` 检查这份示例。看到两个目标和同一路径的冲突提示时，先保留原件。即使上一次只写过其中一端，反复切换写入也可能让另一端失去规则。
+
+两端都需要的交接要求可以写进预设的 `AGENTS.md`，在示例副本中移去单独的 `rules/evidence.md`，再联合预览。需要保留不同规则时，给两个目标使用独立工作区。

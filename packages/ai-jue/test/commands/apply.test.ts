@@ -155,6 +155,67 @@ describe("runAdapterList per-adapter isolation", () => {
     }
   });
 
+  it.each(["antigravity", "openclaw"])("blocks incompatible Codex and %s instructions before any write", async other => {
+    const root = createTempProject("jue-shared-instructions-");
+    const home = path.join(root, "home");
+    const file = path.join(root, "AGENTS.md");
+    const original = "Keep these project notes.\n";
+    const previous = process.cwd();
+    const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const run = async (adapter: string[], options = {}) => {
+      await handler({ adapter, ...options } as any, { ...noRealInstallRuntime, userHome: home });
+      return process.exitCode;
+    };
+    try {
+      fs.mkdirSync(home);
+      fs.writeFileSync(file, original);
+      fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports=" + JSON.stringify({
+        extensions: ["codex", other].map(name => "ai-jue-adapter-" + name),
+        context: { global: "Shared instructions." }, rules: { evidence: { content: "Report the result." } },
+      }));
+      process.chdir(root);
+      for (const options of [{ "dry-run": true }, { check: true }, { "dry-run": true, check: true }, {}]) {
+        errors.mockClear();
+        expect(await run(["codex", other], options)).toBe(1);
+        const message = errors.mock.calls.flat().join(" ");
+        for (const marker of ["codex", other, "AGENTS.md"]) expect(message).toContain(marker);
+        expect(fs.readFileSync(file, "utf8")).toBe(original);
+        expect(fs.existsSync(path.join(root, ".agents"))).toBe(false);
+        expect(fs.existsSync(path.join(root, ".ai-jue"))).toBe(false);
+        expect(fs.readdirSync(home)).toEqual([]);
+      }
+      for (const order of [["codex", other], [other, "codex"]]) {
+        expect(await run([order[0]])).toBe(0);
+        const before = fs.readFileSync(file, "utf8");
+        expect(before).toContain(original.trim());
+        expect(before.includes("Report the result.")).toBe(order[0] === "codex");
+        for (const options of [{ check: true }, { "dry-run": true }, {}, {}]) {
+          expect(await run(order, options)).toBe(1);
+          expect(fs.readFileSync(file, "utf8")).toBe(before);
+        }
+      }
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("writes identical shared instructions once and keeps the batch stable", async () => {
+    const root = createTempProject("jue-shared-same-");
+    const adapters = ["ai-jue-adapter-codex", "ai-jue-adapter-antigravity"];
+    const config = { context: { global: "Common requirement." } } as MergedConfig;
+    const run = (options = {}) => runAdapterList(adapters, config, root, options, noRealInstallRuntime);
+    try {
+      expect(await run({ dryRun: true })).toBe(0);
+      expect(await run({ check: true })).toBe(3);
+      expect(await run()).toBe(0);
+      expect(await run({ check: true })).toBe(0);
+      expect(fs.readFileSync(path.join(root, "AGENTS.md"), "utf8").match(/Common requirement/g)).toHaveLength(1);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("allows degraded capabilities alongside supported output", async () => {
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-apply-degraded-mixed-"));
     const warnings: string[] = [];

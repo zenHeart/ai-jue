@@ -1,8 +1,8 @@
-# Keep the selected Adapter after project capture
+# Protect shared project instructions across Agents
 
-When creating a configuration with `jue init --from`, Jue keeps the selected source as the default target and reads its configuration key and artifact from the loaded Adapter. A custom provider can share a built-in ID without switching writers on the next apply. Use `--adapter` to choose a different target.
+A joint preview, check or apply now stops when two Adapters plan incompatible changes to a shared file. This includes a root AGENTS.md that already matches one of the two targets. Earlier releases could remove and restore Codex rules on alternating runs with Antigravity or OpenClaw.
 
-Existing configuration files stay unchanged. Review `extensions` and `targets` in earlier projects, then run `jue apply --dry-run` to confirm the destination before writing.
+Review the two target names and the path in the diagnostic. Keep shared requirements in the preset’s AGENTS.md or use separate workspaces when instructions must differ. Check existing files against your reviewed source before applying again.
 
-- ai-jue@v3.1.14
-- jue-preset-base@v3.1.14
+- ai-jue@v3.1.15
+- jue-preset-base@v3.1.15

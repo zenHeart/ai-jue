@@ -46,3 +46,9 @@ npx jue apply --adapter claude --adapter codex --check
 A zero exit from `--check` means the projected files match. Check and remove the placeholder service from both source and output before opening a fresh session. Ask both Agents to repeat the handoff rule and explicitly invoke the handoff entry point. Verify connectivity and hook execution separately.
 
 npm links the local directory by default. Change `../team/rules/evidence.md` and preview again. Only the Claude rule file and Codex `AGENTS.md` should change. If the preview differs, check `npm ls` and [project overrides](./presets.md#compose). Before distributing, run `npm pack --ignore-scripts` in `team/`, replace `../team` with the resulting `.tgz` path in another empty project and repeat the checks.
+
+## What if both Agents use AGENTS.md? {#shared-instructions}
+
+Codex folds rules into `AGENTS.md`. Agy and OpenClaw may expect only the project instructions there. If you also installed and declared the Agy Adapter, try `npx jue apply --adapter codex --adapter antigravity --dry-run` with this example. When the conflict message names two targets and one path, keep the original. Alternating individual writes can remove rules needed by the other Agent.
+
+For a shared handoff requirement, put it in the preset’s `AGENTS.md`, remove the separate `rules/evidence.md` in a copy of the example and preview both targets together again. Use separate workspaces when the rules must differ.
