@@ -1,13 +1,15 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { applyChangesOrThrow } from "ai-jue-core";
 import { read } from "../src/read";
 import { write } from "../src/write";
 
 function tempRoot(prefix: string): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  onTestFinished(() => fs.rmSync(root, { recursive: true, force: true }));
+  return root;
 }
 
 const cronJobs = {

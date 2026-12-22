@@ -1,5 +1,5 @@
-# Verify the installed OpenClaw bundle
+# Clean up Adapter contract test outputs
 
-OpenClaw confirmation checks one enabled, loaded bundle in an isolated profile. The inventory and JSON inspection must agree on the plugin ID, manifest name, declared version and Claude or Codex format. If verification fails, compare the manifest with the entry for that ID. Check skill discovery separately in your working profile.
+The shared testkit now removes its temporary output after each case, including failed assertions. Adapter authors can inspect generated files inside `confirmNatively` before it returns. Caller-owned native fixtures stay in place.
 
-- ai-jue-adapter-openclaw@v3.0.3
+- ai-jue-core@v3.1.7

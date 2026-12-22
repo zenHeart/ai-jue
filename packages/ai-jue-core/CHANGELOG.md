@@ -1,3 +1,7 @@
+## [3.1.7] (2026-12-22)
+
+- Remove temporary Adapter contract outputs after each test, including failed assertions. Caller-owned native fixtures stay in place.
+
 ## [3.1.6] (2026-12-22)
 
 - Resolve user Artifact kinds before an Adapter can auto-detect a project plugin at the home root.
