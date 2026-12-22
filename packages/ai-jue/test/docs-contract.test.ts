@@ -329,7 +329,9 @@ describe("documentation contract", () => {
       const outputs = read("agents/index");
       for (const target of ["Claude Code", "Codex", "Antigravity", "WorkBuddy", "OpenClaw", "Hermes"])
         expect(outputs).toContain("| " + target);
-      expect(outputs).toContain("--skip-unsupported");
+      for (const token of ["--skip-unsupported", "skills/list", "agy --add-dir . agents",
+        "openclaw skills list --json", "openclaw hooks list --json", "disabled: true"])
+        expect(outputs).toContain(token);
     }
   });
 

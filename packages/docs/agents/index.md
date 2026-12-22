@@ -19,6 +19,15 @@
 
 “—”表示此例提示降级，该项没有对应写入。“×”表示整批以退出码 2 停止。Hermes 一行展示接受缺项后用 `--skip-unsupported` 预览的范围。[Codex 规则与命令](../guide/local-preset-development.md)会变换形式。[WorkBuddy 桌面连接器](../guide/migration.md#workbuddy)需要用户作用域。[Grok Build](./grok.md) 与 Codex 共用技能目录。
 
+### 如何确认 Agent 读到了交接预设？
+
+在空项目中先省略示例 MCP 和 Hook，用新会话核对来源。以下是 2026-12-22 在 macOS 隔离目录的清单结果。清单只证明发现，调用后还要核对交接清单中的 `team marker`。
+
+- **Claude Code 2.1.353** 的初始化清单包含项目命令 `handoff`、技能 `review` 和子 Agent `verifier`。
+- **Codex 0.179.0** 的 `skills/list` 返回项目级 `review` 和 `jue-command-handoff`。检查两者的来源都在当前项目的 `.agents/skills/`。
+- **Agy 1.6.2** 在已检查的项目根目录运行 `agy --add-dir . agents` 能列出 `verifier`。单独运行 `agy agents` 时，测试项目的这项为空，用户目录的同名项可以出现。用空白用户目录区分来源。
+- **OpenClaw 2026.5.5** 在工作区运行 `openclaw skills list --json`，核对 `review` 来自 `openclaw-workspace`。另加示例 Hook 后，`openclaw hooks list --json` 找到 `SessionStart`，状态为 `disabled: true`。触发验证需另行授权。
+
 ## 统一成熟度
 
 | 层级 | 含义 |

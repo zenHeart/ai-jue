@@ -20,6 +20,15 @@ Use the [team handoff preset](../guide/creating-a-preset.md) to compare project 
 
 A dash means this example reports a conversion warning and writes no corresponding setting. A cross stops the batch with exit 2. On Hermes, preview with `--skip-unsupported` only after accepting the omissions. [Review Codex rule and command conversion](../guide/local-preset-development.md). [WorkBuddy desktop connectors](../guide/migration.md#workbuddy) require user scope. [Grok Build](./grok.md) shares skill directories with Codex.
 
+### How can I tell whether an Agent found the handoff preset?
+
+Start in an empty project without the sample MCP server or hook. Check the source in a fresh session. These inventory results come from isolated macOS directories on 2026-12-22. To verify invocation separately, check for the checklist's `team marker` after calling the skill.
+
+- **Claude Code 2.1.353** listed the project command `handoff`, skill `review` and subagent `verifier` at initialization.
+- **Codex 0.179.0** returned project entries for `review` and `jue-command-handoff` in `skills/list`. Check that both paths point into this project's `.agents/skills/`.
+- **Agy 1.6.2** listed `verifier` with `agy --add-dir . agents` at the root of the reviewed project. Plain `agy agents` missed the project entry and could list a user entry of the same name. Use an empty test profile to distinguish the two.
+- **OpenClaw 2026.5.5** listed `review` from `openclaw-workspace` in `openclaw skills list --json`. After adding the example hook separately, `openclaw hooks list --json` showed `SessionStart` with `disabled: true`. Verify execution only with separate authorization.
+
 ## Shared maturity levels
 
 | Level | Meaning |
