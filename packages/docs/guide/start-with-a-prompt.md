@@ -55,6 +55,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 已有 npm 项目可以只安装基础预设，预览后去掉 `--dry-run`。
 
 ```bash
-npm install -D jue-preset-base@3.1.17
+npm install -D jue-preset-base@3.1.18
 npx jue apply --base-skills --adapter codex --dry-run
 ```

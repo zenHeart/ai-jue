@@ -1,8 +1,8 @@
-# Reuse one named MCP service from a team preset
+# Preserve shared instructions when converting between Agents
 
-Jue accepts a URL or a local command when selecting a named MCP service. A missing name in an explicit server map now stops conversion before creating a package launch command. Packages with a bin and no MCP declaration keep their existing fallback.
+Jue reuses a shared AGENTS.md in place. Converting an OpenClaw project to Codex keeps the original instructions intact. When Codex needs to fold an Agy rule back into the source file, Jue stops before writing any target, including when the file would be created for the first time.
 
-Check your preset mcp.json, project .agents/mcp.json and inline mcp section for a servers map. Jue now reports unexpected fields there instead of silently omitting the connection. For native Claude configurations, preview capture first. Compare any previously generated entries against a backup before connecting.
+Preview with `jue apply --from antigravity --adapter codex --dry-run`. For separate rule sets, apply a team preset in another project. If earlier runs left duplicate text, compare it with a known good backup before editing. The update leaves existing text intact.
 
-- ai-jue@v3.1.17
-- jue-preset-base@v3.1.17
+- ai-jue@v3.1.18
+- jue-preset-base@v3.1.18

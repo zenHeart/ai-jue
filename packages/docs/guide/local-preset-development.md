@@ -56,3 +56,5 @@ npm 默认链接本地目录。改动 `../team/rules/evidence.md` 再预览，�
 Codex 会把规则放进 `AGENTS.md`，Agy 和 OpenClaw 可能只需要其中的项目指令。若你还安装并声明了 Agy 适配器，用 `npx jue apply --adapter codex --adapter antigravity --dry-run` 检查这份示例。看到两个目标和同一路径的冲突提示时，先保留原件。即使上一次只写过其中一端，反复切换写入也可能让另一端失去规则。
 
 两端都需要的交接要求可以写进预设的 `AGENTS.md`，在示例副本中移去单独的 `rules/evidence.md`，再联合预览。需要保留不同规则时，给两个目标使用独立工作区。
+
+直接转换也要检查原件。比如 Agy 的 `.agents/rules/evidence.md` 包含独立规则，先运行 `npx jue apply --from antigravity --adapter codex --dry-run`。如果 Codex 需要把规则写回 Agy 读取的 `AGENTS.md`，Jue 会报告冲突并保留整批文件。即使根目录还没有这份文件，Agy 下次也会读取它。需要分开维护时，先把规则整理到团队预设，再在另一个项目中应用给 Codex。

@@ -1,3 +1,7 @@
+## [3.1.18] (2026-12-22)
+
+- Require Jue 3.1.18 and check shared instructions before converting between Agents in one project.
+
 ## [3.1.17] (2026-12-22)
 
 - Require Jue 3.1.17 and guide Agents to check server names and connection details before applying an MCP source.

@@ -429,7 +429,9 @@ export function instructionsForTarget(
   if (!source || source.root !== target.artifactRoot || target.scope !== "project" ||
       !adapter.metadata?.readsProjectInstructions || !["project", "workspace"].includes(target.artifactKind ?? "project"))
     return canonical;
-  return { ...canonical, context: { global: source.managed } };
+  // A direct source already supplies the shared text in place. Only composed
+  // presets have a separate managed contribution (including an explicit reset).
+  return { ...canonical, context: { ...canonical.context, global: source.managed } };
 }
 
 /** Computes one Adapter's changes without applying them. */
@@ -480,6 +482,13 @@ export async function prepareCoreAdapter(
     ? withoutUnsupportedCapabilities(canonical, capabilityWarnings)
     : canonical;
   const changes = await adapter.write(projectedCanonical, skipUnsupported ? { ...writeContext, skipUnsupported } : writeContext);
+  // A target may fold other capabilities into the source instructions.
+  // Reject that feedback before creating receipts or applying any target.
+  const source = Reflect.get(config, PROJECT_INSTRUCTIONS);
+  if (source?.from && changes.some(change =>
+    path.resolve(artifactRoot, change.path) === path.resolve(source.root, "AGENTS.md"))) {
+    conflict("AGENTS.md", source.from, adapter.id);
+  }
   // Delay runtime enrollment until all selected targets agree on shared output.
   const { ownership } = options;
   const planReceipts = ownership && ((preview: boolean) => planAssetReceipts(

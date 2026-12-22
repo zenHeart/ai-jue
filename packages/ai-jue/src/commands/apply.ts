@@ -8,7 +8,7 @@ import fs from "fs";
 import chokidar from "chokidar";
 import { spawnSync } from "child_process";
 import { loadConfig, MergedConfig } from "../config";
-import { attachExtensionValues, resolveFinalConfig } from "../resolver";
+import { attachExtensionValues, PROJECT_INSTRUCTIONS, resolveFinalConfig } from "../resolver";
 import pc from "picocolors";
 import ora from "ora";
 import { createInterface } from "readline/promises";
@@ -1045,6 +1045,12 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           tools: { ...tools, ...(config.tools ?? {}) },
           language: runtimeLang || config.language,
         } as MergedConfig;
+        // The native source reads this same file again on the next conversion.
+        if (sourceAdapter.metadata?.readsProjectInstructions) {
+          Object.defineProperty(finalConfig, PROJECT_INSTRUCTIONS, {
+            value: { root: workspace, from: sourceAdapter.id },
+          });
+        }
         attachExtensionValues(finalConfig, canonical.extensions);
       } else {
         const checkPackage = frozen ? lockedPackages(configRoot) : undefined;

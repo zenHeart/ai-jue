@@ -200,6 +200,62 @@ describe("runAdapterList per-adapter isolation", () => {
     }
   });
 
+  it.each(["", "Original notes.\n", "<!-- AI-JUE:START -->\nTeam notes.\n<!-- AI-JUE:END -->\n"])(
+    "protects the direct source from folded rules with initial instructions %j", async original => {
+      const root = createTempProject("jue-direct-instructions-");
+      const previous = process.cwd();
+      const home = path.join(root, "home");
+      const file = path.join(root, "AGENTS.md");
+      const errors = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      try {
+        fs.mkdirSync(home);
+        if (original) fs.writeFileSync(file, original);
+        fs.mkdirSync(path.join(root, ".agents/rules"), { recursive: true });
+        fs.writeFileSync(path.join(root, ".agents/rules/evidence.md"),
+          "---\ntrigger: always_on\n---\n\nReport the result.\n");
+        fs.writeFileSync(path.join(root, "jue.config.js"), 'module.exports={extensions:["ai-jue-adapter-antigravity","ai-jue-adapter-claude","ai-jue-adapter-codex"]}');
+        process.chdir(root);
+        for (const options of [{ "dry-run": true }, { check: true }, {}, {}]) {
+          errors.mockClear();
+          await handler({ from: "antigravity", adapter: ["claude", "codex"], ...options } as any,
+            { ...noRealInstallRuntime, userHome: home });
+          expect(process.exitCode).toBe(1);
+          const message = errors.mock.calls.map(([text]) => String(text)).join(" ");
+          for (const marker of ["antigravity", "codex", "AGENTS.md"]) expect(message).toContain(marker);
+          expect(fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null).toBe(original || null);
+          for (const item of [".claude", "CLAUDE.md", ".ai-jue"]) expect(fs.existsSync(path.join(root, item))).toBe(false);
+          expect(fs.readdirSync(home)).toEqual([]);
+        }
+      } finally {
+        process.chdir(previous);
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it("shares native instructions in place while delivering them to a separate file", async () => {
+    const root = createTempProject("jue-direct-share-");
+    const previous = process.cwd();
+    const home = path.join(root, "home");
+    const original = "Keep the source.\r\n";
+    try {
+      fs.mkdirSync(home);
+      fs.writeFileSync(path.join(root, "AGENTS.md"), original);
+      fs.writeFileSync(path.join(root, "jue.config.js"), 'module.exports={extensions:["ai-jue-adapter-openclaw","ai-jue-adapter-claude","ai-jue-adapter-codex"]}');
+      process.chdir(root);
+      for (const options of [{ "dry-run": true }, {}, { check: true }, {}]) {
+        await handler({ from: "openclaw", adapter: ["codex", "claude"], ...options } as any,
+          { ...noRealInstallRuntime, userHome: home });
+        expect(process.exitCode).toBe(0);
+        expect(fs.readFileSync(path.join(root, "AGENTS.md"), "utf8")).toBe(original);
+      }
+      expect(fs.readFileSync(path.join(root, "CLAUDE.md"), "utf8")).toContain(original.trim());
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("writes identical shared instructions once and keeps the batch stable", async () => {
     const root = createTempProject("jue-shared-same-");
     const adapters = ["ai-jue-adapter-codex", "ai-jue-adapter-antigravity"];

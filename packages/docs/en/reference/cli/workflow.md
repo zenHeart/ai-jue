@@ -14,6 +14,7 @@ Start with [one skill](../../guide/start-with-a-prompt.md). Use these controls f
 - `jue apply --base-skills --adapter codex --scope user` installs the personal entry.
 - `jue apply --skill review --adapter claude --dry-run` previews only that skill. Remove `--dry-run` after approval and then add `--check` to verify files.
 - `--config` selects a source and `--scope project|user` a destination. `--from` reads native assets directly. `--all` selects all enabled targets, `--skip-unsupported` omits unsupported types, and `--artifact` selects the output format.
+- Direct conversion reuses project instructions that both sides read in place. A [shared instruction conflict](../../guide/local-preset-development.md#shared-instructions) that would change the source stops the entire batch before writing.
 - `--watch` watches project sources. See [frozen restore](./capability.md) for teams and [`jue apply --sync`](../../guide/cross-device-sync.md) for personal updates.
 
 A multi-target preview, check or apply compares outputs for shared paths. Incompatible target settings exit with `1` and preserve the original files. When targets share project instructions, a target that is already up to date still matters. See [shared instructions](../../guide/local-preset-development.md#shared-instructions).
