@@ -79,6 +79,19 @@ A hook runs a command on an event. This one prints the Node version at session s
 {"servers":{"handbook":{"type":"http","url":"https://handbook.example.invalid/mcp","scope":"project"}}}
 ```
 
+For an existing Claude Code project, [preview capture](./discover-assets.md) to convert `.mcp.json` and its `mcpServers` field. In a preset or `.agents/mcp.json`, put the service names under `servers`. In `jue.config.js`, use `mcp.servers`. Check the source if the preview reports the wrong field.
+
+**Only need the handbook?** In a separate empty project beside `team/`, install `ai-jue` and `ai-jue-adapter-claude`. Save the following as `jue.config.js`. The name `handbook` selects one server from the file above.
+
+```js
+module.exports = {
+  extensions: ["ai-jue-adapter-claude"],
+  capabilities: { handbook: { type: "mcp", source: "file:../team" } }
+}
+```
+
+Run `npx jue apply --adapter claude --dry-run`. Expect only `.mcp.json`. Stop at preview for the placeholder URL. If you need the full handoff workflow, continue with the team package below.
+
 ## 3. Check what teammates receive
 
 Run `npm pack --dry-run --ignore-scripts` in `team/`. Check the selected files and attachments and exclude personal paths, sessions and credentials. Use `private: true` for local sharing.

@@ -602,6 +602,31 @@ describe('Capability Source', () => {
     ).rejects.toThrow('requires github');
   });
 
+  it.each(['mcp.json', 'package.json'])('selects only the named HTTP server from %s', async file => {
+    const root = tempDir();
+    const handbook = { type: 'http', url: 'https://handbook.example.invalid/mcp', scope: 'project' };
+    const mcp = { servers: { handbook, local: { command: 'node' } } };
+    fs.writeFileSync(path.join(root, file), JSON.stringify(file === 'mcp.json' ? mcp : { ai: { mcp } }));
+    const result = await loadCapabilityRefs({ handbook: { type: 'mcp', source: 'file:.' } }, root);
+    expect(result.config.mcp).toEqual({ servers: { handbook } });
+  });
+
+  it.each([
+    { servers: { other: { command: 'node' } } },
+    { servers: { handbook: null } },
+    { servers: null },
+    { mcp: { servers: {} } },
+    { ai: { mcp: {} } },
+    { mcpServers: { handbook: { command: 'node' } } },
+  ])('rejects a missing or invalid named server even if the package exposes a bin (%j)', async declaration => {
+    const root = tempDir();
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({
+      name: 'team-fixture', bin: 'server.js', ...declaration,
+    }));
+    await expect(loadCapabilityRefs({ handbook: { type: 'mcp', source: 'file:.' } }, root))
+      .rejects.toThrow(/handbook.*server/);
+  });
+
   it('rejects literal MCP credentials from a converted source', async () => {
     const root = tempDir();
     const sourceDir = path.join(root, 'mcp-source');

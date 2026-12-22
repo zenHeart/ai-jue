@@ -89,7 +89,7 @@ function packExtension() {
 function verifyTeamPreset() {
   const example = guide("creating-a-preset");
   const local = guide("local-preset-development");
-  const source = path.join(tmp, "handoff");
+  const source = path.join(tmp, "handoff", "team");
   const paths = ["package.json", "AGENTS.md", "rules/evidence.md", "commands/handoff.md",
     "skills/review/SKILL.md", "skills/review/references/team.md", "agents/verifier.md",
     "hooks/SessionStart/index.json", "mcp.json"];
@@ -105,6 +105,24 @@ function verifyTeamPreset() {
   put(path.join(client, "package.json"), '{"private":true}');
   execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-fund", "--no-audit",
     path.join(source, archive.filename)], {cwd: client, env});
+
+  // Follow the one-server example without evaluating code from Markdown.
+  const connection = path.join(tmp, "handoff", "connection");
+  const ref = { type: "mcp", source: "file:../team" };
+  assert.ok(example.includes('handbook: { type: "mcp", source: "file:../team" }'));
+  put(path.join(connection, "jue.config.js"), "module.exports=" + JSON.stringify({
+    extensions: ["ai-jue-adapter-claude"], capabilities: { handbook: ref },
+  }));
+  const server = path.join(connection, ".mcp.json");
+  const preview = jue(null, "apply --adapter claude --dry-run", connection);
+  assert.ok(preview.includes(".mcp.json"));
+  assert.deepEqual(fs.readdirSync(connection), ["jue.config.js"]);
+  jue(null, "apply --adapter claude", connection);
+  jue(null, "apply --adapter claude --check", connection);
+  assert.deepEqual(JSON.parse(read(server)), {
+    mcpServers: { handbook: { type: "http", url: "https://handbook.example.invalid/mcp" } },
+  });
+  assert.ok(!fs.existsSync(path.join(connection, ".claude")));
 
   const rule = "Include the check command";
   const handoff = "Summarize the change";
@@ -199,6 +217,12 @@ function verifyTeamPreset() {
   }
   declare(["team"]);
   jue(null, command + " --check", nested);
+  // A native target file copied into a preset must not look like an empty source.
+  put(path.join(wrapper, "mcp.json"), read(server));
+  for (const suffix of [" --dry-run", " --check", ""]) {
+    jue(null, command + suffix, nested, 1);
+    assert.equal(read(output), delivered);
+  }
   console.log("Bilingual team preset verified from an npm archive across six Adapters.");
 }
 

@@ -1,3 +1,7 @@
+## [3.1.17] (2026-12-22)
+
+- Resolve named MCP services with a URL or command. Stop on misplaced service maps and missing names before planning any writes. Packages with only a bin retain their default command.
+
 ## [3.1.16] (2026-12-22)
 
 - Reject malformed nested preset lists before writing partial results. Identify the package and invalid field without echoing the value.

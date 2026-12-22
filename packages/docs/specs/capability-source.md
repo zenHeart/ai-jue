@@ -10,6 +10,8 @@ export default {
 
 Preset 在 `package.json#ai.capabilities` 使用相同引用形状。
 
+使用 `type: "mcp"` 时，按引用名从 `mcp.json` 选择一项服务，缺少该文件时读取 `package.json`。服务可声明本地命令 `command` 或远程地址 `url`。已有服务表时须核对名称。仅提供 `bin` 且没有声明 MCP 的包使用默认 `npx` 命令。[预览单个连接](../guide/creating-a-preset.md)。
+
 | 字段 | 必需 | 含义 |
 | --- | --- | --- |
 | `source` | 是 | `file:`、精确 `npm:`、固定 `github:`；`url:` 为规划 |

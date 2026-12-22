@@ -1,3 +1,7 @@
+## [3.1.17] (2026-12-22)
+
+- Require Jue 3.1.17 and guide Agents to check server names and connection details before applying an MCP source.
+
 ## [3.1.16] (2026-12-22)
 
 - Require Jue 3.1.16 and check nested preset names when reviewing a team package.

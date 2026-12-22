@@ -1,7 +1,7 @@
 import { lockedPackages } from './frozen';
 import path from 'path';
 import fs from 'fs';
-import { ConfigError, type MergedConfig, PresetMetadataSchema } from './config';
+import { ConfigError, McpSourceSchema, type MergedConfig, PresetMetadataSchema } from './config';
 import { t } from './i18n';
 import { mergeConfigWithLayeredContext } from './merge';
 import { loadCapabilityRefs } from './capability-source';
@@ -246,7 +246,12 @@ async function loadToolConfigs(config: MergedConfig, toolsDir: string): Promise<
 async function loadMcpConfig(config: MergedConfig, dirPath: string): Promise<void> {
   const mcpPath = path.join(dirPath, 'mcp.json');
   if (!assetStat(mcpPath)) return;
-  config.mcp = await readJsonIfExists(mcpPath);
+  const mcp = await readJsonIfExists(mcpPath);
+  const parsed = McpSourceSchema.safeParse(mcp);
+  if (!parsed.success) {
+    throw new ConfigError(`${path.basename(dirPath)}/mcp.json: ${t('common.invalid_mcp') || parsed.error.issues[0].message}`);
+  }
+  config.mcp = mcp;
 }
 
 export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, selected?: ReadonlySet<string>, shared = false, inputs?: ProjectInputs): Promise<MergedConfig> {

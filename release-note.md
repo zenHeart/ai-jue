@@ -1,7 +1,8 @@
-# Preserve Agy MCP settings during transport changes
+# Reuse one named MCP service from a team preset
 
-The Antigravity Adapter now checks the resulting server entry before writing project, user or plugin files. If a selected server combines a URL with command, args or env, preview and apply stop and identify the server. The check also detects a mixed entry left by an earlier run.
+Jue accepts a URL or a local command when selecting a named MCP service. A missing name in an explicit server map now stops conversion before creating a package launch command. Packages with a bin and no MCP declaration keep their existing fallback.
 
-Back up mcp_config.json and compare the source and destination. Use distinct names to keep both transports. Review the fields before retrying and validate the generated plugin with Agy.
+Check your preset mcp.json, project .agents/mcp.json and inline mcp section for a servers map. Jue now reports unexpected fields there instead of silently omitting the connection. For native Claude configurations, preview capture first. Compare any previously generated entries against a backup before connecting.
 
-- ai-jue-adapter-antigravity@v3.1.4
+- ai-jue@v3.1.17
+- jue-preset-base@v3.1.17
