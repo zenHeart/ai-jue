@@ -8,7 +8,7 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
   "name": "jue-preset-team",
   "version": "1.0.0",
   "files": ["AGENTS.md", "skills", "capabilities"],
-  "dependencies": { "jue-preset-base": "^3.1.18" },
+  "dependencies": { "jue-preset-base": "^3.1.19" },
   "ai": {
     "presets": ["base"],
     "capabilities": {
@@ -43,6 +43,8 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
 | `ref` | 条件 | Git ref |
 | `path` | 否 | 来源内相对路径 |
 | `integrity` | 否 | Subresource Integrity 哈希 |
+
+整包用 `presets` 引用已安装的 npm 包名或简写。单项能力的 `github:` 从公开仓库匿名下载归档。遇到 404 时核对仓库、提交和公开可见性。私有内容可用[已安装的团队包](../guide/local-preset-development.md#private-preset)，按精确版本引用其中一项，或用 `file:` 引用已获授权的本地目录。
 
 引用是单个 Capability 叶子，不递归展开 Preset，也不返回 Capability 集合。
 
