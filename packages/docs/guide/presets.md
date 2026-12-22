@@ -34,10 +34,19 @@ npx jue apply --skill review --adapter codex --check
 
 在另一个有 `package.json` 的空项目中，以 Claude Code 为例。预览后逐项核对目标文件，再执行写入。
 
+**已有项目升级时**，`jue init` 会保留已有的 `jue.config.js`。先备份配置，检查 `agents: {}` 和 `mcp: { servers: {} }`。如果想保留本地设置，移除无意添加的空字段，并核对预设提供的内容。显式的空代理集合可能导致 Claude Code 子代理被删除。再次预览，逐项检查目标路径，包括基础预设会替换的命令。
+
+在文件列表中，`+ create` 表示新增，`~ update` 表示更新，`- delete` 表示删除。
+
 ```bash
 npm install -D jue-preset-base
 npx jue init --adapter claude --yes
 npx jue apply --adapter claude --dry-run
+```
+
+核对预览与预期一致后，再写入并检查结果。
+
+```bash
 npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```

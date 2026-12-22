@@ -139,6 +139,7 @@ export function renderConfigTemplate(
 ): string {
   const normalizedPreset = presetName.trim() || "base";
   const exportPrefix = esm ? "export default" : "module.exports =";
+  // Empty sections request synchronization. Leave undeclared assets under local control.
   const extensions = options.extensions?.length
     ? `\n  extensions: ${JSON.stringify(options.extensions)},\n`
     : "";
@@ -151,10 +152,7 @@ export function renderConfigTemplate(
 
   // Language for generated artifacts ("en" | "zh", default: "en")
   language: "en",
-${extensions}${targets}
-  mcp: { servers: {} },
-  agents: {},
-};
+${extensions}${targets}};
 `;
 }
 

@@ -141,8 +141,8 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       const parsed = ConfigSchema.parse(loaded);
       expect(parsed.presets).toEqual(["base"]);
       expect(parsed.language).toBe("en");
-      expect(parsed.mcp).toEqual({ servers: {} });
-      expect(parsed.agents).toEqual({});
+      expect(parsed.mcp).toBeUndefined();
+      expect(parsed.agents).toBeUndefined();
     });
 
     it("generates an ESM jue.config.js template for type=module projects that loads cleanly and passes ConfigSchema", async () => {
@@ -167,8 +167,8 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       const parsed = ConfigSchema.parse(loaded);
       expect(parsed.presets).toEqual(["my-team"]);
       expect(parsed.language).toBe("en");
-      expect(parsed.mcp).toEqual({ servers: {} });
-      expect(parsed.agents).toEqual({});
+      expect(parsed.mcp).toBeUndefined();
+      expect(parsed.agents).toBeUndefined();
     });
 
     it("falls back to base preset when given blank input", () => {

@@ -1,3 +1,7 @@
+## [3.1.8] (2026-12-22)
+
+- Leave subagents and MCP configuration out of new project templates unless supplied by an asset source. Check existing projects for unintended empty sections before applying.
+
 ## [3.1.7] (2026-12-22)
 
 - Stop before creating a private repository or publishing an update if Git would omit selected files, including attachments. Report the same error during publication previews.

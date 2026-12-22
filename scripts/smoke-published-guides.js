@@ -160,7 +160,16 @@ try {
   fs.symlinkSync(path.join(project, "node_modules"), path.join(starter, "node_modules"), "dir");
   jue(presets, "init --adapter claude --yes", starter);
   assert.deepEqual(require(path.join(starter, "jue.config.js")).extensions, ["ai-jue-adapter-claude"]);
+  // Local files added after init must stay outside the default preset's scope.
+  const localAgent = path.join(starter, ".claude/agents/keep.md");
+  const localMcp = path.join(starter, ".mcp.json");
+  const agentBody = "---\nname: keep\ndescription: Local agent marker\n---\nReturn the local agent marker.\n";
+  const mcpBody = '{"mcpServers":{"keep":{"command":"node","args":["marker.js"]}}}\n';
+  put(localAgent, agentBody);
+  put(localMcp, mcpBody);
   apply(presets, "apply --adapter claude", starter);
+  assert.equal(read(localAgent), agentBody);
+  assert.equal(read(localMcp), mcpBody);
   assert.match(read(path.join(starter, ".claude/skills/jue/SKILL.md")), /name: jue/);
   // Exercise the published Adapter with a separate config source and output root.
   const assets = path.join(tmp, "asset-repo");
@@ -279,7 +288,7 @@ try {
   const skillsOnly = path.join(tmp, "skills-only");
   put(path.join(skillsOnly, "jue.config.js"), "module.exports = " + JSON.stringify({
     extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"],
-    skills: { review: { prompt: "Review." } },
+    skills: { review: { prompt: "Return jue-skill-only-marker." } },
   }));
   fs.symlinkSync(path.join(project, "node_modules"), path.join(skillsOnly, "node_modules"), "dir");
   const existingHooks = JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command: "echo synthetic" }] }] } });
@@ -293,7 +302,7 @@ try {
   for (const [file, body] of Object.entries(originals)) put(path.join(skillsOnly, file), body);
   apply(null, "apply --adapter codex --adapter claude", skillsOnly);
   for (const [file, body] of Object.entries(originals)) assert.equal(read(path.join(skillsOnly, file)), body, file);
-  assert.match(read(path.join(skillsOnly, ".claude/skills/review/SKILL.md")), /Review\./);
+  assert.match(read(path.join(skillsOnly, ".claude/skills/review/SKILL.md")), /jue-skill-only-marker/);
   console.log("Skill-only apply preserved hooks and Claude Markdown files.");
 
   const mcpHome = path.join(tmp, "mcp-client");

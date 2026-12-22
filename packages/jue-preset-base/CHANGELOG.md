@@ -1,3 +1,7 @@
+## [3.1.8] (2026-12-22)
+
+- Require Jue 3.1.8 and check the preview for unintended removals and replacements before a full apply.
+
 ## [3.1.7] (2026-12-22)
 
 - Use Jue 3.1.7 and guide users through Git exclusions before sharing personal skills.
