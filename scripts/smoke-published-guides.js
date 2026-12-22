@@ -358,6 +358,23 @@ try {
   assert.equal(read(path.join(captured, check)), marker);
   jue(migration, "apply --skill review --adapter codex --check", capture);
 
+  // Check that updating the original refreshes only its projected attachment.
+  const updatedMarker = marker + " v2";
+  assert.ok(start.includes("`" + updatedMarker + "`"));
+  const bodyBefore = read(path.join(target, "SKILL.md"));
+  put(path.join(source, check), updatedMarker);
+  const refresh = jue(start, direct + " --dry-run", directProject);
+  assert.ok(refresh.includes(".agents/skills/review/" + check));
+  assert.ok(!refresh.includes(".agents/skills/review/SKILL.md"));
+  jue(start, direct + " --check", directProject, 3);
+  assert.equal(read(path.join(target, check)), marker);
+  jue(start, direct, directProject);
+  jue(start, direct + " --check", directProject);
+  assert.equal(read(path.join(source, check)), updatedMarker);
+  assert.equal(read(path.join(target, check)), updatedMarker);
+  assert.equal(read(path.join(target, "SKILL.md")), bodyBefore);
+  console.log("Claude source update reached the Codex checklist without changing the skill body.");
+
   put(path.join(team, "SKILL.md"), skill.replace(/Read references.*/, "Team review"));
   put(path.join(team, extra), "team marker");
   const file = path.join(compose, "jue.config.js");

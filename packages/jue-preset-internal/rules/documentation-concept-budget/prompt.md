@@ -19,9 +19,13 @@ When creating or reviewing public documentation:
    runnable examples.
 5. Treat every named noun as a concept-budget cost. Prefer an existing concept,
    a field, a method, or a plain behavior description.
-6. Remove redundant setup steps. Preserve the human-authored project name,
-   motivation, mission and four development scenarios in both root READMEs.
-   Refresh examples in place. Review changes to intent with the maintainer.
+6. Preserve the human-authored meaning of Jue, motivation and mission in
+   both root READMEs. Review changes to intent with the maintainer.
    When syncing the Guide installation prompt, replace only that block.
-7. Scan both locales for stale terms and commands before declaring the
+7. Start each scenario with a reuse problem. Name the asset, what Jue
+   does with it, where the original lives and how to verify the result.
+   If removing Jue leaves the task unchanged, revise the example.
+8. Test the documented workflow and observable output. Let wording and
+   layout evolve. Keep sample asset contents separate from product claims.
+9. Scan both locales for stale terms and commands before declaring the
    documentation complete.

@@ -28,8 +28,8 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
   commands: {
     review: {
       description: "Neutral command",
-      content: "Review the diff.",
-      prompt: "Review the diff.",
+      content: "Return the command fixture marker.",
+      prompt: "Return the command fixture marker.",
     },
   },
   agents: {

@@ -51,10 +51,10 @@ const PORTABLE_CANONICAL: CanonicalDocument = {
   skills: {
     review: {
       name: "review",
-      description: "Review code changes",
+      description: "Read the portable checklist",
       "allowed-tools": ["Read", "Grep"],
-      content: "Inspect the diff for regressions.",
-      prompt: "Inspect the diff for regressions.",
+      content: "Read references/guide.md.",
+      prompt: "Read references/guide.md.",
       references: {
         "guide.md": "# Review checklist",
       },
@@ -67,8 +67,8 @@ const PORTABLE_CANONICAL: CanonicalDocument = {
     reviewer: {
       description: "Code reviewer",
       skills: ["review"],
-      content: "Review pull requests thoroughly.",
-      prompt: "Review pull requests thoroughly.",
+      content: "Use the review skill and return its checklist.",
+      prompt: "Use the review skill and return its checklist.",
     },
   },
   hooks: {

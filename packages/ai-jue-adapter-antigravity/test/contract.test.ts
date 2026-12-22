@@ -23,9 +23,9 @@ const SYNTHETIC_CANONICAL: CanonicalDocument = {
   skills: {
     review: {
       name: "review",
-      description: "Review a change.",
-      content: "Review the change.",
-      prompt: "Review the change.",
+      description: "Project skill fixture.",
+      content: "Return the project skill marker.",
+      prompt: "Return the project skill marker.",
     },
   },
   agents: {

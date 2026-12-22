@@ -28,9 +28,9 @@ describe("hermes workspace skills key symmetry", () => {
       skills: {
         review: {
           name: "review",
-          description: "Review pull requests",
-          content: "Inspect the diff carefully.",
-          prompt: "Inspect the diff carefully.",
+          description: "Read the attached checklist",
+          content: "Read references/checklist.md.",
+          prompt: "Read references/checklist.md.",
           references: { "checklist.md": "# Checklist" },
         },
       },

@@ -36,7 +36,7 @@ function write(relativePath: string, content: string): void {
 function seedClaudeProject(): void {
   write("CLAUDE.md", "Global Claude context\n");
   write(".claude/rules/style.md", "---\nglobs: '*.ts'\n---\nUse strict TypeScript.\n");
-  write(".claude/commands/review.md", "---\ndescription: Review helper\n---\nReview the change.\n");
+  write(".claude/commands/review.md", "---\ndescription: Review helper\n---\nReturn the command marker.\n");
   write(".claude/agents/helper.md", "---\nname: helper\n---\nYou are a helper.\n");
   write(".claude/skills/demo/SKILL.md", "---\nname: demo\ndescription: Demo skill\n---\nDemo skill body.\n");
   write(".claude/skills/demo/references/guide.md", "Nested reference\n");
