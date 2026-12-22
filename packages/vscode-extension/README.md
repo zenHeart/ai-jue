@@ -7,3 +7,15 @@ Use **ai-jue: Manage Personal Skill Sync** from the command palette to connect y
 The management menu supports collecting and publishing local skills, comparing conflicting files, restoring a Git revision, undoing a local receive, and turning background updates on or off. Repository creation and publication use the authenticated GitHub CLI. Git uses your device credentials.
 
 For the CLI equivalents and supported asset layout, see the [personal sync guide](../docs/en/guide/cross-device-sync.md).
+
+## Native tests on macOS
+
+From the repository root, build the workspace and run the extension in a fresh VS Code window.
+
+```sh
+npm run build
+npm run compile -w ai-jue-vscode
+node scripts/verify-vscode-native.js
+```
+
+For additional checks, pass a CommonJS file exporting an async `run()` function as the final argument. Use the same launcher for one-off tests. It creates a disposable home and editor profile, uses a mock keychain and keeps secrets in memory. Use synthetic data only. The launcher checks extension activation and waits for the suite to finish before reporting success.
