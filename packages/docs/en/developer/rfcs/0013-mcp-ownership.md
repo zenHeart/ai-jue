@@ -18,6 +18,19 @@ On 2026-12-22 we tested macOS clients in separate temporary homes with a local s
 
 Keep preview and drift checks independent of native commands that can run code or change configuration. Before a separate connection test, show the exact server and possible side effects. Treat simultaneous definitions in two layouts as ambiguous until reviewed.
 
+### Handing off a paused server
+
+A teammate wants to keep a definition and start the service later. Matching files alone can leave the new client free to start the process during tool discovery.
+
+On 2026-12-22 we swapped the states of two local stdio servers in isolated macOS homes. The servers logged startup and method names only. No model ran.
+
+- [Codex MCP](https://developers.openai.com/codex/mcp/) uses `enabled = false`. After the [#131 candidate](https://github.com/zenHeart/ai-jue/pull/131) wrote user TOML, Codex 0.179.0 app-server started only the active server. The returned tool marker matched that server’s log in both runs.
+- [Claude Code](https://code.claude.com/docs/en/mcp#disable-a-server-without-removing-it) records the `/mcp` choice per project. We loaded the generated project file explicitly in 2.1.353 with `--bare --strict-mcp-config --mcp-config .mcp.json`, initialized the client and requested MCP status. The server marked `disabled: true` received `tools/list` in both runs. Other loading paths need separate checks.
+
+**Decision requested**. If the source requires a pause and the selected scope cannot reliably preserve it, stop that target before writing and offer a new preview with the entry excluded. Skipping an entry leaves an existing server untouched. Ask the user to verify its state in the client. Use the transaction boundary below for other targets. This restriction would affect configurations that currently produce files.
+
+Writing with a warning risks early startup. Automatically changing receiver preferences in each project expands authorization. We recommend keeping both alternatives out of the default path. Resuming must honor local trust and pause choices. Verify process receipts for fresh writes, existing servers, state swaps and repeated application alongside file checks.
+
 ## Goals and exclusions
 
 Preview one `mcp.servers` selection across user targets and define authority for additions, renames and removals. Consumers supply server definitions. Verify registration, trust and actual connectivity in each client.
