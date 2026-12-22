@@ -74,7 +74,18 @@ function adapterMatches(adapter: Adapter, packageName: string, token: string): b
 }
 
 export class AdapterCatalog {
-  constructor(readonly entries: AdapterCatalogEntry[]) {}
+  constructor(readonly entries: AdapterCatalogEntry[]) {
+    // Conflicts involve two loaded packages, so a per-package error handler cannot skip them.
+    const owners = new Map<string, string>();
+    for (const { packageName, adapters } of entries) {
+      for (const { id } of adapters) {
+        const key = id.toLowerCase();
+        const owner = owners.get(key);
+        if (owner) throw new Error(`Duplicate Adapter ID "${id}" in "${owner}" and "${packageName}"`);
+        owners.set(key, packageName);
+      }
+    }
+  }
 
   packageNames(): string[] {
     return this.entries.map((entry) => entry.packageName);

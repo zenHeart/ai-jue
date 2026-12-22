@@ -139,11 +139,11 @@ export const builder: CommandBuilder = (yargs) => {
 
 export function parseRequestedAdapters(raw: unknown): string[] {
   const list = Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : [];
+  // Let the project catalog resolve IDs before expanding conventional package names.
   const expanded = list
     .flatMap((item) => String(item).split(","))
     .map((item) => item.trim())
-    .filter(Boolean)
-    .map((item) => resolveAdapterAlias(item));
+    .filter(Boolean);
   return [...new Set(expanded)];
 }
 
@@ -236,6 +236,10 @@ export function filterTrustedAdapters(
     }
   }
   return { allowed, blocked };
+}
+
+function selectionFailure(allowed: string[]): string {
+  return t(allowed.length ? "commands.apply.batch_rolled_back" : "commands.apply.no_adapter_selected");
 }
 
 function toAdapterShortName(adapterName: string): string {
@@ -562,6 +566,11 @@ export async function runAdapterList(
     adapterNames,
     config,
   );
+  if (trustedAdapters.length !== adapterNames.length) {
+    logger.warn(pc.yellow(selectionFailure(trustedAdapters)));
+    process.exitCode = 1;
+    return 1;
+  }
   const readyAdapters = await ensureAdaptersInstalled(
     trustedAdapters,
     !coreOptions.frozen && !coreOptions.dryRun && !coreOptions.check,
@@ -633,7 +642,7 @@ async function runAdapters(
     : null;
   const declaredPackages = declaredExtensions
     ? declaredExtensions.map((entry) => {
-        const selector = adapterPackageName(resolveAdapterAlias(entry, cwd));
+        const selector = adapterPackageName(entry);
         return { selector, packageName: resolveDeclaredPackageName(entry, cwd) };
       })
     : null;
@@ -798,8 +807,8 @@ async function runAdapters(
           config,
           warnedUntrusted,
         );
-        if (trustedConfigured.length === 0) {
-          spinner.fail(pc.red(t("commands.apply.no_adapter_selected")));
+        if (trustedConfigured.length !== configured.length) {
+          spinner.fail(pc.red(selectionFailure(trustedConfigured)));
           process.exitCode = 1;
           return 1;
         }
@@ -860,8 +869,8 @@ async function runAdapters(
         config,
         warnedUntrusted,
       );
-      if (trustedRequested.length === 0) {
-        spinner.fail(pc.red(t("commands.apply.no_adapter_selected")));
+      if (trustedRequested.length !== requestedAdapters.length) {
+        spinner.fail(pc.red(selectionFailure(trustedRequested)));
         process.exitCode = 1;
         return 1;
       }
@@ -1068,7 +1077,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           if (!config.extensions?.length)
             throw new Error("Declare the required npm packages in extensions before running --frozen.");
           for (const entry of config.extensions) {
-            const name = adapterPackageName(resolveAdapterAlias(entry, configRoot));
+            const name = adapterPackageName(entry);
             const installed = resolvePackageEntry(name, [configRoot]);
             const resolved = resolveExtensionPackage(name, configRoot);
             if (installed.packageDir !== resolved.packageDir)

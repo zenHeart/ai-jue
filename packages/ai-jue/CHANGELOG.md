@@ -1,3 +1,7 @@
+## [3.1.11] (2026-12-22)
+
+- Resolve project Adapter IDs against declared packages first. Reject duplicate IDs and stop the entire selection before writing when a requested or configured package is outside the allowlist.
+
 ## [3.1.10] (2026-12-22)
 
 - Prepare the initial main branch for private skill repositories on Git 2.25.1, including when the local default branch has another name.
