@@ -34,10 +34,19 @@ Open a fresh session. Ask review for its project check and the line from its tea
 
 In a separate empty project with `package.json`, try Claude Code. Review the preview before writing.
 
+**Upgrading an existing project?** `jue init` preserves an existing `jue.config.js`. Back it up and review `agents: {}` and `mcp: { servers: {} }` before applying. If you meant to leave these sections alone, remove the empty entries and check what the presets supply. An explicit empty agent list can schedule deletion of Claude Code subagents. Run the preview again and check the paths, including any command replacements from the base preset.
+
+In the file list, `+ create` adds a file, `~ update` changes it and `- delete` removes it.
+
 ```bash
 npm install -D jue-preset-base
 npx jue init --adapter claude --yes
 npx jue apply --adapter claude --dry-run
+```
+
+If the preview matches your intent, apply and check the result.
+
+```bash
 npx jue apply --adapter claude
 npx jue apply --adapter claude --check
 ```

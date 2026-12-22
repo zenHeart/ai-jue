@@ -188,6 +188,8 @@ function withoutUnsupportedCapabilities(
   return projected;
 }
 
+const changeMarker: Record<ArtifactChange["kind"], string> = { create: "+", update: "~", delete: "-" };
+
 function describeChange(change: ArtifactChange): string {
   return `${change.kind} ${change.path}`;
 }
@@ -240,7 +242,7 @@ function reportPlan(
       ),
     );
     for (const change of plan.pending) {
-      logger.log(`  + ${describeChange(change)}`);
+      logger.log(`  ${changeMarker[change.kind]} ${describeChange(change)}`);
     }
   }
   if (plan.conflicts.length > 0) {

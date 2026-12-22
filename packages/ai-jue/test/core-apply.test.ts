@@ -303,6 +303,28 @@ describe("runCoreAdapter apply scope", () => {
     expect(fs.readdirSync(userHome)).toEqual([]);
   });
 
+  it("distinguishes additions, updates and removals before writing", async () => {
+    const root = tempRoot("jue-plan-");
+    const beforeHash = hashArtifactContent("local");
+    for (const file of ["edit.md", "remove.md"]) fs.writeFileSync(path.join(root, file), "local");
+    const create = change("project");
+    const adapter = fakeAdapter({
+      async write() {
+        return [
+          create,
+          { ...create, kind: "update", path: "edit.md", beforeHash },
+          { ...create, kind: "delete", path: "remove.md", beforeHash, afterHash: null, content: undefined },
+        ];
+      },
+    });
+    const log = vi.spyOn(logger, "log");
+    await runCoreAdapter(adapter, {} as MergedConfig, root, { dryRun: true });
+    expect(log).toHaveBeenCalledWith("  + create notes.md");
+    expect(log).toHaveBeenCalledWith("  ~ update edit.md");
+    expect(log).toHaveBeenCalledWith("  - delete remove.md");
+    expect(fs.readFileSync(path.join(root, "remove.md"), "utf8")).toBe("local");
+  });
+
   it("logs one resolved target line before invoking the Adapter writer", async () => {
     const projectRoot = tempRoot("jue-project-root-");
     const userHome = tempRoot("jue-user-root-");
@@ -548,7 +570,7 @@ describe("runCoreAdapter apply scope", () => {
       });
 
       const config = {
-        rules: { style: { content: "Always use strict types." } },
+        rules: { style: { content: "Return the scoped rule marker." } },
         commands: {
           review: { prompt: "Command fixture A." },
           lint: { prompt: "Command fixture B." },
@@ -642,7 +664,7 @@ describe("runCoreAdapter apply scope", () => {
       write,
     });
     const config = {
-      rules: { style: { content: "Always use strict types." } },
+      rules: { style: { content: "Return the scoped rule marker." } },
     } as unknown as MergedConfig;
 
     await expect(runCoreAdapter(adapter, config, projectRoot, options)).rejects.toMatchObject({
