@@ -1,3 +1,7 @@
+## [3.1.15] (2026-12-22)
+
+- Require Jue 3.1.15 and check for conflicting shared instructions before adapting a team preset to multiple Agents.
+
 ## [3.1.14] (2026-12-22)
 
 - Require Jue 3.1.14 to preserve the chosen Adapter between project capture and the first apply.

@@ -92,6 +92,7 @@ const resources = {
           scope_describe:
             "Apply boundary: project or user. CLI overrides targets.<adapter>.scope; default is project.",
           core: {
+            shared_conflict: "Conflicting Adapter output at {{file}} ({{first}}, {{second}}). Align shared content or use separate workspaces.",
             planned: "{{name}}: {{count}} change(s) would be written:",
             applied: "{{name}}: applied {{count}} change(s):",
             conflict:
@@ -273,6 +274,7 @@ const resources = {
           scope_describe:
             "apply 边界：project 或 user。CLI 优先于 targets.<adapter>.scope；默认 project。",
           core: {
+            shared_conflict: "{{first}} 和 {{second}} 对 {{file}} 的输出冲突。请统一共享内容，或使用独立工作区。",
             planned: "{{name}}：以下 {{count}} 项变更将被写入：",
             applied: "{{name}}：已应用以下 {{count}} 项变更：",
             conflict:

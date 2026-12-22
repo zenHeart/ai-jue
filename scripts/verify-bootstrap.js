@@ -14,7 +14,7 @@ async function main() {
   fs.mkdirSync(path.join(home, ".codex"), { recursive: true });
   const root = path.join(cwd, ".agents/skills");
   const expected = fs.readdirSync(root);
-  const selected = ["adapter-creator", "jue-command-repo-governance"];
+  const selected = ["jue", "adapter-creator", "jue-command-repo-governance"];
   // Capture only evidence of injection. Reject the request before any model executes.
   const instructions = fs.readFileSync("AGENTS.md", "utf8").replace(/\r\n/g, "\n");
   const rules = instructions.split(/^## Rule: /m).slice(1);
@@ -75,7 +75,7 @@ async function main() {
       return msg.method === "turn/completed";
     }, 35000);
     if (observed !== markers.length) throw Error(`Codex injected ${observed}/${markers.length} markers`);
-    console.log("Local request verified for all project rules and both selected skills. No model executed.");
+    console.log("Local request verified for all project rules and all three selected skills. No model executed.");
   } finally {
     server.close();
     server.closeAllConnections();

@@ -8,7 +8,7 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
   "name": "jue-preset-team",
   "version": "1.0.0",
   "files": ["AGENTS.md", "skills", "capabilities"],
-  "dependencies": { "jue-preset-base": "^3.1.14" },
+  "dependencies": { "jue-preset-base": "^3.1.15" },
   "ai": {
     "presets": ["base"],
     "capabilities": {

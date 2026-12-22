@@ -12,6 +12,18 @@ function runApplySmoke(preset) {
   try {
     checkPreset(preset, tmpDir);
     if (preset === "internal" && process.argv.includes("--native")) {
+      // An isolated build alone cannot detect a stale entry shadowing the new preset.
+      const entry = ".agents/skills/jue";
+      if (fs.existsSync(path.join(repoRoot, entry))) {
+        const fresh = path.join(tmpDir, entry);
+        for (const file of fs.readdirSync(fresh, { recursive: true })) {
+          const expected = path.join(fresh, file);
+          if (!fs.statSync(expected).isFile()) continue;
+          const local = path.join(repoRoot, entry, file);
+          if (!fs.existsSync(local) || !fs.readFileSync(expected).equals(fs.readFileSync(local)))
+            throw Error("Review local jue output (" + file + ") with npx jue apply --adapter codex --dry-run");
+        }
+      }
       const probe = spawnSync(process.execPath, [path.join(__dirname, "verify-bootstrap.js")], {
         cwd: tmpDir, stdio: "inherit", timeout: 60000,
         env: { HOME: path.join(fs.realpathSync(tmpDir), "home"), PATH: process.env.PATH },

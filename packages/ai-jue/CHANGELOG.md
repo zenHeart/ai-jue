@@ -1,3 +1,7 @@
+## [3.1.15] (2026-12-22)
+
+- Check shared paths before previewing or applying multiple targets. Stop when project instructions would alternate between two different versions, even if one target is already up to date.
+
 ## [3.1.14] (2026-12-22)
 
 - Keep the selected source package, configuration key and default artifact when initializing a project from an Adapter. An explicit target still takes precedence. Check existing configuration files for unintended providers before applying.

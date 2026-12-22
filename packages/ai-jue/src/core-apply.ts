@@ -347,7 +347,7 @@ export interface PreparedCoreAdapter {
   scope: ApplyScope;
   artifactKind: string;
   changes: ArtifactChange[];
-  receipts?: ReturnType<typeof planAssetReceipts>;
+  planReceipts?: (preview: boolean) => ReturnType<typeof planAssetReceipts>;
   capabilityWarnings: CapabilityDegradationWarning[];
   confirmContext: ConfirmContext;
 }
@@ -480,10 +480,12 @@ export async function prepareCoreAdapter(
     ? withoutUnsupportedCapabilities(canonical, capabilityWarnings)
     : canonical;
   const changes = await adapter.write(projectedCanonical, skipUnsupported ? { ...writeContext, skipUnsupported } : writeContext);
-  const receipts = options.ownership && planAssetReceipts(
-    adapter, projectedCanonical, writeContext, changes, options.ownership,
-    Boolean(options.check || options.dryRun), Boolean(options.selectedSkills),
-  );
+  // Delay runtime enrollment until all selected targets agree on shared output.
+  const { ownership } = options;
+  const planReceipts = ownership && ((preview: boolean) => planAssetReceipts(
+    adapter, projectedCanonical, writeContext, changes, ownership,
+    preview, Boolean(options.selectedSkills),
+  ));
 
   return {
     adapter,
@@ -492,7 +494,7 @@ export async function prepareCoreAdapter(
     scope,
     artifactKind,
     changes,
-    receipts,
+    planReceipts,
     capabilityWarnings,
     confirmContext: { artifactRoot, scope, artifactKind },
   };
@@ -510,6 +512,7 @@ export async function runPreparedCoreAdapter(
   const { adapter, adapterName, artifactRoot, scope, artifactKind, changes, confirmContext } = prepared;
 
   if (options.dryRun || options.check) {
+    prepared.planReceipts?.(true);
     const result = checkExecution(artifactRoot, changes, { expectedScope: scope });
     reportPlan(adapterName, result);
     // A preview alone is informational. An explicit check must still report drift.
@@ -527,7 +530,7 @@ export async function runPreparedCoreAdapter(
   }
 
   const result =
-    appliedResult ?? (prepared.receipts
+    appliedResult ?? (prepared.planReceipts
       ? executePrepared([prepared])[0]
       : applyExecution(artifactRoot, changes, { expectedScope: scope }));
   reportPlan(adapterName, result, result.status === "applied" ? "applied" : "planned");
@@ -549,36 +552,59 @@ export async function runPreparedCoreAdapter(
   return exitCode;
 }
 
-/** A shared physical file gets one write. Contradictory projections fail before any write. */
-export function executePrepared(plans: PreparedCoreAdapter[]): ExecutionResult[] {
-  const entries = plans.map(({ artifactRoot, changes, scope }) => ({
-    root: artifactRoot, changes, options: { expectedScope: scope },
-  }));
-  for (const { receipts } of plans) if (receipts) entries.push(receipts);
+function conflict(file: string, first: string, second: string): never {
+  throw new Error(t("commands.apply.core.shared_conflict", { file, first, second }));
+}
+
+/** A reader with no delta still needs the current instruction block. Otherwise
+ * successive applies can alternate between two incompatible versions. */
+function checkSharedInstructions(plans: PreparedCoreAdapter[]): void {
+  const readers = new Map<string, { target: string; hash?: string | null }>();
+  for (const { adapter, artifactRoot, scope, artifactKind, changes } of plans) {
+    if (scope !== "project" || !adapter.metadata?.readsProjectInstructions ||
+        !["project", "workspace"].includes(artifactKind)) continue;
+    const file = path.resolve(artifactRoot, "AGENTS.md");
+    const hash = changes.find(change => path.resolve(artifactRoot, change.path) === file)?.afterHash;
+    const prior = readers.get(file);
+    if (prior && prior.hash !== hash) conflict("AGENTS.md", prior.target, adapter.id);
+    readers.set(file, { target: adapter.id, hash });
+  }
+}
+
+/** Validate the same physical paths for previews, checks and writes. Keep each
+ * target's original changes for its own read-only report. */
+export function executePrepared(plans: PreparedCoreAdapter[], readOnly = false): ExecutionResult[] {
+  checkSharedInstructions(plans);
   const seen = new Map<string, ArtifactChange>();
-  for (const entry of entries) {
-    entry.changes = entry.changes.filter(change => {
-      const file = path.resolve(entry.root, change.path);
-      const prior = seen.get(file);
-      if (!prior) {
-        seen.set(file, change);
-        return true;
-      }
-      if (prior.beforeHash !== change.beforeHash || prior.afterHash !== change.afterHash ||
-          prior.scope !== change.scope || prior.ownership !== change.ownership ||
-          prior.requiresApproval !== change.requiresApproval)
-        throw new Error("Conflicting Adapter output at " + change.path);
-      return false;
-    });
+  const unique = (root: string, changes: ArtifactChange[]) => changes.filter(change => {
+    const file = path.resolve(root, change.path);
+    const prior = seen.get(file);
+    if (!prior) {
+      seen.set(file, change);
+      return true;
+    }
+    if (prior.beforeHash !== change.beforeHash || prior.afterHash !== change.afterHash ||
+        prior.scope !== change.scope || prior.ownership !== change.ownership ||
+        prior.requiresApproval !== change.requiresApproval)
+      conflict(change.path, prior.target, change.target);
+    return false;
+  });
+  const entries = plans.map(({ artifactRoot, changes, scope }) => ({
+    root: artifactRoot, changes: unique(artifactRoot, changes), options: { expectedScope: scope },
+  }));
+  if (readOnly) return [];
+  const receipts = plans.map(plan => plan.planReceipts?.(false));
+  for (const receipt of receipts) {
+    if (receipt) entries.push({ ...receipt, changes: unique(receipt.root, receipt.changes) });
   }
   const results = applyExecutionBatch(entries);
   if (results.slice(plans.length).some(result => !["applied", "no-change"].includes(result.status)))
     throw new Error("Could not record the asset baseline. Review the runtime directory.");
   if (results.every(result => result.status === "applied" || result.status === "no-change")) {
-    for (const { artifactRoot, receipts } of plans) {
-      if (!receipts?.generated.length) continue;
+    for (const [index, receipt] of receipts.entries()) {
+      if (!receipt?.generated.length) continue;
       try {
-        excludeGenerated(artifactRoot, receipts.generated);
+        excludeGenerated(plans[index].artifactRoot, receipt.generated);
       } catch {
         logger.warn("Generated assets were saved. Review local Git exclusions before committing.");
       }

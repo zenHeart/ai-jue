@@ -162,6 +162,22 @@ function verifyTeamPreset() {
       assert.match(read(path.join(cwd, ".agents/skills/jue-command-handoff/agents/openai.yaml")), /allow_implicit_invocation: false/);
     }
   }
+  // A target with no pending changes still relies on the shared file's current contents.
+  const shared = path.join(client, "shared");
+  const extensions = ["ai-jue-adapter-codex", "ai-jue-adapter-antigravity"];
+  put(path.join(shared, "jue.config.js"), "module.exports=" + JSON.stringify({presets: ["team"], extensions}));
+  const together = "apply --adapter codex --adapter antigravity";
+  assert.ok(local.includes("npx jue " + together + " --dry-run"));
+  for (const suffix of [" --dry-run", " --check", ""]) {
+    jue(null, together + suffix, shared, 1);
+    assert.deepEqual(fs.readdirSync(shared), ["jue.config.js"]);
+  }
+  jue(null, "apply --adapter codex", shared);
+  const original = read(path.join(shared, "AGENTS.md"));
+  assert.ok(original.includes(rule));
+  jue(null, together, shared, 1);
+  assert.equal(read(path.join(shared, "AGENTS.md")), original);
+  assert.ok(!fs.existsSync(path.join(shared, ".agents/rules/evidence.md")));
   console.log("Bilingual team preset verified from an npm archive across six Adapters.");
 }
 
