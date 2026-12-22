@@ -10,7 +10,15 @@ Open Codex, Claude Code or Grok Build in any folder and paste the entire prompt.
 
 The script reuses compatible Node.js and npm or downloads and verifies a private runtime from Node.js. Jue lives in `~/.ai-jue/bin`. Codex and Grok Build share `~/.agents/skills`. Claude Code uses `~/.claude/skills`. Reruns skip identical skills and preserve differences for comparison.
 
-**If the terminal shows a version but the skill is missing**, allow the installer to write to your user skill directory. If the session cannot request access, run the [terminal installer](#terminal) for the same Agent in your own terminal. Start a fresh session and ask jue to list the six files in its references folder.
+**If the terminal shows a version but the skill is missing**, allow the installer to write to your user skill directory. If the session cannot request access, run the [terminal installer](#terminal) for the same Agent in your own terminal.
+
+**How do I verify the attachments?** The installer checks the entry point and attachments against the installed base preset. For a read-only check of an English installation in Codex, run the following command.
+
+```bash
+jue apply --base-skills --scope user --adapter codex --lang en --check
+```
+
+Use the same target (`codex`, `claude` or `grok`) and language (`zh` or `en`) as the installer. On failure, keep local files and compare missing or modified attachments first. After the check passes, select `jue` in a fresh session. Ask it for one check before reuse from `references/reuse.en.md` and compare the answer with the local file.
 
 ## Use one skill for everyday tasks {#ask}
 

@@ -286,7 +286,8 @@ describe("documentation contract", () => {
       const prompt = read("guide/setup.txt").trim();
       expect(start).toContain("@include: ./setup.txt");
       expect(start).toContain("](#terminal)");
-      for (const check of ["jue --version", "jue/SKILL.md", "references/"]) {
+      expect(start).toContain(`jue apply --base-skills --scope user --adapter codex --lang ${lang} --check`);
+      for (const check of ["jue --version", "jue/SKILL.md", "references/", "--base-skills", "--check"]) {
         expect(prompt).toContain(check);
       }
       expect(prompt).toContain("jue inspect --assets");

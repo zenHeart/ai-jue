@@ -10,7 +10,15 @@
 
 脚本复用已有 Node.js 和 npm，缺失时从 Node.js 官网下载并校验用户专用运行时。命令安装在 `~/.ai-jue/bin`，Codex 和 Grok Build 共用 `~/.agents/skills`，Claude Code 使用 `~/.claude/skills`。重复运行会跳过相同技能，保留有差异的文件供比较。
 
-**终端能显示版本，新会话却找不到技能时**，请允许安装器写入用户技能目录。若当前会话无法申请权限，在自己的终端用同一 Agent 的[安装命令](#terminal)再运行一次。新开会话，请 jue 列出它的 references 目录里的六份文件。
+**终端能显示版本，新会话却找不到技能时**，请允许安装器写入用户技能目录。若当前会话无法申请权限，在自己的终端用同一 Agent 的[安装命令](#terminal)再运行一次。
+
+**怎样确认附件齐全？** 安装器会用所装基础预设复查入口和附件。例如，安装时选了 Codex 和中文，运行下面的命令只检查文件。
+
+```bash
+jue apply --base-skills --scope user --adapter codex --lang zh --check
+```
+
+用安装时的目标（`codex`、`claude` 或 `grok`）和语言（`zh` 或 `en`）。检查失败时保留本地文件，先比对缺失或改动的附件。检查通过后，新开会话选择 `jue`，请它从 `references/reuse.md` 读出一条复用前的检查，与本地原文核对。
 
 ## 以后只用 jue {#ask}
 
