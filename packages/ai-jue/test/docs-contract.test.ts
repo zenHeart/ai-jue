@@ -206,11 +206,10 @@ describe("documentation contract", () => {
 
   it.each([
     ["README.md", "为什么叫 ai-jue (AI 诀)？", "为什么需要 ai-jue？", "典型场景",
-      ["口诀", "秘诀", "诀窍"], ["配置碎片化", "经验碎片化"], ["实现功能", "修复缺陷", "代码审查", "理解项目"]],
+      ["口诀", "秘诀", "诀窍"], ["配置碎片化", "经验碎片化"]],
     ["README.en.md", "Why the name ai-jue (AI 诀)?", "Why ai-jue?", "Common scenarios",
-      ["Mnemonic", "Secret recipe", "Knack"], ["Fragmented configuration", "Fragmented experience"],
-      ["Implement a feature", "Fix a defect", "Review code", "Understand a project"]],
-  ] as const)("preserves author intent and actionable scenarios in %s", (file, name, why, scenarios, meanings, problems, tasks) => {
+      ["Mnemonic", "Secret recipe", "Knack"], ["Fragmented configuration", "Fragmented experience"]],
+  ] as const)("preserves the mission and connects reuse problems to verified workflows in %s", (file, name, why, scenarios, meanings, problems) => {
     const text = readRepoFile(file);
     const prose = markdownProse(text);
     const section = (title: string) => {
@@ -220,18 +219,23 @@ describe("documentation contract", () => {
     };
     for (const word of meanings) expect(section(name)).toContain(word);
     for (const word of [...problems, "ESLint"]) expect(section(why)).toContain(word);
-    const rows = section(scenarios).split("\n").filter(line => line.startsWith("| "));
-    for (const task of tasks) {
-      const row = rows.find(line => line.startsWith("| " + task + " |"));
-      expect(row, task).toMatch(/^\| [^|]+ \| [^|]+ \| [^|]+ \| [^|]+ \|$/);
-    }
     const prefix = file === "README.md" ? "" : "en/";
-    for (const page of ["discover-assets", "getting-started", "migration", "presets", "cross-device-sync", "agent-quickstarts"]) {
-      expect(text).toContain(`https://jue.zenheart.site/${prefix}guide/${page}.html`);
+    const guideUrl = (page: string) => `https://jue.zenheart.site/${prefix}guide/${page}.html`;
+    // Keep the route to each task in the example itself. Footer links alone do not exercise it.
+    const examples = section(scenarios);
+    for (const page of ["discover-assets", "getting-started", "migration", "user-scope-and-reuse", "presets", "cross-device-sync"]) {
+      expect(examples, page).toContain(`](${guideUrl(page)})`);
+      expect(readRepoFile("packages/docs", prefix, "guide", page + ".md")).toMatch(/^# /m);
     }
+    expect(prose).toContain(`](${guideUrl("agent-quickstarts")})`);
     const guide = readRepoFile("packages/docs", prefix, "guide/getting-started.md");
     const commands = (source: string) => source.match(/^(?:npm install -D|npx jue apply --from claude --adapter codex).*$/gm);
     expect(commands(text)).toEqual(commands(guide));
+    for (const evidence of [".claude/skills/review/references/check.md", ".agents/skills/review/references/check.md", "test marker v2"]) {
+      expect(guide).toContain(evidence);
+      expect(text).toContain(evidence);
+    }
+    expect(text).toContain("$review");
   });
 
   it("keeps active bilingual contracts on the shared roots and current commands", () => {

@@ -70,14 +70,14 @@ describe('loadAssetsFromDir', () => {
     fs.writeFileSync(
       path.join(commandDir, 'prompt.md'),
       `---
-description: Review code
+description: Preset command fixture
 ---
-Review prompt`,
+Return the preset marker.`,
     );
 
     const config = await loadAssetsFromDir(dir, 'en');
-    expect(config.commands?.review?.description).toBe('Review code');
-    expect(config.commands?.review?.prompt).toBe('Review prompt');
+    expect(config.commands?.review?.description).toBe('Preset command fixture');
+    expect(config.commands?.review?.prompt).toBe('Return the preset marker.');
   });
 
   it('loads BOM and CRLF frontmatter through the canonical parser', async () => {

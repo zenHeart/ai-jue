@@ -80,8 +80,8 @@ describe('ai-jue-adapter-claude Extension', () => {
         skills: {
           review: {
             name: 'review-skill',
-            description: 'Review code',
-            content: 'Review instruction',
+            description: 'Read the attached notes',
+            content: 'Read references/notes.md',
             references: { 'notes.md': 'Reference notes' },
           },
         },
@@ -91,7 +91,7 @@ describe('ai-jue-adapter-claude Extension', () => {
 
     const skillMd = fs.readFileSync(path.join(TEST_DIR, '.claude', 'skills', 'review', 'SKILL.md'), 'utf8');
     expect(skillMd).toContain('name: review-skill');
-    expect(skillMd).toContain('Review instruction');
+    expect(skillMd).toContain('Read references/notes.md');
     expect(
       fs.readFileSync(path.join(TEST_DIR, '.claude', 'skills', 'review', 'references', 'notes.md'), 'utf8'),
     ).toBe('Reference notes');

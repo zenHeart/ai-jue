@@ -51,6 +51,10 @@ npx jue apply --from claude --adapter codex --check
 
 Exit code 0 from `--check` means the files match. Start a fresh Codex session here, type `$`, choose the project’s `review` and ask for the attachment marker. Expect `test marker` in this example. If it is missing, [check the workspace, skill path and loading state](./agent-quickstarts.md).
 
+## 4. Update the original
+
+Change the text in `.claude/skills/review/references/check.md` to `test marker v2`. Repeat the preview. Expect only `.agents/skills/review/references/check.md` to change. Apply and check again. Ask a fresh Codex session for the marker without giving it the answer. Compare it with the new text in the original.
+
 </details>
 
 Keep editing the Claude source for direct conversion. To maintain an original in another project, [capture the skill](./migration.md). For team-owned skills see [preset composition](./presets.md).

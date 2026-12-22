@@ -51,6 +51,10 @@ npx jue apply --from claude --adapter codex --check
 
 `--check` 返回 0 表示目标文件与预期一致。在该目录启动新的 Codex 会话，输入 `$` 找到项目下的 `review`，选择它并要求读出附件标记。示例的预期回答是 `test marker`。找不到时先核对[工作目录、技能来源与加载状态](./agent-quickstarts.md)。
 
+## 4. 更新原件
+
+把 `.claude/skills/review/references/check.md` 中的文字改成 `test marker v2`。再次预览，预期只有 `.agents/skills/review/references/check.md` 变化。再次应用并检查。新开 Codex 会话，只问“清单里的标记是什么？”，再把回答与原件中的新文字比对。
+
 </details>
 
 直接适配后，继续在 Claude 源目录维护。要把技能交给另一个项目维护，可以[收录为项目原件](./migration.md)。要复用团队维护的技能，参阅[组合预设](./presets.md)。

@@ -550,10 +550,10 @@ describe("runCoreAdapter apply scope", () => {
       const config = {
         rules: { style: { content: "Always use strict types." } },
         commands: {
-          review: { prompt: "Review the current diff." },
-          lint: { prompt: "Run lint." },
+          review: { prompt: "Command fixture A." },
+          lint: { prompt: "Command fixture B." },
         },
-        skills: { debug: { prompt: "Debug systematically." } },
+        skills: { debug: { prompt: "Skill fixture." } },
         agents: {},
         hooks: {},
         mcp: {
