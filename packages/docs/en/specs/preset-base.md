@@ -1,7 +1,7 @@
 # jue-preset-base Specification
 
 > Status: Draft
-> Version: 3.1.19
+> Version: 3.1.20
 
 ## 1. Positioning
 
@@ -47,7 +47,7 @@ Storage IDs are Canonical command IDs.
 
 ### 3.3 One public skill
 
-`skills/jue/SKILL.md` and its English variant route requests to extract, reuse and sync instructions in `references/`. Each workflow requires a preview, an appropriate grant and fresh-session verification.
+`skills/jue/SKILL.md` and its English variant route requests to instructions for extraction, reuse, preset authoring and sync in `references/`. Each workflow requires a preview, an appropriate grant and fresh-session verification.
 
 ### 3.4 Extension commands
 

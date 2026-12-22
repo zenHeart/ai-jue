@@ -1,8 +1,8 @@
-# Reuse mirrored GitHub capabilities in offline checks
+# Build a team preset from a recurring practice
 
-A GitHub archive applied from a mirror now populates the same cache as a direct download. Projects that used an earlier mirror can apply the reviewed archive once with the mirror available, then repeat the preview and frozen check offline.
+The bilingual jue skill now guides teams through packaging project instructions, rules, commands, skills, subagents, hooks and MCP settings. Check the archive and compare previews for each target before applying.
 
-A 404 from an anonymous GitHub request now points to repository visibility, the revision and local alternatives. For private packages, install the approved dependency with npm and select the full preset or a single named capability. The bilingual guide covers Git pins and the archive digest required for frozen rebuilds.
+The installation guide checks the actual references in the installed preset. It also explains how to distinguish an installed team package from one named capability and keep private sources local.
 
-- ai-jue@v3.1.19
-- jue-preset-base@v3.1.19
+- ai-jue@v3.1.20
+- jue-preset-base@v3.1.20

@@ -1,3 +1,7 @@
+## [3.1.20] (2026-12-22)
+
+- Add bilingual guidance for turning proven practices into team presets, checking package contents and comparing target previews. Distinguish whole presets from individual public and private sources.
+
 ## [3.1.19] (2026-12-22)
 
 - Require Jue 3.1.19 so installations can check mirrored GitHub sources offline after applying them.

@@ -33,6 +33,7 @@ jue apply --base-skills --scope user --adapter codex --lang zh --check
 | [提取](./discover-assets.md) | 从这个项目的本地会话提炼重复检查，只给我脱敏草稿。 | 依据和验证方法 |
 | [沉淀](./migration.md) | 把 Claude Code 的 review 连同清单收进项目，同名先比较。 | 要新增的文件和差异 |
 | [复用](./user-scope-and-reuse.md) | 让我的 Codex 在每个项目都能用 review，先预览。 | 用户目录和附件 |
+| [制作团队预设](./creating-a-preset.md) | 把我们反复用的交接规范做成一个预设，先列出各 Agent 能用的规则、命令和工具。 | 原文件、打包清单和两个目标的预览 |
 | [组合](./presets.md) | 在团队预设上加一条项目检查，保留原来的清单。 | 项目正文和团队附件 |
 | [同步](./cross-device-sync.md) | 把 review 带到另一台电脑，先告诉我会分享哪些文件。 | 私有仓、版本和接收范围 |
 
@@ -63,6 +64,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 已有 npm 项目可以只安装基础预设，预览后去掉 `--dry-run`。
 
 ```bash
-npm install -D jue-preset-base@3.1.19
+npm install -D jue-preset-base@3.1.20
 npx jue apply --base-skills --adapter codex --dry-run
 ```
