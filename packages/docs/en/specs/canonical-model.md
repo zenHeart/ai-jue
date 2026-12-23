@@ -299,7 +299,7 @@ Declared capabilities (`packages/ai-jue-adapter-hermes/src/index.ts`): `skills` 
 
 - `context.global` -> root `MEMORY.md` (managed block)
 - `skills` -> `skills/<category>/<name>/SKILL.md` (with `references/`, `scripts/`, `assets/`; flat keys fall back to the `general` category on write and strip symmetrically on read)
-- `mcp.servers` -> `mcp.servers` key in `config.yaml` (YAML deep merge preserving unmanaged keys)
+- `mcp.servers` -> `mcp.servers` key in `config.yaml` (YAML deep merge preserving unmanaged keys). [Compare the key Hermes 1.0.8 reads](../agents/hermes.md#mcp).
 - `commands` / `agents` -> `degraded` (per-workspace no-op)
 - `rules` / `hooks` -> `unsupported`
 - target-specific settings -> `tools.hermes.cron` passed via `WriteContext.toolsConfig` / `ReadContext.tools` to `cron/jobs.json`

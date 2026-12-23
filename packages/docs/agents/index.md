@@ -15,7 +15,7 @@
 | Antigravity / Agy | `AGENTS.md` | `.agents/rules` | `.agents/skills/handoff` | `.agents/skills` | `.agents/agents` | `.agents/hooks.json` | `.agents/mcp_config.json` |
 | WorkBuddy | `.codebuddy/CODEBUDDY.md` | `.codebuddy/rules` | `.workbuddy/commands` | `.workbuddy/skills` | `.workbuddy/agents` | `.workbuddy/settings.json` | `.mcp.json` |
 | OpenClaw | `AGENTS.md` | — | — | `skills` | — | `hooks/SessionStart/` | — |
-| Hermes | `MEMORY.md` | × | — | `skills/general` | — | × | `config.yaml` |
+| Hermes | `MEMORY.md` | × | — | `skills/general` | — | × | [`config.yaml` · 核对服务字段](./hermes.md#mcp) |
 
 “—”表示此例提示降级，该项没有对应写入。“×”表示整批以退出码 2 停止。Hermes 一行展示接受缺项后用 `--skip-unsupported` 预览的范围。[Codex 规则与命令](../guide/local-preset-development.md)会变换形式。[WorkBuddy 桌面连接器](../guide/migration.md#workbuddy)需要用户作用域。[Grok Build](./grok.md) 与 Codex 共用技能目录。
 

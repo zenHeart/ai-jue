@@ -296,7 +296,7 @@ Grok Build 和 Codex 共用项目与用户目录的 `.agents/skills`。参见 [G
 
 - `context.global` -> 根目录 `MEMORY.md`（托管块）
 - `skills` -> `skills/<category>/<name>/SKILL.md`（含 `references/`、`scripts/`、`assets/`；扁平 key 回退到 `general` 分类并在读取时对称还原）
-- `mcp.servers` -> `config.yaml` 的 `mcp.servers` 键（YAML 深度合并，保留未托管字段）
+- `mcp.servers` -> `config.yaml` 的 `mcp.servers` 键（YAML 深度合并，保留未托管字段）。[核对 Hermes 1.0.8 实际读取的字段](../agents/hermes.md#mcp)。
 - `commands` / `agents` -> `degraded`（per-workspace 映射为 no-op）
 - `rules` / `hooks` -> `unsupported`
 - target-specific settings -> `tools.hermes.cron` 经 `WriteContext.toolsConfig` / `ReadContext.tools` 透传至 `cron/jobs.json`
