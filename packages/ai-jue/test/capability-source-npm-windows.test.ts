@@ -90,7 +90,6 @@ describe('Windows npm Capability Source resolution', () => {
         },
       },
       root,
-      undefined,
       { cacheDir: path.join(root, 'cache') },
     );
 
@@ -160,7 +159,6 @@ describe('Windows npm Capability Source resolution', () => {
         },
       },
       root,
-      undefined,
       { cacheDir: path.join(root, 'cache') },
     );
 
@@ -207,7 +205,6 @@ describe('Windows npm Capability Source resolution', () => {
           },
         },
         root,
-        undefined,
         { cacheDir: path.join(root, 'cache') },
       ),
     ).rejects.toThrow(

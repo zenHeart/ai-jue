@@ -23,7 +23,6 @@ function main() {
   run("npm", ["test"]);
   run("npm", ["run", "docs:build"]);
   run("node", ["scripts/check-consistency.js"]);
-  run("node", ["scripts/check-base-i18n.js"]);
   run("node", ["scripts/smoke-apply.js"]);
   run("node", ["scripts/smoke-published-guides.js", "--candidate"]);
   run("node", ["scripts/smoke-personal-sync.js", "--scale"]);

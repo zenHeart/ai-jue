@@ -81,7 +81,6 @@ describe('resolveFinalConfig root AGENTS.md auto injection', () => {
     try {
       process.chdir(tempDir);
       const config = await resolveFinalConfig({
-        language: 'en',
       } as any);
       const globalContext = String(config.context?.global || '');
       expect(globalContext).toBe('');
@@ -102,7 +101,6 @@ describe('resolveFinalConfig root AGENTS.md auto injection', () => {
       process.chdir(tempDir);
       const config = await resolveFinalConfig({
         presets: ['internal'],
-        language: 'en',
         context: {
           global: 'Config Agents',
         },

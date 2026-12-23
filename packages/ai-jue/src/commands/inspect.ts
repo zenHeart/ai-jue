@@ -15,7 +15,7 @@ import type {
 } from "ai-jue-core";
 import { adapterIdentityMatches } from "../adapter-discovery";
 import { logger } from "../logger";
-import { initI18n, t } from "../i18n";
+import { t } from "../i18n";
 import { loadConfig, MergedConfig, toCanonicalDocument } from "../config";
 import { resolveFinalConfig } from "../resolver";
 import { instructionsForTarget, resolveAdapterWriteContext } from "../core-apply";
@@ -258,9 +258,6 @@ export const handler = async (argv: Arguments) => {
       return;
     }
     const userConfig: MergedConfig = await loadConfig(configRoot);
-    if (!process.env.AI_JUE_LANG && userConfig.language) {
-      await initI18n(userConfig.language);
-    }
     const registry = loadCapabilityRegistry(userConfig.extensions ?? [], configRoot);
     const finalConfig = await resolveFinalConfig(userConfig, {
       readOnly: true,

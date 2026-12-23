@@ -7,6 +7,7 @@ import { projectRuntime, userRuntime } from "../src/paths";
 import { activeAgent, discoverAssets } from "../src/discovery";
 import { installCommand } from "../src/personal-sync/tools";
 import { mergeConfigWithLayeredContext } from "../src/merge";
+import { parseMarkdownWithFrontmatter } from "../src/capability-source/builtin-loaders";
 
 let home: string, project: string;
 const cli = path.resolve(__dirname, "../dist/cli.js");
@@ -175,7 +176,7 @@ describe("explicit whole-project sources", () => {
     }
     expect(fs.readdirSync(project)).toEqual([]);
     write(path.join(project, "CLAUDE.md"), "   ");
-    expect(invoke([...init, "--lang", "zh"], 1)).toContain("未找到");
+    expect(invoke(init, 1)).toContain("jue inspect --assets");
     expect(fs.readdirSync(project)).toEqual(["CLAUDE.md"]);
     fs.unlinkSync(path.join(project, "CLAUDE.md"));
     invoke(["init", "--yes"]);
@@ -441,6 +442,29 @@ describe("selected skill lifecycle", () => {
     expect(fs.readFileSync(captured)).toEqual(before);
     expect(fs.readFileSync(command, "utf8")).toContain("Report the handoff marker.");
   }, 30000);
+  it("keeps dotted IDs independent through Claude capture and WorkBuddy application", () => {
+    const targets = { rules: ".codebuddy", commands: ".workbuddy", agents: ".workbuddy" };
+    const bodies = { method: "保留原文", "method.en": "別の手順", "method.v2": "خطوات" };
+    for (const section of Object.keys(targets)) {
+      for (const [id, body] of Object.entries(bodies)) {
+        write(path.join(project, ".claude", section, id + ".md"), body);
+      }
+    }
+    invoke(["init", "--from", "claude", "--adapter", "workbuddy", "--yes"]);
+    const args = ["apply", "--adapter", "workbuddy"];
+    invoke(args);
+    invoke([...args, "--check"]);
+    for (const [section, target] of Object.entries(targets)) {
+      for (const [id, body] of Object.entries(bodies)) {
+        for (const root of [".claude", ".agents", target]) {
+          const file = path.join(project, root, section, id + ".md");
+          const raw = fs.readFileSync(file, "utf8");
+          expect(parseMarkdownWithFrontmatter(raw).content.trim(), file).toBe(body);
+        }
+      }
+    }
+  }, 30000);
+
   it("captures Claude rule scope and stops on a metadata-only change before writing other assets", () => {
     const rule = path.join(project, ".claude/rules/evidence.md");
     const captured = path.join(project, ".agents/rules/evidence.md");
@@ -470,6 +494,7 @@ describe("selected skill lifecycle", () => {
     write(path.join(source, "SKILL.md"), "---\nname: handoff\ndescription: Inspect the archive\n---\nRead source.tgz.");
     const files = {
       "package.json": Buffer.from('{"type":"module"}\n'),
+      "SKILL.fr.md": Buffer.from("À conserver\r\n"),
       "source.tgz": Buffer.from([31, 139, 8, 255]),
     };
     for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(source, name), bytes);

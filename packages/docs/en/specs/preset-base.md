@@ -1,22 +1,19 @@
 # jue-preset-base Specification
 
 > Status: Draft
-> Version: 3.1.26
+> Version: 4.0.0
 
 ## 1. Positioning
 
-`jue-preset-base` provides one bilingual skill, `jue`, for discovering, capturing, composing, adapting and sharing assets. The npm package includes dependencies on the CLI and the Claude Code and Codex Adapters.
+`jue-preset-base` provides one English skill, `jue`, for discovering, capturing, composing, adapting and sharing assets. The npm package includes dependencies on the CLI and the Claude Code and Codex Adapters.
 
 ## 2. Canonical structure
 
 ```text
 packages/jue-preset-base/
 ├── AGENTS.md
-├── AGENTS.en.md
 ├── commands/<command-id>/prompt.md
-├── commands/<command-id>/prompt.en.md
 ├── skills/jue/SKILL.md
-├── skills/jue/SKILL.en.md
 ├── skills/jue/references/
 └── package.json
 ```
@@ -59,13 +56,7 @@ changing the Canonical Capability set.
 Commit types are output suggestions, not Capabilities or side effects. The user
 always decides whether to commit.
 
-## 4. Bilingual consistency
-
-`AGENTS.md`/`AGENTS.en.md`, prompt variants, and
-`SKILL.md`/`SKILL.en.md` variants remain semantically equivalent. Language never
-changes behavior, permission, or acceptance.
-
-## 5. Quality target
+## 4. Quality target
 
 The `review` command targets zero-edit output as a quality direction; it is a
 direction, not a guarantee, and documentation and outputs must not present it

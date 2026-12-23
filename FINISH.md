@@ -223,7 +223,7 @@
   - [x] 增加映射规则：`impl->feat`、`fix->fix`、`ref->refactor`、`test->test`、`doc->docs`、`rev->chore(有改动时)`、`exp->docs(产出文档时)`。
   - [x] 约定命令输出包含建议提交格式：`<type>(<scope>): <description>`，破坏性变更用 `!` / `BREAKING CHANGE:`。
 - [x] **B1.7 Commands frontmatter 单一协议收敛（移除 `index.json`）**
-  - [x] `commands/*` 元数据统一收敛到 `prompt.md/prompt.en.md` 顶部 YAML frontmatter（`description`、`triggers`）。
+  - [x] `commands/*` 元数据统一收敛到 `prompt.md` 顶部 YAML frontmatter（`description`、`triggers`）。
   - [x] 加载器去除 `commands/*/index.json` 依赖，仅消费 Markdown + frontmatter。
   - [x] 更新脚手架、测试与校验脚本，取消对 `commands/*/index.json` 的必需约束。
   - [x] 更新 base/spec/TODO 文档协议描述，确保“用户文档-设计文档-实现”一致。
@@ -273,7 +273,6 @@
     - [x] 设计适配器 README 模板结构（含能力矩阵、双语支持）
   - [x] **D0.2 references/ 模板创建**
     - [x] 创建 `references/README-template.md`（中文适配器文档模板）
-    - [x] 创建 `references/README-template.en.md`（英文适配器文档模板）
     - [x] 创建 `references/IMPLEMENTATION-patterns.md`（实现模式参考）
   - [x] **D0.3 SKILL.md 重构**
     - [x] 优化 Frontmatter：精简 description，明确触发条件

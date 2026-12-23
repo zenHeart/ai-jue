@@ -14,9 +14,7 @@ import { resolvePackageManifest } from './package-resolver';
 import { normalizePresetPackageName } from './preset-name';
 import {
   assetStat,
-  DEFAULT_CONTENT_LANGUAGE,
-  buildLocaleCandidates,
-  findLocalizedFile,
+  findAssetFile,
   loadAgentFromDir,
   loadAssetBundle,
   loadCommandFromDir,
@@ -25,12 +23,9 @@ import {
   loadSkillFromDir,
   parseMarkdownWithFrontmatter,
   readJsonIfExists,
-  resolveContentLanguage,
 } from './capability-source/builtin-loaders';
 
 export {
-  DEFAULT_CONTENT_LANGUAGE,
-  resolveContentLanguage,
   loadAgentFromDir,
   loadCommandFromDir,
   loadHookFromDir,
@@ -41,18 +36,13 @@ export {
 type AssetEntry = Pick<fs.Dirent, 'name' | 'isFile' | 'isDirectory'>;
 
 /** A single-skill receive must not enumerate an entire shared source directory. */
-function selectedEntries(root: string, names: ReadonlySet<string>, language?: string): AssetEntry[] {
-  const locales = buildLocaleCandidates(resolveContentLanguage(language));
+function selectedEntries(root: string, names: ReadonlySet<string>): AssetEntry[] {
   const candidates = new Set<string>();
   for (const name of names) {
     if (!name || name === '.' || name === '..' || /[\\/\0:]/.test(name))
       throw new Error('Invalid selected skill name');
     candidates.add(name);
     candidates.add(name + '.md');
-    for (const locale of locales) candidates.add(name + '.' + locale + '.md');
-    // A dotted stem is a translation only when its unsuffixed file exists.
-    const dot = name.lastIndexOf('.');
-    if (dot > 0) candidates.add(name.slice(0, dot) + '.md');
   }
   const entries: AssetEntry[] = [];
   for (const name of candidates) {
@@ -66,40 +56,6 @@ type FlatMarkdownEntry = {
   assetName: string;
   entry: AssetEntry;
 };
-
-function selectFlatMarkdownEntries(
-  entries: AssetEntry[],
-  userLanguage?: string,
-): FlatMarkdownEntry[] {
-  const candidateLocales = buildLocaleCandidates(resolveContentLanguage(userLanguage));
-  const markdownFiles = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.md'));
-  const fileNames = new Set(markdownFiles.map((entry) => entry.name));
-  const selected = new Map<string, AssetEntry>();
-  const selectedPriority = new Map<string, number>();
-
-  for (const entry of markdownFiles) {
-    const stem = entry.name.slice(0, -3);
-    const localeSeparator = stem.lastIndexOf('.');
-    if (localeSeparator > 0) {
-      const baseName = stem.slice(0, localeSeparator);
-      const locale = stem.slice(localeSeparator + 1);
-      if (fileNames.has(`${baseName}.md`)) {
-        const priority = candidateLocales.indexOf(locale);
-        if (priority !== -1) {
-          const prev = selectedPriority.get(baseName);
-          if (prev === undefined || priority < prev) {
-            selected.set(baseName, entry);
-            selectedPriority.set(baseName, priority);
-          }
-        }
-        continue;
-      }
-    }
-    if (!selected.has(stem)) selected.set(stem, entry);
-  }
-
-  return [...selected].map(([assetName, entry]) => ({ assetName, entry }));
-}
 
 function assertNoDualModeConflicts(
   section: string,
@@ -121,9 +77,10 @@ function assertNoDualModeConflicts(
 function selectDualModeEntries(
   section: string,
   entries: AssetEntry[],
-  userLanguage?: string,
 ): FlatMarkdownEntry[] {
-  const flatEntries = selectFlatMarkdownEntries(entries, userLanguage);
+  const flatEntries = entries
+    .filter(entry => entry.isFile() && entry.name.endsWith('.md'))
+    .map(entry => ({ entry, assetName: entry.name.slice(0, -3) }));
   assertNoDualModeConflicts(section, flatEntries, entries);
   return [
     ...flatEntries,
@@ -143,23 +100,22 @@ async function loadNamedAssetDir(
   dirPath: string,
   section: string,
   preferredFiles: string[],
-  userLanguage?: string,
   selected?: ReadonlySet<string>,
   inputs?: ProjectInputs,
 ): Promise<void> {
   if (!assetStat(dirPath)) return;
 
   const entries = selected?.size
-    ? selectedEntries(dirPath, selected, userLanguage)
+    ? selectedEntries(dirPath, selected)
     : await fs.promises.readdir(dirPath, { withFileTypes: true });
-  const assetEntries = selectDualModeEntries(section, entries, userLanguage);
+  const assetEntries = selectDualModeEntries(section, entries);
   await Promise.all(
     assetEntries.map(async ({ entry, assetName }) => {
       if (selected?.size && !selected.has(assetName)) return;
       if (entry.isDirectory() && section === 'skills' && inputs?.generated('skills/' + assetName)) return;
       if (entry.isFile() && section !== 'skills' && inputs?.generated(section + '/' + entry.name)) return;
       const directory = entry.isDirectory() ? path.join(dirPath, entry.name) : undefined;
-      const file = directory ? findLocalizedFile(directory, preferredFiles, userLanguage) : path.join(dirPath, entry.name);
+      const file = directory ? findAssetFile(directory, preferredFiles) : path.join(dirPath, entry.name);
       if (!file) return;
 
       const [body, metadata, bundle] = await Promise.all([
@@ -181,12 +137,12 @@ async function loadNamedAssetDir(
   );
 }
 
-async function loadHooks(config: MergedConfig, dirPath: string, userLanguage?: string): Promise<void> {
+async function loadHooks(config: MergedConfig, dirPath: string): Promise<void> {
   if (!assetStat(dirPath)) return;
   const hooks: NonNullable<MergedConfig['hooks']> = {};
 
   const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
-  const assetEntries = selectDualModeEntries('hooks', entries, userLanguage);
+  const assetEntries = selectDualModeEntries('hooks', entries);
   await Promise.all(
     assetEntries.map(async ({ entry, assetName: hookName }) => {
       // 1. Flat file hook: hooks/<name>.md
@@ -204,7 +160,7 @@ async function loadHooks(config: MergedConfig, dirPath: string, userLanguage?: s
       if (entry.isDirectory()) {
         const hookDir = path.join(dirPath, hookName);
         const meta = await readJsonIfExists(path.join(hookDir, 'index.json'));
-        const promptPath = findLocalizedFile(hookDir, ['prompt.md'], userLanguage);
+        const promptPath = findAssetFile(hookDir, ['prompt.md']);
 
         if (promptPath) {
           const script = (await fs.promises.readFile(promptPath, 'utf8')).trim();
@@ -254,26 +210,26 @@ async function loadMcpConfig(config: MergedConfig, dirPath: string): Promise<voi
   config.mcp = mcp;
 }
 
-export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, selected?: ReadonlySet<string>, shared = false, inputs?: ProjectInputs): Promise<MergedConfig> {
+export async function loadAssetsFromDir(dirPath: string, selected?: ReadonlySet<string>, shared = false, inputs?: ProjectInputs): Promise<MergedConfig> {
   const config: MergedConfig = {};
 
   if (selected) {
-    await loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], userLanguage, selected, inputs);
+    await loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], selected, inputs);
     return config;
   }
   if (!config.context) config.context = {};
 
-  const topLevelAgentsFile = !shared && findLocalizedFile(dirPath, ['AGENTS.md'], userLanguage);
+  const topLevelAgentsFile = !shared && findAssetFile(dirPath, ['AGENTS.md']);
   if (topLevelAgentsFile) {
     config.context.global = await fs.promises.readFile(topLevelAgentsFile, 'utf8');
   }
 
   await Promise.all([
-    loadNamedAssetDir(config, path.join(dirPath, 'rules'), 'rules', ['prompt.md', 'AGENTS.md'], userLanguage, undefined, inputs),
-    loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], userLanguage, undefined, inputs),
-    loadNamedAssetDir(config, path.join(dirPath, 'agents'), 'agents', ['prompt.md', 'AGENTS.md'], userLanguage, undefined, inputs),
-    loadNamedAssetDir(config, path.join(dirPath, 'commands'), 'commands', ['prompt.md'], userLanguage),
-    loadHooks(config, path.join(dirPath, 'hooks'), userLanguage),
+    loadNamedAssetDir(config, path.join(dirPath, 'rules'), 'rules', ['prompt.md', 'AGENTS.md'], undefined, inputs),
+    loadNamedAssetDir(config, path.join(dirPath, 'skills'), 'skills', ['SKILL.md'], undefined, inputs),
+    loadNamedAssetDir(config, path.join(dirPath, 'agents'), 'agents', ['prompt.md', 'AGENTS.md'], undefined, inputs),
+    loadNamedAssetDir(config, path.join(dirPath, 'commands'), 'commands', ['prompt.md']),
+    loadHooks(config, path.join(dirPath, 'hooks')),
     !shared && loadToolConfigs(config, path.join(dirPath, 'tools')),
     loadMcpConfig(config, dirPath),
   ]);
@@ -283,27 +239,24 @@ export async function loadAssetsFromDir(dirPath: string, userLanguage?: string, 
 
 export async function loadPreset(
   presetName: string,
-  userLanguage?: string,
   sourceOptions: CapabilitySourceOptions = {},
 ): Promise<MergedConfig> {
   if (!presetName) return {};
-  return (await resolvePreset(presetName, userLanguage, sourceOptions)).config;
+  return (await resolvePreset(presetName, sourceOptions)).config;
 }
 
 export async function resolvePreset(
   presetName: string,
-  userLanguage?: string,
   sourceOptions: CapabilitySourceOptions = {},
 ): Promise<LoadedCapabilities> {
   if (!presetName) {
     return { config: {} };
   }
-  return loadPresetRecursive(presetName, userLanguage, [], sourceOptions);
+  return loadPresetRecursive(presetName, [], sourceOptions);
 }
 
 async function loadPresetRecursive(
   presetName: string,
-  userLanguage: string | undefined,
   resolvingStack: string[],
   sourceOptions: CapabilitySourceOptions,
   parentPresetPath?: string,
@@ -344,7 +297,6 @@ async function loadPresetRecursive(
   for (const nestedPresetName of metadata.data?.presets ?? []) {
     const nestedPreset = await loadPresetRecursive(
       nestedPresetName,
-      userLanguage,
       nextStack,
       sourceOptions,
       presetPath,
@@ -361,7 +313,6 @@ async function loadPresetRecursive(
   const capabilityResult = await loadCapabilityRefs(
     metadata.data?.capabilities,
     presetPath,
-    userLanguage,
     { ...sourceOptions, archiveRoot },
   );
   mergedConfig = mergeConfigWithLayeredContext(
@@ -374,7 +325,7 @@ async function loadPresetRecursive(
     sourceOptions.registry,
   );
 
-  const selfConfig = await loadAssetsFromDir(presetPath, userLanguage, sourceOptions.selectedSkills);
+  const selfConfig = await loadAssetsFromDir(presetPath, sourceOptions.selectedSkills);
   return {
     config: mergeConfigWithLayeredContext(mergedConfig, selfConfig),
     ...(mergedExtensions ? { extensions: mergedExtensions } : {}),

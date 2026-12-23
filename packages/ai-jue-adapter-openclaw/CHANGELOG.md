@@ -1,3 +1,7 @@
+## [4.0.0] (2026-12-23)
+
+- Breaking change. Use Core 4 and preserve full dotted IDs and original content. Official assets use standard English files.
+
 ## [3.0.3] (2026-12-22)
 
 - Match a single enabled, loaded bundle across OpenClaw inventory and JSON inspection. Check the manifest name, declared version, plugin ID and bundle format. Keep raw CLI output out of error messages.

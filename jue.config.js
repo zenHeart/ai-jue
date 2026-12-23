@@ -4,5 +4,4 @@ module.exports = {
     "ai-jue-adapter-codex",
     "ai-jue-adapter-claude",
   ],
-  language: "zh-CN",
 };

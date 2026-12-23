@@ -370,7 +370,7 @@ describe("runAdapterList per-adapter isolation", () => {
           name,
           version: "1.0.0",
           main: "index.js",
-          peerDependencies: { "ai-jue-core": "^3.0.0" },
+          peerDependencies: { "ai-jue-core": "^4.0.0" },
         }),
       );
       fs.writeFileSync(
@@ -649,7 +649,7 @@ describe("runAdapterList per-adapter isolation", () => {
       const git = (...args: string[]) => execFileSync("git", ["-c", "core.hooksPath=" + os.devNull, ...args]);
       git("init", "-q");
       const name = "ai-jue-adapter-claude";
-      const manifest = { name, version: "3.0.0", main: "index.js", peerDependencies: { "ai-jue-core": "^3.0.0" } };
+      const manifest = { name, version: "3.0.0", main: "index.js", peerDependencies: { "ai-jue-core": "^4.0.0" } };
       const rootPackage = { dependencies: { [name]: "file:vendor/adapter" } };
       const dir = path.join(projectRoot, "vendor/adapter");
       fs.mkdirSync(dir);
@@ -862,7 +862,7 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
         name: "ai-jue-adapter-unlisted",
         version: "1.0.0",
         main: "index.js",
-        peerDependencies: { "ai-jue-core": "^3.0.0" },
+        peerDependencies: { "ai-jue-core": "^4.0.0" },
       }),
     );
     fs.writeFileSync(

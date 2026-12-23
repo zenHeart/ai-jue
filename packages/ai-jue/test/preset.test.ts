@@ -21,18 +21,18 @@ describe('loadAssetsFromDir', () => {
     }
   });
 
-  it('selects a translation without enumerating sibling skills', async () => {
+  it('selects an exact dotted ID without enumerating sibling skills', async () => {
     const dir = makeTempDir();
     const skills = path.join(dir, 'skills');
     fs.mkdirSync(skills);
     fs.writeFileSync(path.join(skills, 'review.md'), 'Default');
-    fs.writeFileSync(path.join(skills, 'review.zh.md'), 'Localized');
+    fs.writeFileSync(path.join(skills, 'review.zh.md'), '原文');
     const scan = vi.spyOn(fs.promises, 'readdir');
     try {
-      const config = await loadAssetsFromDir(dir, 'zh-CN', new Set(['review']));
-      expect(config.skills).toEqual({ review: { content: 'Localized' } });
+      const config = await loadAssetsFromDir(dir, new Set(['review.zh']));
+      expect(config.skills).toEqual({ 'review.zh': { content: '原文' } });
       expect(scan).not.toHaveBeenCalled();
-      await expect(loadAssetsFromDir(dir, 'en', new Set(['../outside']))).rejects.toThrow(/Invalid/);
+      await expect(loadAssetsFromDir(dir, new Set(['../outside']))).rejects.toThrow(/Invalid/);
     } finally {
       scan.mockRestore();
       fs.rmSync(dir, { recursive: true });
@@ -49,7 +49,7 @@ describe('loadAssetsFromDir', () => {
         fs.writeFileSync(path.join(dir, 'skills/review/SKILL.md'), 'Body');
       }
       fs.symlinkSync(target, path.join(dir, relative), 'junction');
-      await expect(loadAssetsFromDir(dir, 'en', new Set(['review']))).rejects.toThrow(/Symbolic link/);
+      await expect(loadAssetsFromDir(dir, new Set(['review']))).rejects.toThrow(/Symbolic link/);
     } finally {
       fs.rmSync(dir, { recursive: true });
     }
@@ -59,7 +59,7 @@ describe('loadAssetsFromDir', () => {
     const dir = makeTempDir();
     fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Global Context');
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.context?.global).toContain('Global Context');
   });
 
@@ -75,7 +75,7 @@ description: Preset command fixture
 Return the preset marker.`,
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.commands?.review?.description).toBe('Preset command fixture');
     expect(config.commands?.review?.prompt).toBe('Return the preset marker.');
   });
@@ -89,7 +89,7 @@ Return the preset marker.`,
       '\uFEFF---\r\ndescription: Windows fixture\r\n---\r\n  Windows body  \r\n',
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.commands?.windows?.description).toBe('Windows fixture');
     expect(config.commands?.windows?.prompt).toBe('  Windows body  \n');
   });
@@ -100,7 +100,7 @@ Return the preset marker.`,
     fs.mkdirSync(commandDir, { recursive: true });
     fs.writeFileSync(path.join(commandDir, 'prompt.md'), '  indented body  \n');
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.commands?.whitespace?.prompt).toBe('  indented body  \n');
   });
 
@@ -117,7 +117,7 @@ triggers: [/inventory, /list-assets]
 Return the skill attachment paths.`,
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.commands?.inventory?.description).toBe('List skill attachments');
     expect(config.commands?.inventory?.triggers).toEqual(['/inventory', '/list-assets']);
     expect(config.commands?.inventory?.prompt).toContain('Return the skill attachment paths.');
@@ -139,7 +139,7 @@ description: Build adapter spec and implementation plan
 Create adapter docs first, then implementation.`,
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.skills?.['adapter-creator']?.name).toBe('adapter-creator');
     expect(config.skills?.['adapter-creator']?.description).toBe(
       'Build adapter spec and implementation plan',
@@ -172,7 +172,7 @@ Create adapter docs first, then implementation.`,
       binary,
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(
       config.skills?.['deep-skill']?.references?.[
         'protocol/roles/reviewer.md'
@@ -200,7 +200,7 @@ Create adapter docs first, then implementation.`,
       }),
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.hooks?.['post-edit']).toEqual({
       script: 'npm test',
       matcher: 'Edit|Write',
@@ -236,7 +236,7 @@ Create adapter docs first, then implementation.`,
       }),
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.mcp?.servers?.filesystem).toEqual({
       command: 'npx',
       args: ['-y', '@modelcontextprotocol/server-filesystem', '.'],
@@ -263,7 +263,7 @@ Create adapter docs first, then implementation.`,
     const originalCwd = process.cwd();
     process.chdir(projectDir);
     try {
-      const config = await loadPreset('project-local', 'en');
+      const config = await loadPreset('project-local');
       expect(config.context?.global).toContain('Project-local preset');
     } finally {
       process.chdir(originalCwd);
@@ -315,7 +315,7 @@ Create adapter docs first, then implementation.`,
     const originalCwd = process.cwd();
     process.chdir(projectDir);
     try {
-      const config = await loadPreset('parent', 'en', {
+      const config = await loadPreset('parent', {
         cacheDir: path.join(projectDir, 'cache'),
       });
       expect(config.skills?.['neutral-skill']?.description).toBe(
@@ -342,7 +342,7 @@ Create adapter docs first, then implementation.`,
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ ai: metadata }));
       }
-      await expect(loadPreset('team', 'en', { baseDir })).rejects.toThrow(
+      await expect(loadPreset('team', { baseDir })).rejects.toThrow(
         'jue-preset-handoff/package.json#' + field,
       );
     } finally {

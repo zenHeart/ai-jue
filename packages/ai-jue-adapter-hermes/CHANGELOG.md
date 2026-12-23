@@ -1,3 +1,7 @@
+## [4.0.0] (2026-12-23)
+
+- Breaking change. Use Core 4 and preserve full dotted IDs and original content. Official assets use standard English files.
+
 ## [3.1.1] (2026-12-22)
 
 - Read categorized user skills and validate the .hermes workspace even when the home directory contains a skill plugin.

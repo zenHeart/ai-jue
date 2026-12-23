@@ -47,7 +47,7 @@ function writeAdapterPackage(
       name,
       version: "1.0.0",
       main: "index.js",
-      peerDependencies: { "ai-jue-core": "^3.0.0" },
+      peerDependencies: { "ai-jue-core": "^4.0.0" },
     }),
   );
   const capabilities = {
@@ -298,7 +298,7 @@ describe("Adapter metadata discovery", () => {
         name: "vendor-capabilities",
         version: "1.0.0",
         main: "index.js",
-        peerDependencies: { "ai-jue-core": "^3.0.0" },
+        peerDependencies: { "ai-jue-core": "^4.0.0" },
       }),
     );
     fs.writeFileSync(
@@ -474,7 +474,7 @@ describe("Adapter metadata discovery", () => {
         name: "claude",
         version: "1.0.0",
         main: "index.js",
-        peerDependencies: { "ai-jue-core": "^3.0.0" },
+        peerDependencies: { "ai-jue-core": "^4.0.0" },
       }),
     );
     fs.writeFileSync(path.join(exactPackage, "index.js"), "module.exports = {};\n");

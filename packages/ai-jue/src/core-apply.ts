@@ -414,9 +414,6 @@ export function resolveAdapterWriteContext(
     toolsConfig: toolsConfig && Object.keys(toolsConfig).length > 0 ? toolsConfig : undefined,
     artifactWriter,
     pluginManifest,
-    ...(typeof config.language === "string" && config.language.trim()
-      ? { language: config.language.trim() }
-      : {}),
   };
   return { artifactRoot, scope, artifactKind, writeContext };
 }

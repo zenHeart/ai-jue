@@ -15,10 +15,10 @@ The script reuses compatible Node.js and npm or downloads and verifies a private
 **How do I verify the attachments?** The installer checks the entry point and attachments against the installed base preset. For a read-only check of an English installation in Codex, run the following command.
 
 ```bash
-jue apply --base-skills --scope user --adapter codex --lang en --check
+jue apply --base-skills --scope user --adapter codex --check
 ```
 
-Use the same target (`codex`, `claude` or `grok`) and language (`zh` or `en`) as the installer. On failure, keep local files and compare missing or modified attachments first. After the check passes, select `jue` in a fresh session. Ask it for one check before reuse from `references/reuse.en.md` and compare the answer with the local file.
+Use the same target (`codex`, `claude` or `grok`) as the installer. On failure, keep local files and compare missing or modified attachments first. After the check passes, select `jue` in a fresh session. Ask it for one check before reuse from `references/reuse.md` and compare the answer with the local file.
 
 ## Use one skill for everyday tasks {#ask}
 
@@ -47,13 +47,13 @@ Choose your system and copy one block. Replace `codex` with `claude` or `grok` f
 ::: code-group
 
 ```bash [macOS / Linux]
-( set -e; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -fsSL https://jue.zenheart.site/install.sh -o "$f"; bash "$f" codex en )
+( set -e; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -fsSL https://jue.zenheart.site/install.sh -o "$f"; bash "$f" codex )
 ```
 
 ```powershell [Windows PowerShell]
 $file = Join-Path $env:TEMP ("jue-" + [guid]::NewGuid() + ".ps1")
 Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFile $file -ErrorAction Stop
-& $file -Agent codex -Lang en
+& $file -Agent codex
 ```
 
 :::
@@ -64,6 +64,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 In an existing npm project install the base preset alone. Review the plan and remove `--dry-run` to apply.
 
 ```bash
-npm install -D jue-preset-base@3.1.26
+npm install -D jue-preset-base@4.0.0
 npx jue apply --base-skills --adapter codex --dry-run
 ```

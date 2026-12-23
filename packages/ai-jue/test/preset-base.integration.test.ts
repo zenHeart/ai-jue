@@ -40,7 +40,7 @@ describe('jue-preset-base integration', () => {
   });
 
   it('loads AGENTS and required command assets from base preset', async () => {
-    const config = await resolveFinalConfig({ presets: ['base'], language: 'en' }, source);
+    const config = await resolveFinalConfig({ presets: ['base'] }, source);
 
     expect(config.context?.global).toBeTruthy();
     for (const command of CORE_COMMANDS) {
@@ -49,28 +49,17 @@ describe('jue-preset-base integration', () => {
     }
   });
 
-  it('loads every user-facing skill in both supported languages', async () => {
-    const english = await resolveFinalConfig({ presets: ['base'], language: 'en' }, source);
-    const chinese = await resolveFinalConfig({ presets: ['base'], language: 'zh' }, source);
-
-    expect(Object.keys(english.skills ?? {})).toEqual(ASSET_SKILLS);
-    for (const [locale, suffix] of [[english, '.en.md'], [chinese, '.md']] as const) {
-      const skill = locale.skills?.jue;
-      const links = [...(skill?.content ?? '').matchAll(/references\/([a-z0-9._-]+\.md)/gi)].map(([, ref]) => ref);
-      for (const topic of ['extract', 'reuse', 'preset', 'sync']) expect(links).toContain(topic + suffix);
-      for (const ref of links) expect(skill?.references?.[ref]).toBeTruthy();
-    }
-    for (const name of ASSET_SKILLS) {
-      expect(english.skills?.[name]?.name).toBe(name);
-      expect(english.skills?.[name]?.content).not.toMatch(/[一-鿿]/);
-      expect(chinese.skills?.[name]?.name).toBe(name);
-      expect(chinese.skills?.[name]?.content).toMatch(/[一-鿿]/);
-    }
-    expect(english.skills?.['jue']?.content).toContain('Jue collaboration workflow');
-    expect(chinese.skills?.['jue']?.content).toContain('Jue 协作工作流');
+  it('loads the official skill with every linked reference', async () => {
+    const config = await resolveFinalConfig({ presets: ['base'] }, source);
+    expect(Object.keys(config.skills ?? {})).toEqual(ASSET_SKILLS);
+    const skill = config.skills?.jue;
+    expect(skill?.content).toContain('Jue collaboration workflow');
+    const links = [...(skill?.content ?? '').matchAll(/references\/([a-z0-9._-]+\.md)/gi)].map(([, ref]) => ref);
+    for (const topic of ['extract', 'reuse', 'preset', 'sync']) expect(links).toContain(topic + '.md');
+    for (const ref of links) expect(skill?.references?.[ref]).toBeTruthy();
   });
 
-  it('includes both skill locales in the npm tarball', () => {
+  it('includes the skill in the npm tarball', () => {
     const baseDir = path.join(process.cwd(), 'packages', 'jue-preset-base');
     const result = spawnSync(
       'npm',
@@ -79,18 +68,16 @@ describe('jue-preset-base integration', () => {
     );
 
     expect(result.status, result.stderr).toBe(0);
-    const packed = JSON.parse(result.stdout)[0];
+    const [packed] = Object.values<{ files: { path: string }[] }>(JSON.parse(result.stdout));
     const paths = packed.files.map((entry: { path: string }) => entry.path);
-    expect(paths).toEqual(expect.arrayContaining(
-      ASSET_SKILLS.flatMap((name) => [
-        `skills/${name}/SKILL.md`,
-        `skills/${name}/SKILL.en.md`,
-      ]),
-    ));
+    expect(paths.filter((file: string) => file.startsWith('skills/')).sort()).toEqual([
+      'skills/jue/SKILL.md',
+      ...['extract', 'preset', 'reuse', 'sync'].map(topic => 'skills/jue/references/' + topic + '.md'),
+    ]);
   });
 
   it('writes every user-facing skill for Claude and Codex with shared Grok skills', async () => {
-    const config = await resolveFinalConfig({ presets: ['base'], language: 'en' }, source);
+    const config = await resolveFinalConfig({ presets: ['base'] }, source);
 
     await Promise.all([
       applyExtension(claudeExtension, config, outDir),
@@ -113,10 +100,9 @@ describe('jue-preset-base integration', () => {
     }
   });
 
-  it('checks bilingual completeness of AGENTS, commands, and skills in base preset', () => {
+  it('checks completeness of AGENTS, commands, and skills in base preset', () => {
     const baseDir = path.join(process.cwd(), 'packages', 'jue-preset-base');
     expect(fs.existsSync(path.join(baseDir, 'AGENTS.md'))).toBe(true);
-    expect(fs.existsSync(path.join(baseDir, 'AGENTS.en.md'))).toBe(true);
 
     const commandsDir = path.join(baseDir, 'commands');
     const commandNames = fs
@@ -127,7 +113,6 @@ describe('jue-preset-base integration', () => {
     for (const name of commandNames) {
       const commandDir = path.join(commandsDir, name);
       expect(fs.existsSync(path.join(commandDir, 'prompt.md'))).toBe(true);
-      expect(fs.existsSync(path.join(commandDir, 'prompt.en.md'))).toBe(true);
     }
 
     const skillsDir = path.join(baseDir, 'skills');
@@ -139,7 +124,6 @@ describe('jue-preset-base integration', () => {
     for (const name of skillNames) {
       const skillDir = path.join(skillsDir, name);
       expect(fs.existsSync(path.join(skillDir, 'SKILL.md'))).toBe(true);
-      expect(fs.existsSync(path.join(skillDir, 'SKILL.en.md'))).toBe(true);
     }
   });
 });

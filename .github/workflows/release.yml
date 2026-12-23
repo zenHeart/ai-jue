@@ -66,9 +66,6 @@ jobs:
       - name: Check Package Consistency
         run: npm run check-consistency
 
-      - name: Check Base i18n
-        run: npm run check-base-i18n
-
       - name: Test Release Privacy Gate
         run: npm run test:release-privacy
 

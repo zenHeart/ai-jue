@@ -286,7 +286,7 @@ describe("documentation contract", () => {
       const prompt = read("guide/setup.txt").trim();
       expect(start).toContain("@include: ./setup.txt");
       expect(start).toContain("](#terminal)");
-      expect(start).toContain(`jue apply --base-skills --scope user --adapter codex --lang ${lang} --check`);
+      expect(start).toContain(`jue apply --base-skills --scope user --adapter codex --check`);
       for (const check of ["jue --version", "jue/SKILL.md", "references/", "--base-skills", "--check"]) {
         expect(prompt).toContain(check);
       }
@@ -319,7 +319,7 @@ describe("documentation contract", () => {
       const read = (page: string) => readRepoFile("packages/docs", locale, page + ".md");
       expect(read("guide/index")).toContain("./creating-a-preset.md");
       expect(read("guide/creating-a-preset")).toContain("./local-preset-development.md");
-      const reuse = readRepoFile("packages/jue-preset-base/skills/jue/references", locale ? "reuse.en.md" : "reuse.md");
+      const reuse = readRepoFile("packages/jue-preset-base/skills/jue/references", "reuse.md");
       for (const token of ["AGENTS.md", "rules/", "commands/", "skills/", "agents/", "hooks/", "mcp.json",
         "apply --adapter claude --adapter codex --dry-run", "apply --skill review --adapter codex --dry-run"])
         expect(reuse).toContain(token);
@@ -552,7 +552,7 @@ describe("documentation contract", () => {
     expect(englishApi).toContain("defaults to `[\"project\"]`");
     expect(chineseContract).toContain("变化放大门禁");
     expect(englishContract).toContain("Change-amplification gate");
-    expect(governance).toContain("变化放大门禁");
+    expect(governance).toContain("Define shared defaults once in Core");
     expect(chineseContract).toContain("首选");
     expect(chineseContract).toContain("次选");
     expect(chineseContract).toContain("末选");

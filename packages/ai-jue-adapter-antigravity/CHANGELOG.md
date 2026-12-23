@@ -1,3 +1,7 @@
+## [4.0.0] (2026-12-23)
+
+- Breaking change. Use Core 4 and preserve full dotted IDs and original content. Official assets use standard English files.
+
 ## [3.1.4] (2026-12-22)
 
 - Stop before writing a selected MCP server that mixes a URL with local process fields. Check the merged entry even if the file already matches the plan.

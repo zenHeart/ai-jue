@@ -1,3 +1,7 @@
+## [4.0.0] (2026-12-23)
+
+- Breaking change. Use Core 4 and preserve full dotted IDs and original content. Official assets use standard English files.
+
 ## [3.1.26] (2026-12-23)
 
 - Use CLI 3.1.26 and check metadata and rule scope when capturing a project.

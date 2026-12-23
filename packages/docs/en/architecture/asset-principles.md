@@ -39,3 +39,7 @@ Process configuration overrides in declared order. Compare same-name skills from
 2. Recheck the files before writing, support recovery after failure and converge to zero changes on repeat runs.
 3. Rebuild from the same sources in an isolated environment. Check originals, attachments and unrelated assets.
 4. Report file writes, native discovery and fresh-session invocation separately. Verify reuse by reading back an attachment whose contents were withheld from the prompt. Mark each stage without sufficient evidence as unconfirmed.
+
+## Product scope
+
+Jue focuses on discovering, capturing, composing and distributing assets. Keep the existing architecture focused on these operations. Preserve user and third-party content in any language and treat dots as part of each ID. Official assets ship as one English source per asset. Handle language selection, translation and preprocessing externally. Keep site localization independent and add no language extension points.

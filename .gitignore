@@ -34,17 +34,12 @@ cache
 /.agents/skills/jue-command-repo-governance/SKILL.md
 /.agents/skills/jue-command-repo-governance/agents/openai.yaml
 /.agents/skills/jue/SKILL.md
-/.agents/skills/jue/references/extract.en.md
 /.agents/skills/jue/references/extract.md
-/.agents/skills/jue/references/preset.en.md
 /.agents/skills/jue/references/preset.md
-/.agents/skills/jue/references/reuse.en.md
 /.agents/skills/jue/references/reuse.md
-/.agents/skills/jue/references/sync.en.md
 /.agents/skills/jue/references/sync.md
 /.agents/skills/adapter-creator/SKILL.md
 /.agents/skills/adapter-creator/references/IMPLEMENTATION-patterns.md
-/.agents/skills/adapter-creator/references/README-template.en.md
 /.agents/skills/adapter-creator/references/README-template.md
 /.agents/skills/adapter-creator/references/antigravity-native-mapping.md
 /.agents/skills/ai-jue-antigravity-adapter/SKILL.md

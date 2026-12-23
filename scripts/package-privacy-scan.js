@@ -82,8 +82,9 @@ function dryRunPack(packageDir) {
     ["pack", "--dry-run", "--ignore-scripts", "--json"],
     { cwd: packageDir, encoding: "utf8" },
   );
-  const parsed = JSON.parse(output);
-  if (!Array.isArray(parsed) || parsed.length !== 1) {
+  // npm 12 keys workspace pack results by package name.
+  const parsed = Object.values(JSON.parse(output));
+  if (parsed.length !== 1 || !Array.isArray(parsed[0]?.files)) {
     throw new Error(`npm pack returned an invalid manifest for ${packageDir}`);
   }
   return parsed[0];

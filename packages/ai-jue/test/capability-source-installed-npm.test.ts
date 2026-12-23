@@ -97,17 +97,17 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
     git('add', 'package.json', 'package-lock.json');
     git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Lock the team preset');
 
-    const result = await loadPreset('declaring', undefined, options);
+    const result = await loadPreset('declaring', options);
     expect(result.skills?.['shared-skill']?.prompt).toContain('Bundled marker');
     for (const other of ['../sibling', 'node_modules/another']) {
       writeSkill(path.join(dir, other, 'shared-skill'), 'Independent marker');
       configure('file:./' + other);
-      await expect(loadPreset('declaring', undefined, options)).rejects.toThrow(/Git commit/);
+      await expect(loadPreset('declaring', options)).rejects.toThrow(/Git commit/);
     }
     // A project declaration pointing at the same bytes still needs its own proof.
     await expect(loadCapabilityRefs({
       review: { type: 'skill', source: 'file:./node_modules/jue-preset-declaring/content/shared-skill' },
-    }, root, undefined, options)).rejects.toThrow(/Git commit/);
+    }, root, options)).rejects.toThrow(/Git commit/);
   });
 
   it('reuses a nested installed direct dependency without npm pack', async () => {
@@ -120,7 +120,7 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
     fs.writeFileSync(path.join(skill, 'package.json'), '{"type":"module"}');
     fs.writeFileSync(path.join(skill, 'source.tgz'), 'Bundled archive');
 
-    const result = await loadCapabilityRefs(capabilityRef(), presetDir, undefined, {
+    const result = await loadCapabilityRefs(capabilityRef(), presetDir, {
       cacheDir: path.join(root, 'cache'),
       readOnly: true,
     });
@@ -147,7 +147,7 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
     writeDeclaringPreset(presetDir);
     writeCapabilityPackage(path.join(consumer, 'node_modules', 'jue-capability-neutral-root'));
 
-    const result = await loadCapabilityRefs(capabilityRef(), presetDir, undefined, {
+    const result = await loadCapabilityRefs(capabilityRef(), presetDir, {
       cacheDir: path.join(root, 'cache'),
       readOnly: true,
     });
@@ -168,7 +168,7 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
       process.platform === 'win32' ? 'junction' : 'dir',
     );
 
-    const result = await loadCapabilityRefs(capabilityRef(), presetDir, undefined, {
+    const result = await loadCapabilityRefs(capabilityRef(), presetDir, {
       cacheDir: path.join(root, 'cache'),
       readOnly: true,
     });
@@ -194,7 +194,7 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
     );
     writeCapabilityPackage(path.join(presetDir, 'node_modules', 'jue-capability-neutral-root'));
 
-    const result = await loadCapabilityRefs(capabilityRef(), presetDir, undefined, {
+    const result = await loadCapabilityRefs(capabilityRef(), presetDir, {
       cacheDir: path.join(root, 'cache'),
       readOnly: true,
     });
@@ -212,7 +212,7 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
     );
 
     await expect(
-      loadCapabilityRefs(capabilityRef(), presetDir, undefined, {
+      loadCapabilityRefs(capabilityRef(), presetDir, {
         cacheDir: path.join(root, 'cache'),
       }),
     ).rejects.toThrow(/does not match/);
@@ -234,7 +234,6 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
           },
         },
         presetDir,
-        undefined,
         { cacheDir: path.join(root, 'cache') },
       ),
     ).rejects.toThrow('must stay inside');
@@ -264,7 +263,6 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
           },
         },
         presetDir,
-        undefined,
         { cacheDir: path.join(root, 'cache') },
       ),
     ).rejects.toThrow('must not contain symlinks');
@@ -300,7 +298,7 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
     const originalCwd = process.cwd();
     process.chdir(consumer);
     try {
-      const config = await loadPreset('parent', undefined, {
+      const config = await loadPreset('parent', {
         cacheDir: path.join(consumer, 'cache'),
         readOnly: true,
       });

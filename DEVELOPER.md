@@ -128,9 +128,6 @@ node scripts/smoke-published-guides.js --candidate
 # 包一致性检查
 npm run check-consistency
 
-# base 预设双语结构检查
-npm run check-base-i18n
-
 # 完整发布门禁
 npm run release-gate
 ```

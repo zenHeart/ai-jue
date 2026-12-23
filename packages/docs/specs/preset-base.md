@@ -1,22 +1,19 @@
 # jue-preset-base 规范
 
 > 状态：Draft
-> 版本：3.1.26
+> 版本：4.0.0
 
 ## 1. 定位
 
-`jue-preset-base` 提供一个双语技能 `jue`，负责发现、沉淀、组合、适配和分享资产。npm 包声明 CLI、Claude Code 和 Codex 适配器依赖。
+`jue-preset-base` 提供一个英文技能 `jue`，负责发现、沉淀、组合、适配和分享资产。npm 包声明 CLI、Claude Code 和 Codex 适配器依赖。
 
 ## 2. Canonical 结构
 
 ```text
 packages/jue-preset-base/
 ├── AGENTS.md
-├── AGENTS.en.md
 ├── commands/<command-id>/prompt.md
-├── commands/<command-id>/prompt.en.md
 ├── skills/jue/SKILL.md
-├── skills/jue/SKILL.en.md
 ├── skills/jue/references/
 └── package.json
 ```
@@ -56,12 +53,7 @@ Command 元数据写入 prompt frontmatter，Skill 元数据写入 `SKILL.md` fr
 Commit type 只是 command 输出建议，不是 Capability 或执行副作用。是否提交始终由
 用户决定。
 
-## 4. 双语一致性
-
-`AGENTS.md`/`AGENTS.en.md`、prompt 和 `SKILL.md`/`SKILL.en.md` 语言变体必须语义等价；
-语言不能改变行为、权限或验收标准。
-
-## 5. 质量目标
+## 4. 质量目标
 
 `review` 命令以评审零修改为质量方向；它是方向，不是保证，文档和输出不得把
 它描述为已达成事实。

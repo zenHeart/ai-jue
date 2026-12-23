@@ -116,8 +116,6 @@ export interface WriteContext extends ArtifactTargetContext {
     author?: { name: string; email?: string; url?: string };
     variables?: Record<string, unknown>;
   };
-  /** Active project/runtime output language (e.g. "en" | "zh") for adapter diagnostics. */
-  language?: string;
   /** Target platform for adapter diagnostics; defaults to `process.platform`. */
   platform?: NodeJS.Platform;
 }

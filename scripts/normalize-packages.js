@@ -60,7 +60,6 @@ function updatePackageJson(pkgPath, type) {
             const presetRoot = path.resolve(process.cwd(), pkgPath);
             const candidateFiles = [
                 'AGENTS.md',
-                'AGENTS.en.md',
                 'commands',
                 'rules',
                 'skills',

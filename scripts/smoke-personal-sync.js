@@ -142,7 +142,7 @@ try {
         version: "1.0.0",
         main: "index.js",
         ...(name.startsWith("ai-jue-adapter")
-          ? { peerDependencies: { "ai-jue-core": "^3.0.0" } }
+          ? { peerDependencies: { "ai-jue-core": "^4.0.0" } }
           : {}),
       }),
     );

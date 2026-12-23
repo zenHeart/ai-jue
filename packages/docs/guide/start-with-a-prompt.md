@@ -15,10 +15,10 @@
 **怎样确认附件齐全？** 安装器会用所装基础预设复查入口和附件。例如，安装时选了 Codex 和中文，运行下面的命令只检查文件。
 
 ```bash
-jue apply --base-skills --scope user --adapter codex --lang zh --check
+jue apply --base-skills --scope user --adapter codex --check
 ```
 
-用安装时的目标（`codex`、`claude` 或 `grok`）和语言（`zh` 或 `en`）。检查失败时保留本地文件，先比对缺失或改动的附件。检查通过后，新开会话选择 `jue`，请它从 `references/reuse.md` 读出一条复用前的检查，与本地原文核对。
+用安装时的目标（`codex`、`claude` 或 `grok`）。检查失败时保留本地文件，先比对缺失或改动的附件。检查通过后，新开会话选择 `jue`，请它从 `references/reuse.md` 读出一条复用前的检查，与本地原文核对。
 
 ## 以后只用 jue {#ask}
 
@@ -47,13 +47,13 @@ jue apply --base-skills --scope user --adapter codex --lang zh --check
 ::: code-group
 
 ```bash [macOS / Linux]
-( set -e; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -fsSL https://jue.zenheart.site/install.sh -o "$f"; bash "$f" codex zh )
+( set -e; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -fsSL https://jue.zenheart.site/install.sh -o "$f"; bash "$f" codex )
 ```
 
 ```powershell [Windows PowerShell]
 $file = Join-Path $env:TEMP ("jue-" + [guid]::NewGuid() + ".ps1")
 Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFile $file -ErrorAction Stop
-& $file -Agent codex -Lang zh
+& $file -Agent codex
 ```
 
 :::
@@ -64,6 +64,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 已有 npm 项目可以只安装基础预设，预览后去掉 `--dry-run`。
 
 ```bash
-npm install -D jue-preset-base@3.1.26
+npm install -D jue-preset-base@4.0.0
 npx jue apply --base-skills --adapter codex --dry-run
 ```

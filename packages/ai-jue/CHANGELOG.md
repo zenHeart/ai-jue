@@ -1,3 +1,7 @@
+## [4.0.0] (2026-12-23)
+
+- Breaking change. Use Core 4 and preserve full dotted IDs and original content. Official assets use standard English files.
+
 ## [3.1.26] (2026-12-23)
 
 - Keep files, references, scripts and assets in rule, command and subagent frontmatter during capture. Detect differences in these fields before writing.

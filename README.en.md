@@ -70,8 +70,8 @@ A zero exit code from `--check` means the selected files match. In a fresh Codex
 Before upgrading from 2.x to 3.x, back up originals and stop previous sync jobs. Paste the following into Codex, Claude Code or Grok Build.
 
 ```text
-Install Jue and the jue skill for my user account and the current Agent. Identify the OS and whether this is Codex, Claude Code or Grok Build. Inspect the installer. Proceed only if both it and npm provide 3.1.26.
-On macOS or Linux use https://jue.zenheart.site/install.sh with codex, claude or grok and en. On Windows use https://jue.zenheart.site/install.ps1 with -Agent codex, -Agent claude or -Agent grok and -Lang en.
+Install Jue and the jue skill for my user account and the current Agent. Identify the OS and whether this is Codex, Claude Code or Grok Build. Inspect the installer. Proceed only if both it and npm provide 4.0.0.
+On macOS or Linux use https://jue.zenheart.site/install.sh with codex, claude or grok. On Windows use https://jue.zenheart.site/install.ps1 with -Agent codex, -Agent claude or -Agent grok.
 Install missing user-level Node.js and npm and add jue to PATH. Preserve project files and existing skills. Show same-name differences first. Verify jue --version and confirm the installer’s --base-skills verification (--check) passed for the current Agent’s jue/SKILL.md and references/ from the installed base preset. If the sandbox blocks a write, request permission for this installer only. If unavailable, tell me what is missing and give me the matching terminal command. Continue only after verification.
 Return here, run jue inspect --assets and list Agent markers and skills. For a whole configuration, ask which Agent to read and which to target, then preview where instructions, rules, commands, skills, subagents, hooks and MCP settings go and what is omitted. For one item, suggest a candidate and a check. If none fits, ask for a demonstration. Ask before reading history, adding another Agent, installing system tools, publishing or enabling background sync.
 ```

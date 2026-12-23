@@ -25,21 +25,6 @@ export interface RunCliOptions {
   exitProcess?: boolean;
 }
 
-function parseRuntimeLang(rawArgv: string[]): string | undefined {
-  for (let i = 0; i < rawArgv.length; i++) {
-    const arg = rawArgv[i];
-    if (arg === "--lang" || arg === "-l") {
-      const value = rawArgv[i + 1];
-      if (value && !value.startsWith("-")) return value;
-    }
-    if (arg.startsWith("--lang=")) {
-      const value = arg.slice("--lang=".length).trim();
-      if (value) return value;
-    }
-  }
-  return undefined;
-}
-
 /** Reject ambiguous input before a command can fall back to a different source or destination. */
 function validateSelectors(argv: yargs.Arguments): void {
   const single = [
@@ -68,21 +53,10 @@ export async function runCli(
   rawArgv: string[] = hideBin(process.argv),
   options: RunCliOptions = {},
 ): Promise<unknown> {
-  const runtimeLang = parseRuntimeLang(rawArgv);
-  if (runtimeLang) {
-    process.env.AI_JUE_LANG = runtimeLang;
-  }
-  await initI18n(runtimeLang);
+  await initI18n();
 
   const parser = yargs(rawArgv)
     .version(CLI_VERSION)
-    .option("lang", {
-      alias: "l",
-      type: "string",
-      description: t("common.lang_describe", {
-        defaultValue: "Runtime language override (e.g. en, zh)",
-      }),
-    })
     .option("verbose", {
       alias: "v",
       type: "boolean",

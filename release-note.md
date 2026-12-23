@@ -1,8 +1,21 @@
-# Preserve rule, command and subagent metadata during capture
+# Keep independent asset IDs and original content
 
-`jue init --from` now preserves `files`, `references`, `scripts` and `assets` in rule, command and subagent frontmatter. It also reports conflicts when only these fields differ. Skill attachments continue to use separate files.
+Breaking release. Upgrade the CLI, Core, Adapters and base preset together.
+Remove the language key from project configuration and omit language arguments
+from CLI and installer calls. Extension authors should remove language parameters
+from loader calls and use the Core 4 peer range.
 
-For older captures, keep the originals. Preview again with `jue init --from claude --dry-run` using your source Adapter. Compare the metadata and reconcile conflicts before saving. The base preset includes bilingual checks for rule scope and metadata.
+Flat files such as method.md and method.en.md now define separate assets.
+Review existing files before applying and preview with `jue apply --dry-run`.
+Keep originals and reconcile managed-file conflicts explicitly. Each official asset
+ships in English. User content and attachments retain their source language.
 
-- ai-jue@v3.1.26
-- jue-preset-base@v3.1.26
+- ai-jue-core@v4.0.0
+- ai-jue-adapter-antigravity@v4.0.0
+- ai-jue-adapter-claude@v4.0.0
+- ai-jue-adapter-codex@v4.0.0
+- ai-jue-adapter-hermes@v4.0.0
+- ai-jue-adapter-openclaw@v4.0.0
+- ai-jue-adapter-workbuddy@v4.0.0
+- ai-jue@v4.0.0
+- jue-preset-base@v4.0.0

@@ -125,7 +125,6 @@ export async function write(
     warnWindowsPosixHooks(canonical.hooks, {
       target: TARGET,
       platform: writeContext.platform,
-      language: writeContext.language,
       supportsCommandWindows: true,
     });
   }

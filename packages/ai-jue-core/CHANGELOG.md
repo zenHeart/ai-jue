@@ -1,3 +1,7 @@
+## [4.0.0] (2026-12-23)
+
+- Breaking change. Use Core 4 and preserve full dotted IDs and original content. Official assets use standard English files.
+
 ## [3.1.7] (2026-12-22)
 
 - Remove temporary Adapter contract outputs after each test, including failed assertions. Caller-owned native fixtures stay in place.

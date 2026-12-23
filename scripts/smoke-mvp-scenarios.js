@@ -220,7 +220,7 @@ function scenarioFrozenRestoreAndCredentialRejection() {
   const dir = "vendor/" + name;
   const dependencies = { [name]: "file:" + dir };
   write(assetRepo, "package.json", JSON.stringify({ private: true, dependencies }));
-  write(assetRepo, dir + "/package.json", JSON.stringify({ name, version, main: "index.js", peerDependencies: { "ai-jue-core": "^3.0.0" } }));
+  write(assetRepo, dir + "/package.json", JSON.stringify({ name, version, main: "index.js", peerDependencies: { "ai-jue-core": "^4.0.0" } }));
   write(assetRepo, dir + "/index.js", "module.exports = require(" + JSON.stringify(require.resolve(name)) + ");");
   write(assetRepo, "package-lock.json", JSON.stringify({ lockfileVersion: 3, packages: {
     "": { dependencies }, [dir]: { version }, ["node_modules/" + name]: { resolved: dir, link: true },

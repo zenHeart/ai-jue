@@ -18,7 +18,7 @@ When the target reads the same root `AGENTS.md`, Jue preserves user text in plac
 
 ## Scope and local data
 
-- `extensions` lists trusted packages. `targets` selects `enabled`, `artifact`, `scope` and `onUnsupported` per Adapter. `--scope` overrides the target. Use `tools` for private target settings and `language` for generated content.
+- `extensions` lists trusted packages. `targets` selects `enabled`, `artifact`, `scope` and `onUnsupported` per Adapter. `--scope` overrides the target. Use `tools` for private target settings.
 - `runtimeDir` is a relative project path, default `.ai-jue`. `JUE_HOME` is an absolute personal path, default `~/.ai-jue`. Choose separate empty directories. Keep both out of version control and packages.
 - Maintain original skills under `.agents/skills/<id>/`. Generated files use local receipts. A matching existing file retains its owner. Preserve unresolved local edits.
 

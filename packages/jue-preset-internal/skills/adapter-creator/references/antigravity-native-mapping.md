@@ -4,7 +4,7 @@ This reference is the maintained source for the Antigravity (`agy`) Adapter
 mapping used by the internal preset. Verify the linked official pages before
 changing a path or native field.
 
-核验日期：2026-12-05
+Verified on 2026-12-05
 
 ## Native roots
 

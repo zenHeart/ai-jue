@@ -898,7 +898,6 @@ interface CapabilityLoadContext {
   name: string;
   ref: CapabilityRef;
   sourceDir: string;
-  userLanguage?: string;
 }
 
 type CapabilityLoader = (ctx: CapabilityLoadContext) => Promise<MergedConfig>;
@@ -934,12 +933,12 @@ async function loadMcpCapability({ name, ref, sourceDir }: CapabilityLoadContext
  * "one CapabilityRef -> one leaf Capability" mapping visible at a glance.
  */
 const CAPABILITY_LOADERS: Record<BuiltinCapabilityType, CapabilityLoader> = {
-  skill: ({ name, sourceDir, userLanguage, ref }) =>
-    loadSkillFromDir(name, sourceDir, userLanguage, path.relative('.', ref.path || '.') ? 'skill' : 'source'),
-  rule: ({ name, sourceDir, userLanguage }) => loadRuleFromDir(name, sourceDir, userLanguage),
-  command: ({ name, sourceDir, userLanguage }) => loadCommandFromDir(name, sourceDir, userLanguage),
-  agent: ({ name, sourceDir, userLanguage }) => loadAgentFromDir(name, sourceDir, userLanguage),
-  hook: ({ name, sourceDir, userLanguage }) => loadHookFromDir(name, sourceDir, userLanguage),
+  skill: ({ name, sourceDir, ref }) =>
+    loadSkillFromDir(name, sourceDir, path.relative('.', ref.path || '.') ? 'skill' : 'source'),
+  rule: ({ name, sourceDir }) => loadRuleFromDir(name, sourceDir),
+  command: ({ name, sourceDir }) => loadCommandFromDir(name, sourceDir),
+  agent: ({ name, sourceDir }) => loadAgentFromDir(name, sourceDir),
+  hook: ({ name, sourceDir }) => loadHookFromDir(name, sourceDir),
   mcp: loadMcpCapability,
 };
 
@@ -947,18 +946,16 @@ function convertCapability(
   name: string,
   ref: CapabilityRef,
   sourceDir: string,
-  userLanguage?: string,
 ): Promise<MergedConfig> {
   if (!isBuiltinCapabilityType(ref.type)) {
     throw new Error(`Capability "${name}" has no built-in loader for type "${ref.type}"`);
   }
-  return CAPABILITY_LOADERS[ref.type]({ name, ref, sourceDir, userLanguage });
+  return CAPABILITY_LOADERS[ref.type]({ name, ref, sourceDir });
 }
 
 export async function loadCapabilityRefs(
   refs: unknown,
   baseDir: string,
-  userLanguage?: string,
   options: CapabilitySourceOptions = {},
 ): Promise<LoadedCapabilities> {
   if (refs === undefined) {
@@ -992,7 +989,6 @@ export async function loadCapabilityRefs(
         name,
         ref: value,
         sourceDir: resolved,
-        userLanguage,
       });
       const parsed = options.registry.parse(value.type, loaded);
       const separator = value.type.indexOf('/');
@@ -1005,7 +1001,7 @@ export async function loadCapabilityRefs(
         ? parsed
         : options.registry.merge(value.type, previous, parsed);
     } else {
-      const converted = await convertCapability(name, value, resolved, userLanguage);
+      const converted = await convertCapability(name, value, resolved);
       config = mergeConfigWithLayeredContext(config, converted);
     }
   }

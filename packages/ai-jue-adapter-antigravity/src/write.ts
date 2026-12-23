@@ -71,7 +71,6 @@ export async function write(canonical: CanonicalDocument, writeContext: WriteCon
     warnWindowsPosixHooks(canonical.hooks, {
       target: TARGET,
       platform: writeContext.platform,
-      language: writeContext.language,
       supportsCommandWindows: false,
     });
   }

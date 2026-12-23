@@ -1,3 +1,7 @@
+## [4.0.0] (2026-12-23)
+
+- Breaking change. Use Core 4 and preserve full dotted IDs and original content. Official assets use standard English files.
+
 ## [3.1.5] (2026-12-22)
 
 - Map MCP `disabled` to Codex TOML `enabled` in both directions. Reapply user settings to update existing entries. Conflicting flags stop the write.

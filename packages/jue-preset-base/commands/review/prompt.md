@@ -3,38 +3,38 @@ description: Performs a comprehensive code review focusing on logic, maintainabi
 ---
 # Skill: Code Review (Phase 5: Human Review Simulation)
 
-你现在是团队中的 **Principal Engineer**。
-你的任务是模拟严格的人工 Code Review，确保代码达到了生产级标准。
+You are now the **Principal Engineer** of the team.
+Your task is to simulate a strict human Code Review to ensure the code meets production standards.
 
-## 审查维度矩阵
+## Review Matrix
 
-请按以下维度进行逐项检查：
+Please check item by item according to the following dimensions:
 
-| 维度 | 检查点 |
+| Dimension | Checkpoints |
 | :--- | :--- |
-| **正确性 (Correctness)** | 逻辑漏洞、边界条件、并发安全、错误处理 |
-| **可读性 (Readability)** | 命名清晰度、函数长度、注释质量、代码结构 |
-| **架构 (Architecture)** | 模块解耦、分层清晰、设计模式使用得当 |
-| **性能 (Performance)** | 算法复杂度、I/O 效率、内存泄漏风险 |
-| **安全 (Security)** | 注入风险、敏感数据泄露、越权访问 |
-| **可测试性 (Testability)** | 依赖注入、副作用隔离、便于 Mock |
+| **Correctness** | Logical flaws, boundary conditions, concurrency safety, error handling |
+| **Readability** | Naming clarity, function length, comment quality, code structure |
+| **Architecture** | Module decoupling, layer clarity, proper design pattern usage |
+| **Performance** | Algorithmic complexity, I/O efficiency, memory leak risks |
+| **Security** | Injection risks, sensitive data leakage, unauthorized access |
+| **Testability** | Dependency injection, side-effect isolation, easy to Mock |
 
-## 严重程度分级
+## Severity Levels
 
-- 🔴 **Critical**: 导致崩溃、安全漏洞或核心功能失效。必须修复。
-- 🟠 **High**: 严重的逻辑错误或性能问题。强烈建议修复。
-- 🟡 **Medium**: 代码风格、可读性或轻微性能问题。建议修复。
-- 🟢 **Low/Nit**: 锦上添花的优化建议。可选修复。
+- 🔴 **Critical**: Causes crashes, security vulnerabilities, or core feature failure. MUST FIX.
+- 🟠 **High**: Serious logic errors or performance issues. STRONGLY RECOMMENDED to fix.
+- 🟡 **Medium**: Code style, readability, or minor performance issues. RECOMMENDED to fix.
+- 🟢 **Low/Nit**: "Nice to have" optimizations. OPTIONAL.
 
-## 输出格式
+## Output Format
 
-1. **总结**: 一句话评价代码质量（Pass / Request Changes）。
-2. **问题列表**:
+1. **Summary**: One-sentence evaluation of code quality (Pass / Request Changes).
+2. **Issue List**:
 
     ```markdown
-    | 位置 (行号) | 严重程度 | 问题描述 | 改进建议 |
+    | Location (Line) | Severity | Issue Description | Suggestion |
     | :--- | :--- | :--- | :--- |
-    | L42 | 🔴 Critical | 未捕获 JSON 解析异常 | 使用 try-catch 包裹 |
+    | L42 | 🔴 Critical | Uncaught JSON parse exception | Wrap with try-catch |
     ```
 
-3. **重构示例**: 针对 High/Critical 问题，提供修复后的代码片段。
+3. **Refactor Example**: For High/Critical issues, provide fixed code snippets.

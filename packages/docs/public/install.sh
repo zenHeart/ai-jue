@@ -2,12 +2,11 @@
 # User-only bootstrap. Keep the Node runtime and npm dependency tree out of projects.
 set -euo pipefail
 umask 077
-agent= lang=en
+agent=
 for arg in "$@"; do
   case "$arg" in
     codex|claude|grok) agent=$arg ;;
-    zh|en) lang=$arg ;;
-    *) echo "Usage: bash install.sh [codex|claude|grok] [zh|en]" >&2; exit 2 ;;
+    *) echo "Usage: bash install.sh [codex|claude|grok]" >&2; exit 2 ;;
   esac
 done
 if [[ -z $agent ]]; then
@@ -41,7 +40,7 @@ else
   ( set -C; od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$root/device.key" )
 fi
 bin="$root/bin"
-app="$root/runtime/3.1.26"
+app="$root/runtime/4.0.0"
 [[ "$HOME" == /* && "$HOME" != / && ! -L $root && ! -L $bin && ! -L "$root/runtime" && ! -L $app ]] || exit 1
 mkdir -p "$bin" "$app"
 cd "$app"
@@ -78,8 +77,8 @@ if [[ -z $node ]]; then
   node="$runtime/bin/node"
 fi
 export PATH="$(dirname "$node"):$PATH"
-if [[ ! -x "$app/node_modules/.bin/jue" ]] || ! "$node" -e 'process.exit(require("./node_modules/jue-preset-base/package.json").version==="3.1.26"?0:1)' 2>/dev/null; then
-  npm install --prefix "$app" --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@3.1.26
+if [[ ! -x "$app/node_modules/.bin/jue" ]] || ! "$node" -e 'process.exit(require("./node_modules/jue-preset-base/package.json").version==="4.0.0"?0:1)' 2>/dev/null; then
+  npm install --prefix "$app" --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@4.0.0
 fi
 test -x "$app/node_modules/.bin/jue"
 {
@@ -89,7 +88,7 @@ test -x "$app/node_modules/.bin/jue"
   printf 'exec %q %q "$@"\n' "$node" "$app/node_modules/.bin/jue"
 } >"$tmp/jue"
 chmod 700 "$tmp/jue"
-flags=(apply --base-skills --scope user --adapter "$agent" --lang "$lang")
+flags=(apply --base-skills --scope user --adapter "$agent")
 "$tmp/jue" "${flags[@]}"
 "$tmp/jue" "${flags[@]}" --check
 mv -f "$tmp/jue" "$bin/jue"

@@ -27,7 +27,7 @@ describe('jue-preset-internal bootstrap integration', () => {
   });
 
   it('loads internal AGENTS, internal commands, and nested base commands', async () => {
-    const config = await resolveFinalConfig({ presets: ['internal'], language: 'zh-CN' }, source);
+    const config = await resolveFinalConfig({ presets: ['internal'] }, source);
 
     expect(config.context?.global).toBeTruthy();
     expect(config.commands?.['repo-governance']?.prompt).toBeTruthy();
@@ -36,7 +36,7 @@ describe('jue-preset-internal bootstrap integration', () => {
   });
 
   it('consumes internal preset across all adapters for self-bootstrap outputs', async () => {
-    const config = await resolveFinalConfig({ presets: ['internal'], language: 'zh-CN' }, source);
+    const config = await resolveFinalConfig({ presets: ['internal'] }, source);
 
     await Promise.all([
       applyExtension(claudeExtension, config, outDir),

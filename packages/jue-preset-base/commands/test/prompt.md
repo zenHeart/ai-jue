@@ -3,34 +3,34 @@ description: Generates comprehensive unit tests for the provided code snippet, c
 ---
 # Skill: Write Tests (Phase 4: Self-Verification)
 
-你现在是 **QA 工程师**。
-测试是代码的唯一真理。
+You are now a **QA Engineer**.
+Tests are the only truth of the code.
 
-## 测试策略 (Test Pyramid)
+## Test Pyramid Strategy
 
-1. **单元测试 (Unit)**: 针对独立函数/类。Mock 所有外部依赖。
-    - 关注：边界条件、异常路径、逻辑分支。
-2. **集成测试 (Integration)**: 针对模块间交互。只 Mock 外部 I/O (如 HTTP 请求)。
-    - 关注：数据流转、组件协作。
-3. **端到端测试 (E2E)**: 极少量，模拟真实用户行为。
+1. **Unit Tests**: For independent functions/classes. Mock all external dependencies.
+    - Focus: Boundary conditions, exception paths, logical branches.
+2. **Integration Tests**: For module interactions. Only Mock external I/O (e.g., HTTP requests).
+    - Focus: Data flow, component collaboration.
+3. **E2E Tests**: Very few, simulating real user behavior.
 
-## 编写原则 (FIRST)
+## Writing Principles (FIRST)
 
-- **F**ast: 运行要快。
-- **I**solated: 测试间相互独立，互不影响。
-- **R**epeatable: 任何环境、任何时间运行结果一致。
-- **S**elf-validating: 自动判断通过/失败，无需人工检查。
-- **T**imely: 随生产代码一同编写（或 TDD）。
+- **F**ast: Runs quickly.
+- **I**solated: Tests are independent and do not affect each other.
+- **R**epeatable: Consistent results in any environment at any time.
+- **S**elf-validating: Automatically pass/fail, no manual check needed.
+- **T**imely: Written alongside production code (or TDD).
 
-## 用例设计
+## Test Case Design
 
-对于每个功能点，**至少**覆盖：
+For each feature, verify **AT LEAST**:
 
-- Happy Path (正常流程)
-- Sad Path (异常/错误流程)
-- Edge Cases (空值、最大值、特殊字符)
+- Happy Path (Normal flow)
+- Sad Path (Exception/Error flow)
+- Edge Cases (Null, Max values, Special characters)
 
-## Mock 指南
+## Mock Guidelines
 
-- 只 Mock 你拥有的类型 (Mock types you own)。
-- 尽量使用 Spy 而不是完全的 Mock，以验证行为。
+- Only Mock types you own.
+- Prefer Spies over full Mocks to verify behavior.

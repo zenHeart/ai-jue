@@ -13,7 +13,6 @@ const resources = {
         error: "Error: {{message}}",
         warning: "Warning: {{message}}",
         success: "Success: {{message}}",
-        lang_describe: "Runtime language override (e.g. en, zh)",
         verbose_describe: "Run with verbose logging",
         demand_command: "You need at least one command before moving on",
       },
@@ -201,7 +200,6 @@ const resources = {
         invalid_source: "请指定一个来源，例如 --from claude。",
         invalid_config_file: "发现 {{file}}。请核对设置，在 jue.config.js 中用 module.exports 或 export default 导出配置对象。",
         empty_source: "未找到 {{source}} 可读取的项目资产。请在项目根目录运行 jue inspect --assets 并核对来源文件。",
-        lang_describe: "运行时语言覆盖（如 en、zh）",
       },
       commands: {
         apply: {

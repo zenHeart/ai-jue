@@ -18,7 +18,7 @@ module.exports = {
 
 ## 作用域与本机数据
 
-- `extensions` 列出信任的包。`targets` 按适配器指定 `enabled`、`artifact`、`scope` 和 `onUnsupported`。`--scope` 优先于目标声明。`tools` 放目标专属配置，`language` 选择生成内容语言。
+- `extensions` 列出信任的包。`targets` 按适配器指定 `enabled`、`artifact`、`scope` 和 `onUnsupported`。`--scope` 优先于目标声明。`tools` 放目标专属配置。
 - `runtimeDir` 指定项目内相对路径，默认 `.ai-jue`。`JUE_HOME` 指定个人绝对路径，默认 `~/.ai-jue`。请选择分离的空目录，排除在 Git 和发布包之外。
 - 原创技能维护在 `.agents/skills/<id>/`。生成副本依靠本机记录识别。已有文件等价时保留原归属。本机修改需先比较。
 
