@@ -46,7 +46,7 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
 
 上例的 `capabilities/review/` 与 `package.json` 一起打包，路径相对于声明它的预设。按[冻结重建](./cli/capability.md)检查团队交付。若使用 `team/badge` 这样的自定义类型，在项目中声明[提供该类型的 Extension](./extension-api.md)，再选择能够处理它的 Adapter。
 
-整包用 `presets` 引用已安装的 npm 包名或简写。单项能力的 `github:` 从公开仓库匿名下载归档。遇到 404 时核对仓库、提交和公开可见性。私有内容可用[已安装的团队包](../guide/local-preset-development.md#private-preset)，按精确版本引用其中一项，或用 `file:` 引用已获授权的本地目录。
+整包用 `presets` 引用已安装的 npm 包名或简写。单项能力的 `github:` 默认从公开仓库下载归档。当前进程提供 `githubToken`、`GITHUB_TOKEN` 或 `GH_TOKEN` 时，Jue 通过 GitHub API 读取同一 revision 的私有归档；未提供令牌时也会尝试复用当前主机的 `gh auth login` 状态。令牌只在本次请求的内存中使用，不写入预设、缓存或日志。遇到 404 时核对仓库、提交和授权状态。私有内容也可用[已安装的团队包](../guide/local-preset-development.md#private-preset)，按精确版本引用其中一项，或用 `file:` 引用已获授权的本地目录。
 
 引用是单个 Capability 叶子，不递归展开 Preset，也不返回 Capability 集合。
 

@@ -46,7 +46,7 @@ If the preview reports `jue-preset-team/package.json#ai.presets`, fix the list i
 
 Package `capabilities/review/` with the manifest above. The path is relative to the declaring preset. Follow [frozen restore](./cli/capability.md) to verify delivery. For a custom type such as `team/badge`, declare the [Extension that registers it](./extension-api.md) in your project and choose an Adapter that handles the type.
 
-Use an installed npm package name or shorthand in `presets` for a whole preset. A single Capability with `github:` downloads a public repository archive anonymously. On a 404, check the repository, revision and public visibility. For private content, select a single item from an [installed team package](../guide/local-preset-development.md#private-preset) by exact version or use `file:` with an authorized local directory.
+Use an installed npm package name or shorthand in `presets` for a whole preset. A single Capability with `github:` downloads an archive from the referenced repository. When the process provides `githubToken`, `GITHUB_TOKEN`, or `GH_TOKEN`, Jue uses the GitHub API for the same revision and can read private archives. Without a token, it also attempts to reuse the host's `gh auth login` state. The token is used in memory for the request and is never written to the preset, cache, or logs. On a 404, check the repository, revision, and authorization state. Private content can also use an [installed team package](../guide/local-preset-development.md#private-preset) by exact version or an authorized local `file:` directory.
 
 Each reference is one Capability leaf. It neither expands Presets nor returns a
 Capability collection.

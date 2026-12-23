@@ -88,6 +88,7 @@ function writeSkill(root: string, body = 'Use the neutral workflow.'): Buffer {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const dir of tempDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -461,13 +462,66 @@ describe('Capability Source', () => {
     const fetch = vi.fn(async (_url: string, _init?: RequestInit) =>
       new Response('response marker', { status: 404 }));
     const result = loadCapabilityRefs({ handbook: ref }, root, {
-      cacheDir: path.join(root, 'cache'), fetch: fetch as typeof globalThis.fetch,
+      cacheDir: path.join(root, 'cache'), fetch: fetch as typeof globalThis.fetch, githubToken: null,
     });
     await expect(result).rejects.toThrow(/404.*public.*ref.*npm:.*file:/i);
     await expect(result).rejects.not.toThrow(/example|response marker/);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0][1]).toMatchObject({ method: 'GET', redirect: 'error' });
     expect(fetch.mock.calls[0][1]?.headers).toBeUndefined();
+  });
+
+  it('uses a runtime GitHub token for private archives without exposing it in errors', async () => {
+    const root = tempDir();
+    const fixtureValue = ['fixture', 'value'].join('-');
+    const archive = createRawTgz([
+      { name: 'private-repo-v1/skill/SKILL.md', content: Buffer.from('---\nname: private\ndescription: Private\n---\n') },
+    ]);
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toBe('https://api.github.com/repos/example/secure-repo/tarball/v1');
+      expect(init?.headers).toMatchObject({
+        Authorization: `Bearer ${fixtureValue}`,
+        Accept: 'application/vnd.github+json',
+      });
+      return new Response(archive, { status: 200 });
+    });
+    await loadCapabilityRefs(
+      { secured: { type: 'skill', source: 'github:example/secure-repo', ref: 'v1', path: 'skill' } },
+      root,
+      { cacheDir: path.join(root, 'cache'), fetch: fetch as typeof globalThis.fetch, githubToken: fixtureValue },
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefers GITHUB_TOKEN over GH_TOKEN for runtime authorization', async () => {
+    const root = tempDir();
+    vi.stubEnv('GITHUB_TOKEN', ['github', 'fixture'].join('-'));
+    vi.stubEnv('GH_TOKEN', ['fallback', 'fixture'].join('-'));
+    const fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer github-fixture' });
+      return new Response(createRawTgz([
+        { name: 'repo-v1/SKILL.md', content: Buffer.from('---\nname: private\ndescription: Private\n---\n') },
+      ]), { status: 200 });
+    });
+    await loadCapabilityRefs(
+      { secured: { type: 'skill', source: 'github:example/secure-repo', ref: 'v1' } },
+      root,
+      { cacheDir: path.join(root, 'cache'), fetch: fetch as typeof globalThis.fetch },
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports rejected GitHub authorization without exposing the token or repository', async () => {
+    const root = tempDir();
+    const fixtureValue = ['fixture', 'value'].join('-');
+    const fetch = vi.fn(async () => new Response('private response', { status: 401 }));
+    const result = loadCapabilityRefs(
+      { secured: { type: 'skill', source: 'github:example/secure-repo', ref: 'v1' } },
+      root,
+      { cacheDir: path.join(root, 'cache'), fetch: fetch as typeof globalThis.fetch, githubToken: fixtureValue },
+    );
+    await expect(result).rejects.toThrow(/401.*authorization.*GITHUB_TOKEN.*gh auth login/i);
+    await expect(result).rejects.not.toThrow(new RegExp(`${fixtureValue}|example|private response`));
   });
 
   it('fails read-only resolution before fetching or creating an uncached remote source', async () => {
