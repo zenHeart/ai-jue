@@ -20,6 +20,10 @@ npx jue apply --skill review --adapter codex --check
 
 下一步可以[晋升到个人空间](./user-scope-and-reuse.md)或[提取团队预设](./creating-a-preset.md)。
 
+如果脚本依赖 `SKILL.md` 旁的 `package.json` 或读取 `source.tgz` 等归档，共享前先审查内容。收录后，逐个比较原件与 `.agents/skills/review/` 中的文件。再应用到 WorkBuddy 时，核对 `.workbuddy/skills/review/` 下对应文件的字节。用 `--check` 检查文件差异，在新会话中验证 Agent 能读出清单。
+
+在 Agy 中组合收录的资产和基础预设前，先[核对命令和技能是否同名](../agents/antigravity.md)。
+
 ## WorkBuddy
 
 在已有 Claude 配置的项目中执行转换，然后在 WorkBuddy 选择该本地文件夹并新建任务。

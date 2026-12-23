@@ -6,6 +6,11 @@
 
 手写或用 `jue init --from claude` 提取的项目原件可以就地转换。预览时检查同一文件新增的 Agy 元数据，例如规则的 `trigger`。应用后仍可编辑原件。若内联配置也定义了同名项，或输出目录另有同名文件，请先分开来源。
 
+**收录成功，预览却提示 `review` 冲突。** Agy 把命令和技能都写到 `.agents/skills/<name>/SKILL.md`。基础预设 `base` 带有 `review` 命令。再组合[团队预设](../guide/creating-a-preset.md)或收录同名技能时，Jue 会在写入前停止。先保留两份原件。
+
+- 在全新项目只试用收录的资产时，省略生成的 `jue.config.js` 中的 `presets: ["base"],` 一行，保留适配器设置。这样会一并排除 `base` 的**全部资产**。
+- 要保留两个入口，编写团队技能时为它选择与命令不同的名字，保持技能目录、`name` 和引用一致。用 `npx jue apply --adapter antigravity --dry-run` 核对两个路径，再写入。
+
 使用 `antigravity` 适配器可以把同一份预设应用到项目、个人配置或 Agy 插件。项目组件写入 `.agents/`，个人组件写入 `~/.gemini/config/`，插件组件与 `plugin.json` 放在同一目录。
 
 ## 应用到项目

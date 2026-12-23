@@ -117,6 +117,8 @@ skills?: Record<string, {
 the standard `references`, `scripts`, and `assets` namespaces remain separate.
 Binary values use `{ content, encoding: "base64" }`.
 
+In a project or Preset, `skills/<name>/package.json` and `skills/<name>/source.tgz` are attachments. The same applies when a Capability selects a subdirectory with `path`. At the root of a standalone Capability source, these names are reserved for the package manifest and archive.
+
 Normalization rule:
 
 - `prompt` and `content` are mirrored so adapters can consume either one without silent drops.

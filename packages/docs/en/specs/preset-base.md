@@ -1,7 +1,7 @@
 # jue-preset-base Specification
 
 > Status: Draft
-> Version: 3.1.24
+> Version: 3.1.25
 
 ## 1. Positioning
 

@@ -114,6 +114,8 @@ skills?: Record<string, {
 `references`、`scripts`、`assets` 仍使用各自命名空间。二进制值使用
 `{ content, encoding: "base64" }`。
 
+项目或预设中的 `skills/<name>/package.json` 和 `skills/<name>/source.tgz` 属于技能附件。通过 `path` 选择能力来源的子目录时也遵循此规则。独立能力来源的根目录保留这两个文件名，分别用于包清单和归档。
+
 规范化规则：
 
 - 镜像 `prompt` 与 `content`，使 Adapter 可以消费任一字段且不会静默丢失。

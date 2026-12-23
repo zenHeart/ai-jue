@@ -98,11 +98,15 @@ describe('Capability Source', () => {
     const root = tempDir();
     const skillDir = path.join(root, 'capabilities', 'neutral-skill');
     const binary = writeSkill(skillDir);
+    fs.writeFileSync(path.join(skillDir, 'package.json'), '{"name":"source"}');
+    fs.writeFileSync(path.join(skillDir, 'source.tgz'), 'Source archive');
+    fs.writeFileSync(path.join(skillDir, 'SKILL.fr.md'), 'French version');
 
     const result = await loadCapabilityRefs(
       {
         'neutral-skill': {
           source: 'file:./capabilities/neutral-skill',
+          path: './',
           type: 'skill',
         },
       },

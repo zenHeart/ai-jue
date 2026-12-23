@@ -6,6 +6,11 @@ Project files in `.agents/rules/*.md` and `.agents/agents/*.md` can also be orig
 
 Jue can convert handwritten project files and files captured with `jue init --from claude` in place. Preview the added Agy metadata such as a rule's `trigger`. You can still edit the original afterwards. Separate the sources first if an inline definition or a file in a different output directory has the same name.
 
+**Capture succeeded, but preview reports a conflict on `review`.** Agy maps commands and skills to `.agents/skills/<name>/SKILL.md`. The `base` preset supplies a `review` command. If the [team preset](../guide/creating-a-preset.md) or a captured skill supplies `review` too, Jue stops before writing. Keep both originals.
+
+- To try captured assets alone in a fresh project, omit the `presets: ["base"],` line in the generated `jue.config.js`. Keep the Adapter settings. This leaves out **all** assets from `base`.
+- To keep both entries, choose distinct names when authoring the team skill and command. Match the skill directory, its `name` and any references. Check the two paths with `npx jue apply --adapter antigravity --dry-run` before writing.
+
 Jue maps Google Antigravity project, user, and plugin surfaces through the
 `antigravity` Adapter. Project files use `.agents/`, personal files use
 `~/.gemini/config/`, and plugin metadata uses `plugin.json`.

@@ -43,10 +43,13 @@ function decodeSupportFile(content: Buffer): SupportFile {
   };
 }
 
+// Only a standalone source reserves the package manifest and transport archive.
+type BundleRoot = 'source' | 'skill';
+
 async function loadAssetSubdir(
   dirPath: string,
   relativeDir = '',
-  bundleRoot = false,
+  bundleRoot?: BundleRoot,
 ): Promise<Record<string, SupportFile>> {
   const result: Record<string, SupportFile> = {};
   if (!assetStat(dirPath)) return result;
@@ -55,9 +58,11 @@ async function loadAssetSubdir(
   for (const entry of entries) {
     if (entry.isSymbolicLink()) throw new Error('Symbolic link in asset: ' + entry.name);
     // The three named directories are already read in parallel. Skip them before opening files.
-    if (bundleRoot && (entry.isDirectory()
-      ? ['references', 'scripts', 'assets'].includes(entry.name)
-      : ['package.json', 'source.tgz'].includes(entry.name) || /^SKILL(?:\.[^/]+)?\.md$/.test(entry.name))) continue;
+    if (bundleRoot && entry.isDirectory() && ['references', 'scripts', 'assets'].includes(entry.name)) continue;
+    if (bundleRoot && entry.isFile()) {
+      if (/^SKILL(?:\.[^/]+)?\.md$/.test(entry.name)) continue;
+      if (bundleRoot === 'source' && ['package.json', 'source.tgz'].includes(entry.name)) continue;
+    }
     const filePath = path.join(dirPath, entry.name);
     const relativePath = path.join(relativeDir, entry.name);
     if (entry.isDirectory()) {
@@ -73,7 +78,7 @@ async function loadAssetSubdir(
   return result;
 }
 
-export async function loadAssetBundle(assetDir: string): Promise<{
+export async function loadAssetBundle(assetDir: string, root: BundleRoot = 'skill'): Promise<{
   references?: Record<string, SupportFile>;
   scripts?: Record<string, SupportFile>;
   assets?: Record<string, SupportFile>;
@@ -83,7 +88,7 @@ export async function loadAssetBundle(assetDir: string): Promise<{
     loadAssetSubdir(path.join(assetDir, 'references')),
     loadAssetSubdir(path.join(assetDir, 'scripts')),
     loadAssetSubdir(path.join(assetDir, 'assets')),
-    loadAssetSubdir(assetDir, '', true),
+    loadAssetSubdir(assetDir, '', root),
   ]);
   return {
     references: Object.keys(references).length > 0 ? references : undefined,
@@ -97,6 +102,7 @@ export async function loadSkillFromDir(
   skillName: string,
   skillDir: string,
   userLanguage?: string,
+  root: BundleRoot = 'source',
 ): Promise<MergedConfig> {
   const contentPath = findLocalizedFile(skillDir, ['SKILL.md'], userLanguage);
   if (!contentPath) {
@@ -109,7 +115,7 @@ export async function loadSkillFromDir(
       [skillName]: {
         ...parsed.attributes,
         content: parsed.content,
-        ...(await loadAssetBundle(skillDir)),
+        ...(await loadAssetBundle(skillDir, root)),
       },
     },
   };
