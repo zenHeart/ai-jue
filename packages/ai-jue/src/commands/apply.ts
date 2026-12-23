@@ -16,6 +16,7 @@ import { logger } from "../logger";
 import { initI18n, t } from "../i18n";
 import { CONFIG_FILE, ASSET_DIR, sourceRoot, userHome, workspaceRoot } from "../paths";
 import {
+  toCanonicalDocument,
   type ApplyScope,
   type CapabilityRegistry,
   type ExecutionResult,
@@ -1008,7 +1009,8 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       } else if (!process.env.AI_JUE_LANG && config.language) {
         await initI18n(config.language);
       }
-      logger.debug(pc.dim(t("commands.apply.loaded_config")));
+      const configured = fs.existsSync(path.join(configRoot, CONFIG_FILE));
+      if (!starter && configured) logger.debug(pc.dim(t("commands.apply.loaded_config")));
 
 
       let finalConfig: MergedConfig;
@@ -1077,6 +1079,11 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           baseDir: configRoot,
           registry,
         });
+        // A managed block still needs reconciliation when its last source disappears.
+        if (!configured && !selection && !(PROJECT_INSTRUCTIONS in finalConfig) &&
+            !hasSourceAssets(toCanonicalDocument(finalConfig))) {
+          throw new Error(t("commands.apply.no_config_detected"));
+        }
       }
       if (selection) {
         const [target] = applyOptions.requestedAdapters;

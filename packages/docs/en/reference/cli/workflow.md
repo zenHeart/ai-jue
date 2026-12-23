@@ -1,6 +1,6 @@
 # Core workflow
 
-Start with [one skill](../../guide/start-with-a-prompt.md). Use these controls for manual work and automation.
+Start by [finding capabilities to reuse](../../guide/start-with-a-prompt.md). Use these controls for manual work and automation.
 
 ## jue init
 
@@ -10,6 +10,8 @@ Start with [one skill](../../guide/start-with-a-prompt.md). Use these controls f
 - `jue init --sync-tools git --dry-run` checks Git. Choose `github` to also check GitHub CLI. Get approval before installation.
 
 ## jue apply
+
+For a project, start with [`jue.config.js`](../project-config.md), original assets in `.agents/` or instructions in `AGENTS.md`. If the source is empty, preview, check and apply exit with `1`. Check the source directory with `jue inspect --assets`. To copy directly from another Agent, select it with `--from`.
 
 - `jue apply --base-skills --adapter codex --scope user` installs the personal entry.
 - `jue apply --skill review --adapter claude --dry-run` previews only that skill. Remove `--dry-run` after approval and then add `--check` to verify files.

@@ -2,6 +2,8 @@
 
 `jue.config.js` is optional. The default workspace is the Git worktree root, or the current directory outside Git. Use `--config` to select another source directory or its configuration file. The destination remains the authorized workspace or user home. Review JavaScript before loading it. Use `export default` in ES modules.
 
+When moving settings from JSON, review the fields and export the object from `jue.config.js` as shown below. If Jue finds only a different `jue.config.*` filename, project loading stops. With both files present, Jue reads `jue.config.js`.
+
 ```js
 module.exports = {
   presets: ["base", "team"],

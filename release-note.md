@@ -1,5 +1,8 @@
-# Honor paused MCP servers in Codex user settings
+# Check project inputs before reporting success
 
-Reapply user settings with the updated Codex Adapter to translate disabled servers to enabled = false in config.toml. Verify the state locally with codex mcp list --json.
+Project preview, apply and check now exit with 1 when the source directory has only a misnamed configuration or lacks project inputs. Review settings and export them from jue.config.js. Projects with original assets in .agents/ or instructions in AGENTS.md can still use those directly.
 
-- ai-jue-adapter-codex@v3.1.5
+The base preset includes updated bilingual guidance for assembling and verifying team presets.
+
+- ai-jue@v3.1.23
+- jue-preset-base@v3.1.23

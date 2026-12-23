@@ -1,3 +1,7 @@
+## [3.1.23] (2026-12-23)
+
+- Use CLI 3.1.23 and include the updated bilingual preset authoring and verification guidance.
+
 ## [3.1.22] (2026-12-22)
 
 - Use CLI 3.1.22 to restore capabilities bundled with locked team presets.

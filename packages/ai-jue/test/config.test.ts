@@ -1,3 +1,6 @@
+import { mkdtempSync, rmdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Use vi.hoisted to define mocks that need to be accessed in vi.mock
@@ -32,8 +35,12 @@ describe('loadConfig', () => {
 
     it('should return empty object if no config found', async () => {
         searchMock.mockResolvedValue(null);
-        const config = await loadConfig();
-        expect(config).toEqual({});
+        const root = mkdtempSync(join(tmpdir(), 'jue-empty-'));
+        try {
+            expect(await loadConfig(root)).toEqual({});
+        } finally {
+            rmdirSync(root);
+        }
     });
 
     it('should fail closed when configuration discovery throws without echoing secrets', async () => {
