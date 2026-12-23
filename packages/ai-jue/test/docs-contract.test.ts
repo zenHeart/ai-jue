@@ -565,6 +565,14 @@ describe("documentation contract", () => {
     );
   });
 
+  it("distinguishes the proposed Hermes migration from the current native lookup", () => {
+    for (const locale of ["", "en"]) {
+      const page = readRepoFile("packages/docs", locale, "developer/rfcs/0023-hermes-mcp-layout.md");
+      for (const marker of ["Proposed", "`mcp.servers`", "`mcp_servers`", "tools/mcp/transport.py", "issues/44"])
+        expect(page).toContain(marker);
+    }
+  });
+
   it("keeps RFC directories symmetric and canonically named", () => {
     expect(listRfcDirectoryFiles("en")).toEqual(listRfcDirectoryFiles("zh"));
     for (const locale of ["zh", "en"] as const) {
