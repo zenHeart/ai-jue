@@ -8,6 +8,8 @@ export interface CapabilitySourceOptions {
   selectedSkills?: ReadonlySet<string>;
   cacheDir?: string;
   fetch?: typeof fetch;
+  /** Runtime-only GitHub token for private github: sources. Never persisted or logged. */
+  githubToken?: string | null;
   /** Timeout in milliseconds for remote archive fetches (default: 30_000). */
   fetchTimeoutMs?: number;
   /** Maximum archive size in bytes for remote fetches (default: 64 MiB). */

@@ -621,6 +621,27 @@ function stringOutput(value: string | Buffer | null | undefined): string {
   return '';
 }
 
+function readGithubToken(options: CapabilitySourceOptions): string | undefined {
+  if (options.githubToken === null) return undefined;
+  const configured = [
+    options.githubToken,
+    process.env.GITHUB_TOKEN,
+    process.env.GH_TOKEN,
+  ].find((value) => typeof value === 'string' && value.trim().length > 0);
+  if (configured) return configured.trim();
+
+  const result = spawnSync('gh', ['auth', 'token', '--hostname', 'github.com'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    timeout: 5_000,
+    maxBuffer: 8 * 1024,
+    env: { ...process.env, GH_PROMPT_DISABLED: '1' },
+  });
+  if (result.status !== 0 || result.error) return undefined;
+  const token = stringOutput(result.stdout).trim();
+  return token.length > 0 ? token : undefined;
+}
+
 function npmCommands(): SpawnCommand[] {
   if (process.platform !== 'win32') return [{ command: 'npm', argsPrefix: [] }];
   const commands: SpawnCommand[] = [
@@ -775,19 +796,36 @@ async function resolveGithub(
     DEFAULT_MAX_ARCHIVE_BYTES,
     'maxArchiveBytes',
   );
+  const githubToken = readGithubToken(options);
+  const requestUrl = githubToken
+    ? `https://api.github.com/repos/${repository}/tarball/${encodeURIComponent(revision)}`
+    : `https://codeload.github.com/${repository}/tar.gz/${encodeURIComponent(revision)}`;
+  const headers: Record<string, string> | undefined = githubToken
+    ? {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${githubToken}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+    }
+    : undefined;
   const signal = AbortSignal.timeout(timeoutMs);
   const response = await awaitWithAbort(
     fetchImpl(
-      `https://codeload.github.com/${repository}/tar.gz/${encodeURIComponent(revision)}`,
-      { method: 'GET', redirect: 'error', signal },
+      requestUrl,
+      { method: 'GET', redirect: githubToken ? 'follow' : 'error', signal, ...(headers ? { headers } : {}) },
     ),
     signal,
     timeoutMs,
   );
   if (response.status === 404) {
+    throw new Error(githubToken
+      ? 'Unable to fetch github: Capability archive (404). Check GitHub authorization and the pinned ref.'
+      : 'Unable to fetch github: Capability archive (404). Check public repository visibility and ref. ' +
+        'For private sources use an installed npm: dependency or an authorized file: checkout.');
+  }
+  if (githubToken && (response.status === 401 || response.status === 403)) {
     throw new Error(
-      'Unable to fetch github: Capability archive (404). Check public repository visibility and ref. ' +
-      'For private sources use an installed npm: dependency or an authorized file: checkout.',
+      `Unable to fetch github: Capability archive (${response.status}). GitHub authorization was rejected. ` +
+      'Set GITHUB_TOKEN or GH_TOKEN, or sign in with gh auth login.',
     );
   }
   if (!response.ok) {
