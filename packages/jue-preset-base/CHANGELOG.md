@@ -1,3 +1,7 @@
+## [3.1.26] (2026-12-23)
+
+- Use CLI 3.1.26 and check metadata and rule scope when capturing a project.
+
 ## [3.1.25] (2026-12-23)
 
 - Use CLI 3.1.25 and compare attachment paths and contents after capture and application. Clarify the target choices for a single skill.

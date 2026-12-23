@@ -1,8 +1,8 @@
-# Preserve skill attachments when reusing a captured project
+# Preserve rule, command and subagent metadata during capture
 
-Project and preset skills now carry `package.json` and `source.tgz` beside `SKILL.md` through capture and reapplication. This also covers skill subdirectories selected with `path`. Standalone source roots keep those names for the package manifest and archive.
+`jue init --from` now preserves `files`, `references`, `scripts` and `assets` in rule, command and subagent frontmatter. It also reports conflicts when only these fields differ. Skill attachments continue to use separate files.
 
-Review the contents of these files before sharing a skill. For existing projects, run `jue apply --adapter workbuddy --dry-run` with your target, review additions, then apply and compare the files with the originals. The base preset includes these checks in both languages.
+For older captures, keep the originals. Preview again with `jue init --from claude --dry-run` using your source Adapter. Compare the metadata and reconcile conflicts before saving. The base preset includes bilingual checks for rule scope and metadata.
 
-- ai-jue@v3.1.25
-- jue-preset-base@v3.1.25
+- ai-jue@v3.1.26
+- jue-preset-base@v3.1.26

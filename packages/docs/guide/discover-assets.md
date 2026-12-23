@@ -42,6 +42,8 @@ npx jue apply --from claude --adapter codex --dry-run
 
 第一次预览列出可收录的文件和冲突，第二次列出 Codex 待变更的文件。只有根目录 `CLAUDE.md` 时，检查预览中的 `AGENTS.md`。写入后，选一句原文在目标文件里核对。项目指令和 `@文件` 引用应位于项目内。遇到越界提示时，将可共享的内容整理成项目内文件并更新引用。已有插件清单或根目录插件组件时，先核对预览是否选中了预期来源。
 
+规则只适用于部分文件时，收录后先核对适用范围。例如，比较 `.claude/rules/evidence.md` 中的 `paths` 和 `.agents/rules/evidence.md` 中的 `globs`。命令和子 Agent 也要核对正文和文件顶部的 YAML 字段。即使只有字段不同，也先保留两份原件，确认取舍后再收录。
+
 如果项目用 `extensions` 指定了可信包，请把来源和目标都列进去。上面的预览用到 `ai-jue-adapter-claude` 和 `ai-jue-adapter-codex`。迁移自定义能力时，先确认目标提供对应映射，写入后再核对实际字段。详见[扩展选择](../reference/extension-api.md)。
 
 在 `--from` 后填写一个来源名称，例如 `--from claude`。首次收录时，如果项目已有不同的 `AGENTS.md`，先比较两份指令并保留需要的内容。解决冲突后再运行收录命令创建 `jue.config.js`。

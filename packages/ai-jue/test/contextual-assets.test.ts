@@ -441,6 +441,28 @@ describe("selected skill lifecycle", () => {
     expect(fs.readFileSync(captured)).toEqual(before);
     expect(fs.readFileSync(command, "utf8")).toContain("Report the handoff marker.");
   }, 30000);
+  it("captures Claude rule scope and stops on a metadata-only change before writing other assets", () => {
+    const rule = path.join(project, ".claude/rules/evidence.md");
+    const captured = path.join(project, ".agents/rules/evidence.md");
+    const args = ["init", "--from", "claude", "--adapter", "workbuddy", "--yes"];
+    const body = "---\npaths: ['src/**']\nfiles: [receipt.md]\n---\nCheck the receipt.";
+    write(rule, body);
+    invoke(args);
+    const previous = fs.readFileSync(captured, "utf8");
+    expect(previous).toContain("globs:");
+    expect(previous).toContain("receipt.md");
+    invoke(["apply", "--adapter", "workbuddy"]);
+    const target = fs.readFileSync(path.join(project, ".codebuddy/rules/evidence.md"), "utf8");
+    expect(target).toContain("paths:");
+    expect(target).toContain("src/**");
+    expect(target).toContain("receipt.md");
+
+    write(rule, body.replace("receipt.md", "other.md"));
+    write(path.join(project, ".claude/commands/record.md"), "Record marker");
+    expect(invoke(args, 1)).toContain(".agents/rules/evidence.md");
+    expect(fs.readFileSync(captured, "utf8")).toBe(previous);
+    expect(fs.existsSync(path.join(project, ".agents/commands/record.md"))).toBe(false);
+  }, 30000);
   it("keeps Skill attachments through capture and project reapplication", () => {
     const source = path.join(project, ".claude/skills/handoff");
     const captured = path.join(project, ".agents/skills/handoff");

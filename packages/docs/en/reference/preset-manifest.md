@@ -8,7 +8,7 @@ A Preset is a declarative Capability package, conventionally named
   "name": "jue-preset-team",
   "version": "1.0.0",
   "files": ["AGENTS.md", "skills", "capabilities"],
-  "dependencies": { "jue-preset-base": "^3.1.25" },
+  "dependencies": { "jue-preset-base": "^3.1.26" },
   "ai": {
     "presets": ["base"],
     "capabilities": {
@@ -69,6 +69,8 @@ directory structure is needed. One `<id>` within a Capability type uses exactly
 one mode. Markdown frontmatter becomes Canonical metadata and the body becomes
 Capability content; a hook body becomes `script`. Pair a language variant named
 `<id>.<language>.md` with `<id>.md`.
+
+When capturing rules, commands and subagents, Jue keeps `files`, `references`, `scripts` and `assets` from the source Adapter as Markdown metadata. For skills, those keys describe [attachment files](../specs/canonical-model.md). Check how the target Adapter maps each field before relying on it in a client.
 
 Presets contain no Extension entrypoint, install state, credential, user state,
 or target Plugin runtime code.

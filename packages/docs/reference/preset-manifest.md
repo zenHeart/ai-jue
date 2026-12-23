@@ -8,7 +8,7 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
   "name": "jue-preset-team",
   "version": "1.0.0",
   "files": ["AGENTS.md", "skills", "capabilities"],
-  "dependencies": { "jue-preset-base": "^3.1.25" },
+  "dependencies": { "jue-preset-base": "^3.1.26" },
   "ai": {
     "presets": ["base"],
     "capabilities": {
@@ -67,6 +67,8 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
 同一类型内的一个 `<id>` 只能选择一种模式。Markdown frontmatter 写入 Canonical
 元数据，正文写入 Capability 内容；hook 正文写入 `script`。语言变体使用
 `<id>.<language>.md`，并与 `<id>.md` 配对。
+
+收录规则、命令和子 Agent 时，来源适配器读出的 `files`、`references`、`scripts`、`assets` 字段保存在 Markdown 顶部的元数据中。在技能中，这些字段描述[附件文件](../specs/canonical-model.md)。在客户端使用前，核对目标适配器对这些字段的映射。
 
 Preset 不包含 Extension 入口、安装状态、凭据、用户配置或目标 Plugin 运行时代码。
 `package.json` 是 Preset 的包与配置入口。为保持数据与可执行代码的信任边界，
