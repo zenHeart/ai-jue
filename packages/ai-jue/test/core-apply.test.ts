@@ -11,6 +11,7 @@ import {
 } from "ai-jue-core";
 import {
   collectCapabilityWarnings,
+  executePrepared,
   prepareCoreAdapter,
   resolveAdapterWriteContext,
   runCoreAdapter,
@@ -421,7 +422,41 @@ describe("runCoreAdapter apply scope", () => {
     expect(result).toBe(expected);
     expect(read).toHaveBeenCalledWith(expect.objectContaining({ artifactRoot: root, scope: "project" }));
     if (expected !== 0) expect(errors.mock.calls.flat().join(" ")).toContain("neutral/badge");
-    expect(fs.readdirSync(root)).toEqual(writes ? ["notes.md"] : []);
+    expect(fs.readdirSync(root)).toEqual(writes && expected === 0 ? ["notes.md"] : []);
+  });
+
+  it("rolls back an otherwise successful target when another target fails Extension readback", async () => {
+    const first = tempRoot("jue-extension-first-");
+    const second = tempRoot("jue-extension-second-");
+    const registry = new CapabilityRegistry([{
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type: "neutral/badge", version: "1.0.0",
+        schema: { parse: value => value },
+        load: async () => "new",
+        merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const good = fakeAdapter({
+      read: async () => ({ extensions: { neutral: { badge: "new" } } }),
+      write: async () => [change("project")],
+    });
+    const bad = fakeAdapter({
+      read: async () => ({}),
+      write: async () => [change("project")],
+    });
+    const plans = await Promise.all([
+      prepareCoreAdapter(good, config, first, { registry }),
+      prepareCoreAdapter(bad, config, second, { registry }),
+    ]);
+    const results = await executePrepared(plans);
+    expect(results.map(result => result.status)).toEqual(["rolled-back", "rolled-back"]);
+    expect(fs.readdirSync(first)).toEqual([]);
+    expect(fs.readdirSync(second)).toEqual([]);
   });
 
   it("keeps a converged check successful when native confirmation is unavailable", async () => {

@@ -544,7 +544,7 @@ async function runTransactionalAdapterList(
 
   let results: ExecutionResult[];
   try {
-    results = executePrepared(prepared, Boolean(coreOptions.dryRun || coreOptions.check));
+    results = await executePrepared(prepared, Boolean(coreOptions.dryRun || coreOptions.check));
   } catch (error) {
     logger.error(pc.red(error instanceof Error ? error.message : String(error)));
     process.exitCode = 1;

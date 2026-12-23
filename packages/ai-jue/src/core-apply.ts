@@ -6,7 +6,6 @@ import os from "os";
 import path from "path";
 import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import {
-  applyExecution,
   applyExecutionBatch,
   assertConfirmation,
   checkExecution,
@@ -577,26 +576,13 @@ export async function runPreparedCoreAdapter(
     return exitCode;
   }
 
-  const result =
-    appliedResult ?? (prepared.planReceipts
-      ? executePrepared([prepared])[0]
-      : applyExecution(artifactRoot, changes, { expectedScope: scope }));
-  if (result.status === "no-change" && !(await checkExtensionReadback(prepared))) {
-    process.exitCode = 1;
-    return 1;
-  }
+  const result = appliedResult ?? (await executePrepared([prepared]))[0];
   reportPlan(adapterName, result, result.status === "applied" ? "applied" : "planned");
   if (result.status === "rolled-back") {
     logger.error(
       pc.red(t("commands.apply.core.rolled_back", { name: adapterName, message: result.error ?? "" })),
     );
   } else if (result.status === "applied" || result.status === "no-change") {
-    // A write may cover only a subset of requested capabilities. Report actual
-    // writes above, but do not report successful synchronization without readback.
-    if (result.status === "applied" && !(await checkExtensionReadback(prepared))) {
-      process.exitCode = 1;
-      return 1;
-    }
     const confirmation = await confirmTarget(adapter, result.results, {
       ...confirmContext,
     });
@@ -631,7 +617,7 @@ function checkSharedInstructions(plans: PreparedCoreAdapter[]): void {
 
 /** Validate the same physical paths for previews, checks and writes. Keep each
  * target's original changes for its own read-only report. */
-export function executePrepared(plans: PreparedCoreAdapter[], readOnly = false): ExecutionResult[] {
+export async function executePrepared(plans: PreparedCoreAdapter[], readOnly = false): Promise<ExecutionResult[]> {
   checkSharedInstructions(plans);
   const seen = new Map<string, ArtifactChange>();
   const unique = (root: string, changes: ArtifactChange[]) => changes.filter(change => {
@@ -663,7 +649,18 @@ export function executePrepared(plans: PreparedCoreAdapter[], readOnly = false):
     }
     entries.push({ ...receipt, changes: unique(receipt.root, receipt.changes) });
   }
-  const batch = applyExecutionBatch([...backups, ...entries]);
+  const batch = await applyExecutionBatch([...backups, ...entries], async () => {
+    // Keep all snapshots, including receipt writes, until every target has
+    // demonstrated Canonical convergence. This is not native confirmation.
+    for (const plan of plans) {
+      if (!(await checkExtensionReadback(plan))) {
+        throw new Error("Extension capability readback failed");
+      }
+    }
+  });
+  if (batch.length && batch.every(result => result.status === "rolled-back")) {
+    return batch.slice(backups.length, backups.length + plans.length);
+  }
   for (const [index, backup] of backups.entries()) {
     if (!["applied", "no-change"].includes(batch[index].status))
       throw new Error("Could not back up the starter. Review " + backup.root);

@@ -528,6 +528,40 @@ describe('applyExecution', () => {
 });
 
 describe('applyExecutionBatch', () => {
+  it('retains snapshots across asynchronous verification and rolls back all roots', async () => {
+    const firstRoot = tempDir();
+    const secondRoot = tempDir();
+    fs.writeFileSync(path.join(firstRoot, 'notes.md'), 'original');
+    const results = await applyExecutionBatch([
+      {
+        root: firstRoot,
+        changes: [createChange({
+          kind: 'update', beforeHash: hashArtifactContent('original'),
+          content: 'changed', afterHash: hashArtifactContent('changed'),
+        })],
+      },
+      { root: secondRoot, changes: [createChange()] },
+    ], async () => {
+      await Promise.resolve();
+      expect(fs.readFileSync(path.join(firstRoot, 'notes.md'), 'utf8')).toBe('changed');
+      expect(fs.readFileSync(path.join(secondRoot, 'notes.md'), 'utf8')).toBe('hello');
+      throw new Error('verification failed');
+    });
+    expect(results.every(result => result.status === 'rolled-back' && result.error === 'verification failed')).toBe(true);
+    expect(fs.readFileSync(path.join(firstRoot, 'notes.md'), 'utf8')).toBe('original');
+    expect(fs.existsSync(path.join(secondRoot, 'notes.md'))).toBe(false);
+  });
+
+  it('commits when asynchronous verification succeeds', async () => {
+    const root = tempDir();
+    const results = await applyExecutionBatch([{ root, changes: [createChange()] }], async () => {
+      await Promise.resolve();
+      expect(fs.readFileSync(path.join(root, 'notes.md'), 'utf8')).toBe('hello');
+    });
+    expect(results[0].status).toBe('applied');
+    expect(fs.readFileSync(path.join(root, 'notes.md'), 'utf8')).toBe('hello');
+  });
+
   it('rolls back every root when a later target fails', () => {
     const firstRoot = tempDir();
     const secondRoot = tempDir();
