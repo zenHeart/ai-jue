@@ -1,6 +1,6 @@
 # 一句话装好 Jue
 
-> 从旧版升级到 3.0 前，先备份原件并停用原同步任务。只想在一个项目中使用时，参阅[项目入门](./getting-started.md)。
+> 从旧版升级到 3.2 前，先备份原件并停用原同步任务。只想在一个项目中使用时，参阅[项目入门](./getting-started.md)。
 
 打开 Codex、Claude Code 或 Grok Build，在任意目录粘贴下面整段。你可以从空目录开始，无需先建项目或登录 GitHub。
 
@@ -10,9 +10,11 @@
 
 脚本复用已有 Node.js 和 npm，缺失时从 Node.js 官网下载并校验用户专用运行时。命令安装在 `~/.ai-jue/bin`，Codex 和 Grok Build 共用 `~/.agents/skills`，Claude Code 使用 `~/.claude/skills`。重复运行会跳过相同技能，保留有差异的文件供比较。
 
+**从 3.1 升级时出现 `complete attachment list`**，请先停止安装，保留原有技能目录和管理记录。即使你没有编辑过文件，旧版技能也可能多出附件。用 `jue --version` 核对仍在使用的版本。若仍为 3.1.x，继续使用旧版，等确认附件如何迁移后再升级。
+
 **终端能显示版本，新会话却找不到技能时**，请允许安装器写入用户技能目录。若当前会话无法申请权限，在自己的终端用同一 Agent 的[安装命令](#terminal)再运行一次。
 
-**怎样确认附件齐全？** 安装器会用所装基础预设复查入口和附件。例如，安装时选了 Codex 和中文，运行下面的命令只检查文件。
+**怎样确认附件齐全？** 安装器会用所装基础预设复查入口和附件。如果安装时选了 Codex，用下面的命令只读检查文件。
 
 ```bash
 jue apply --base-skills --scope user --adapter codex --check
@@ -64,6 +66,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 已有 npm 项目可以只安装基础预设，预览后去掉 `--dry-run`。
 
 ```bash
-npm install -D jue-preset-base@4.0.0
+npm install -D jue-preset-base@3.2.0
 npx jue apply --base-skills --adapter codex --dry-run
 ```

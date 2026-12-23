@@ -1,6 +1,6 @@
 # Set up Jue with one prompt
 
-> Before upgrading to 3.0, back up originals and stop existing sync jobs. For a single project, follow the [project guide](./getting-started.md).
+> Before upgrading to 3.2, back up originals and stop existing sync jobs. For a single project, follow the [project guide](./getting-started.md).
 
 Open Codex, Claude Code or Grok Build in any folder and paste the entire prompt. You can start with an empty directory and no GitHub account.
 
@@ -10,9 +10,11 @@ Open Codex, Claude Code or Grok Build in any folder and paste the entire prompt.
 
 The script reuses compatible Node.js and npm or downloads and verifies a private runtime from Node.js. Jue lives in `~/.ai-jue/bin`. Codex and Grok Build share `~/.agents/skills`. Claude Code uses `~/.claude/skills`. Reruns skip identical skills and preserve differences for comparison.
 
+**If an upgrade from 3.1 reports `complete attachment list`**, stop and keep your existing skill directory and management records intact. An unedited installation can contain extra attachments. Run `jue --version` to see which version is active. If it still reports 3.1.x, keep using that version until you have a migration plan for those files.
+
 **If the terminal shows a version but the skill is missing**, allow the installer to write to your user skill directory. If the session cannot request access, run the [terminal installer](#terminal) for the same Agent in your own terminal.
 
-**How do I verify the attachments?** The installer checks the entry point and attachments against the installed base preset. For a read-only check of an English installation in Codex, run the following command.
+**How do I verify the attachments?** The installer checks the entry point and attachments against the installed base preset. For a read-only check in Codex, run the following command.
 
 ```bash
 jue apply --base-skills --scope user --adapter codex --check
@@ -64,6 +66,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 In an existing npm project install the base preset alone. Review the plan and remove `--dry-run` to apply.
 
 ```bash
-npm install -D jue-preset-base@4.0.0
+npm install -D jue-preset-base@3.2.0
 npx jue apply --base-skills --adapter codex --dry-run
 ```

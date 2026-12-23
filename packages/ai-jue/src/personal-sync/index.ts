@@ -546,7 +546,7 @@ async function syncLocked(argv: Arguments, job?: string): Promise<void> {
     const version = await incoming(state);
     const touched = assertTrusted(state, version, argv["trust-revision"]);
     const generator = JSON.stringify([require("../../package.json").version, process.versions.node,
-      state.targets, state.selected, process.env.AI_JUE_LANG]);
+      state.targets, state.selected]);
     const incremental = touched && generator === state.generator && !argv.publish && !argv.restore && !argv.compare && !argv["accept-remote"];
     const affected = incremental ? new Set([...touched, ...(state.retry ?? []).map(key => key.split("/")[1])]) : undefined;
     if (affected && state.selected.length) {

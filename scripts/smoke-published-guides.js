@@ -249,7 +249,7 @@ function verifyTeamPreset() {
 function verifyCapturedProvider() {
   const root = path.join(tmp, "captured-client");
   put(path.join(root, "provider/package.json"), JSON.stringify({
-    name: "team-provider", version: "1.0.0", main: "index.cjs", peerDependencies: { "ai-jue-core": "^4.0.0" },
+    name: "team-provider", version: "1.0.0", main: "index.cjs", peerDependencies: { "ai-jue-core": "^3.0.0" },
   }));
   fs.symlinkSync(path.join(project, "node_modules"), path.join(root, "node_modules"), "dir");
   put(path.join(root, "provider/index.cjs"), `

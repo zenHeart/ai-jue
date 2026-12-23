@@ -1,6 +1,6 @@
-## [4.0.0] (2026-12-23)
+## [3.2.0] (2026-12-23)
 
-- Breaking change. Use Core 4 and preserve full dotted IDs and original content. Official assets use standard English files.
+- Remove the optional asset language fields from the capability loader and Adapter write contexts. Update extensions that read those fields.
 
 ## [3.1.7] (2026-12-22)
 

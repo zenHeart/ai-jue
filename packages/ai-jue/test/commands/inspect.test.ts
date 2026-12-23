@@ -242,7 +242,7 @@ describe("inspect handler configuration failures", () => {
         name: "jue-extension-config-guard",
         version: "1.0.0",
         main: "index.js",
-        peerDependencies: { "ai-jue-core": "^4.0.0" },
+        peerDependencies: { "ai-jue-core": "^3.0.0" },
       }),
     );
     fs.writeFileSync(

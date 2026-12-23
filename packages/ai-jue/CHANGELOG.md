@@ -1,6 +1,6 @@
-## [4.0.0] (2026-12-23)
+## [3.2.0] (2026-12-23)
 
-- Breaking change. Use Core 4 and preserve full dotted IDs and original content. Official assets use standard English files.
+- Preserve dotted IDs and attachments. Remove language selection from CLI commands, configuration and loaders. Update scripts that supplied these options.
 
 ## [3.1.26] (2026-12-23)
 
