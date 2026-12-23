@@ -565,6 +565,15 @@ describe("documentation contract", () => {
     );
   });
 
+  it("keeps the proposed dotted ID layout and its reproduction in both locales", () => {
+    for (const locale of ["", "en"]) {
+      const page = readRepoFile("packages/docs", locale, "developer/rfcs/0024-dotted-asset-ids.md");
+      for (const marker of ["Proposed", "issues/44", "method.v2.md", "method.en.md", "method.v2/prompt.md",
+        "jue apply --from claude --adapter workbuddy", "jue init --from claude --adapter workbuddy --yes"])
+        expect(page).toContain(marker);
+    }
+  });
+
   it("keeps RFC directories symmetric and canonically named", () => {
     expect(listRfcDirectoryFiles("en")).toEqual(listRfcDirectoryFiles("zh"));
     for (const locale of ["zh", "en"] as const) {
