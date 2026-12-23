@@ -15,7 +15,7 @@
 
 The current release gate uses `ai-jue@3.2.1` and `ai-jue-core@3.2.0` to verify project and user scope for Antigravity, Codex and Claude. Applying a renamed skill and then an empty skill set retains both names at each scope. `--check` passes after each apply. Dropping a managed attachment from the source causes a conflict and preserves the target. See `user-scope.test.ts`.
 
-With Agy CLI 1.6.1, strict validation passed for both plugin builds. Installation from the reused directory exposed both names. A new empty output directory exposed only the new name. [Check the plugin list and desktop menu separately](../agents/antigravity.md). Desktop discovery remains unverified.
+On 2026-12-23, Agy CLI 1.6.2 passed strict validation for both plugin builds. Installation from the reused directory exposed both names. A new empty output directory exposed only the new name. [Check the plugin list and desktop menu separately](../agents/antigravity.md). Desktop discovery remains unverified.
 
 ## Candidate coverage
 
