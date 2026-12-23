@@ -417,6 +417,30 @@ describe("selected skill lifecycle", () => {
     expect(fs.readFileSync(file, "utf8")).toBe("");
     invoke([...args, "--check"]);
   }, 30000);
+  it("protects captured Agy skills when a preset command maps to the same file", () => {
+    const source = path.join(project, ".claude/skills/review/SKILL.md");
+    const captured = path.join(project, ".agents/skills/review/SKILL.md");
+    const command = path.join(project, ".agents/skills/handoff/SKILL.md");
+    write(source, "---\nname: review\ndescription: Check the team marker\n---\nRead the team marker.");
+    write(path.join(project, ".claude/commands/handoff.md"), "Report the handoff marker.");
+    invoke(["init", "--from", "claude", "--adapter", "antigravity", "--yes"]);
+    const before = fs.readFileSync(captured);
+    const args = ["apply", "--adapter", "antigravity"];
+    for (const flags of [["--dry-run"], []]) {
+      expect(invoke([...args, ...flags], 1)).toMatch(/review.*conflicts with a skill/);
+      expect(fs.readFileSync(captured)).toEqual(before);
+      expect(fs.existsSync(command)).toBe(false);
+    }
+    const config = path.join(project, "jue.config.js");
+    const { presets, ...settings } = require(config);
+    expect(presets).toEqual(["base"]);
+    write(config, "module.exports = " + JSON.stringify(settings));
+    invoke([...args, "--dry-run"]);
+    invoke(args);
+    invoke([...args, "--check"]);
+    expect(fs.readFileSync(captured)).toEqual(before);
+    expect(fs.readFileSync(command, "utf8")).toContain("Report the handoff marker.");
+  }, 30000);
   it("keeps Skill attachments through capture and project reapplication", () => {
     const source = path.join(project, ".claude/skills/handoff");
     const captured = path.join(project, ".agents/skills/handoff");
