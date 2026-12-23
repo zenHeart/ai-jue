@@ -39,6 +39,17 @@ In Grok Build ask it to use the `jue` skill. Run `grok inspect --json` locally t
 | [Compose](./presets.md) | Add a project check to our team preset. Keep its checklist. | Local instructions and shared files |
 | [Sync](./cross-device-sync.md) | Take review to my second computer. Show me what I would share first. | Private repository, revision and scope |
 
+This table starts with the most common skill workflow. The same preview, apply and read-back path covers the other capabilities:
+
+| Reuse problem | Capability to choose | Check first |
+| --- | --- | --- |
+| Every session needs the project boundaries | Project context | Read-back text and source |
+| Every change must follow one constraint | Rule | Target path and degradation warning |
+| A fixed workflow should start with one phrase | Command | Trigger and generated output |
+| A task needs an independent reviewer | Subagent | Role entry point and permission boundary |
+| A session or tool event needs an automatic action | Hook | Event, script risk and target configuration |
+| An Agent needs an external service | MCP | Service address, permissions and local credential boundary |
+
 After reusing a skill, open Codex in a second project. Select `review` and ask it to read a harmless line from the checklist. Compare it to the original. For troubleshooting see [included skills](../ecosystem/presets.md) and [Agent discovery paths](./agent-quickstarts.md).
 
 ## Install from a terminal {#terminal}

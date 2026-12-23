@@ -9,9 +9,22 @@ A teammate runs a handoff command in Claude Code. You need the same rule, review
 
 An [Extension](../developer/extensions.md) can add an adapter or register a namespaced capability with a schema, loader and merge behavior. Check which adapters actually consume it before sharing a preset.
 
-## How one skill travels
+## What Jue can manage
 
-1. [Discover](./discover-assets.md) · Locate a project or personal skill and preview the destination files.
-2. [Capture](./migration.md) · Keep long-lived assets in `.agents/` for review alongside code. For a quick trial, [convert directly](./getting-started.md).
-3. [Compose](./presets.md) · Package related assets as a preset. Local directories and published npm packages share a schema, so projects can supply just their differences.
-4. [Verify](./agent-quickstarts.md) · An adapter translates between Jue’s shared format and one Agent’s native files. Check the diff, then verify the skill and its references in the target session.
+| What you want to reuse | Capability | Check first |
+| --- | --- | --- |
+| Project boundaries every session needs | Project context | A fresh session reads the project requirements |
+| Constraints every change must follow | Rules | Target path and degradation warning |
+| A fixed workflow triggered by one phrase | Commands | Trigger and generated result |
+| Repeatable steps and checklists | Skills and attachments | Body, references and source identity |
+| A task that needs an independent role | Subagents | Role entry point and permission boundary |
+| An automatic action on an event | Hooks | Event, script risk and target configuration |
+| An external service an Agent can call | MCP | Service address, permissions and credential boundary |
+
+## How a capability travels
+
+1. [Discover](./discover-assets.md) · Locate the originals and attachments in a project or user directory and preview the destination files.
+2. [Capture](./migration.md) · Keep a long-lived capability in its appropriate directory for review alongside code. For a quick trial, [convert directly](./getting-started.md).
+3. [Compose](./presets.md) · Package related capabilities as a preset. Local directories and published npm packages share a schema, so projects can supply just their differences.
+4. [Adapt](./local-preset-development.md) · An adapter translates between Jue’s shared format and each Agent’s native files. Preview each target and its degradation warnings.
+5. [Verify](./agent-quickstarts.md) · Check the diff and source first, then verify that the target session actually reads the capability.
