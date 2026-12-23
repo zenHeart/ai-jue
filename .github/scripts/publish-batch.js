@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { registryVersion } = require('./wait-for-registry');
 const path = require('path');
 const { execSync } = require('child_process');
 
@@ -81,20 +82,7 @@ function parseReleaseNote(noteContent) {
   return items;
 }
 
-function npmVersionExists(pkg, version) {
-  const res = run(`npm view ${pkg}@${version} version --json`, { stdio: 'pipe' });
-  if (!res) return false;
-  try {
-    const parsed = JSON.parse(res);
-    if (typeof parsed === 'string') return parsed === version;
-    if (Array.isArray(parsed)) return parsed.includes(version);
-    return false;
-  } catch {
-    return String(res).trim() === version;
-  }
-}
-
-function main() {
+async function main() {
   const batchTag = parseBatchTagFromEnv();
   const releaseItems = process.env.RELEASE_ITEMS;
   let items;
@@ -111,6 +99,13 @@ function main() {
     process.stdout.write('No release plan found. Skipping.\n');
     return;
   }
+  await publishBatch(items, fetch, (cwd) => {
+    run('npm publish --access public --verbose', { cwd, stdio: 'inherit' });
+  });
+}
+
+// Validate the entire batch before the first irreversible upload.
+async function publishBatch(items, request, upload) {
   if (items.length === 0) {
     throw new Error('release-note.md contains no publish items.');
   }
@@ -118,6 +113,7 @@ function main() {
   const pkgMap = loadPkgMap();
   step(`Packages to process: ${items.length}`);
 
+  const pending = new Map();
   for (const item of items) {
     const found = pkgMap.get(item.name);
     if (!found) {
@@ -126,7 +122,7 @@ function main() {
     const pkgDir = path.join(PACKAGES_DIR, found.dir);
 
     step(`\n📦 ${item.name}@${item.version}`);
-    const pkgJson = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
+    const pkgJson = found.pkg;
     if (pkgJson.version !== item.version) {
       throw new Error(
         `Version mismatch for ${item.name}. release-note: ${item.version}, package.json: ${pkgJson.version}`
@@ -138,24 +134,25 @@ function main() {
       continue;
     }
 
-    let exists = false;
-    try {
-      exists = npmVersionExists(item.name, item.version);
-    } catch {
-      exists = false;
-    }
-
-    if (exists) {
+    if (await registryVersion(item, request)) {
       process.stdout.write(`✅ Already published, skipping: ${item.name}@${item.version}\n`);
       continue;
     }
+    pending.set(pkgDir, item);
+  }
 
+  for (const [pkgDir, item] of pending) {
     process.stdout.write(`Publishing: ${item.name}@${item.version}\n`);
-    run('npm publish --access public --verbose', { cwd: pkgDir, stdio: 'inherit', env: { ...process.env } });
+    await upload(pkgDir);
     process.stdout.write(`✅ Published: ${item.name}@${item.version}\n`);
   }
 }
 
-if (require.main === module) main();
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
 
-module.exports = { normalizeExecOutput };
+module.exports = { normalizeExecOutput, publishBatch };

@@ -46,10 +46,10 @@ jobs:
       # Pages and Release start together. Keep the previous installers live
       # until the versions referenced by this release are downloadable.
       - name: Wait for npm packages before publishing the guides
-        timeout-minutes: 12
+        timeout-minutes: 22
         run: |
           items=$(node .github/scripts/parse-release-note.js release-note.md)
-          RELEASE_ITEMS="$items" node .github/scripts/wait-for-registry.js
+          RELEASE_ITEMS="$items" node .github/scripts/wait-for-registry.js --include-publish
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

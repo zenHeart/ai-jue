@@ -67,6 +67,10 @@ Use an isolated test account. On macOS and Linux, add `--native` to check skill 
 
 ## Registry packages and three devices
 
+Before uploading, the workflow checks local versions and npm install metadata for the whole batch. It skips versions already published. If a lookup fails or metadata is invalid, resolve the error before retrying. After a partial upload, verify the versions and provenance on npm first.
+
+Pages starts alongside the release workflow. It allows about 20 minutes for release checks and npm propagation combined. The separate post-publish check allows about 10 minutes. Each version must appear in install metadata and its archive must be available. If Pages times out, keep the current site live. Verify the intended commit and packages, then rerun only the failed jobs.
+
 1. After upload, a separate release job runs `node scripts/smoke-published-guides.js` to install the npm versions specified in each workspace’s `package.json`. Match each entry under `Registry packages` to a `Verified` line and check that the bilingual walkthrough passes. If it fails, check registry availability and logs before retrying the verification job. Verify digests and provenance separately.
 2. Follow the homepage prompt twice in isolated macOS, Windows and Linux accounts. Check discovery from a different directory. Record Windows native shell and restricted tools separately.
 3. Promote a project skill to user scope. Publish only authorized assets. Receive on another device and capture into a project. Check name collisions, differing attachments and local edits.
