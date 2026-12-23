@@ -116,6 +116,10 @@ const resources = {
               "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) skipped for this target)",
             capability_unsupported_error:
               "target={{target}} cannot apply unsupported capabilities: {{capabilities}}",
+            extension_check_unverified:
+              "target={{target}} cannot verify requested Extension capabilities by readback: {{capabilities}}",
+            extension_check_read_failed:
+              "target={{target}} could not read back requested Extension capabilities: {{capabilities}}",
           },
           loaded_config: "Loaded user config.",
           finished: "✨ Apply command finished.",
@@ -297,6 +301,10 @@ const resources = {
               "target={{target}} capability={{capability}} level={{level}}（已为该目标跳过 {{count}} 项能力）",
             capability_unsupported_error:
               "target={{target}} 无法应用不支持的能力：{{capabilities}}",
+            extension_check_unverified:
+              "target={{target}} 无法通过回读验证所请求的 Extension 能力：{{capabilities}}",
+            extension_check_read_failed:
+              "target={{target}} 回读所请求的 Extension 能力失败：{{capabilities}}",
           },
           loaded_config: "已加载用户配置。",
           finished: "✨ Apply 命令执行完毕。",

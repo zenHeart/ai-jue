@@ -4,7 +4,7 @@ import { planAssetReceipts } from "./selected-skills";
 import pc from "picocolors";
 import os from "os";
 import path from "path";
-import { stripVTControlCharacters } from "node:util";
+import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import {
   applyExecution,
   applyExecutionBatch,
@@ -349,6 +349,7 @@ export interface PreparedCoreAdapter {
   changes: ArtifactChange[];
   planReceipts?: (preview: boolean) => ReturnType<typeof planAssetReceipts>;
   capabilityWarnings: CapabilityDegradationWarning[];
+  extensionValues?: CanonicalDocument["extensions"];
   confirmContext: ConfirmContext;
 }
 
@@ -502,8 +503,43 @@ export async function prepareCoreAdapter(
     changes,
     planReceipts,
     capabilityWarnings,
+    extensionValues: projectedCanonical.extensions,
     confirmContext: { artifactRoot, scope, artifactKind },
   };
+}
+
+/**
+ * An empty write plan alone does not establish convergence for an Extension
+ * capability: a target can silently ignore a value it cannot convert.
+ * Verify only the requested entries through the existing Canonical read contract.
+ */
+async function checkExtensionReadback(prepared: PreparedCoreAdapter): Promise<boolean> {
+  const requested = Object.entries(prepared.extensionValues ?? {}).flatMap(([namespace, values]) =>
+    Object.entries(values).map(([name, value]) => ({ namespace, name, value })),
+  );
+  if (!requested.length) return true;
+
+  let observed: CanonicalDocument;
+  try {
+    observed = await prepared.adapter.read(prepared.confirmContext);
+  } catch {
+    // Do not print target data or an arbitrary Extension error containing it.
+    logger.error(pc.red(t("commands.apply.core.extension_check_read_failed", {
+      target: prepared.adapterName,
+      capabilities: requested.map(({ namespace, name }) => `${namespace}/${name}`).join(", "),
+    })));
+    return false;
+  }
+  const mismatched = requested.filter(({ namespace, name, value }) => {
+    const actual = observed.extensions?.[namespace];
+    return !actual || !Object.prototype.hasOwnProperty.call(actual, name) || !isDeepStrictEqual(actual[name], value);
+  });
+  if (!mismatched.length) return true;
+  logger.error(pc.red(t("commands.apply.core.extension_check_unverified", {
+    target: prepared.adapterName,
+    capabilities: mismatched.map(({ namespace, name }) => `${namespace}/${name}`).join(", "),
+  })));
+  return false;
 }
 
 /**
@@ -522,6 +558,10 @@ export async function runPreparedCoreAdapter(
     if (migration?.backups.length)
       reportPlan(adapterName, checkExecution(migration.root, migration.backups, migration.options));
     const result = checkExecution(artifactRoot, [...changes, ...(migration?.removals ?? [])], { expectedScope: scope });
+    if (options.check && result.status === "no-change" && !(await checkExtensionReadback(prepared))) {
+      process.exitCode = 1;
+      return 1;
+    }
     reportPlan(adapterName, result);
     // A preview alone is informational. An explicit check must still report drift.
     if (!options.check) {

@@ -5,6 +5,7 @@ import { stripVTControlCharacters } from "node:util";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   hashArtifactContent,
+  CapabilityRegistry,
   type Adapter,
   type ArtifactChange,
 } from "ai-jue-core";
@@ -17,6 +18,7 @@ import {
 import type { MergedConfig } from "../src/config";
 import { initI18n } from "../src/i18n";
 import { logger } from "../src/logger";
+import { RESOLVED_EXTENSION_CAPABILITIES } from "../src/resolver";
 
 beforeAll(async () => {
   await initI18n("en");
@@ -387,6 +389,39 @@ describe("runCoreAdapter apply scope", () => {
     });
     expect(messages).toContain("fake: applied 1 change(s):");
     expect(messages).not.toContain("fake: 1 change(s) would be written:");
+  });
+
+  it.each([
+    { observed: {}, expected: 1 },
+    { observed: { neutral: { badge: "old" } }, expected: 1 },
+    { observed: { neutral: { badge: "new" } }, expected: 0 },
+  ])("checks requested Extension values against the target read contract: $expected", async ({ observed, expected }) => {
+    const root = tempRoot("jue-extension-check-");
+    const registry = new CapabilityRegistry([{
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type: "neutral/badge", version: "1.0.0",
+        schema: { parse(value) {
+          if (typeof value !== "string") throw Error("expected string");
+          return value;
+        } },
+        load: async () => "new",
+        merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const read = vi.fn(async () => ({ extensions: observed }));
+    const adapter = fakeAdapter({ read });
+    const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const result = await runCoreAdapter(adapter, config, root, { check: true, registry });
+
+    expect(result).toBe(expected);
+    expect(read).toHaveBeenCalledWith(expect.objectContaining({ artifactRoot: root, scope: "project" }));
+    if (expected !== 0) expect(errors.mock.calls.flat().join(" ")).toContain("neutral/badge");
+    expect(fs.readdirSync(root)).toEqual([]);
   });
 
   it("keeps a converged check successful when native confirmation is unavailable", async () => {
