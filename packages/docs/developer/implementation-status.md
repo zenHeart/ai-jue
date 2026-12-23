@@ -37,4 +37,6 @@
 
 ## 待验收
 
-按[路线图](./roadmap.md)核验真实 macOS、Windows、Linux 调度与新会话调用，并单独验证 npm 正式包及来源证明。
+按[路线图](./roadmap.md)核验真实 macOS、Windows、Linux 调度与新会话调用。
+
+2026-12-23 已从 npm registry 核对 `ai-jue@3.2.1`、`ai-jue-core@3.2.0`、`jue-preset-base@3.2.0` 和六个 Adapter 的正式版本、压缩包地址及 SLSA provenance 元数据。三机调度和模型调用不由这项包发布证据代替。
