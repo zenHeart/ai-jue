@@ -2,7 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { CanonicalDocument } from "ai-jue-core";
+import { parseFrontmatter, type CanonicalDocument } from "ai-jue-core";
 import {
   CanonicalWriteConflictError,
   writeCanonicalDocument,
@@ -84,6 +84,33 @@ describe("writeCanonicalDocument", () => {
     ]);
   });
 
+  it("round-trips metadata named like Skill attachments on flat Markdown assets", async () => {
+    const root = tempRoot();
+    const metadata = {
+      files: ["src/*.ts"],
+      references: ["team/checklist.md"],
+      scripts: { verify: "verify-marker" },
+      assets: { guide: "guide-marker" },
+    };
+    const document = {
+      rules: { scope: { ...metadata, content: "Scope marker" } },
+      commands: { handoff: { ...metadata, prompt: "Command marker" } },
+      agents: { verifier: { ...metadata, content: "Agent marker" } },
+    };
+    expect(writeCanonicalDocument(document, root).written).toHaveLength(3);
+    const loaded = await loadAssetsFromDir(path.join(root, ".agents"));
+    expect(loaded.rules?.scope).toMatchObject(document.rules.scope);
+    expect(loaded.commands?.handoff).toMatchObject(document.commands.handoff);
+    expect(loaded.agents?.verifier).toMatchObject(document.agents.verifier);
+    expect(writeCanonicalDocument(document, root).unchanged).toHaveLength(3);
+
+    const changed = { rules: { scope: { ...document.rules.scope, files: ["tests/*.ts"] } } };
+    expect(writeCanonicalDocument(changed, root, { dryRun: true }).conflicts)
+      .toEqual([".agents/rules/scope.md"]);
+    expect(() => writeCanonicalDocument(changed, root)).toThrow(CanonicalWriteConflictError);
+    expect(writeCanonicalDocument(document, root).unchanged).toHaveLength(3);
+  });
+
   it("writes every Canonical capability and nested Skill bundle losslessly", async () => {
     const root = path.join(tempRoot(), "project");
     const result = writeCanonicalDocument(fullDocument(), root);
@@ -92,6 +119,8 @@ describe("writeCanonicalDocument", () => {
     expect(result.written).toContain(".agents/rules/style.md");
     expect(result.written).toContain(".agents/commands/review.md");
     expect(result.written).toContain(".agents/skills/demo/SKILL.md");
+    const entry = fs.readFileSync(path.join(root, ".agents/skills/demo/SKILL.md"), "utf8");
+    expect(parseFrontmatter(entry).attributes).toEqual({ description: "Demo skill" });
     expect(result.written).toContain(".agents/skills/demo/references/guides/start.md");
     expect(result.written).toContain(".agents/skills/demo/scripts/check.js");
     expect(result.written).toContain(".agents/skills/demo/assets/template.txt");

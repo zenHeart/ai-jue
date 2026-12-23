@@ -1,3 +1,7 @@
+## [3.1.26] (2026-12-23)
+
+- Keep files, references, scripts and assets in rule, command and subagent frontmatter during capture. Detect differences in these fields before writing.
+
 ## [3.1.25] (2026-12-23)
 
 - Preserve package.json and source.tgz beside SKILL.md in project and preset skills and subdirectories selected by path. Keep standalone source metadata separate.

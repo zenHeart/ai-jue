@@ -77,12 +77,17 @@ function supportFileBuffer(file: SupportFile, location: string): Buffer {
   return decoded;
 }
 
-function renderMarkdownAsset(asset: Record<string, unknown>, location: string): string {
+/** Only Skill attachments move out of the frontmatter into separate files. */
+function renderMarkdownAsset(
+  asset: Record<string, unknown>,
+  location: string,
+  attachmentKeys: readonly string[] = [],
+): string {
   const body = getAssetText(asset);
   assertSafeText(body, location);
   const attributes = Object.fromEntries(
     Object.entries(asset).filter(([key]) =>
-      !MARKDOWN_BODY_KEYS.has(key) && !SKILL_BUNDLE_KEYS.includes(key as typeof SKILL_BUNDLE_KEYS[number]),
+      !MARKDOWN_BODY_KEYS.has(key) && !attachmentKeys.includes(key),
     ),
   );
   if (Object.keys(attributes).length === 0) return body;
@@ -155,7 +160,7 @@ export function writeCanonicalDocument(
     const skillRoot = `skills/${id}`;
     addFile(
       `${skillRoot}/SKILL.md`,
-      Buffer.from(renderMarkdownAsset(skill, `Canonical skills.${id}`), "utf8"),
+      Buffer.from(renderMarkdownAsset(skill, `Canonical skills.${id}`, SKILL_BUNDLE_KEYS), "utf8"),
       true,
     );
     for (const bundleKey of SKILL_BUNDLE_KEYS) {
