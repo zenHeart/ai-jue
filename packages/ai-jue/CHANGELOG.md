@@ -1,3 +1,7 @@
+## [3.2.1] (2026-12-23)
+
+- Authenticate private `github:` Capability archives with runtime GitHub credentials while keeping tokens out of presets, caches and logs.
+
 ## [3.2.0] (2026-12-23)
 
 - Preserve dotted IDs and attachments. Remove language selection from CLI commands, configuration and loaders. Update scripts that supplied these options.
