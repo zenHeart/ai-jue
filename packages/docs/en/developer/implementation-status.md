@@ -37,4 +37,6 @@ The pre-release build received updates through native schedulers on all three sy
 
 ## Remaining checks
 
-Follow the [roadmap](./roadmap.md) to verify macOS, Windows and Linux scheduling, new Agent sessions and published npm provenance.
+Follow the [roadmap](./roadmap.md) to verify macOS, Windows and Linux scheduling and new Agent sessions.
+
+On 2026-12-23, the npm registry metadata was checked for the published versions, tarball URLs and SLSA provenance of `ai-jue@3.2.1`, `ai-jue-core@3.2.0`, `jue-preset-base@3.2.0` and all six Adapters. This package evidence does not replace the three-device scheduling and model-call checks.
