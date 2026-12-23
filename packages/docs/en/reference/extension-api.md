@@ -14,7 +14,7 @@ members of the returned Adapter. An Extension may contain multiple Adapters.
 Users select a target by Adapter identity, and Core resolves target context,
 Artifact changes, and confirmation per Adapter.
 
-For a multi-Adapter package, select an `apply` target by `package#adapterId` or Adapter metadata alias. A single-Adapter package accepts its package name. For diagnostics and fixtures, use `inspect --extension <package> --adapter <id>`.
+For a multi-Adapter package, select an `apply` target by `package#adapterId` or Adapter metadata alias. A single-Adapter package accepts its package name. For diagnostics and fixtures, use `inspect --extension <package> --adapter <id>`. Choose an Adapter ID, config key or alias that identifies one Adapter in that package.
 
 Suppose your team bundles two Adapters and a shared `team/badge` capability in `team-provider`. Trust the package with `extensions: ["team-provider"]` in `jue.config.js`. Run `jue apply --adapter team-provider#one --adapter team-provider#two --dry-run` to review both targets. Substitute your package name and IDs.
 

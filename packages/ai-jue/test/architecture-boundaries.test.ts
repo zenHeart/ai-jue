@@ -266,7 +266,21 @@ describe("architecture package boundaries", () => {
         }
       }
       const allowedLiteral = findAllowedPolicyLiteral(source, filePath);
-      const tables = findTargetTables(source, targetNames, allowedLiteral ? new Set([allowedLiteral]) : undefined);
+      const allowed = new Set<ts.Node>();
+      if (allowedLiteral) allowed.add(allowedLiteral);
+      // adapter-discovery.test.ts compares every generated alias with the official exports.
+      // Leave all other nested tables and hand-written CLI modules under the same guard.
+      if (filePath.endsWith(path.join("src", "builtin-adapter-bootstrap.ts")) &&
+          allowedLiteral && ts.isArrayLiteralExpression(allowedLiteral)) {
+        for (const entry of allowedLiteral.elements) {
+          if (!ts.isObjectLiteralExpression(entry)) continue;
+          for (const field of entry.properties) {
+            if (ts.isPropertyAssignment(field) && propertyNameText(field.name) === "aliases" &&
+                ts.isArrayLiteralExpression(field.initializer)) allowed.add(field.initializer);
+          }
+        }
+      }
+      const tables = findTargetTables(source, targetNames, allowed);
       expect(
         tables.map((node) => {
           const position = source.getLineAndCharacterOfPosition(node.getStart(source));

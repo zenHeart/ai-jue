@@ -1,5 +1,7 @@
 # Antigravity / Agy
 
+When a project and a personal skill share a name, check `locations` with `jue inspect --assets --adapter agy`, then check which copy the client uses. After migration, follow the relative paths in `SKILL.md` to verify `references/`, `assets/` and `scripts/`. Jue compares attachment contents. The destination environment controls execute permissions. Review scripts first, then use the appropriate interpreter from the skill directory, for example `node scripts/check.js`.
+
 Project files in `.agents/rules/*.md` and `.agents/agents/*.md` can also be originals. Jue records a local baseline for newly generated files and checks it when refreshing the preset. Compare local edits first. Keep older files without a baseline and preview in an empty project or with a separate [configuration source](../guide/configuration-guide.md).
 
 Jue can convert handwritten project files and files captured with `jue init --from claude` in place. Preview the added Agy metadata such as a rule's `trigger`. You can still edit the original afterwards. Separate the sources first if an inline definition or a file in a different output directory has the same name.

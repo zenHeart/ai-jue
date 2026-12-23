@@ -1,8 +1,8 @@
-# Check project inputs before reporting success
+# Inspect assets and fixtures by Adapter alias
 
-Project preview, apply and check now exit with 1 when the source directory has only a misnamed configuration or lacks project inputs. Review settings and export them from jue.config.js. Projects with original assets in .agents/ or instructions in AGENTS.md can still use those directly.
+Use `jue inspect --assets --adapter agy` or `--adapter claude-code` to identify the current Agent in a shared project. The inventory reports `antigravity` or `claude` and reads built-in metadata without running project configuration.
 
-The base preset includes updated bilingual guidance for assembling and verifying team presets.
+For Extension diagnostics and fixture checks, specify a unique Adapter ID, config key or alias within the selected package.
 
-- ai-jue@v3.1.23
-- jue-preset-base@v3.1.23
+- ai-jue@v3.1.24
+- jue-preset-base@v3.1.24

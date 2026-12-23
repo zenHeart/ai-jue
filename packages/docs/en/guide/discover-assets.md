@@ -13,7 +13,9 @@ jue inspect --assets
 jue inspect --assets --sessions
 ```
 
-Use `--adapter codex` to identify the current Agent explicitly. The CLI lists project and home markers and skill names. The skill offers compatibility with other detected Agents. Home writes and remote publication need separate approval.
+When several Agents share a project, run `jue inspect --assets --adapter agy` and check that `active` is `antigravity`. With `--adapter claude-code`, expect `claude`. This inventory locates sources. Preview what the target can use with `apply --dry-run`.
+
+The CLI lists project and home markers and skill names. The skill offers compatibility with other detected Agents. Home writes and remote publication need separate approval.
 
 Session analysis runs locally on request. Codex and Claude Code records are matched by working directory against this project and its subdirectories. With no project match, Jue looks for personal sessions started in the home directory. Other projects and unattributed records are excluded. Results contain scope, counts, predefined topics and potential skill matches. Each client contributes at most 64 files, limited to the first 64 KiB each. `partial` indicates incomplete results.
 

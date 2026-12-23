@@ -1,3 +1,7 @@
+## [3.1.24] (2026-12-23)
+
+- Use CLI 3.1.24 for inventory by Agent alias and include the bilingual guidance for checking the active Agent and attachment paths.
+
 ## [3.1.23] (2026-12-23)
 
 - Use CLI 3.1.23 and include the updated bilingual preset authoring and verification guidance.

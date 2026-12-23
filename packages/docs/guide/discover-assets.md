@@ -13,7 +13,9 @@ jue inspect --assets
 jue inspect --assets --sessions
 ```
 
-`--adapter codex` 可明确当前 Agent。CLI 读取项目和用户目录的标记及技能名称。发现另一个 Agent 的配置时，技能会询问是否一并适配。用户目录写入和远程发布要单独授权。
+项目同时有多套配置时，用 `jue inspect --assets --adapter agy` 指明当前 Agent，检查输出中的 `active` 是否为 `antigravity`。用 `--adapter claude-code` 时，`active` 为 `claude`。这一步只盘点来源，目标能接收哪些能力请看 `apply --dry-run`。
+
+CLI 读取项目和用户目录的标记及技能名称。发现另一个 Agent 的配置时，技能会询问是否一并适配。用户目录写入和远程发布要单独授权。
 
 会话分析只在本机按需进行。根据 Codex 与 Claude Code 记录中的工作目录匹配当前项目及子目录。项目无匹配时查找在主目录启动的个人会话。其他项目和归属不明的记录排除。输出包含范围、计数、预定义主题和技能重名提示。每个客户端最多检查 64 份记录，每份只读取前 64 KiB，`partial` 表示结果可能不全。
 

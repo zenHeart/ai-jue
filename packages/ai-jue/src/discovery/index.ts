@@ -11,9 +11,11 @@ export function hasNativeMarker(root: string, markers: readonly string[]): boole
   return markers.some(marker => !shared.has(marker) && fs.existsSync(path.join(root, marker)));
 }
 
+const agentName = (packageName: string) => packageName.slice("ai-jue-adapter-".length);
+
 export function detectAgents(root: string) {
   const agents = BUILTIN_ADAPTER_BOOTSTRAP.flatMap(({ packageName, discovery }) => {
-    const id = packageName.slice("ai-jue-adapter-".length);
+    const id = agentName(packageName);
     const markers = id === "claude" ? [...discovery, ".claude.json"] : discovery;
     return hasNativeMarker(root, markers) ? [id] : [];
   });
@@ -24,9 +26,15 @@ export function detectAgents(root: string) {
 /** Explicit caller identity wins. An installed client in HOME is only a suggestion. */
 export function activeAgent(project: string[], env: NodeJS.ProcessEnv, explicit?: string) {
   if (explicit) {
-    if (explicit !== "grok" && !BUILTIN_ADAPTER_BOOTSTRAP.some(entry => entry.packageName === "ai-jue-adapter-" + explicit))
-      throw new Error("Unknown built-in Agent.");
-    return explicit;
+    if (typeof explicit !== "string") throw new Error("Select one Agent with --adapter.");
+    const token = explicit.trim().toLowerCase();
+    if (token === "grok") return token;
+    const matches = BUILTIN_ADAPTER_BOOTSTRAP.filter(({ packageName, aliases }) =>
+      agentName(packageName) === token || aliases.some(alias => alias.toLowerCase() === token),
+    );
+    if (!matches.length) throw new Error("Unknown built-in Agent.");
+    if (matches.length > 1) throw new Error("Ambiguous built-in Agent.");
+    return agentName(matches[0].packageName);
   }
   const codex = Boolean(env.CODEX_THREAD_ID || env.CODEX_CI === "1");
   const claude = env.CLAUDECODE === "1";

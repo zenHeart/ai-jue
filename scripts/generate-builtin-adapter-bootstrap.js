@@ -26,9 +26,12 @@ const entries = packageNames.map((packageName) => {
   const entryPath = require.resolve(packageName);
   const packageJson = JSON.parse(fs.readFileSync(findPackageJson(entryPath), 'utf8'));
   const extension = require(packageName).default;
+  const aliases = extension.adapters.flatMap(adapter => [
+    adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? []),
+  ].filter(Boolean));
   const discovery = extension.adapters.flatMap((adapter) => adapter.metadata?.discovery ?? []);
   const skillRoots = extension.adapters.flatMap(adapter => adapter.metadata?.skillRoots ?? []);
-  return { packageName: packageJson.name, discovery: [...new Set(discovery)], skillRoots };
+  return { packageName: packageJson.name, aliases: [...new Set(aliases)], discovery: [...new Set(discovery)], skillRoots };
 });
 
 const output = `/**
@@ -38,6 +41,7 @@ const output = `/**
  */
 export interface BuiltinAdapterBootstrap {
   packageName: string;
+  aliases: readonly string[];
   discovery: readonly string[];
   skillRoots: readonly NonNullable<import('ai-jue-core').AdapterMetadata['skillRoots']>[];
 }

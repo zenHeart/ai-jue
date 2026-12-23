@@ -10,6 +10,7 @@ import workbuddyExtension from "ai-jue-adapter-workbuddy";
 import { loadAdapterCatalog, resolveAdapterAlias } from "../src/adapter-discovery";
 import { BUILTIN_ADAPTER_BOOTSTRAP } from "../src/builtin-adapter-bootstrap";
 import { handler } from "../src/commands/apply";
+import { runExtensionDiagnostics } from "../src/commands/inspect";
 import { runInitFlow } from "../src/commands/init";
 import { loadConfig } from "../src/config";
 import { initI18n } from "../src/i18n";
@@ -225,6 +226,18 @@ describe("Adapter metadata discovery", () => {
     }
   });
 
+  it("checks the selected config key and rejects ambiguous Extension aliases", async () => {
+    const root = tempRoot("jue-inspect-identity-");
+    const name = writeAdapterPackage(root, {
+      id: "first", configKey: "team", aliases: ["secondary"], secondAdapter: true,
+    });
+    const check = (adapter: string) => runExtensionDiagnostics(name, {
+      cwd: root, adapter, applyCheck: { canonical: {}, artifactRoot: root },
+    });
+    expect((await check("TEAM")).applyReadiness?.adapterId).toBe("first");
+    await expect(check("secondary")).rejects.toThrow("Select one Adapter");
+  });
+
   it("keeps the missing-package bootstrap snapshot in sync with Adapter metadata", () => {
     const extensions = [
       ["ai-jue-adapter-claude", claudeExtension],
@@ -237,6 +250,7 @@ describe("Adapter metadata discovery", () => {
     const expected = extensions.flatMap(([packageName, extension]) =>
       extension.adapters.map((adapter) => ({
         packageName,
+        aliases: [...new Set([adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? [])].filter(Boolean))],
         discovery: adapter.metadata?.discovery ?? [],
         skillRoots: adapter.metadata?.skillRoots ? [adapter.metadata.skillRoots] : [],
       })),
