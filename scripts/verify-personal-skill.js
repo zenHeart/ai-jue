@@ -19,6 +19,17 @@ function assertInventoryHome(platform, fixture, profile) {
   }
 }
 
+/** Only ESRCH proves that cleanup left no process in this probe's group. */
+function groupGone(pid) {
+  try {
+    process.kill(-pid, 0);
+    return false;
+  } catch (error) {
+    if (error.code === "ESRCH") return true;
+    throw error;
+  }
+}
+
 async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
   const child = spawn(agent, args, {
     cwd,
@@ -40,6 +51,7 @@ async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
   });
   const send = (obj) => child.stdin.write(JSON.stringify(obj) + "\n");
   const closed = new Promise((resolve) => child.once("close", () => resolve(true)));
+  const waitForClose = () => Promise.race([closed, delay(500, false, { ref: false })]);
   let timer;
   let finished = false;
   try {
@@ -66,7 +78,7 @@ async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
     });
     // Allow a normal CLI shutdown, but bound the wait even after a valid reply.
     child.stdin.end();
-    finished = await Promise.race([closed, delay(500, false, { ref: false })]);
+    finished = await waitForClose();
   } finally {
     clearTimeout(timer);
     child.stdin.destroy();
@@ -76,7 +88,12 @@ async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
         if (process.platform === "win32") child.kill();
         else process.kill(-child.pid, "SIGKILL");
       } catch (error) {
-        if (error.code !== "ESRCH") throw error;
+        if (process.platform !== "win32" && error.code === "EPERM") {
+          // macOS can deny a group signal while the last process exits. Recheck
+          // without signalling again, even if the CLI has already closed its pipes.
+          await waitForClose();
+          if (!groupGone(child.pid)) throw error;
+        } else if (error.code !== "ESRCH") throw error;
       }
     }
   }

@@ -63,6 +63,30 @@ it("reports malformed replies without echoing their contents", async () => {
   await expect(probe).rejects.toThrow(/sent invalid JSON$/);
 });
 
+it.skipIf(process.platform === "win32").each(["gone", "alive", "denied"])(
+  "rechecks the probe group after a denied cleanup signal (%s)",
+  async (state) => {
+    const kill = process.kill.bind(process);
+    const denied = Object.assign(new Error("cleanup denied"), { code: "EPERM" });
+    const calls: number[] = [];
+    const signal = vi.spyOn(process, "kill").mockImplementation((pid, sig) => {
+      if (pid >= 0) return kill(pid, sig);
+      calls.push(pid);
+      if (sig === "SIGKILL" || state === "denied") throw denied;
+      if (state === "alive") return true;
+      return kill(pid, sig);
+    });
+    try {
+      const probe = verify(process.execPath, ["-e", 'console.log("malformed")'], {}, () => false, 2000);
+      await expect(probe).rejects.toThrow(state === "gone" ? /sent invalid JSON$/ : /cleanup denied/);
+      expect(calls).toEqual([expect.any(Number), calls[0]]);
+      expect(signal).toHaveBeenLastCalledWith(calls[0], 0);
+    } finally {
+      signal.mockRestore();
+    }
+  },
+);
+
 it("rejects a missing Windows fixture instead of looking in the current directory", () => {
   expect(() => assertInventoryHome("win32", "", "C:\\profile")).toThrow(/Windows profile/);
   expect(() => assertInventoryHome("win32", ".", "C:\\profile")).toThrow(/Windows profile/);

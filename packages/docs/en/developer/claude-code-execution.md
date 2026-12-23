@@ -14,7 +14,7 @@ On Windows, compare the fixture home with the operating system account profile f
 
 On macOS, use a dedicated test account for Claude. If initialization times out, record whether a list response arrived and check that the probe processes exited. Leave discovery unverified if a system keychain operation blocks startup. Record discovery through explicitly added directories separately and verify automatic user discovery with the default search roots.
 
-On macOS and Linux, each inventory probe runs in its own process group. The script stops remaining helpers in that group after a valid reply or a timeout. Check that the fixture directory is idle before removing it.
+On macOS and Linux, each inventory probe runs in its own process group. The script stops remaining helpers in that group after a valid reply or a timeout. Check that the fixture directory is idle before removing it. If cleanup reports a permission error during exit, the probe waits briefly for the CLI to close and checks the process group again. Only a missing group clears the cleanup error. A malformed reply still fails the probe.
 
 On Windows, `smoke-personal-sync.js --native` uses a temporary home. Its preflight reports the profile mismatch before creating the Git fixture. Keep the regular sync test. In a dedicated test account, point the process’s `HOME` at its system profile and run `scripts/verify-personal-skill.js` by absolute path from an empty directory.
 
