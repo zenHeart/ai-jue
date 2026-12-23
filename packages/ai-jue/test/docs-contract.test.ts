@@ -281,6 +281,34 @@ describe("documentation contract", () => {
     expect(fs.readdirSync("packages/jue-preset-base/skills")).toEqual(["jue"]);
   });
 
+  it("keeps active docs on the current release and capability vocabulary", () => {
+    const files = [
+      "packages/ai-jue/README.md",
+      "packages/ai-jue/README.en.md",
+      "packages/jue-preset-base/README.md",
+      "packages/jue-preset-base/README.en.md",
+      "packages/ai-jue-adapter-codex/README.md",
+      "packages/docs/architecture/asset-principles.md",
+      "packages/docs/architecture/extensibility.md",
+      "packages/docs/developer/implementation-status.md",
+      "packages/docs/en/architecture/asset-principles.md",
+      "packages/docs/en/architecture/extensibility.md",
+      "packages/docs/en/developer/implementation-status.md",
+      "packages/docs/ecosystem/presets.md",
+      "packages/docs/en/ecosystem/presets.md",
+      "packages/docs/reference/preset-manifest.md",
+      "packages/docs/en/reference/preset-manifest.md",
+    ];
+    const stale = /资产语言选择|asset language options|language selection|install language|ai-jue@3\.1\.7|ai-jue-core@3\.1\.5|ai-jue-adapter-codex` 3\.1\.5|demo\.en\.md/;
+    for (const file of files) expect(readRepoFile(file), file).not.toMatch(stale);
+    const cliVersion = JSON.parse(readRepoFile("packages", "ai-jue", "package.json")).version;
+    const coreVersion = JSON.parse(readRepoFile("packages", "ai-jue-core", "package.json")).version;
+    const codexVersion = JSON.parse(readRepoFile("packages", "ai-jue-adapter-codex", "package.json")).version;
+    expect(readRepoFile("packages", "docs", "developer", "implementation-status.md")).toContain(`ai-jue@${cliVersion}`);
+    expect(readRepoFile("packages", "docs", "developer", "implementation-status.md")).toContain(`ai-jue-core@${coreVersion}`);
+    expect(readRepoFile("packages", "docs", "agents", "codex.md")).toContain(`ai-jue-adapter-codex\` ${codexVersion}`);
+  });
+
   it("keeps asset journeys navigable and old bookmarks usable in both locales", () => {
     const sidebar = readRepoFile("packages", "docs", ".vitepress", "config.mts");
     for (const [lang, prefix] of [["zh", ""], ["en", "en/"]]) {

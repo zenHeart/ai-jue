@@ -32,7 +32,7 @@ User scope supports instructions in `~/.codex/AGENTS.md`, skills in `~/.agents/s
 
 With `--scope user`, Jue updates the named [MCP servers](https://developers.openai.com/codex/mcp/) in `~/.codex/config.toml`. Each supplied definition replaces the entry with that name. Other servers stay in place. Preview with `--dry-run` and verify the names before applying. (Checked 2026-12-22.)
 
-To pause a server while keeping its configuration, set `disabled: true` on its entry in Jue’s `mcp.servers`. Reapply with `ai-jue-adapter-codex` 3.1.5 or later and look for `enabled = false` in TOML. To resume, set `disabled: false` and reapply. Check the server’s `enabled` value locally with `codex mcp list --json`. Keep the full output private. This verifies the state Codex sees. Test tool invocation separately.
+To pause a server while keeping its configuration, set `disabled: true` on its entry in Jue’s `mcp.servers`. Reapply with `ai-jue-adapter-codex` 3.2.0 or later and look for `enabled = false` in TOML. To resume, set `disabled: false` and reapply. Check the server’s `enabled` value locally with `codex mcp list --json`. Keep the full output private. This verifies the state Codex sees. Test tool invocation separately.
 
 ## 3. Conversion boundary
 

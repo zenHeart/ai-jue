@@ -1,8 +1,8 @@
 # Implementation status
 
-## Jue 3.0 {#jue-v3}
+## Jue 3.2 {#jue-v3}
 
-[RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) introduces breaking changes. Stop previous jobs and back up originals, unpublished edits and runtime directories. Choose an independent empty runtime and sync source. Recreate the [project configuration](../reference/project-config.md) and permissions. Retain the previous release with its own data for rollback.
+[RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) defines the asset ownership and runtime boundaries for the current release line. Use an independent runtime and sync source, establish the [project configuration](../reference/project-config.md) and permissions, and retain original data for rollback.
 
 | Action | Implementation and evidence |
 | --- | --- |
@@ -13,7 +13,7 @@
 
 ## Skill renames and removals
 
-On 2026-12-22, with `ai-jue@3.1.7` and `ai-jue-core@3.1.5`, applying a renamed skill and then an empty skill set retained both names at project and user scope for Antigravity, Codex and Claude. `--check` passed after each apply. Dropping a managed attachment from the source caused a conflict and preserved the target. See `user-scope.test.ts`.
+The current release gate uses `ai-jue@3.2.1` and `ai-jue-core@3.2.0` to verify project and user scope for Antigravity, Codex and Claude. Applying a renamed skill and then an empty skill set retains both names at each scope. `--check` passes after each apply. Dropping a managed attachment from the source causes a conflict and preserves the target. See `user-scope.test.ts`.
 
 With Agy CLI 1.6.1, strict validation passed for both plugin builds. Installation from the reused directory exposed both names. A new empty output directory exposed only the new name. [Check the plugin list and desktop menu separately](../agents/antigravity.md). Desktop discovery remains unverified.
 
