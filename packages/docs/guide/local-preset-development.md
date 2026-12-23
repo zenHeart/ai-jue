@@ -55,10 +55,12 @@ npm 默认链接本地目录。改动 `../team/rules/evidence.md` 再预览，�
 
 把仓库地址交给 npm，把包名交给 Jue。以这里的 `jue-preset-team` 为例，仓库根目录是上面的团队包，消费项目已有 CLI 和适配器。先确认开发机或 CI 已有仓库读取权限，将下面的依赖合并到消费项目的 `package.json`。替换组织、仓库和完整提交 SHA。凭据留在本机或 CI 的授权环境。
 
+使用消费端已有读取授权的协议。若用 `git+ssh`，先确认这台机器的 SSH 密钥有该仓库的读取权限。
+
 ```json
 {
   "devDependencies": {
-    "jue-preset-team": "git+ssh://git@github.com/ORG/REPO.git#COMMIT_SHA"
+    "jue-preset-team": "git+https://github.com/ORG/REPO.git#COMMIT_SHA"
   }
 }
 ```

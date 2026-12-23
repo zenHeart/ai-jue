@@ -55,10 +55,12 @@ If only the project’s own instructions appear, check the [`ai.presets` depende
 
 Give npm the repository location and Jue the package name. Here the team repository contains `jue-preset-team` at its root. Start with the CLI and Adapters installed in the consuming project. Confirm that the workstation or CI already has read access, then merge this dependency into its `package.json`. Substitute the organization, repository and full commit SHA. Keep credentials in the local or CI environment.
 
+Use the protocol already authorized on the consuming machine. For `git+ssh`, first verify that its SSH key has read access to this repository.
+
 ```json
 {
   "devDependencies": {
-    "jue-preset-team": "git+ssh://git@github.com/ORG/REPO.git#COMMIT_SHA"
+    "jue-preset-team": "git+https://github.com/ORG/REPO.git#COMMIT_SHA"
   }
 }
 ```
