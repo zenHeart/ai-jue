@@ -67,7 +67,7 @@ Capability collection.
 Use one Markdown file for a simple Capability and a same-name directory when
 directory structure is needed. One `<id>` within a Capability type uses exactly
 one mode. Markdown frontmatter becomes Canonical metadata and the body becomes
-Capability content; a hook body becomes `script`. For example, `demo.md` and `demo.en.md` define independent IDs `demo` and `demo.en`.
+Capability content; a hook body becomes `script`. For example, `demo.md` and `demo-compact.md` define independent IDs `demo` and `demo-compact`.
 
 When capturing rules, commands and subagents, Jue keeps `files`, `references`, `scripts` and `assets` from the source Adapter as Markdown metadata. For skills, those keys describe [attachment files](../specs/canonical-model.md). Check how the target Adapter maps each field before relying on it in a client.
 

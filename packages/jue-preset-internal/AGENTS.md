@@ -1,6 +1,6 @@
 # ai-jue Internal Governance
 
-Jue focuses on discovering, capturing, composing and distributing assets. Keep the existing architecture focused on these operations. Preserve user and third-party content in any language and treat dots as part of each ID. Official assets ship as one English source per asset. Handle language selection, translation and preprocessing externally. Keep site localization independent and add no language extension points.
+Jue focuses on discovering, capturing, composing and distributing assets. Keep the existing architecture focused on these operations. Preserve user and third-party content in any language and treat dots as part of each ID. Official assets ship as one English source per asset, while the Chinese and English site content is maintained independently.
 
 ## Delivery
 

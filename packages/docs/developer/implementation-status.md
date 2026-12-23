@@ -1,8 +1,8 @@
 # 实现状态
 
-## Jue 3.0 {#jue-v3}
+## Jue 3.2 {#jue-v3}
 
-[RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) 是破坏性变更。升级前停用原调度，备份原创文件、未发布修改和旧运行目录。为新版选择独立空目录和同步来源，按[项目配置](../reference/project-config.md)重新建立来源和授权。保留旧版本及原始数据用于回退。
+[RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) 规定当前发布线的资产归属和运行边界。使用独立目录和同步来源，按[项目配置](../reference/project-config.md)建立来源与授权，并保留原始数据用于回退。
 
 | 用户动作 | 实现与证据 |
 | --- | --- |
@@ -13,7 +13,7 @@
 
 ## 技能改名与移除
 
-2026-12-22 使用 `ai-jue@3.1.7` 和 `ai-jue-core@3.1.5` 验证了 Antigravity、Codex、Claude 的项目和用户作用域。技能改名后应用，再应用空技能集，两次 `--check` 都通过，目标均保留新旧名称。从来源移除已纳管的附件会触发冲突，目标原件保留。保护测试见 `user-scope.test.ts`。
+当前发布门禁使用 `ai-jue@3.2.1` 和 `ai-jue-core@3.2.0` 验证 Antigravity、Codex、Claude 的项目和用户作用域。技能改名后应用，再应用空技能集，两次 `--check` 都通过，目标均保留新旧名称。从来源移除已纳管的附件会触发冲突，目标原件保留。保护测试见 `user-scope.test.ts`。
 
 使用 Agy CLI 1.6.1 时，两次插件构建都通过严格校验。复用输出目录安装后能看到新旧名称，使用新空目录安装后只有新名称。[插件清单和桌面菜单需分别核对](../agents/antigravity.md)。桌面发现仍待验证。
 

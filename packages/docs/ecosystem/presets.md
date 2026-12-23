@@ -4,7 +4,7 @@
 
 ## 官方基础预设 · jue-preset-base
 
-[安装](../guide/start-with-a-prompt.md)后只用一个 `jue` 技能。Codex 中选择 `$jue`，Claude Code 中输入 `/jue`，说出目标即可。技能按需读取[发现与提取](../guide/discover-assets.md)、[本机复用](../guide/user-scope-and-reuse.md)或[跨设备同步](../guide/cross-device-sync.md)的步骤。
+[安装](../guide/start-with-a-prompt.md)后用 `jue` 入口能力描述目标。Codex 中选择 `$jue`，Claude Code 中输入 `/jue`，说出目标即可。入口能力按需读取[发现与提取](../guide/discover-assets.md)、[本机复用](../guide/user-scope-and-reuse.md)或[跨设备同步](../guide/cross-device-sync.md)的步骤，并能继续管理项目上下文、规则、命令、技能、子 Agent、Hooks 和 MCP 配置。
 
 包内包含 CLI 和这两个适配器。项目[组合完整预设](../guide/presets.md#install-base)时还会加载项目指令和九个命令。
 

@@ -4,9 +4,9 @@
 
 Discover the Agent capabilities you already use, compose a [team preset](https://jue.zenheart.site/en/guide/creating-a-preset.html) and let adapters generate native files. Maintain project context, rules, commands, skills, subagents, hooks and MCP settings together. Teams sync changes through project and preset versions. Personal capabilities can also sync across devices. A skill is one callable workflow asset. The other capabilities can be discovered, composed, adapted and verified independently.
 
-Version 3.2 removes asset language options. Back up originals and stop any previous sync jobs before switching.
+The official starter preset ships one stable source file per built-in capability. Jue preserves user and third-party IDs with their attachments and previews ownership, differences and recoverable migration results during an upgrade.
 
-This npm preset includes the CLI and the Codex and Claude Code Adapters. The starter installs one skill. Project composition also loads the preset instructions and commands.
+This npm preset includes the CLI and the Codex and Claude Code Adapters. Personal installation provides the `jue` entry capability by default. Full project composition also loads project context, rules, commands, skills, subagents, hooks and MCP settings.
 
 ## Paste into Codex, Claude Code or Grok Build
 

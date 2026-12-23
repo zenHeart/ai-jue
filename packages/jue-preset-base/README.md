@@ -4,9 +4,9 @@
 
 Jue 帮你发现已有的 Agent 能力，组装成[团队预设](https://jue.zenheart.site/guide/creating-a-preset.html)，再由适配器转换成各个 Agent 的原生文件。项目上下文、规则、命令、技能、子 Agent、Hooks 和 MCP 配置都可以一起维护。团队通过项目和预设版本同步变更，个人能力还可以跨设备同步。技能是可调用的流程资产，其他能力也能独立发现、组合、适配和验证。
 
-3.2 移除了资产语言选择参数，升级前请备份原件并停用原有同步任务。
+官方基础预设为每项内置能力提供一份稳定源文件。用户和第三方资产按原始 ID 与附件保留，升级时由 Jue 预览归属、差异和可回退的迁移结果。
 
-这个 npm 预设包含 CLI 和 Codex、Claude Code 适配器。个人安装只添加一个技能。项目选择完整预设时还会加载项目指令与命令。
+这个 npm 预设包含 CLI 和 Codex、Claude Code 适配器。个人安装默认提供 `jue` 入口能力，项目选择完整预设时还会加载项目上下文、规则、命令、技能、子 Agent、Hooks 和 MCP 配置。
 
 ## 复制给 Codex、Claude Code 或 Grok Build
 

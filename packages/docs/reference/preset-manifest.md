@@ -65,7 +65,7 @@ Preset 是声明式 Capability 包。包名建议 `jue-preset-<id>`，manifest �
 
 简单 Capability 使用单个 Markdown 文件；需要目录结构时使用同名目录。
 同一类型内的一个 `<id>` 只能选择一种模式。Markdown frontmatter 写入 Canonical
-元数据，正文写入 Capability 内容；hook 正文写入 `script`。例如 `demo.md` 与 `demo.en.md` 分别定义 `demo` 和 `demo.en`。
+元数据，正文写入 Capability 内容；hook 正文写入 `script`。例如 `demo.md` 与 `demo-compact.md` 分别定义 `demo` 和 `demo-compact`。
 
 收录规则、命令和子 Agent 时，来源适配器读出的 `files`、`references`、`scripts`、`assets` 字段保存在 Markdown 顶部的元数据中。在技能中，这些字段描述[附件文件](../specs/canonical-model.md)。在客户端使用前，核对目标适配器对这些字段的映射。
 

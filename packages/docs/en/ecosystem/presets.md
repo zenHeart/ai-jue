@@ -4,7 +4,7 @@ One npm preset combines instructions, rules, commands, skills, subagents, hooks 
 
 ## Official starter preset · jue-preset-base
 
-[Install](../guide/start-with-a-prompt.md) one `jue` skill. Choose `$jue` in Codex or `/jue` in Claude Code. Describe the outcome. Jue loads the instructions for [discovery](../guide/discover-assets.md), [reuse](../guide/user-scope-and-reuse.md) or [sync](../guide/cross-device-sync.md) on demand.
+[Install](../guide/start-with-a-prompt.md) and use the `jue` entry capability to describe the outcome. Choose `$jue` in Codex or `/jue` in Claude Code. Jue loads the instructions for [discovery](../guide/discover-assets.md), [reuse](../guide/user-scope-and-reuse.md) or [sync](../guide/cross-device-sync.md) on demand, then manages project context, rules, commands, skills, subagents, hooks and MCP settings through the same workflow.
 
 The package includes the CLI and both Adapters. [Selecting the entire preset](../guide/presets.md#install-base) also loads project instructions and nine commands.
 
