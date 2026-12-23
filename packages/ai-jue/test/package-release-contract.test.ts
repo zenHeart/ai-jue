@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "fs";
 import path from "path";
 import semver from "semver";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 interface PackageManifest {
   name: string;
@@ -34,9 +34,9 @@ function manifest(directory: string): PackageManifest {
   return JSON.parse(fs.readFileSync(file, "utf8")) as PackageManifest;
 }
 
-const { normalizeExecOutput } = require(
+const { normalizeExecOutput, publishBatch } = require(
   path.join(process.cwd(), ".github", "scripts", "publish-batch.js"),
-) as { normalizeExecOutput(output: string | null): string };
+);
 
 describe("published package release contract", () => {
   const manifests = PUBLISHED_DIRS.map(manifest);
@@ -158,18 +158,18 @@ describe("published package release contract", () => {
   });
 });
 
-const { waitForRegistry } = require(
+const { waitForRegistry, registryAttempts } = require(
   path.join(process.cwd(), ".github", "scripts", "wait-for-registry.js"),
 );
 const items = [{ name: "alpha", version: "1.1.0" }];
 const visible = () => Response.json({
-  versions: { "1.1.0": { dist: { tarball: "https://registry.npmjs.org/alpha/-/alpha-1.1.0.tgz" } } },
+  name: "alpha", versions: { "1.1.0": { name: "alpha", version: "1.1.0", dist: { tarball: "https://registry.npmjs.org/alpha/-/alpha-1.1.0.tgz" } } },
 });
 
 it("waits for the exact install metadata and the corresponding tarball", async () => {
   const replies = [
     new Response(null, { status: 404 }),
-    Response.json({ versions: { "1.0.0": {} } }),
+    Response.json({ name: "alpha", versions: { "1.0.0": {} } }),
     visible(), new Response(null, { status: 404 }),
     visible(), new Response(null, { status: 200 }),
   ];
@@ -186,7 +186,7 @@ it("waits for the exact install metadata and the corresponding tarball", async (
 });
 
 it("fails closed on timeouts, malformed plans and registry errors", async () => {
-  const stale = async () => Response.json({ versions: { "1.0.0": {} } });
+  const stale = async () => Response.json({ name: "alpha", versions: { "1.0.0": {} } });
   const forbidden = async () => new Response(null, { status: 403 });
   await expect(waitForRegistry(items, stale, 1, 0)).rejects.toThrow(/alpha@1\.1\.0/);
   await expect(waitForRegistry(items, forbidden, 1, 0)).rejects.toThrow(/403/);
@@ -207,19 +207,79 @@ it("keeps waiting for delayed batch members without polling ready archives again
 
 it("rejects unexpected archive origins before requesting them", async () => {
   const foreign = async () => Response.json({
-    versions: { "1.1.0": { dist: { tarball: "https://example.org/archive.tgz" } } },
+    name: "alpha", versions: { "1.1.0": { name: "alpha", version: "1.1.0", dist: { tarball: "https://example.org/archive.tgz" } } },
   });
   await expect(waitForRegistry(items, foreign, 1, 0)).rejects.toThrow("Unexpected tarball origin");
 });
 
-it("checks the release batch on npm before uploading the Pages site", () => {
+describe("batch publication", () => {
+  const batch = ["ai-jue", "jue-preset-base"].map(dir => {
+    const { name, version } = manifest(dir);
+    return { name, version };
+  });
+  const absent = () => new Response(null, { status: 404 });
+  it.each([
+    ["registry error", () => new Response(null, { status: 503 })],
+    ["network failure", () => { throw new Error("offline"); }],
+    ["invalid metadata", () => Response.json({ name: batch[1].name, versions: [] })],
+    ["different version", () => Response.json({
+      name: batch[1].name, versions: { [batch[1].version]: { name: batch[1].name, version: "0.1.0" } },
+    })],
+    ["different package", () => Response.json({ name: "other", versions: {} })],
+  ] as const)("stops before the first upload on a later %s", async (_, failure) => {
+    const upload = vi.fn();
+    const request = vi.fn().mockImplementationOnce(absent).mockImplementationOnce(failure);
+    await expect(publishBatch(batch, request, upload)).rejects.toThrow();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("stops an invalid local batch before any uploads", async () => {
+    const upload = vi.fn();
+    await expect(publishBatch([batch[0], { ...batch[1], version: "wrong" }], absent, upload))
+      .rejects.toThrow("Version mismatch");
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("uploads absent versions once in plan order and stops on failure", async () => {
+    const upload = vi.fn();
+    await publishBatch([...batch, batch[0]], absent, upload);
+    expect(upload.mock.calls).toEqual(batch.map(({ name }) => [path.join("packages", name)]));
+    const fail = vi.fn().mockRejectedValue(new Error("upload failed"));
+    await expect(publishBatch(batch, absent, fail)).rejects.toThrow("upload failed");
+    expect(fail).toHaveBeenCalledTimes(1);
+  });
+
+  it("resumes a partial batch and skips the published version", async () => {
+    const upload = vi.fn();
+    const request = vi.fn()
+      .mockImplementationOnce(() => Response.json({ name: batch[0].name, versions: { [batch[0].version]: batch[0] } }))
+      .mockImplementationOnce(() => Response.json({ name: batch[1].name, versions: { "0.0.1": {} } }));
+    await publishBatch(batch, request, upload);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(upload).toHaveBeenCalledWith(path.join("packages", "jue-preset-base"));
+  });
+});
+
+it("allows Pages to start before publication and still waits for the archive", async () => {
   const file = path.join(process.cwd(), ".github/workflows/pages.yml");
   const { jobs } = require("js-yaml").load(fs.readFileSync(file, "utf8"));
-  const steps: { run?: string; uses?: string }[] = jobs.build.steps;
+  const steps: { run?: string; uses?: string; "timeout-minutes"?: number }[] = jobs.build.steps;
   const upload = steps.findIndex(step => step.uses?.startsWith("actions/upload-pages-artifact@"));
   expect(upload).toBeGreaterThan(0);
   const gate = steps.slice(0, upload).find(step => step.run?.includes("wait-for-registry.js"));
   expect(gate?.run).toContain("node .github/scripts/parse-release-note.js release-note.md");
   expect(gate?.run).toContain('RELEASE_ITEMS="$items" node .github/scripts/wait-for-registry.js');
   expect(gate).not.toHaveProperty("continue-on-error", true);
+  const attempts = registryAttempts(gate!.run!.split(/\s+/));
+  expect(gate?.["timeout-minutes"]).toBeGreaterThan((attempts - 1) * 15 / 60);
+  expect(registryAttempts([])).toBe(41);
+  let polls = 0;
+  // The archive first appeared after the post-publish window measured from Pages startup.
+  await waitForRegistry(items, async (_url: string, options: RequestInit) => {
+    if (options.method === "HEAD") return new Response(null, { status: polls >= 45 ? 200 : 404 });
+    polls++;
+    return polls < 30 ? new Response(null, { status: 404 }) : visible();
+  }, attempts, 0);
+  expect(polls).toBe(45);
 });
