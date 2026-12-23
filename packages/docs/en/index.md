@@ -12,7 +12,7 @@ titleTemplate: false
 <section class="home-section setup vp-doc" id="install" tabindex="-1">
   <p class="eyebrow">First time here?</p>
   <h2>Paste the prompt in Codex, Claude Code or Grok Build</h2>
-  <p class="section-lead">Even an empty folder works. Your Agent checks the environment, installs Jue and the starter skills, and suggests one asset to reuse.</p>
+  <p class="section-lead">Even an empty folder works. Your Agent checks the environment, installs Jue's base preset, and suggests one capability asset to reuse.</p>
 
 ```text
 <!-- @include: ./guide/setup.txt -->
@@ -58,7 +58,7 @@ titleTemplate: false
 
 <section class="home-section">
   <p class="eyebrow">Verify the result</p>
-  <h2>Can a new session find the skill and read its files?</h2>
+  <h2>Can a new session find the capability you need and read its source files?</h2>
   <a class="text-link" href="/en/guide/agent-quickstarts.html">Check discovery by Agent →</a>
   <div class="adapter-grid">
     <article><span class="adapter-mark brand"><img src="/brands/claude.svg" alt="Claude" /></span><h3>Claude</h3><p>Skills, Agents, Rules, Hooks, and MCP</p></article>

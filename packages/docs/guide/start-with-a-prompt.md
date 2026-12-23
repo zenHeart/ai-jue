@@ -22,7 +22,7 @@ jue apply --base-skills --scope user --adapter codex --check
 
 用安装时的目标（`codex`、`claude` 或 `grok`）。检查失败时保留本地文件，先比对缺失或改动的附件。检查通过后，新开会话选择 `jue`，请它从 `references/reuse.md` 读出一条复用前的检查，与本地原文核对。
 
-## 以后只用 jue {#ask}
+## 用一个入口复用各种能力 {#ask}
 
 新开会话，在 Codex 选择 `$jue`，在 Claude Code 输入 `/jue`。接着用自己的话说目标。下面每一句都可以单独使用。
 

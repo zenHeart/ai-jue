@@ -12,7 +12,7 @@ titleTemplate: false
 <section class="home-section setup vp-doc" id="install" tabindex="-1">
   <p class="eyebrow">第一次使用</p>
   <h2>把提示词粘贴到 Codex、Claude Code 或 Grok Build</h2>
-  <p class="section-lead">从空目录也可以开始。Agent 会检查环境，安装 Jue 和基础技能，并推荐一项可以复用的资产。</p>
+  <p class="section-lead">从空目录也可以开始。Agent 会检查环境，安装 Jue 的基础预设，并推荐一项可以复用的能力资产。</p>
 
 ```text
 <!-- @include: ./guide/setup.txt -->
@@ -58,7 +58,7 @@ titleTemplate: false
 
 <section class="home-section">
   <p class="eyebrow">验证结果</p>
-  <h2>新会话能找到技能、读到附件吗？</h2>
+  <h2>新会话能找到需要的能力并读到来源文件吗？</h2>
   <a class="text-link" href="/guide/agent-quickstarts.html">按 Agent 核对加载路径 →</a>
   <div class="adapter-grid">
     <article><span class="adapter-mark brand"><img src="/brands/claude.svg" alt="Claude" /></span><h3>Claude</h3><p>Skills、Agents、Rules、Hooks 与 MCP</p></article>
