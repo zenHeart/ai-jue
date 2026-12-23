@@ -509,8 +509,8 @@ export async function prepareCoreAdapter(
 }
 
 /**
- * An empty write plan alone does not establish convergence for an Extension
- * capability: a target can silently ignore a value it cannot convert.
+ * A successful write or empty plan alone does not establish convergence for an
+ * Extension capability: a target can silently ignore a value it cannot convert.
  * Verify only the requested entries through the existing Canonical read contract.
  */
 async function checkExtensionReadback(prepared: PreparedCoreAdapter): Promise<boolean> {
@@ -591,6 +591,12 @@ export async function runPreparedCoreAdapter(
       pc.red(t("commands.apply.core.rolled_back", { name: adapterName, message: result.error ?? "" })),
     );
   } else if (result.status === "applied" || result.status === "no-change") {
+    // A write may cover only a subset of requested capabilities. Report actual
+    // writes above, but do not report successful synchronization without readback.
+    if (result.status === "applied" && !(await checkExtensionReadback(prepared))) {
+      process.exitCode = 1;
+      return 1;
+    }
     const confirmation = await confirmTarget(adapter, result.results, {
       ...confirmContext,
     });

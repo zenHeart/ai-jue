@@ -395,7 +395,7 @@ describe("runCoreAdapter apply scope", () => {
     { observed: {}, expected: 1 },
     { observed: { neutral: { badge: "old" } }, expected: 1 },
     { observed: { neutral: { badge: "new" } }, expected: 0 },
-  ].flatMap(test => [true, false].map(check => ({ ...test, check }))))("verifies converged Extension values against the target read contract (check=$check, exit=$expected)", async ({ observed, expected, check }) => {
+  ].flatMap(test => [{ check: true, writes: false }, { check: false, writes: false }, { check: false, writes: true }].map(mode => ({ ...test, ...mode }))))("verifies Extension values against the target read contract (check=$check, writes=$writes, exit=$expected)", async ({ observed, expected, check, writes }) => {
     const root = tempRoot("jue-extension-check-");
     const registry = new CapabilityRegistry([{
       owner: "neutral-extension@1.0.0",
@@ -414,14 +414,14 @@ describe("runCoreAdapter apply scope", () => {
       value: { neutral: { badge: "new" } },
     });
     const read = vi.fn(async () => ({ extensions: observed }));
-    const adapter = fakeAdapter({ read });
+    const adapter = fakeAdapter({ read, write: async () => writes ? [change("project")] : [] });
     const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
     const result = await runCoreAdapter(adapter, config, root, { check, registry });
 
     expect(result).toBe(expected);
     expect(read).toHaveBeenCalledWith(expect.objectContaining({ artifactRoot: root, scope: "project" }));
     if (expected !== 0) expect(errors.mock.calls.flat().join(" ")).toContain("neutral/badge");
-    expect(fs.readdirSync(root)).toEqual([]);
+    expect(fs.readdirSync(root)).toEqual(writes ? ["notes.md"] : []);
   });
 
   it("keeps a converged check successful when native confirmation is unavailable", async () => {
