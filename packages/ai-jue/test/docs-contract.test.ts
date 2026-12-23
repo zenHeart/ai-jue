@@ -236,6 +236,34 @@ describe("documentation contract", () => {
       expect(text).toContain(evidence);
     }
     expect(text).toContain("$review");
+
+    const capabilities = file === "README.md"
+      ? ["项目上下文", "规则", "命令", "技能", "子 Agent", "Hook", "MCP", "Preset", "Adapter", "Artifact"]
+      : ["Project context", "Rules", "Commands", "Skills", "Subagents", "Hooks", "MCP", "Preset", "Adapter", "Artifact"];
+    for (const capability of capabilities) expect(text, capability).toContain(capability);
+
+    const prompts = file === "README.md"
+      ? ["增加 [功能]，先给影响范围和验证方案，等我确认后再实现。", "按 [步骤] 复现，定位根因，做最小修复并补回归测试。", "按严重程度审查当前改动，每个问题给出文件、行号和证据。", "按用户请求到数据流解释主流程，标出关键入口和风险点。"]
+      : ["Add [feature]. Show the affected scope and verification plan, then wait for my confirmation.", "Reproduce [steps], find the root cause, make the smallest fix and add a regression test.", "Review the current changes by severity. Give a file, line and evidence for each finding.", "Trace the main flow from the user request through the data flow. Identify entry points and risks."];
+    for (const prompt of prompts) expect(text, prompt).toContain(prompt);
+  });
+
+  it("keeps the capability journey explicit in both start guides", () => {
+    for (const locale of ["", "en"]) {
+      const prefix = locale ? "en/" : "";
+      const whatIs = readRepoFile("packages", "docs", prefix, "guide", "what-is-ai-jue.md");
+      const start = readRepoFile("packages", "docs", prefix, "guide", "start-with-a-prompt.md");
+      const whatTerms = locale
+        ? ["Project context", "Rules", "Commands", "Skills", "Subagents", "Hooks", "MCP"]
+        : ["项目上下文", "规则", "命令", "技能", "子 Agent", "Hook", "MCP"];
+      const startTerms = locale
+        ? ["Project context", "rules", "commands", "skills", "subagent", "Hook", "MCP"]
+        : ["项目上下文", "规则", "命令", "技能", "子 Agent", "Hook", "MCP"];
+      for (const term of whatTerms) expect(whatIs, term).toContain(term);
+      for (const term of startTerms) {
+        expect(start, term).toContain(term);
+      }
+    }
   });
 
   it("keeps active bilingual contracts on the shared roots and current commands", () => {
