@@ -7,7 +7,7 @@ import { parse } from "@iarna/toml";
 import { write } from "../src/write";
 import { read } from "../src/read";
 
-describe("codex project MCP TOML reading", () => {
+describe("Codex MCP TOML mapping", () => {
   const roots: string[] = [];
 
   function tempRoot(suffix: string): string {
@@ -40,6 +40,50 @@ describe("codex project MCP TOML reading", () => {
     expect(await write(doc, ctx)).toEqual([]);
   });
 
+  it("migrates paused user servers and round-trips explicit states without adding defaults", async () => {
+    const home = tempRoot("states");
+    const ctx = { artifactRoot: home, artifactKind: "project", scope: "user" } as const;
+    const file = path.join(home, ".codex/config.toml");
+    fs.mkdirSync(path.dirname(file));
+    fs.writeFileSync(file, '[mcp_servers.paused]\ncommand = "fixture"\ndisabled = true\n');
+    const paused = { command: "fixture", disabled: true };
+    expect((await read(ctx)).mcp?.servers?.paused).toEqual(paused);
+    const servers = {
+      paused,
+      active: { url: "https://example.org/mcp", disabled: false },
+      implicit: { command: "implicit" },
+      native: { command: "native", enabled: false },
+      both: { command: "both", enabled: true, disabled: false },
+    };
+    applyChangesOrThrow(home, await write({ mcp: { servers } }, ctx));
+    expect(parse(fs.readFileSync(file, "utf8")).mcp_servers).toEqual({
+      paused: { command: "fixture", enabled: false },
+      active: { url: "https://example.org/mcp", enabled: true },
+      implicit: servers.implicit,
+      native: servers.native,
+      both: { command: "both", enabled: true },
+    });
+    const restored = await read(ctx);
+    expect(restored.mcp?.servers).toEqual({
+      ...servers,
+      native: { command: "native", disabled: true },
+      both: { command: "both", disabled: false },
+    });
+    expect(await write(restored, ctx)).toEqual([]);
+  });
+
+  it.each([
+    { enabled: true, disabled: true },
+    { enabled: false, disabled: false },
+    { enabled: "false" },
+  ])("rejects invalid Codex state %j before writing", async (state) => {
+    const home = tempRoot("ambiguous");
+    const ctx = { artifactRoot: home, scope: "user" } as const;
+    const servers = { demo: { command: "fixture", ...state } };
+    await expect(write({ mcp: { servers } }, ctx)).rejects.toThrow(/demo.*enabled.*disabled/);
+    expect(fs.existsSync(path.join(home, ".codex/config.toml"))).toBe(false);
+  });
+
   it("avoids reformatting equivalent user settings or dropping comments on a no-op", async () => {
     const home = tempRoot("unchanged");
     fs.mkdirSync(path.join(home, ".codex"));
@@ -70,7 +114,7 @@ describe("codex project MCP TOML reading", () => {
         "[mcp_servers.docs]",
         'command = "node"',
         'args = ["docs-server.js"]',
-        "disabled = false",
+        "enabled = true",
         "",
       ].join("\n"),
     );
