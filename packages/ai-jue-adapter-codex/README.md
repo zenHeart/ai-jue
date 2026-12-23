@@ -16,5 +16,7 @@
 
 使用 `--scope user` 时，Jue 按名称更新 `~/.codex/config.toml` 中的 [MCP 服务](https://developers.openai.com/codex/mcp/)。每项定义完整替换同名服务，保留其他服务。先用 `--dry-run` 预览，核对名称后再应用。（2026-12-22 核对）
 
+要保留服务配置并暂停使用，在 Jue 的 `mcp.servers` 对应项中设置 `disabled: true`。使用 `ai-jue-adapter-codex` 3.1.5 或更高版本重新应用后，TOML 中应为 `enabled = false`。恢复时设置 `disabled: false` 并重新应用。在本机用 `codex mcp list --json` 核对该服务的 `enabled` 值，完整输出可能含私有配置。此检查只验证 Codex 识别的状态，工具调用需另行验证。
+
 项目 Hooks 属于可执行代码。Codex 会对项目 Hooks 执行信任审查；生成
 配置不代表用户已经授权执行，用户仍须在 Codex 中检查并信任命令。

@@ -72,6 +72,6 @@
   "dependencies": {
     "ai-jue": "3.1.22",
     "ai-jue-adapter-claude": "3.1.4",
-    "ai-jue-adapter-codex": "3.1.4"
+    "ai-jue-adapter-codex": "3.1.5"
   }
 }

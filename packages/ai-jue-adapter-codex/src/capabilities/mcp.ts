@@ -41,6 +41,22 @@ function toNativeMcp(canonical: CanonicalMcp): { mcpServers: Record<string, any>
   return Object.keys(projectScoped).length > 0 ? { mcpServers: projectScoped } : undefined;
 }
 
+/** Codex uses the inverse of Jue's disabled flag. Keep an omitted state implicit. */
+function mapTomlState(name: string, server: unknown, target: "enabled" | "disabled"): unknown {
+  if (!server || typeof server !== "object" || Array.isArray(server)) return server;
+  const { enabled, disabled, ...rest } = server as Record<string, unknown>;
+  if (enabled === undefined && disabled === undefined) return server;
+  if (
+    (enabled !== undefined && typeof enabled !== "boolean") ||
+    (disabled !== undefined && typeof disabled !== "boolean") ||
+    enabled === disabled
+  ) {
+    throw new Error(`Codex MCP server "${name}" requires boolean enabled and disabled flags with opposite values when both are set.`);
+  }
+  const active = enabled ?? !disabled;
+  return { ...rest, [target]: target === "enabled" ? active : !active };
+}
+
 function readTomlMcp(root: string): CanonicalMcp | undefined {
   const filePath = path.join(root, ".codex", "config.toml");
   if (!fs.existsSync(filePath)) return undefined;
@@ -58,6 +74,9 @@ function readTomlMcp(root: string): CanonicalMcp | undefined {
   const servers = rawServers as Record<string, unknown>;
   if (Object.keys(servers).length === 0) return undefined;
   assertCodexMcpServers(servers);
+  for (const [name, server] of Object.entries(servers)) {
+    servers[name] = mapTomlState(name, server, "disabled");
+  }
   return { servers };
 }
 
@@ -72,7 +91,7 @@ function toNativeUserMcp(canonical: CanonicalMcp): Record<string, unknown> {
     }
     const { scope: _scope, ...rest } = server;
     assertNoLiteralCredentials(rest, `Codex user MCP server "${name}"`);
-    servers[name] = rest;
+    servers[name] = mapTomlState(name, rest, "enabled");
   }
   return servers;
 }

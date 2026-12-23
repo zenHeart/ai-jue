@@ -570,7 +570,17 @@ async function verifyGuides() {
   jue(null, addServer, mcpHome);
   jue(null, addServer + " --check", mcpHome);
   assert.deepEqual(JSON.parse(read(claudeSettings)).mcpServers, { keep, ...connector.mcpServers });
-  for (const id of ["keep", "sample"]) assert.ok(read(codexSettings).includes("[mcp_servers." + id + "]"));
+  const paused = { command: "fixture", disabled: true };
+  put(path.join(mcpHome, "jue.config.js"), "module.exports = " + JSON.stringify({
+    extensions: ["ai-jue-adapter-codex"],
+    mcp: { servers: { paused } },
+  }));
+  apply(null, "apply --scope user --adapter codex", mcpHome);
+  const codexDir = path.join(project, "node_modules/ai-jue-adapter-codex");
+  const toml = require(require.resolve("@iarna/toml", { paths: [codexDir] }));
+  assert.deepEqual(toml.parse(read(codexSettings)).mcp_servers, {
+    keep, ...connector.mcpServers, paused: { command: "fixture", enabled: false },
+  });
 
   const categorized = path.join(tmp, "categorized");
   put(path.join(categorized, "skills/writing/sample/SKILL.md"), "Write a sample.");
