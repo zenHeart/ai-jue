@@ -1,3 +1,7 @@
+## [3.1.25] (2026-12-23)
+
+- Preserve package.json and source.tgz beside SKILL.md in project and preset skills and subdirectories selected by path. Keep standalone source metadata separate.
+
 ## [3.1.24] (2026-12-23)
 
 - Recognize built-in Adapter aliases during read-only inventory. Resolve IDs, config keys and aliases consistently for Extension diagnostics and fixtures. Require a unique match.

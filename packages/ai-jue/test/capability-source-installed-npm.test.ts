@@ -114,9 +114,11 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
     const root = tempDir();
     const presetDir = path.join(root, 'preset');
     writeDeclaringPreset(presetDir);
-    const binary = writeCapabilityPackage(
-      path.join(presetDir, 'node_modules', 'jue-capability-neutral-root'),
-    );
+    const pkg = path.join(presetDir, 'node_modules', 'jue-capability-neutral-root');
+    const binary = writeCapabilityPackage(pkg);
+    const skill = path.join(pkg, 'skills', 'shared-skill');
+    fs.writeFileSync(path.join(skill, 'package.json'), '{"type":"module"}');
+    fs.writeFileSync(path.join(skill, 'source.tgz'), 'Bundled archive');
 
     const result = await loadCapabilityRefs(capabilityRef(), presetDir, undefined, {
       cacheDir: path.join(root, 'cache'),
@@ -130,6 +132,10 @@ describe('installed npm Capability resolution from the declaring Preset', () => 
     expect(result.config.skills?.['shared-skill']?.assets?.['sample.bin']).toEqual({
       content: binary.toString('base64'),
       encoding: 'base64',
+    });
+    expect(result.config.skills?.['shared-skill']?.files).toEqual({
+      'package.json': '{"type":"module"}',
+      'source.tgz': 'Bundled archive',
     });
     expect(fs.existsSync(path.join(root, 'cache'))).toBe(false);
   });

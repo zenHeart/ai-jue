@@ -1,3 +1,7 @@
+## [3.1.25] (2026-12-23)
+
+- Use CLI 3.1.25 and compare attachment paths and contents after capture and application. Clarify the target choices for a single skill.
+
 ## [3.1.24] (2026-12-23)
 
 - Use CLI 3.1.24 for inventory by Agent alias and include the bilingual guidance for checking the active Agent and attachment paths.

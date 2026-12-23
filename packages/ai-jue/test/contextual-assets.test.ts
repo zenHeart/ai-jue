@@ -417,6 +417,28 @@ describe("selected skill lifecycle", () => {
     expect(fs.readFileSync(file, "utf8")).toBe("");
     invoke([...args, "--check"]);
   }, 30000);
+  it("keeps Skill attachments through capture and project reapplication", () => {
+    const source = path.join(project, ".claude/skills/handoff");
+    const captured = path.join(project, ".agents/skills/handoff");
+    const target = path.join(project, ".workbuddy/skills/handoff");
+    write(path.join(source, "SKILL.md"), "---\nname: handoff\ndescription: Inspect the archive\n---\nRead source.tgz.");
+    const files = {
+      "package.json": Buffer.from('{"type":"module"}\n'),
+      "source.tgz": Buffer.from([31, 139, 8, 255]),
+    };
+    for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(source, name), bytes);
+    invoke(["init", "--from", "claude", "--adapter", "workbuddy", "--yes"]);
+    const args = ["apply", "--adapter", "workbuddy"];
+    invoke([...args, "--dry-run"]);
+    expect(fs.existsSync(target)).toBe(false);
+    invoke(args);
+    invoke([...args, "--check"]);
+    for (const dir of [source, captured, target]) {
+      for (const [name, bytes] of Object.entries(files)) {
+        expect(fs.readFileSync(path.join(dir, name))).toEqual(bytes);
+      }
+    }
+  }, 30000);
   it("reuses native files in place, preserving YAML order and binary attachments", () => {
     const dir = path.join(project, ".agents/skills/audit");
     const main = path.join(dir, "SKILL.md");

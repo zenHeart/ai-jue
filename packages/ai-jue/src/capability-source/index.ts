@@ -934,7 +934,8 @@ async function loadMcpCapability({ name, ref, sourceDir }: CapabilityLoadContext
  * "one CapabilityRef -> one leaf Capability" mapping visible at a glance.
  */
 const CAPABILITY_LOADERS: Record<BuiltinCapabilityType, CapabilityLoader> = {
-  skill: ({ name, sourceDir, userLanguage }) => loadSkillFromDir(name, sourceDir, userLanguage),
+  skill: ({ name, sourceDir, userLanguage, ref }) =>
+    loadSkillFromDir(name, sourceDir, userLanguage, path.relative('.', ref.path || '.') ? 'skill' : 'source'),
   rule: ({ name, sourceDir, userLanguage }) => loadRuleFromDir(name, sourceDir, userLanguage),
   command: ({ name, sourceDir, userLanguage }) => loadCommandFromDir(name, sourceDir, userLanguage),
   agent: ({ name, sourceDir, userLanguage }) => loadAgentFromDir(name, sourceDir, userLanguage),

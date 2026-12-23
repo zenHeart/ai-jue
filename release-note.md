@@ -1,8 +1,8 @@
-# Inspect assets and fixtures by Adapter alias
+# Preserve skill attachments when reusing a captured project
 
-Use `jue inspect --assets --adapter agy` or `--adapter claude-code` to identify the current Agent in a shared project. The inventory reports `antigravity` or `claude` and reads built-in metadata without running project configuration.
+Project and preset skills now carry `package.json` and `source.tgz` beside `SKILL.md` through capture and reapplication. This also covers skill subdirectories selected with `path`. Standalone source roots keep those names for the package manifest and archive.
 
-For Extension diagnostics and fixture checks, specify a unique Adapter ID, config key or alias within the selected package.
+Review the contents of these files before sharing a skill. For existing projects, run `jue apply --adapter workbuddy --dry-run` with your target, review additions, then apply and compare the files with the originals. The base preset includes these checks in both languages.
 
-- ai-jue@v3.1.24
-- jue-preset-base@v3.1.24
+- ai-jue@v3.1.25
+- jue-preset-base@v3.1.25
