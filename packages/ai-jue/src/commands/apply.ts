@@ -999,6 +999,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         authored: new Map<string, string>(),
         home, runtimeDir: configRoot === workspace ? config.runtimeDir : undefined,
         source: starter ? "jue-preset-base" : from ? workspace + "#" + from : configRoot,
+        basePreset: starter || Boolean(config.presets?.includes("base")),
       };
       const configured = fs.existsSync(path.join(configRoot, CONFIG_FILE));
       if (!starter && configured) logger.debug(pc.dim(t("commands.apply.loaded_config")));

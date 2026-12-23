@@ -73,6 +73,7 @@ export interface OwnershipOptions {
   runtimeDir?: string;
   source: string;
   authored?: ReadonlyMap<string, string>;
+  basePreset?: boolean;
 }
 
 /** Keep receipts per physical asset so overlapping Adapters share one baseline. */
@@ -158,7 +159,7 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
       files[file] = change.afterHash;
     }
     const incomplete = !complete();
-    if (prior && expected && options.source === "jue-preset-base" && dir.endsWith("/jue") && incomplete)
+    if (prior && expected && (options.source === "jue-preset-base" || options.basePreset) && dir.endsWith("/jue") && incomplete)
       archiveStarter(dir, prior.files, files, expected);
     if (!complete()) throw new Error("Skill conflict at " + dir + ". Compare the complete attachment list.");
     if (!changes.length && !incomplete) return;

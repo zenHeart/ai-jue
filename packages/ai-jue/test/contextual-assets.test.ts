@@ -344,7 +344,7 @@ describe("selected skill lifecycle", () => {
   it.each(["user", "project"] as const)("archives unchanged 3.1 starter references in %s scope", scope => {
     const root = scope === "user" ? home : project;
     const dir = ".agents/skills/jue";
-    const store = ownership(root, scope, { home, source: "jue-preset-base" });
+    const store = ownership(root, scope, { home, source: "jue-preset-base", basePreset: true });
     const args = ["apply", "--base-skills", "--adapter", "codex", "--scope", scope];
     invoke(args);
     const old = new Map(["extract", "preset", "reuse", "sync"].map(name =>
