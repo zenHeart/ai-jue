@@ -581,6 +581,10 @@ export async function runPreparedCoreAdapter(
     appliedResult ?? (prepared.planReceipts
       ? executePrepared([prepared])[0]
       : applyExecution(artifactRoot, changes, { expectedScope: scope }));
+  if (result.status === "no-change" && !(await checkExtensionReadback(prepared))) {
+    process.exitCode = 1;
+    return 1;
+  }
   reportPlan(adapterName, result, result.status === "applied" ? "applied" : "planned");
   if (result.status === "rolled-back") {
     logger.error(

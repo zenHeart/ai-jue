@@ -395,7 +395,7 @@ describe("runCoreAdapter apply scope", () => {
     { observed: {}, expected: 1 },
     { observed: { neutral: { badge: "old" } }, expected: 1 },
     { observed: { neutral: { badge: "new" } }, expected: 0 },
-  ])("checks requested Extension values against the target read contract: $expected", async ({ observed, expected }) => {
+  ].flatMap(test => [true, false].map(check => ({ ...test, check }))))("verifies converged Extension values against the target read contract (check=$check, exit=$expected)", async ({ observed, expected, check }) => {
     const root = tempRoot("jue-extension-check-");
     const registry = new CapabilityRegistry([{
       owner: "neutral-extension@1.0.0",
@@ -416,7 +416,7 @@ describe("runCoreAdapter apply scope", () => {
     const read = vi.fn(async () => ({ extensions: observed }));
     const adapter = fakeAdapter({ read });
     const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
-    const result = await runCoreAdapter(adapter, config, root, { check: true, registry });
+    const result = await runCoreAdapter(adapter, config, root, { check, registry });
 
     expect(result).toBe(expected);
     expect(read).toHaveBeenCalledWith(expect.objectContaining({ artifactRoot: root, scope: "project" }));
