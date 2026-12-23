@@ -1,3 +1,7 @@
+## [3.2.0] (2026-12-23)
+
+- Use Core 3.2 for language-independent asset conversion and preserve full dotted IDs.
+
 ## [3.1.5] (2026-12-22)
 
 - Map MCP `disabled` to Codex TOML `enabled` in both directions. Reapply user settings to update existing entries. Conflicting flags stop the write.

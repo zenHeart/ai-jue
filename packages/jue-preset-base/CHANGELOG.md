@@ -1,3 +1,7 @@
+## [3.2.0] (2026-12-23)
+
+- Ship a single English source for each built-in asset. Review attachment differences before upgrading an existing installation.
+
 ## [3.1.26] (2026-12-23)
 
 - Use CLI 3.1.26 and check metadata and rule scope when capturing a project.

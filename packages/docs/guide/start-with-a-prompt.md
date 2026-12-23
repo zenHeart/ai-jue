@@ -1,6 +1,6 @@
 # 一句话装好 Jue
 
-> 从旧版升级到 3.0 前，先备份原件并停用原同步任务。只想在一个项目中使用时，参阅[项目入门](./getting-started.md)。
+> 从旧版升级到 3.2 前，先备份原件并停用原同步任务。只想在一个项目中使用时，参阅[项目入门](./getting-started.md)。
 
 打开 Codex、Claude Code 或 Grok Build，在任意目录粘贴下面整段。你可以从空目录开始，无需先建项目或登录 GitHub。
 
@@ -10,15 +10,17 @@
 
 脚本复用已有 Node.js 和 npm，缺失时从 Node.js 官网下载并校验用户专用运行时。命令安装在 `~/.ai-jue/bin`，Codex 和 Grok Build 共用 `~/.agents/skills`，Claude Code 使用 `~/.claude/skills`。重复运行会跳过相同技能，保留有差异的文件供比较。
 
+**从 3.1 升级**时，Jue 会核对安装记录和整个 `jue` 技能目录。核对通过后，安装器将旧版的四份附加参考文档备份到 `~/.ai-jue/backups/starter/` 下，再从技能目录移出。自定义了 `JUE_HOME` 时，在该目录下找 `backups/starter/`。如果出现冲突，请保留技能目录和安装记录，先比较本地改动，再用 `jue --version` 核对当前版本。
+
 **终端能显示版本，新会话却找不到技能时**，请允许安装器写入用户技能目录。若当前会话无法申请权限，在自己的终端用同一 Agent 的[安装命令](#terminal)再运行一次。
 
-**怎样确认附件齐全？** 安装器会用所装基础预设复查入口和附件。例如，安装时选了 Codex 和中文，运行下面的命令只检查文件。
+**怎样确认附件齐全？** 安装器会用所装基础预设复查入口和附件。如果安装时选了 Codex，用下面的命令只读检查文件。
 
 ```bash
-jue apply --base-skills --scope user --adapter codex --lang zh --check
+jue apply --base-skills --scope user --adapter codex --check
 ```
 
-用安装时的目标（`codex`、`claude` 或 `grok`）和语言（`zh` 或 `en`）。检查失败时保留本地文件，先比对缺失或改动的附件。检查通过后，新开会话选择 `jue`，请它从 `references/reuse.md` 读出一条复用前的检查，与本地原文核对。
+用安装时的目标（`codex`、`claude` 或 `grok`）。检查失败时保留本地文件，先比对缺失或改动的附件。检查通过后，新开会话选择 `jue`，请它从 `references/reuse.md` 读出一条复用前的检查，与本地原文核对。
 
 ## 以后只用 jue {#ask}
 
@@ -47,13 +49,13 @@ jue apply --base-skills --scope user --adapter codex --lang zh --check
 ::: code-group
 
 ```bash [macOS / Linux]
-( set -e; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -fsSL https://jue.zenheart.site/install.sh -o "$f"; bash "$f" codex zh )
+( set -e; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -fsSL https://jue.zenheart.site/install.sh -o "$f"; bash "$f" codex )
 ```
 
 ```powershell [Windows PowerShell]
 $file = Join-Path $env:TEMP ("jue-" + [guid]::NewGuid() + ".ps1")
 Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFile $file -ErrorAction Stop
-& $file -Agent codex -Lang zh
+& $file -Agent codex
 ```
 
 :::
@@ -64,6 +66,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 已有 npm 项目可以只安装基础预设，预览后去掉 `--dry-run`。
 
 ```bash
-npm install -D jue-preset-base@3.1.26
+npm install -D jue-preset-base@3.2.0
 npx jue apply --base-skills --adapter codex --dry-run
 ```

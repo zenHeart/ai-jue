@@ -49,7 +49,6 @@ interface CapabilityLoadContext {
   name: string;
   ref: CapabilityRef;
   sourceDir: string;
-  userLanguage?: string;
 }
 
 declare function defineExtension(

@@ -1,6 +1,6 @@
 {
   "name": "ai-jue-adapter-workbuddy",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "WorkBuddy project and user asset adapter.",
   "main": "dist/index.js",
   "exports": {
@@ -14,10 +14,10 @@
     "build": "tsc"
   },
   "devDependencies": {
-    "ai-jue-core": "^3.1.7"
+    "ai-jue-core": "^3.2.0"
   },
   "peerDependencies": {
-    "ai-jue-core": "^3.1.7"
+    "ai-jue-core": "^3.2.0"
   },
   "author": "AI-Jue Team",
   "license": "MIT",

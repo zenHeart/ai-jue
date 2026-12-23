@@ -47,13 +47,13 @@ function runApplySmoke(preset) {
 
 function checkPreset(preset, tmpDir) {
   const configFile = path.join(tmpDir, "jue.config.js");
-  // Exercise the same preset order, language and adapters that contributors use.
+  // Exercise the same preset order and adapters that contributors use.
   if (preset === "internal") {
     fs.copyFileSync(path.join(repoRoot, "jue.config.js"), configFile);
   } else {
     fs.writeFileSync(
       configFile,
-      `module.exports = { presets: ["${preset}"], language: "en", extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"] };\n`,
+      `module.exports = { presets: ["${preset}"], extensions: ["ai-jue-adapter-claude", "ai-jue-adapter-codex"] };\n`,
     );
   }
 
@@ -147,7 +147,7 @@ function runCoreExecutorSmoke() {
   const configFile = path.join(tmpDir, "jue.config.js");
   fs.writeFileSync(
     configFile,
-    `module.exports = { presets: ["internal"], language: "en", extensions: ["ai-jue-adapter-claude"] };\n`,
+    `module.exports = { presets: ["internal"], extensions: ["ai-jue-adapter-claude"] };\n`,
   );
 
   fs.symlinkSync(path.join(repoRoot, "packages"), path.join(tmpDir, "packages"), "dir");

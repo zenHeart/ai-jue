@@ -151,8 +151,6 @@ export function renderConfigTemplate(
   // Ordered presets to load
   presets: [${JSON.stringify(normalizedPreset)}],
 
-  // Language for generated artifacts ("en" | "zh", default: "en")
-  language: "en",
 ${extensions}${targets}};
 `;
 }

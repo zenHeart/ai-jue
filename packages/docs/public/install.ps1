@@ -1,6 +1,5 @@
 param(
   [Parameter(Mandatory)][ValidateSet('codex','claude','grok')][string]$Agent,
-  [ValidateSet('en','zh')][string]$Lang = 'en',
   [switch]$SessionOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -33,7 +32,7 @@ if (Test-Path -LiteralPath $key) {
 }
 $env:JUE_HOME = $root
 $bin = Join-Path $root 'bin'
-$app = Join-Path $root 'runtime\3.1.26'
+$app = Join-Path $root 'runtime\3.2.0'
 $runtime = Join-Path $root 'runtime\node-v22.24.0-win-x64'
 foreach ($dir in @($root,$bin,(Join-Path $root 'runtime'),$app,$runtime)) {
   if ((Test-Path -LiteralPath $dir) -and ((Get-Item -Force -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -72,11 +71,11 @@ try {
   $env:Path = "$nodeBin;$env:Path"
   $cli = Join-Path $app 'node_modules\ai-jue\dist\cli.js'
   $manifest = Join-Path $app 'node_modules\jue-preset-base\package.json'
-  if (!(Test-Path $cli) -or !(Test-Path $manifest) -or (Get-Content $manifest -Raw | ConvertFrom-Json).version -ne '3.1.26') {
-    & (Join-Path $nodeBin 'npm.cmd') install --prefix $app --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@3.1.26
+  if (!(Test-Path $cli) -or !(Test-Path $manifest) -or (Get-Content $manifest -Raw | ConvertFrom-Json).version -ne '3.2.0') {
+    & (Join-Path $nodeBin 'npm.cmd') install --prefix $app --ignore-scripts --no-fund --no-audit --loglevel=error jue-preset-base@3.2.0
     if ($LASTEXITCODE) { throw 'Jue installation failed.' }
   }
-  $flags = @('apply','--base-skills','--scope','user','--adapter',$Agent,'--lang',$Lang)
+  $flags = @('apply','--base-skills','--scope','user','--adapter',$Agent)
   # Windows PowerShell turns redirected native stderr (including progress) into
   # ErrorRecords. Check process exit codes without treating progress as failure.
   $ErrorActionPreference = 'Continue'
@@ -85,7 +84,7 @@ try {
   & $node $cli @flags --check
   if ($LASTEXITCODE) { throw 'Jue verification failed.' }
   $ErrorActionPreference = 'Stop'
-  $launcher = "@echo off`r`nrem Managed by ai-jue`r`nsetlocal`r`nset `"JUE_HOME=$root`"`r`nset `"PATH=$nodeBin;%PATH%`"`r`n`"$node`" `"%~dp0..\runtime\3.1.26\node_modules\ai-jue\dist\cli.js`" %*`r`n"
+  $launcher = "@echo off`r`nrem Managed by ai-jue`r`nsetlocal`r`nset `"JUE_HOME=$root`"`r`nset `"PATH=$nodeBin;%PATH%`"`r`n`"$node`" `"%~dp0..\runtime\3.2.0\node_modules\ai-jue\dist\cli.js`" %*`r`n"
   [IO.File]::WriteAllText((Join-Path $tmp 'jue.cmd'), $launcher, [Text.Encoding]::Default)
   Move-Item -LiteralPath (Join-Path $tmp 'jue.cmd') -Destination $shim -Force
   $current = [Environment]::GetEnvironmentVariable('Path','User')

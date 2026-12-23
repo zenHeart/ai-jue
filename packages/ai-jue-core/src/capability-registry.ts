@@ -15,7 +15,6 @@ export interface CapabilityLoadContext {
   name: string;
   ref: CapabilityRef;
   sourceDir: string;
-  userLanguage?: string;
 }
 
 export interface CapabilityRegistration<T = unknown> {

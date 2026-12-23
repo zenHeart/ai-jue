@@ -82,7 +82,7 @@ describe('Capability Source cache integrity', () => {
       new Response(archive, { status: 200, headers: { 'content-type': 'application/gzip' } });
 
     await expect(
-      loadCapabilityRefs({ 'neutral-skill': ref }, root, undefined, {
+      loadCapabilityRefs({ 'neutral-skill': ref }, root, {
         cacheDir,
         fetch: mockFetch as unknown as typeof fetch,
       }),
@@ -139,7 +139,7 @@ describe('Capability Source cache integrity', () => {
     const { loadCapabilityRefs } = await import('../src/capability-source');
 
     await expect(
-      loadCapabilityRefs({ 'neutral-skill': ref }, root, undefined, {
+      loadCapabilityRefs({ 'neutral-skill': ref }, root, {
         cacheDir,
         fetch: mockFetch as unknown as typeof fetch,
       }),
@@ -148,7 +148,7 @@ describe('Capability Source cache integrity', () => {
     // A second, later run (this is the realistic "user just retries") must not
     // trust the debris from the interrupted attempt; it must fetch again and
     // succeed with complete content.
-    const result = await loadCapabilityRefs({ 'neutral-skill': ref }, root, undefined, {
+    const result = await loadCapabilityRefs({ 'neutral-skill': ref }, root, {
       cacheDir,
       fetch: mockFetch as unknown as typeof fetch,
     });

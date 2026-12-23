@@ -1,6 +1,6 @@
 {
   "name": "ai-jue-adapter-antigravity",
-  "version": "3.1.4",
+  "version": "3.2.0",
   "description": "AI-Jue adapter for Google Antigravity (agy).",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -26,12 +26,12 @@
     "js-yaml": "^4.3.1"
   },
   "peerDependencies": {
-    "ai-jue-core": "^3.1.7"
+    "ai-jue-core": "^3.2.0"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.0.0",
-    "ai-jue-core": "^3.1.7",
+    "ai-jue-core": "^3.2.0",
     "typescript": "^5.0.0"
   },
   "repository": {

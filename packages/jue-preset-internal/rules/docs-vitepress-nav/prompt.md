@@ -18,7 +18,7 @@ Reference / Developer / Agents / RFCs):
 4. Extend `packages/ai-jue/test/docs-contract.test.ts` locale-pair / sidebar
    assertions when the page is part of the frozen public set.
 5. After implementation lands, update Agent profiles and Guide warnings so they
-   do not still say Planned / “尚未实现” for shipped Artifact kinds.
+   do not still say Planned for shipped Artifact kinds.
 
 A markdown file alone is **not** enough — without the VitePress config entry the
 page is orphaned from site navigation (reachable only by direct URL or index

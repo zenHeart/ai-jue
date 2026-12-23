@@ -1,3 +1,7 @@
+## [3.2.0] (2026-12-23)
+
+- Preserve dotted IDs and attachments. Remove language selection from CLI commands, configuration and loaders. Update scripts that supplied these options.
+
 ## [3.1.26] (2026-12-23)
 
 - Keep files, references, scripts and assets in rule, command and subagent frontmatter during capture. Detect differences in these fields before writing.

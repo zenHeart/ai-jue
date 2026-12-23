@@ -29,7 +29,6 @@ In scripts, omit unused options. Each explicit `--config`, `--scope` or `--artif
 
 | Option | Meaning |
 | --- | --- |
-| `--lang` (alias `-l`) | Runtime language override (e.g. en, zh) |
 | `--verbose` (alias `-v`) | Log Adapter decisions and detailed output |
 
 ## Exit codes

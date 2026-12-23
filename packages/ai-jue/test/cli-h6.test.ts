@@ -5,8 +5,6 @@ import { spawnSync } from "child_process";
 import { afterEach, describe, expect, it } from "vitest";
 import { ConfigSchema, loadConfig } from "../src/config";
 import { renderConfigTemplate } from "../src/commands/init";
-import { loadAssetsFromDir } from "../src/preset";
-import { resolveFinalConfig } from "../src/resolver";
 
 const CLI_DIST = path.resolve(__dirname, "..", "dist", "cli.js");
 const PKG_VERSION: string = JSON.parse(
@@ -32,7 +30,7 @@ function runBuiltCli(args: string[], cwd: string) {
   });
 }
 
-describe("CLI H6 hardening: banner, strict parsing, init templates, default language", () => {
+describe("CLI H6 hardening: banner, strict parsing, init templates", () => {
   const originalCwd = process.cwd();
   const tempDirs: string[] = [];
 
@@ -105,7 +103,7 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       },
     );
 
-    it("accepts --artifact and global --lang flag under strict mode", () => {
+    it("accepts --artifact under strict mode", () => {
       const dir = makeTempDir("jue-h6-valid-flags-");
       fs.writeFileSync(
         path.join(dir, "jue.config.js"),
@@ -113,7 +111,7 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       );
 
       const res = runBuiltCli(
-        ["apply", "--adapter", "codex", "--artifact", "project", "--dry-run", "--lang", "en"],
+        ["apply", "--adapter", "codex", "--artifact", "project", "--dry-run"],
         dir,
       );
 
@@ -132,7 +130,6 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       expect(content).not.toMatch(/\bpreset\s*:/);
       expect(content).toContain("module.exports = {");
       expect(content).toContain('presets: ["base"]');
-      expect(content).toContain('language: "en"');
 
       fs.writeFileSync(path.join(dir, "jue.config.js"), content);
       process.chdir(dir);
@@ -140,7 +137,6 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       const loaded = await loadConfig();
       const parsed = ConfigSchema.parse(loaded);
       expect(parsed.presets).toEqual(["base"]);
-      expect(parsed.language).toBe("en");
       expect(parsed.mcp).toBeUndefined();
       expect(parsed.agents).toBeUndefined();
     });
@@ -158,7 +154,6 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       expect(content).not.toContain("module.exports");
       expect(content).toContain("export default {");
       expect(content).toContain('presets: ["my-team"]');
-      expect(content).toContain('language: "en"');
 
       fs.writeFileSync(path.join(dir, "jue.config.js"), content);
       process.chdir(dir);
@@ -166,7 +161,6 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       const loaded = await loadConfig();
       const parsed = ConfigSchema.parse(loaded);
       expect(parsed.presets).toEqual(["my-team"]);
-      expect(parsed.language).toBe("en");
       expect(parsed.mcp).toBeUndefined();
       expect(parsed.agents).toBeUndefined();
     });
@@ -176,45 +170,4 @@ describe("CLI H6 hardening: banner, strict parsing, init templates, default lang
       expect(content).toContain('presets: ["base"]');
     });
   });
-
-  describe("4. default content language alignment with reference/project-config.md (en)", () => {
-    it("defaults to English content for jue-preset-base when language is omitted", async () => {
-      const dir = makeTempDir("jue-h6-default-lang-");
-      process.chdir(dir);
-
-      const resolved = await resolveFinalConfig({ presets: ["base"] } as any);
-
-      expect(resolved.context?.global).toContain("Agentic SDLC Meta-Rules (English Version)");
-      expect(resolved.context?.global).not.toContain("Chinese Version");
-      expect(resolved.commands?.fix?.prompt).not.toMatch(/[\u4e00-\u9fff]/);
-    });
-
-    it("still resolves Chinese content when language is explicitly set to zh", async () => {
-      const dir = makeTempDir("jue-h6-zh-lang-");
-      process.chdir(dir);
-
-      const resolved = await resolveFinalConfig({ presets: ["base"], language: "zh" } as any);
-
-      expect(resolved.context?.global).toContain("Agentic SDLC Meta-Rules (Chinese Version)");
-    });
-
-    it("defaults loadAssetsFromDir to English variants when userLanguage is omitted", async () => {
-      const dir = makeTempDir("jue-h6-assets-default-lang-");
-      fs.writeFileSync(path.join(dir, "AGENTS.md"), "中文上下文");
-      fs.writeFileSync(path.join(dir, "AGENTS.en.md"), "English context");
-      const rulesDir = path.join(dir, "rules");
-      fs.mkdirSync(rulesDir, { recursive: true });
-      fs.writeFileSync(path.join(rulesDir, "style.md"), "中文规则");
-      fs.writeFileSync(path.join(rulesDir, "style.en.md"), "English rule");
-
-      const defaultConfig = await loadAssetsFromDir(dir);
-      expect(defaultConfig.context?.global).toBe("English context");
-      expect(defaultConfig.rules?.style?.content).toBe("English rule");
-
-      const zhConfig = await loadAssetsFromDir(dir, "zh");
-      expect(zhConfig.context?.global).toBe("中文上下文");
-      expect(zhConfig.rules?.style?.content).toBe("中文规则");
-    });
-  });
-
 });

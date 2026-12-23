@@ -701,7 +701,7 @@ describe("runCoreAdapter apply scope", () => {
     try {
       await runCoreAdapter(
         adapter,
-        { commands: { review: { prompt: "Review body" } }, language: "zh" } as unknown as MergedConfig,
+        { commands: { review: { prompt: "Review body" } } } as unknown as MergedConfig,
         projectRoot,
         { dryRun: true },
       );

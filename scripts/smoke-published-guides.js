@@ -85,7 +85,7 @@ function packExtension() {
 }
 
 function packDirectory(dir) {
-  const [pkg] = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json"], { cwd: dir, env }));
+  const [pkg] = Object.values(JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json"], { cwd: dir, env })));
   return path.join(dir, pkg.filename);
 }
 
@@ -103,7 +103,7 @@ function verifyTeamPreset() {
   const manifest = JSON.parse(read(path.join(source, "package.json")));
   assert.deepEqual(Object.keys(manifest).sort(), ["files", "name", "private", "version"]);
   assert.equal(manifest.name, "jue-preset-team");
-  const [archive] = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json"], {cwd: source, env}));
+  const [archive] = Object.values(JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json"], {cwd: source, env})));
   assert.deepEqual(archive.files.map(file => file.path).sort(), [...paths].sort());
   const client = path.join(tmp, "handoff-client");
   put(path.join(client, "package.json"), '{"private":true}');
@@ -242,7 +242,7 @@ function verifyTeamPreset() {
     jue(null, command + suffix, nested, 1);
     assert.equal(read(output), delivered);
   }
-  console.log("Bilingual team preset verified from an npm archive across six Adapters.");
+  console.log("Team preset from both guides verified from an npm archive across six Adapters.");
 }
 
 // A trusted local package can provide an existing Adapter ID under a different config key.
@@ -340,7 +340,7 @@ async function verifyGuides() {
     const cwd = path.join(docs, "..", name);
     const {version} = JSON.parse(read(path.join(cwd, "package.json")));
     if (!candidate) return name + "@" + version;
-    const [pkg] = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", tmp, "--json"], {cwd, env}));
+    const [pkg] = Object.values(JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", tmp, "--json"], {cwd, env})));
     assert.equal(pkg.version, version);
     if (name === "ai-jue") assert.ok(pkg.files.some(f => f.path === "dist/cli.js"));
     if (name === "jue-preset-base") {
@@ -700,7 +700,7 @@ async function verifyGuides() {
     fs.mkdirSync(app, {recursive: true});
     fs.renameSync(path.join(project, "node_modules"), path.join(app, "node_modules"));
     const installer = path.join(docs, "public/install.sh");
-    const install = agent => execFileSync("bash", [installer, agent, "en"],
+    const install = agent => execFileSync("bash", [installer, agent],
       {cwd: local, env: {...env, JUE_HOME: runtime}, stdio: "pipe"});
     install("grok");
     const starter = path.join(home, ".agents/skills/jue/SKILL.md");
@@ -708,7 +708,7 @@ async function verifyGuides() {
     install("codex");
     assert.equal(fs.statSync(starter).mtimeMs, before);
     assert.equal(read(path.join(home, ".bashrc")).trim().split("\n").length, 1);
-    execFileSync(path.join(runtime, "bin/jue"), ["apply", "--base-skills", "--scope", "user", "--adapter", "codex", "--lang", "en", "--check"], {cwd: other, env});
+    execFileSync(path.join(runtime, "bin/jue"), ["apply", "--base-skills", "--scope", "user", "--adapter", "codex", "--check"], {cwd: other, env});
   }
   console.log("Direct conversion, capture, conflict, composition, refresh and reuse passed.");
 }

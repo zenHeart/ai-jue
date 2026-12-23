@@ -4,7 +4,6 @@ import { ConfigSchema, MergedConfig } from './config';
 import {
   resolvePreset,
   loadAssetsFromDir,
-  resolveContentLanguage,
 } from './preset';
 import path from 'path';
 import fs from 'fs';
@@ -56,12 +55,10 @@ export async function resolveFinalConfig(
   }
   let finalConfig: MergedConfig = {};
   let extensionValues: Record<string, Record<string, unknown>> | undefined;
-  const contentLanguage = resolveContentLanguage(userConfig.language);
 
   for (const presetName of userConfig.presets ?? []) {
     const preset = await resolvePreset(
       presetName,
-      contentLanguage,
       capabilitySourceOptions,
     );
     finalConfig = mergeConfigWithLayeredContext(finalConfig, preset.config);
@@ -75,7 +72,6 @@ export async function resolveFinalConfig(
   const rootCapabilities = await loadCapabilityRefs(
     userConfig.capabilities,
     configRoot,
-    contentLanguage,
     capabilitySourceOptions,
   );
   finalConfig = mergeConfigWithLayeredContext(
@@ -90,7 +86,7 @@ export async function resolveFinalConfig(
 
   const local = resolvePathWithinRoot(configRoot, ASSET_DIR, { rejectSymlinks: true });
   if (fs.existsSync(local)) {
-    const assets = await loadAssetsFromDir(local, contentLanguage, sourceOptions.selectedSkills, true, {
+    const assets = await loadAssetsFromDir(local, sourceOptions.selectedSkills, true, {
       generated(file) {
         const relative = ASSET_DIR + '/' + file;
         return store.generated(relative, isProjectMarkdown(relative));

@@ -38,7 +38,7 @@ description: Synthetic multi-role coordinator agent
 # Synthetic Coordinator
 Return the directory agent marker.`,
     );
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
 
     // Verify flat single-file agent
     expect(config.agents?.['synthetic-analyst']).toBeDefined();
@@ -79,7 +79,7 @@ description: Directory command fixture
 Return the directory command marker.`,
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.commands?.['flat-command']?.description).toBe('Flat command fixture');
     expect(config.commands?.['flat-command']?.prompt).toContain('Return the flat command marker');
     expect(config.commands?.['directory-command']?.description).toBe('Directory command fixture');
@@ -111,7 +111,7 @@ title: Security Policy
 Preserve variable references in MCP configuration.`,
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.rules?.['skill-names']?.title).toBe('Skill Names');
     expect(config.rules?.['skill-names']?.content).toContain('Keep skill names consistent across targets');
     expect(config.rules?.['security-policy']?.title).toBe('Security Policy');
@@ -138,7 +138,7 @@ npm run test:quick`);
       'npm run smoke',
     );
 
-    const config = await loadAssetsFromDir(dir, 'en');
+    const config = await loadAssetsFromDir(dir);
     expect(config.hooks?.['pre-commit']).toEqual({
       matcher: 'Write|Edit',
       async: true,
@@ -147,25 +147,22 @@ npm run test:quick`);
     expect(config.hooks?.['post-build']).toBe('npm run smoke');
   });
 
-  it('selects requested flat-file language variants without creating suffixed capabilities', async () => {
+  it('preserves complete IDs and their original bodies in every flat section', async () => {
     const dir = makeTempDir();
-    for (const section of ['commands', 'rules', 'agents', 'hooks']) {
-      const sectionDir = path.join(dir, section);
-      fs.mkdirSync(sectionDir, { recursive: true });
-      fs.writeFileSync(path.join(sectionDir, 'demo.md'), 'Default body');
-      fs.writeFileSync(path.join(sectionDir, 'demo.en.md'), 'English body');
+    const bodies = { demo: '中文正文', 'demo.en': '日本語', 'demo.v2': 'مرحبا', 'demo.en.v2': 'Olá' };
+    for (const section of ['commands', 'rules', 'agents', 'hooks', 'skills']) {
+      const root = path.join(dir, section);
+      fs.mkdirSync(root);
+      for (const [id, body] of Object.entries(bodies)) fs.writeFileSync(path.join(root, id + '.md'), body);
     }
-
-    const config = await loadAssetsFromDir(dir, 'en');
-
-    expect(config.commands?.demo?.content).toBe('English body');
-    expect(config.rules?.demo?.content).toBe('English body');
-    expect(config.agents?.demo?.content).toBe('English body');
-    expect(config.hooks?.demo).toBe('English body');
-    expect(config.commands?.['demo.en']).toBeUndefined();
-    expect(config.rules?.['demo.en']).toBeUndefined();
-    expect(config.agents?.['demo.en']).toBeUndefined();
-    expect(config.hooks?.['demo.en']).toBeUndefined();
+    const config = await loadAssetsFromDir(dir);
+    for (const [id, body] of Object.entries(bodies)) {
+      expect(config.commands?.[id]?.prompt).toBe(body);
+      expect(config.rules?.[id]?.content).toBe(body);
+      expect(config.agents?.[id]?.content).toBe(body);
+      expect(config.skills?.[id]?.content).toBe(body);
+      expect(config.hooks?.[id]).toBe(body);
+    }
   });
 
   it('rejects an id defined in both flat-file and directory mode', async () => {
@@ -175,7 +172,7 @@ npm run test:quick`);
     fs.writeFileSync(path.join(rulesDir, 'duplicate.md'), 'Flat rule');
     fs.writeFileSync(path.join(rulesDir, 'duplicate', 'prompt.md'), 'Directory rule');
 
-    await expect(loadAssetsFromDir(dir, 'en')).rejects.toThrow(
+    await expect(loadAssetsFromDir(dir)).rejects.toThrow(
       'rules.duplicate is defined in both flat-file and directory mode',
     );
   });

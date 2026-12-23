@@ -100,7 +100,7 @@ describe('Capability Source', () => {
     const binary = writeSkill(skillDir);
     fs.writeFileSync(path.join(skillDir, 'package.json'), '{"name":"source"}');
     fs.writeFileSync(path.join(skillDir, 'source.tgz'), 'Source archive');
-    fs.writeFileSync(path.join(skillDir, 'SKILL.fr.md'), 'French version');
+    fs.writeFileSync(path.join(skillDir, 'SKILL.fr.md'), 'Pièce jointe');
 
     const result = await loadCapabilityRefs(
       {
@@ -111,7 +111,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      'en',
       { cacheDir: path.join(root, 'cache') },
     );
 
@@ -128,6 +127,7 @@ describe('Capability Source', () => {
       encoding: 'base64',
     });
     expect(result.config.skills?.['neutral-skill']?.files).toEqual({
+      'SKILL.fr.md': 'Pièce jointe',
       'guides/usage.md': 'Nested root sidecar',
       'search.md': 'Root sidecar',
     });
@@ -151,7 +151,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      'en',
       { cacheDir: path.join(root, 'cache') },
     )).rejects.toThrow(/symlink/);
   });
@@ -172,7 +171,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      'en',
       { cacheDir: path.join(root, 'cache') },
     )).rejects.toThrow(/symlink/);
   });
@@ -192,7 +190,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      'en',
       { cacheDir: path.join(root, 'cache') },
     )).rejects.toThrow(/symlink/);
   });
@@ -210,7 +207,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      'en',
       { cacheDir: path.join(root, 'cache') },
     );
 
@@ -252,7 +248,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      undefined,
       { cacheDir: path.join(root, 'cache') },
     );
 
@@ -291,12 +286,12 @@ describe('Capability Source', () => {
       },
     } as const;
 
-    const first = await loadCapabilityRefs(refs, root, undefined, {
+    const first = await loadCapabilityRefs(refs, root, {
       cacheDir: path.join(root, 'cache-a'),
       fetch: mockFetch as typeof fetch,
       frozen: true,
     });
-    const second = await loadCapabilityRefs(refs, root, undefined, {
+    const second = await loadCapabilityRefs(refs, root, {
       cacheDir: path.join(root, 'cache-b'),
       fetch: mockFetch as typeof fetch,
       frozen: true,
@@ -310,7 +305,7 @@ describe('Capability Source', () => {
     for (const name of ['extra.md', 'SKILL.md']) {
       const file = path.join(extracted, name);
       fs.writeFileSync(file, 'local drift');
-      await expect(loadCapabilityRefs(refs, root, undefined, { cacheDir, frozen: true, readOnly: true }))
+      await expect(loadCapabilityRefs(refs, root, { cacheDir, frozen: true, readOnly: true }))
         .rejects.toThrow(/unpacked/);
       fs.unlinkSync(file);
     }
@@ -340,7 +335,7 @@ describe('Capability Source', () => {
     const root = tempDir();
     writeSkill(path.join(root, 'skill'));
     await expect(
-      loadCapabilityRefs({ neutral: ref }, root, undefined, {
+      loadCapabilityRefs({ neutral: ref }, root, {
         cacheDir: path.join(root, 'cache'),
       }),
     ).rejects.toThrow(message);
@@ -376,7 +371,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         { cacheDir: path.join(root, 'cache'), fetch: mockFetch as typeof fetch },
       );
 
@@ -415,11 +409,11 @@ describe('Capability Source', () => {
     };
     const cacheDir = path.join(root, 'cache');
 
-    await loadCapabilityRefs({ 'neutral-skill': ref }, root, undefined, {
+    await loadCapabilityRefs({ 'neutral-skill': ref }, root, {
       cacheDir,
       fetch: fetchSpy as unknown as typeof fetch,
     });
-    const second = await loadCapabilityRefs({ 'neutral-skill': ref }, root, undefined, {
+    const second = await loadCapabilityRefs({ 'neutral-skill': ref }, root, {
       cacheDir,
       fetch: fetchSpy as unknown as typeof fetch,
       readOnly: true,
@@ -452,7 +446,7 @@ describe('Capability Source', () => {
       fs.writeFileSync(file, archive);
       const options = { cacheDir, frozen: true, fetch: vi.fn() };
       const resolve = (extra: { mirrorDir?: string; readOnly?: boolean }) =>
-        loadCapabilityRefs({ handbook: ref }, root, undefined, { ...options, ...extra });
+        loadCapabilityRefs({ handbook: ref }, root, { ...options, ...extra });
       expect((await resolve({ mirrorDir })).config.mcp).toEqual(mcp);
       fs.writeFileSync(file, 'changed');
       await expect(resolve({ mirrorDir })).rejects.toThrow(/integrity/i);
@@ -466,7 +460,7 @@ describe('Capability Source', () => {
     const ref = { type: 'mcp', source: 'github:example/team', ref: 'v1' };
     const fetch = vi.fn(async (_url: string, _init?: RequestInit) =>
       new Response('response marker', { status: 404 }));
-    const result = loadCapabilityRefs({ handbook: ref }, root, undefined, {
+    const result = loadCapabilityRefs({ handbook: ref }, root, {
       cacheDir: path.join(root, 'cache'), fetch: fetch as typeof globalThis.fetch,
     });
     await expect(result).rejects.toThrow(/404.*public.*ref.*npm:.*file:/i);
@@ -491,7 +485,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         {
           cacheDir,
           fetch: fetchSpy as unknown as typeof fetch,
@@ -531,11 +524,11 @@ describe('Capability Source', () => {
     };
     const cacheDir = path.join(root, 'cache');
 
-    await loadCapabilityRefs({ 'neutral-skill': ref }, root, undefined, {
+    await loadCapabilityRefs({ 'neutral-skill': ref }, root, {
       cacheDir,
       fetch: fetchSpy as unknown as typeof fetch,
     });
-    await loadCapabilityRefs({ 'neutral-skill': ref }, root, undefined, {
+    await loadCapabilityRefs({ 'neutral-skill': ref }, root, {
       cacheDir,
       fetch: fetchSpy as unknown as typeof fetch,
       forceRefresh: true,
@@ -579,12 +572,12 @@ describe('Capability Source', () => {
     };
     const cacheDir = path.join(root, 'cache');
 
-    await loadCapabilityRefs(refs, root, undefined, {
+    await loadCapabilityRefs(refs, root, {
       cacheDir,
       fetch: fetchSpy as unknown as typeof fetch,
     });
     fetchSpy.mockClear();
-    await loadCapabilityRefs(refs, root, undefined, {
+    await loadCapabilityRefs(refs, root, {
       cacheDir,
       fetch: fetchSpy as unknown as typeof fetch,
       forceRefresh: new Set(['a']),
@@ -608,7 +601,7 @@ describe('Capability Source', () => {
       JSON.stringify({ servers: { neutral: { command: 'npx', args: ['-y', 'neutral'] } } }),
     );
 
-    const result = await loadCapabilityRefs({ neutral: ref }, root, undefined, {
+    const result = await loadCapabilityRefs({ neutral: ref }, root, {
       cacheDir,
     });
 
@@ -628,7 +621,6 @@ describe('Capability Source', () => {
       loadCapabilityRefs(
         { neutral: { source, type: 'mcp' } },
         root,
-        undefined,
         { cacheDir: path.join(root, 'cache'), readOnly: true },
       ),
     ).rejects.toThrow('exact version');
@@ -645,7 +637,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         { frozen: true, fetch: (async () => new Response()) as typeof fetch },
       ),
     ).rejects.toThrow('requires github');
@@ -730,7 +721,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         {
           cacheDir: path.join(root, 'cache'),
           fetch: (async () => new Response(archive)) as typeof fetch,
@@ -755,7 +745,6 @@ describe('Capability Source', () => {
     const result = await loadCapabilityRefs(
       { neutral: { source: 'file:./capabilities/neutral', type } },
       root,
-      undefined,
       { cacheDir: path.join(root, 'cache') },
     );
 
@@ -773,7 +762,6 @@ describe('Capability Source', () => {
     const result = await loadCapabilityRefs(
       { 'neutral-hook': { source: 'file:./capabilities/neutral-hook', type: 'hook' } },
       root,
-      undefined,
       { cacheDir: path.join(root, 'cache') },
     );
 
@@ -800,7 +788,6 @@ describe('Capability Source', () => {
     const result = await loadCapabilityRefs(
       { neutral: { source: 'file:./capabilities/neutral', type: 'rule' } },
       root,
-      undefined,
       { cacheDir: path.join(root, 'cache') },
     );
 
@@ -840,7 +827,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         { fetch: mockFetch as typeof fetch },
       );
 
@@ -890,7 +876,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         { cacheDir: badCacheDir, fetch: fetchSpy as unknown as typeof fetch },
       ),
     ).rejects.toThrow(/failed integrity verification/);
@@ -910,7 +895,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         { cacheDir: badCacheDir, fetch: fetchSpy as unknown as typeof fetch },
       ),
     ).rejects.toThrow(/invalid or unsupported integrity/);
@@ -929,7 +913,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      undefined,
       { cacheDir, fetch: fetchSpy as unknown as typeof fetch },
     );
     expect(first.config.skills?.['neutral-skill']?.content).toContain('neutral workflow');
@@ -946,7 +929,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      undefined,
       { cacheDir, fetch: fetchSpy as unknown as typeof fetch, readOnly: true },
     );
     expect(cached.config.skills?.['neutral-skill']?.content).toContain('neutral workflow');
@@ -965,7 +947,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         { cacheDir, fetch: fetchSpy as unknown as typeof fetch },
       ),
     ).rejects.toThrow(/failed integrity verification/);
@@ -989,7 +970,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         { cacheDir, fetch: fetchSpy as unknown as typeof fetch, readOnly: true },
       ),
     ).rejects.toThrow(/failed integrity verification/);
@@ -1025,7 +1005,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         { cacheDir: badCacheDir },
       ),
     ).rejects.toThrow(/failed integrity verification/);
@@ -1041,7 +1020,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      undefined,
       { cacheDir },
     );
     expect(loaded.config.mcp?.servers?.neutral?.command).toBe('npx');
@@ -1056,7 +1034,6 @@ describe('Capability Source', () => {
         },
       },
       root,
-      undefined,
       { cacheDir, readOnly: true },
     );
     expect(cachedHit.config.mcp?.servers?.neutral?.command).toBe('npx');
@@ -1071,7 +1048,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         { cacheDir, readOnly: true },
       ),
     ).rejects.toThrow(/failed integrity verification/);
@@ -1090,7 +1066,7 @@ describe('Capability Source', () => {
     );
     fs.writeFileSync(`${exactDest}.tgz`, archiveBytes);
 
-    const exactHit = await loadCapabilityRefs({ neutral: exactRef }, root, undefined, {
+    const exactHit = await loadCapabilityRefs({ neutral: exactRef }, root, {
       cacheDir,
     });
     expect(exactHit.config.mcp?.servers?.neutral).toEqual({
@@ -1102,7 +1078,6 @@ describe('Capability Source', () => {
       loadCapabilityRefs(
         { neutral: { ...exactRef, integrity: wrongSri } },
         root,
-        undefined,
         { cacheDir },
       ),
     ).rejects.toThrow(/failed integrity verification/);
@@ -1128,7 +1103,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         {
           cacheDir,
           fetch: (async () => new Response(archive)) as typeof fetch,
@@ -1173,7 +1147,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         {
           cacheDir,
           fetch: (async () => new Response(archive)) as typeof fetch,
@@ -1211,7 +1184,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         {
           cacheDir: path.join(root, 'cache'),
           fetch: hangingFetch as unknown as typeof fetch,
@@ -1255,7 +1227,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         {
           cacheDir: path.join(root, 'cache-header'),
           fetch: declaredOversizeFetch as unknown as typeof fetch,
@@ -1291,7 +1262,6 @@ describe('Capability Source', () => {
           },
         },
         root,
-        undefined,
         {
           cacheDir: path.join(root, 'cache-stream'),
           fetch: streamingOversizeFetch as unknown as typeof fetch,

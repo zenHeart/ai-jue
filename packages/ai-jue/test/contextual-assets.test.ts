@@ -5,8 +5,12 @@ import os from "node:os";
 import path from "node:path";
 import { projectRuntime, userRuntime } from "../src/paths";
 import { activeAgent, discoverAssets } from "../src/discovery";
+import { applyChangesOrThrow } from "ai-jue-core";
+import { ownership } from "../src/ownership";
+import { planFiles } from "../src/personal-sync/skills";
 import { installCommand } from "../src/personal-sync/tools";
 import { mergeConfigWithLayeredContext } from "../src/merge";
+import { parseMarkdownWithFrontmatter } from "../src/capability-source/builtin-loaders";
 
 let home: string, project: string;
 const cli = path.resolve(__dirname, "../dist/cli.js");
@@ -175,7 +179,7 @@ describe("explicit whole-project sources", () => {
     }
     expect(fs.readdirSync(project)).toEqual([]);
     write(path.join(project, "CLAUDE.md"), "   ");
-    expect(invoke([...init, "--lang", "zh"], 1)).toContain("未找到");
+    expect(invoke(init, 1)).toContain("jue inspect --assets");
     expect(fs.readdirSync(project)).toEqual(["CLAUDE.md"]);
     fs.unlinkSync(path.join(project, "CLAUDE.md"));
     invoke(["init", "--yes"]);
@@ -337,6 +341,47 @@ describe("selected skill lifecycle", () => {
     expect(fs.readFileSync(path.join(project, "AGENTS.md"), "utf8")).toBe("Original instructions");
     expect(fs.readFileSync(path.join(project, ".agents/skills/demo/SKILL.md"), "utf8")).toBe("Original skill");
   });
+  it.each(["user", "project"] as const)("archives unchanged 3.1 starter references in %s scope", scope => {
+    const root = scope === "user" ? home : project;
+    const dir = ".agents/skills/jue";
+    write(path.join(project, "jue.config.js"), 'module.exports = { presets: ["base"] };');
+    const store = ownership(root, scope, { home, source: project, basePreset: true });
+    const args = ["apply", "--skill", "jue", "--adapter", "codex", "--scope", scope];
+    invoke(args);
+    const old = new Map(["extract", "preset", "reuse", "sync"].map(name =>
+      [`references/${name}.en.md`, Buffer.from("old " + name)] as const));
+    const additions = planFiles(dir, new Map(), old).map(change => ({ ...change, scope }));
+    const receipt = store.plan(dir, additions, false)!;
+    applyChangesOrThrow(root, additions);
+    applyChangesOrThrow(store.runtime, [receipt]);
+    const file = path.join(root, dir, "references/reuse.en.md");
+    const backups = path.join(store.runtime, "backups/starter");
+    write(file, "local edit");
+    invoke(args, 1);
+    expect(fs.readFileSync(file, "utf8")).toBe("local edit");
+    write(file, "old reuse");
+    const preview = invoke([...args, "--dry-run"]);
+    expect(preview).toContain("references/reuse.en.md");
+    invoke([...args, "--check"], 3);
+    expect(fs.existsSync(backups)).toBe(false);
+    const dest = preview.match(/backups\/starter\/[a-f0-9]+\/references\/reuse\.en\.md/)![0];
+    const occupied = path.join(store.runtime, dest);
+    write(occupied, "keep this backup");
+    invoke(args, 1);
+    expect(fs.readFileSync(occupied, "utf8")).toBe("keep this backup");
+    expect(fs.readFileSync(file, "utf8")).toBe("old reuse");
+    fs.unlinkSync(occupied);
+    invoke(args);
+    const folders = fs.readdirSync(backups);
+    expect(folders).toHaveLength(1);
+    for (const [name, bytes] of old) {
+      expect(fs.readFileSync(path.join(backups, folders[0], name))).toEqual(bytes);
+      expect(fs.existsSync(path.join(root, dir, name))).toBe(false);
+    }
+    invoke([...args, "--check"]);
+    invoke(args);
+    expect(fs.readdirSync(backups)).toEqual(folders);
+  }, 30000);
   it("isolates starter installation from project configuration and other user files", () => {
     write(path.join(project, "jue.config.js"), 'throw Error("unexpected execution")');
     const unrelated = path.join(home, ".agents/skills/private/SKILL.md");
@@ -441,6 +486,29 @@ describe("selected skill lifecycle", () => {
     expect(fs.readFileSync(captured)).toEqual(before);
     expect(fs.readFileSync(command, "utf8")).toContain("Report the handoff marker.");
   }, 30000);
+  it("keeps dotted IDs independent through Claude capture and WorkBuddy application", () => {
+    const targets = { rules: ".codebuddy", commands: ".workbuddy", agents: ".workbuddy" };
+    const bodies = { method: "保留原文", "method.en": "別の手順", "method.v2": "خطوات" };
+    for (const section of Object.keys(targets)) {
+      for (const [id, body] of Object.entries(bodies)) {
+        write(path.join(project, ".claude", section, id + ".md"), body);
+      }
+    }
+    invoke(["init", "--from", "claude", "--adapter", "workbuddy", "--yes"]);
+    const args = ["apply", "--adapter", "workbuddy"];
+    invoke(args);
+    invoke([...args, "--check"]);
+    for (const [section, target] of Object.entries(targets)) {
+      for (const [id, body] of Object.entries(bodies)) {
+        for (const root of [".claude", ".agents", target]) {
+          const file = path.join(project, root, section, id + ".md");
+          const raw = fs.readFileSync(file, "utf8");
+          expect(parseMarkdownWithFrontmatter(raw).content.trim(), file).toBe(body);
+        }
+      }
+    }
+  }, 30000);
+
   it("captures Claude rule scope and stops on a metadata-only change before writing other assets", () => {
     const rule = path.join(project, ".claude/rules/evidence.md");
     const captured = path.join(project, ".agents/rules/evidence.md");
@@ -470,6 +538,7 @@ describe("selected skill lifecycle", () => {
     write(path.join(source, "SKILL.md"), "---\nname: handoff\ndescription: Inspect the archive\n---\nRead source.tgz.");
     const files = {
       "package.json": Buffer.from('{"type":"module"}\n'),
+      "SKILL.fr.md": Buffer.from("À conserver\r\n"),
       "source.tgz": Buffer.from([31, 139, 8, 255]),
     };
     for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(source, name), bytes);

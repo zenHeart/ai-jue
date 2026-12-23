@@ -1,3 +1,7 @@
+## [3.2.0] (2026-12-23)
+
+- Use Core 3.2 for language-independent asset conversion and preserve full dotted IDs.
+
 ## [3.1.4] (2026-12-22)
 
 - Stop before writing a selected MCP server that mixes a URL with local process fields. Check the merged entry even if the file already matches the plan.

@@ -103,7 +103,6 @@ export async function write(canonical: CanonicalDocument, writeContext: WriteCon
     warnWindowsPosixHooks(canonical.hooks, {
       target: TARGET,
       platform: writeContext.platform,
-      language: writeContext.language,
       // The Windows projection places the override in Claude's native command.
       supportsCommandWindows: true,
     });

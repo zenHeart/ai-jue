@@ -78,8 +78,7 @@ scope, command, observed result and remaining limitations separately for
 discovery, request injection and model execution. Keep unsupported or
 unavailable checks explicit. Use synthetic data and an isolated profile.
 
-Update both locales using `references/README-template.md` and
-`references/README-template.en.md`. Run `npm run release-gate` and
+Update both locales using `references/README-template.md`. Run `npm run release-gate` and
 `git diff --check` before delivery.
 
 ## 7. Check release dependencies

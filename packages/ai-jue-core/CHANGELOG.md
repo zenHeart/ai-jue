@@ -1,3 +1,7 @@
+## [3.2.0] (2026-12-23)
+
+- Remove the optional asset language fields from the capability loader and Adapter write contexts. Update extensions that read those fields.
+
 ## [3.1.7] (2026-12-22)
 
 - Remove temporary Adapter contract outputs after each test, including failed assertions. Caller-owned native fixtures stay in place.

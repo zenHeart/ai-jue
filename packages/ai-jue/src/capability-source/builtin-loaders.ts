@@ -60,7 +60,7 @@ async function loadAssetSubdir(
     // The three named directories are already read in parallel. Skip them before opening files.
     if (bundleRoot && entry.isDirectory() && ['references', 'scripts', 'assets'].includes(entry.name)) continue;
     if (bundleRoot && entry.isFile()) {
-      if (/^SKILL(?:\.[^/]+)?\.md$/.test(entry.name)) continue;
+      if (entry.name === 'SKILL.md') continue;
       if (bundleRoot === 'source' && ['package.json', 'source.tgz'].includes(entry.name)) continue;
     }
     const filePath = path.join(dirPath, entry.name);
@@ -101,10 +101,9 @@ export async function loadAssetBundle(assetDir: string, root: BundleRoot = 'skil
 export async function loadSkillFromDir(
   skillName: string,
   skillDir: string,
-  userLanguage?: string,
   root: BundleRoot = 'source',
 ): Promise<MergedConfig> {
-  const contentPath = findLocalizedFile(skillDir, ['SKILL.md'], userLanguage);
+  const contentPath = findAssetFile(skillDir, ['SKILL.md']);
   if (!contentPath) {
     throw new Error(`skill Capability "${skillName}" is missing SKILL.md`);
   }
@@ -124,9 +123,8 @@ export async function loadSkillFromDir(
 async function loadSingleCapabilityFile(
   sourceDir: string,
   fileNames: string[],
-  userLanguage?: string,
 ): Promise<FrontmatterResult> {
-  const contentPath = findLocalizedFile(sourceDir, fileNames, userLanguage);
+  const contentPath = findAssetFile(sourceDir, fileNames);
   if (!contentPath) {
     throw new Error(`Capability source is missing ${fileNames.join(' or ')}`);
   }
@@ -138,9 +136,8 @@ async function loadSingleCapabilityFile(
 export async function loadRuleFromDir(
   ruleName: string,
   sourceDir: string,
-  userLanguage?: string,
 ): Promise<MergedConfig> {
-  const parsed = await loadSingleCapabilityFile(sourceDir, ['prompt.md', 'AGENTS.md'], userLanguage);
+  const parsed = await loadSingleCapabilityFile(sourceDir, ['prompt.md', 'AGENTS.md']);
   return {
     rules: {
       [ruleName]: { ...parsed.attributes, content: parsed.content, prompt: parsed.content },
@@ -152,9 +149,8 @@ export async function loadRuleFromDir(
 export async function loadCommandFromDir(
   commandName: string,
   sourceDir: string,
-  userLanguage?: string,
 ): Promise<MergedConfig> {
-  const parsed = await loadSingleCapabilityFile(sourceDir, ['prompt.md'], userLanguage);
+  const parsed = await loadSingleCapabilityFile(sourceDir, ['prompt.md']);
   return {
     commands: {
       [commandName]: { ...parsed.attributes, content: parsed.content, prompt: parsed.content },
@@ -166,10 +162,9 @@ export async function loadCommandFromDir(
 export async function loadAgentFromDir(
   agentName: string,
   sourceDir: string,
-  userLanguage?: string,
 ): Promise<MergedConfig> {
   const meta = await readJsonIfExists(path.join(sourceDir, 'index.json'));
-  const parsed = await loadSingleCapabilityFile(sourceDir, ['prompt.md', 'AGENTS.md'], userLanguage);
+  const parsed = await loadSingleCapabilityFile(sourceDir, ['prompt.md', 'AGENTS.md']);
   return {
     agents: {
       [agentName]: {
@@ -186,10 +181,9 @@ export async function loadAgentFromDir(
 export async function loadHookFromDir(
   hookName: string,
   sourceDir: string,
-  userLanguage?: string,
 ): Promise<MergedConfig> {
   const meta = await readJsonIfExists(path.join(sourceDir, 'index.json'));
-  const promptPath = findLocalizedFile(sourceDir, ['prompt.md'], userLanguage);
+  const promptPath = findAssetFile(sourceDir, ['prompt.md']);
   if (promptPath) {
     const script = (await fs.promises.readFile(promptPath, 'utf8')).trim();
     return {
@@ -209,41 +203,7 @@ export function parseMarkdownWithFrontmatter(raw: string): FrontmatterResult {
   return { content: body, attributes };
 }
 
-/** Default generated-content language documented in reference/project-config.md. */
-export const DEFAULT_CONTENT_LANGUAGE = 'en';
-
-/** Normalize an optional content language, falling back to English. */
-export function resolveContentLanguage(language?: string): string {
-  if (typeof language === 'string') {
-    const trimmed = language.trim();
-    if (trimmed.length > 0) return trimmed;
-  }
-  return DEFAULT_CONTENT_LANGUAGE;
-}
-
-export function buildLocaleCandidates(language: string): string[] {
-  if (/[\\/\0]/.test(language)) throw new Error('Invalid content language');
-  const candidates = [language];
-  const dashIndex = language.indexOf('-');
-  if (dashIndex > 0) {
-    const baseLang = language.slice(0, dashIndex);
-    if (baseLang && !candidates.includes(baseLang)) {
-      candidates.push(baseLang);
-    }
-  }
-  return candidates;
-}
-
-export function findLocalizedFile(baseDir: string, fileNames: string[], userLanguage?: string): string | null {
-  const candidateLocales = buildLocaleCandidates(resolveContentLanguage(userLanguage));
-  for (const locale of candidateLocales) {
-    for (const fileName of fileNames) {
-      const parsed = path.parse(fileName);
-      const localized = path.join(baseDir, `${parsed.name}.${locale}${parsed.ext}`);
-      if (assetStat(localized)) return localized;
-    }
-  }
-
+export function findAssetFile(baseDir: string, fileNames: string[]): string | null {
   for (const fileName of fileNames) {
     const defaultFile = path.join(baseDir, fileName);
     if (assetStat(defaultFile)) return defaultFile;

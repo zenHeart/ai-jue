@@ -127,6 +127,7 @@ try {
   git("init", "--bare", remote);
   git("--git-dir", remote, "symbolic-ref", "HEAD", "refs/heads/main");
   git("remote", "add", "origin", remote);
+  const coreVersion = require("../packages/ai-jue-core/package.json").version;
   const deps = {};
   for (const name of [
     "ai-jue-adapter-claude",
@@ -142,7 +143,7 @@ try {
         version: "1.0.0",
         main: "index.js",
         ...(name.startsWith("ai-jue-adapter")
-          ? { peerDependencies: { "ai-jue-core": "^3.0.0" } }
+          ? { peerDependencies: { "ai-jue-core": "^" + coreVersion } }
           : {}),
       }),
     );
@@ -159,7 +160,7 @@ try {
   put(
     source,
     "vendor/core/package.json",
-    JSON.stringify({ name: "ai-jue-core", version: "3.0.0" }),
+    JSON.stringify({ name: "ai-jue-core", version: coreVersion }),
   );
   put(
     source,
@@ -531,6 +532,8 @@ try {
       finally { delete env.NODE_OPTIONS; }
       return [...new Set(fs.readFileSync(log, "utf8").split("\n").filter(Boolean))].sort();
     }
+    // Changing the CLI display language must keep the incremental sync baseline.
+    env.AI_JUE_LANG = env.AI_JUE_LANG === "zh" ? "en" : "zh";
     assert.deepEqual(reads(), []);
     put(source, ".agents/skills/sample-1/references/check.md", "incremental");
     git("add", ".");

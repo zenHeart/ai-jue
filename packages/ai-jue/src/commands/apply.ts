@@ -13,7 +13,7 @@ import pc from "picocolors";
 import ora from "ora";
 import { createInterface } from "readline/promises";
 import { logger } from "../logger";
-import { initI18n, t } from "../i18n";
+import { t } from "../i18n";
 import { CONFIG_FILE, ASSET_DIR, sourceRoot, userHome, workspaceRoot } from "../paths";
 import {
   toCanonicalDocument,
@@ -949,10 +949,6 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
     const { sync } = await import("../personal-sync");
     return sync(argv);
   }
-  const runtimeLang =
-    typeof (argv as Arguments<{ lang?: string }>).lang === "string"
-      ? String((argv as Arguments<{ lang?: string }>).lang).trim()
-      : "";
   const requestedAdapters = parseRequestedAdapters(
     (argv as Arguments<{ adapter?: string[] }>).adapter,
   );
@@ -1003,12 +999,8 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         authored: new Map<string, string>(),
         home, runtimeDir: configRoot === workspace ? config.runtimeDir : undefined,
         source: starter ? "jue-preset-base" : from ? workspace + "#" + from : configRoot,
+        basePreset: starter || Boolean(config.presets?.includes("base")),
       };
-      if (runtimeLang) {
-        config.language = runtimeLang;
-      } else if (!process.env.AI_JUE_LANG && config.language) {
-        await initI18n(config.language);
-      }
       const configured = fs.existsSync(path.join(configRoot, CONFIG_FILE));
       if (!starter && configured) logger.debug(pc.dim(t("commands.apply.loaded_config")));
 
@@ -1019,10 +1011,10 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         ? new Set(argv.skill.map((await import("../personal-sync/skills")).skillName)) : undefined;
       if (starter) {
         if (frozen) throw new Error("Use the installed starter with --base-skills separately from --frozen.");
-        const { loadAssetsFromDir, resolveContentLanguage } = await import("../preset");
+        const { loadAssetsFromDir } = await import("../preset");
         const { resolvePackageManifest } = await import("../package-resolver");
         const { packageDir } = resolvePackageManifest("jue-preset-base", [__dirname]);
-        finalConfig = await loadAssetsFromDir(packageDir, resolveContentLanguage(runtimeLang), new Set());
+        finalConfig = await loadAssetsFromDir(packageDir, new Set());
       } else if (from) {
         if (frozen) {
           throw new Error(t("commands.apply.from_frozen_error"));
@@ -1045,7 +1037,6 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           extensions: config.extensions ?? builtinExtensions,
           targets: config.targets,
           tools: { ...tools, ...(config.tools ?? {}) },
-          language: runtimeLang || config.language,
         } as MergedConfig;
         // The native source reads this same file again on the next conversion.
         if (sourceAdapter.metadata?.readsProjectInstructions) {
@@ -1110,7 +1101,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         finalConfig.skills = Object.fromEntries(Object.entries(finalConfig.skills).filter(([id]) => wanted.has(id)));
       }
       const executionConfig = runtime.personalSkillsOnly
-        ? { skills: finalConfig.skills, targets: finalConfig.targets, language: finalConfig.language, extensions: finalConfig.extensions }
+        ? { skills: finalConfig.skills, targets: finalConfig.targets, extensions: finalConfig.extensions }
         : finalConfig;
       const exitCode = await runAdapters(
         executionConfig,

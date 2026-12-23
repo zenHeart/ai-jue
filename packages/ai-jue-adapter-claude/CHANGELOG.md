@@ -1,3 +1,7 @@
+## [3.2.0] (2026-12-23)
+
+- Use Core 3.2 for language-independent asset conversion and preserve full dotted IDs.
+
 ## [3.1.4] (2026-12-22)
 
 - Reject plugin confirmation in user scope before invoking Claude Code. Use project scope for plugin validation.
