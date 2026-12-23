@@ -15,11 +15,19 @@
 > [Build a Hermes Plugin](https://hermes-agent.nousresearch.com/docs/guides/build-a-hermes-plugin)、
 > [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 
+## 确认 Hermes 实际使用哪个服务 {#mcp}
+
+**给 Hermes 1.0.8 交付预设时，请把 MCP 单独处理。** Adapter 3.1.1 读写 `config.yaml` 中嵌套的 `mcp.servers`，而 [Hermes MCP](https://hermesagent.com/docs/user-guide/features/mcp) 读取顶层的 `mcp_servers`。两处有同名服务时，即使 `jue apply --check` 通过，Hermes 仍可能沿用旧命令。
+
+先用 `jue apply --adapter hermes --dry-run` 预览。然后在本机核对所选配置目录下的 `config.yaml`，逐项检查服务名、命令或 URL、环境变量引用。暂停中的服务先排除在交付范围外。确认服务可信后再允许连接，分别核对客户端能否发现服务、工具调用能否成功。
+
+2026-12-23 核对了 [Hermes 1.0.8 读取逻辑](https://github.com/NousResearch/hermes-agent/blob/a6a705983d77be85fa50121eb5f7768f4f6c321d/tools/mcp/transport.py#L1503-L1526)及 Jue 在两个作用域的隔离输出。原生连接尚未验证。
+
 ## 1. 官方能力表面
 
 真实 Hermes 安装（`~/.hermes/`）的项目级表面包括：`MEMORY.md`（共享上下文，
 语义类似 Claude 的 `CLAUDE.md`）、`skills/<category>/<name>/SKILL.md`（三层，
-比 Claude/Codex/OpenClaw 的一层更深）、`config.yaml` 里的 `mcp.servers` 与
+比 Claude/Codex/OpenClaw 的一层更深）、`config.yaml` 里的 `mcp_servers` 与
 `cron/jobs.json`。`~/.hermes/hooks/` 目录属于 runtime surface；
 `hooks_auto_accept` 属于会话级策略。`agent:`/`commands:` 位于全局 `config.yaml`
 runtime surface。Hermes 另提供 plugins、ACP、TUI Gateway JSON-RPC 与
@@ -32,7 +40,7 @@ Adapter 实现状态见 [implementation-status](../developer/implementation-stat
 | --- | --- |
 | `context.global` | `MEMORY.md`（managed block） |
 | `skills` | `skills/<category>/<name>/SKILL.md`（三层），保留 `references/`、`scripts/`、`assets/` 支持文件 |
-| `mcp.servers` | `config.yaml` 的 `mcp.servers` |
+| `mcp.servers` | [Adapter 写入位置与 Hermes 1.0.8 读取位置](#mcp)均在 `config.yaml` |
 | `rules` / `hooks` | 诚实 `unsupported`：无 per-workspace 承载面 |
 | `commands` / `agents` | 诚实 `degraded`：`config.yaml` 里的同名块是全局运行时策略，读写均为 no-op |
 | target-specific settings | `tools.hermes`（其中 `tools.hermes.cron` 整文件直通 `cron/jobs.json`） |

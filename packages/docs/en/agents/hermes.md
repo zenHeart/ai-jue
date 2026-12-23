@@ -18,12 +18,20 @@
 > [Build a Hermes Plugin](https://hermes-agent.nousresearch.com/docs/guides/build-a-hermes-plugin),
 > [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 
+## Check the server Hermes will actually use {#mcp}
+
+**Keep MCP setup separate when delivering a preset to Hermes 1.0.8.** Adapter 3.1.1 reads and writes the nested `mcp.servers` field in `config.yaml`. [Hermes MCP](https://hermesagent.com/docs/user-guide/features/mcp) reads the top-level `mcp_servers` field. With the same name in both places, Hermes can keep using the old command even when `jue apply --check` passes.
+
+Preview the preset with `jue apply --adapter hermes --dry-run`. Check the selected profile’s `config.yaml` locally, including the server name, command or URL and environment variable references. Keep paused entries out of the delivery. Review each service before allowing a connection. Treat discovery and a successful tool call as separate checks.
+
+Checked on 2026-12-23 against the [Hermes 1.0.8 loader](https://github.com/NousResearch/hermes-agent/blob/a6a705983d77be85fa50121eb5f7768f4f6c321d/tools/mcp/transport.py#L1503-L1526) and isolated Jue output for both scopes. Native connections remain unverified.
+
 ## 1. Official surface
 
 A real Hermes install (`~/.hermes/`) exposes the project-level surface
 `MEMORY.md` (shared context, semantically similar to Claude's `CLAUDE.md`),
 `skills/<category>/<name>/SKILL.md` (three levels deep, deeper than the one
-level used by Claude/Codex/OpenClaw), `config.yaml`'s `mcp.servers`, and
+level used by Claude/Codex/OpenClaw), `config.yaml`'s `mcp_servers`, and
 `cron/jobs.json`. The `~/.hermes/hooks/` directory is part of the runtime
 surface; `hooks_auto_accept` is a session-level policy. `agent:`/`commands:` are
 global `config.yaml` runtime blocks. Hermes also offers plugins, ACP, TUI
@@ -37,7 +45,7 @@ recorded by the Adapter documentation.
 | --- | --- |
 | `context.global` | `MEMORY.md` (managed block) |
 | `skills` | `skills/<category>/<name>/SKILL.md` (three levels), preserving `references/`, `scripts/`, and `assets/` support files |
-| `mcp.servers` | `config.yaml`'s `mcp.servers` |
+| `mcp.servers` | [Adapter output and the Hermes 1.0.8 key](#mcp) in `config.yaml` |
 | `rules` / `hooks` | Honestly `unsupported`: no per-workspace surface |
 | `commands` / `agents` | Honestly `degraded`: the like-named block in `config.yaml` is global runtime policy; read/write are no-ops |
 | target-specific settings | `tools.hermes` (`tools.hermes.cron` is a full-file pass-through of `cron/jobs.json`) |

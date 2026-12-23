@@ -16,7 +16,7 @@ Use the [team handoff preset](../guide/creating-a-preset.md) to compare project 
 | Antigravity / Agy | `AGENTS.md` | `.agents/rules` | `.agents/skills/handoff` | `.agents/skills` | `.agents/agents` | `.agents/hooks.json` | `.agents/mcp_config.json` |
 | WorkBuddy | `.codebuddy/CODEBUDDY.md` | `.codebuddy/rules` | `.workbuddy/commands` | `.workbuddy/skills` | `.workbuddy/agents` | `.workbuddy/settings.json` | `.mcp.json` |
 | OpenClaw | `AGENTS.md` | — | — | `skills` | — | `hooks/SessionStart/` | — |
-| Hermes | `MEMORY.md` | × | — | `skills/general` | — | × | `config.yaml` |
+| Hermes | `MEMORY.md` | × | — | `skills/general` | — | × | [`config.yaml` · check server key](./hermes.md#mcp) |
 
 A dash means this example reports a conversion warning and writes no corresponding setting. A cross stops the batch with exit 2. On Hermes, preview with `--skip-unsupported` only after accepting the omissions. [Review Codex rule and command conversion](../guide/local-preset-development.md). [WorkBuddy desktop connectors](../guide/migration.md#workbuddy) require user scope. [Grok Build](./grok.md) shares skill directories with Codex.
 
