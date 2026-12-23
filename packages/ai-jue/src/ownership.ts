@@ -4,7 +4,7 @@ import os from "node:os";
 import { createHmac, randomBytes } from "node:crypto";
 import { hashArtifactContent, type ApplyScope, type ArtifactChange } from "ai-jue-core";
 import { isProjectMarkdown, projectRuntime, userRuntime } from "./paths";
-import { equal, filesAt, hashes, safe, type Fingerprints } from "./personal-sync/skills";
+import { equal, filesAt, hashes, planFiles, safe, type Fingerprints } from "./personal-sync/skills";
 
 interface Receipt {
   source: string;
@@ -115,6 +115,31 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
       throw new Error("Generated asset changed locally: " + dir);
     return Boolean(receipt);
   }
+  const backups: ArtifactChange[] = [];
+  const removals: ArtifactChange[] = [];
+  // Only the signed 3.1 starter layout qualifies. Dotted names in other skills are independent files.
+  function archiveStarter(dir: string, previous: Fingerprints, files: Fingerprints, expected: Set<string>) {
+    const names = ["extract", "preset", "reuse", "sync"];
+    if (expected.size !== names.length + 1 || !expected.has("SKILL.md") ||
+        !names.every(name => expected.has("references/" + name + ".md"))) return;
+    const retired = names.map(name => "references/" + name + ".en.md");
+    const layout = [...expected, ...retired];
+    if (Object.keys(previous).length !== layout.length || !layout.every(file => previous[file])) return;
+    const dest = "backups/starter/" + hashArtifactContent(JSON.stringify(previous));
+    const originals = new Map(retired.map(file => {
+      const bytes = fs.readFileSync(safe(root, dir + "/" + file));
+      if (hashArtifactContent(bytes) !== previous[file] || files[file] !== previous[file])
+        throw new Error("Asset changed during upgrade: " + file);
+      const backup = safe(runtime, dest + "/" + file);
+      if (fs.existsSync(backup) && (!fs.lstatSync(backup).isFile() || !fs.readFileSync(backup).equals(bytes)))
+        throw new Error("Starter backup conflict: " + backup);
+      return [file, bytes] as const;
+    }));
+    const scoped = (item: ArtifactChange) => ({ ...item, scope, target: "jue" });
+    backups.push(...planFiles(dest, new Map(), originals).map(scoped));
+    removals.push(...planFiles(dir, originals, new Map()).map(scoped));
+    for (const file of retired) delete files[file];
+  }
   function plan(dir: string, changes: ArtifactChange[], preview: boolean, expected?: Set<string>): ArtifactChange | undefined {
     const prior = read(dir);
     const files = fingerprints(dir);
@@ -132,8 +157,11 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
         throw new Error("Asset changed during planning: " + change.path);
       files[file] = change.afterHash;
     }
+    const incomplete = !complete();
+    if (prior && expected && options.source === "jue-preset-base" && dir.endsWith("/jue") && incomplete)
+      archiveStarter(dir, prior.files, files, expected);
     if (!complete()) throw new Error("Skill conflict at " + dir + ". Compare the complete attachment list.");
-    if (!changes.length) return;
+    if (!changes.length && !incomplete) return;
     const key = keyFor(!preview);
     if (preview || !key) return;
     const file = receiptPath(dir);
@@ -146,5 +174,5 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
       beforeHash: prior ? hashArtifactContent(fs.readFileSync(file)) : null,
     };
   }
-  return { runtime, generated, plan };
+  return { runtime, generated, plan, backups, removals };
 }

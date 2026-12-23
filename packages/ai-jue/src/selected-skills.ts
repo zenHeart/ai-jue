@@ -68,5 +68,9 @@ export function planAssetReceipts(
       if (context.scope === "project") generated.push(...items.map(change => change.path));
     }
   }
-  return receipts.length ? { generated, root: store.runtime, changes: receipts, options: { expectedScope: context.scope } } : undefined;
+  if (!receipts.length && !store.backups.length) return;
+  return {
+    generated, root: store.runtime, changes: receipts, options: { expectedScope: context.scope },
+    backups: store.backups, removals: store.removals,
+  };
 }

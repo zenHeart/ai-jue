@@ -15,11 +15,12 @@ Remove `language` from project configuration and omit language arguments from
 CLI and installer calls. Extension authors should remove language parameters
 from loader calls and check their peer range against Core 3.2.0.
 
-Preview with `jue apply --dry-run` and check the target IDs. An existing
-starter can report a `complete attachment list` conflict even without local
-edits because the new preset has fewer files. Preserve the existing skill
-and its management records. Check the active version with `jue --version`
-and keep using the previous installation until the conflict is resolved.
+Preview with `jue apply --dry-run` and check the target IDs. When upgrading
+a managed 3.1 starter with `--base-skills`, Jue verifies the full directory
+against the installation record. It backs up the four retired reference
+files under `backups/starter/` in the active runtime before removing them
+from the skill. Local modifications or additional files stop the upgrade.
+Keep the original directory and records intact if a conflict occurs.
 
 ## Packages
 

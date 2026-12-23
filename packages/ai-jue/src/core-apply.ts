@@ -518,8 +518,10 @@ export async function runPreparedCoreAdapter(
   const { adapter, adapterName, artifactRoot, scope, artifactKind, changes, confirmContext } = prepared;
 
   if (options.dryRun || options.check) {
-    prepared.planReceipts?.(true);
-    const result = checkExecution(artifactRoot, changes, { expectedScope: scope });
+    const migration = prepared.planReceipts?.(true);
+    if (migration?.backups.length)
+      reportPlan(adapterName, checkExecution(migration.root, migration.backups, migration.options));
+    const result = checkExecution(artifactRoot, [...changes, ...(migration?.removals ?? [])], { expectedScope: scope });
     reportPlan(adapterName, result);
     // A preview alone is informational. An explicit check must still report drift.
     if (!options.check) {
@@ -600,10 +602,24 @@ export function executePrepared(plans: PreparedCoreAdapter[], readOnly = false):
   }));
   if (readOnly) return [];
   const receipts = plans.map(plan => plan.planReceipts?.(false));
-  for (const receipt of receipts) {
-    if (receipt) entries.push({ ...receipt, changes: unique(receipt.root, receipt.changes) });
+  // Write verified backups before changing the live starter, in the same rollback batch.
+  const backups: typeof entries = [];
+  for (const [index, receipt] of receipts.entries()) {
+    if (!receipt) continue;
+    if (receipt.backups.length) {
+      backups.push({ ...receipt, changes: unique(receipt.root, receipt.backups) });
+      const entry = entries[index];
+      entry.changes.push(...unique(entry.root, receipt.removals));
+    }
+    entries.push({ ...receipt, changes: unique(receipt.root, receipt.changes) });
   }
-  const results = applyExecutionBatch(entries);
+  const batch = applyExecutionBatch([...backups, ...entries]);
+  for (const [index, backup] of backups.entries()) {
+    if (!["applied", "no-change"].includes(batch[index].status))
+      throw new Error("Could not back up the starter. Review " + backup.root);
+    reportPlan("jue", batch[index], "applied");
+  }
+  const results = batch.slice(backups.length);
   if (results.slice(plans.length).some(result => !["applied", "no-change"].includes(result.status)))
     throw new Error("Could not record the asset baseline. Review the runtime directory.");
   if (results.every(result => result.status === "applied" || result.status === "no-change")) {

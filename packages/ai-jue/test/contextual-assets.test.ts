@@ -5,6 +5,9 @@ import os from "node:os";
 import path from "node:path";
 import { projectRuntime, userRuntime } from "../src/paths";
 import { activeAgent, discoverAssets } from "../src/discovery";
+import { applyChangesOrThrow } from "ai-jue-core";
+import { ownership } from "../src/ownership";
+import { planFiles } from "../src/personal-sync/skills";
 import { installCommand } from "../src/personal-sync/tools";
 import { mergeConfigWithLayeredContext } from "../src/merge";
 import { parseMarkdownWithFrontmatter } from "../src/capability-source/builtin-loaders";
@@ -338,6 +341,46 @@ describe("selected skill lifecycle", () => {
     expect(fs.readFileSync(path.join(project, "AGENTS.md"), "utf8")).toBe("Original instructions");
     expect(fs.readFileSync(path.join(project, ".agents/skills/demo/SKILL.md"), "utf8")).toBe("Original skill");
   });
+  it.each(["user", "project"] as const)("archives unchanged 3.1 starter references in %s scope", scope => {
+    const root = scope === "user" ? home : project;
+    const dir = ".agents/skills/jue";
+    const store = ownership(root, scope, { home, source: "jue-preset-base" });
+    const args = ["apply", "--base-skills", "--adapter", "codex", "--scope", scope];
+    invoke(args);
+    const old = new Map(["extract", "preset", "reuse", "sync"].map(name =>
+      [`references/${name}.en.md`, Buffer.from("old " + name)] as const));
+    const additions = planFiles(dir, new Map(), old).map(change => ({ ...change, scope }));
+    const receipt = store.plan(dir, additions, false)!;
+    applyChangesOrThrow(root, additions);
+    applyChangesOrThrow(store.runtime, [receipt]);
+    const file = path.join(root, dir, "references/reuse.en.md");
+    const backups = path.join(store.runtime, "backups/starter");
+    write(file, "local edit");
+    invoke(args, 1);
+    expect(fs.readFileSync(file, "utf8")).toBe("local edit");
+    write(file, "old reuse");
+    const preview = invoke([...args, "--dry-run"]);
+    expect(preview).toContain("references/reuse.en.md");
+    invoke([...args, "--check"], 3);
+    expect(fs.existsSync(backups)).toBe(false);
+    const dest = preview.match(/backups\/starter\/[a-f0-9]+\/references\/reuse\.en\.md/)![0];
+    const occupied = path.join(store.runtime, dest);
+    write(occupied, "keep this backup");
+    invoke(args, 1);
+    expect(fs.readFileSync(occupied, "utf8")).toBe("keep this backup");
+    expect(fs.readFileSync(file, "utf8")).toBe("old reuse");
+    fs.unlinkSync(occupied);
+    invoke(args);
+    const folders = fs.readdirSync(backups);
+    expect(folders).toHaveLength(1);
+    for (const [name, bytes] of old) {
+      expect(fs.readFileSync(path.join(backups, folders[0], name))).toEqual(bytes);
+      expect(fs.existsSync(path.join(root, dir, name))).toBe(false);
+    }
+    invoke([...args, "--check"]);
+    invoke(args);
+    expect(fs.readdirSync(backups)).toEqual(folders);
+  }, 30000);
   it("isolates starter installation from project configuration and other user files", () => {
     write(path.join(project, "jue.config.js"), 'throw Error("unexpected execution")');
     const unrelated = path.join(home, ".agents/skills/private/SKILL.md");

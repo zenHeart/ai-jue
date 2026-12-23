@@ -10,7 +10,7 @@ Open Codex, Claude Code or Grok Build in any folder and paste the entire prompt.
 
 The script reuses compatible Node.js and npm or downloads and verifies a private runtime from Node.js. Jue lives in `~/.ai-jue/bin`. Codex and Grok Build share `~/.agents/skills`. Claude Code uses `~/.claude/skills`. Reruns skip identical skills and preserve differences for comparison.
 
-**If an upgrade from 3.1 reports `complete attachment list`**, stop and keep your existing skill directory and management records intact. An unedited installation can contain extra attachments. Run `jue --version` to see which version is active. If it still reports 3.1.x, keep using that version until you have a migration plan for those files.
+**Upgrading from 3.1** checks the installation record against the entire `jue` skill. On a match, the installer backs up the four extra reference files under `~/.ai-jue/backups/starter/` before removing them from the skill directory. With a custom `JUE_HOME`, look under `backups/starter/` there. If a conflict occurs, keep the skill and its records intact, compare local edits and check the active version with `jue --version`.
 
 **If the terminal shows a version but the skill is missing**, allow the installer to write to your user skill directory. If the session cannot request access, run the [terminal installer](#terminal) for the same Agent in your own terminal.
 
