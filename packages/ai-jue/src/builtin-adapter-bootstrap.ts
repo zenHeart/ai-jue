@@ -5,6 +5,7 @@
  */
 export interface BuiltinAdapterBootstrap {
   packageName: string;
+  aliases: readonly string[];
   discovery: readonly string[];
   skillRoots: readonly NonNullable<import('ai-jue-core').AdapterMetadata['skillRoots']>[];
 }
@@ -12,6 +13,10 @@ export interface BuiltinAdapterBootstrap {
 export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   {
     "packageName": "ai-jue-adapter-claude",
+    "aliases": [
+      "claude-code",
+      "claude"
+    ],
     "discovery": [
       ".claude",
       "CLAUDE.md"
@@ -25,6 +30,9 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-codex",
+    "aliases": [
+      "codex"
+    ],
     "discovery": [
       "AGENTS.md",
       ".agents/skills",
@@ -39,6 +47,9 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-hermes",
+    "aliases": [
+      "hermes"
+    ],
     "discovery": [
       "MEMORY.md"
     ],
@@ -52,6 +63,9 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-openclaw",
+    "aliases": [
+      "openclaw"
+    ],
     "discovery": [
       "openclaw.json"
     ],
@@ -64,6 +78,10 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-antigravity",
+    "aliases": [
+      "antigravity",
+      "agy"
+    ],
     "discovery": [
       ".agents",
       "AGENTS.md",
@@ -79,6 +97,9 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-workbuddy",
+    "aliases": [
+      "workbuddy"
+    ],
     "discovery": [
       ".codebuddy",
       ".workbuddy"

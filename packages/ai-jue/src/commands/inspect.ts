@@ -8,10 +8,12 @@ import type {
   ApplyScope,
   CanonicalDocument,
   CapabilitySupport,
+  Adapter,
   AdapterMetadata,
   ExecutionStatus,
   LinkPatternFinding,
 } from "ai-jue-core";
+import { adapterIdentityMatches } from "../adapter-discovery";
 import { logger } from "../logger";
 import { initI18n, t } from "../i18n";
 import { loadConfig, MergedConfig, toCanonicalDocument } from "../config";
@@ -99,6 +101,17 @@ function printLinkFindings(findings: LinkPatternFinding[]): void {
   }
 }
 
+/** Both inspection modes must select exactly one Adapter from the validated package. */
+function selectAdapter(adapters: readonly Adapter[], selector?: string): Adapter {
+  const matches = selector === undefined ? adapters : adapters.filter(adapter =>
+    typeof selector === "string" && adapterIdentityMatches(adapter, selector.trim()),
+  );
+  if (matches.length !== 1) {
+    throw new Error(`Select one Adapter with --adapter; available: ${adapters.map(adapter => adapter.id).join(", ")}`);
+  }
+  return matches[0];
+}
+
 /** Check a declared Extension and optionally plan a target without applying it. */
 export async function runExtensionDiagnostics(
   pathOrPackage: string,
@@ -129,23 +142,7 @@ export async function runExtensionDiagnostics(
   }));
 
   if (options.applyCheck) {
-    const adapter = options.adapter
-      ? definition.adapters.find((candidate) =>
-          candidate.id === options.adapter ||
-          candidate.metadata?.aliases?.some(
-            (alias) => alias.toLowerCase() === options.adapter!.toLowerCase(),
-          ),
-        )
-      : definition.adapters.length === 1
-        ? definition.adapters[0]
-        : undefined;
-    if (!adapter) {
-      throw new Error(
-        `Select one Adapter with --adapter; available: ${definition.adapters
-          .map((candidate) => candidate.id)
-          .join(", ")}`,
-      );
-    }
+    const adapter = selectAdapter(definition.adapters, options.adapter);
     const config = options.applyCheck.config ?? {};
     const projectDirectory =
       options.applyCheck.projectDirectory ??
@@ -253,9 +250,7 @@ export const handler = async (argv: Arguments) => {
       const result = runExtensionValidate(extension, { cwd: configRoot });
       if (result.issues.length) throw new Error(result.issues.map(issue => issue.message).join("; "));
       const definition = loadExtensionGuarded(result.entryPath);
-      const candidates = definition.adapters;
-      const selected = adapter ? candidates.find(item => item.id === adapter) : candidates.length === 1 && candidates[0];
-      if (!selected) throw new Error("Select one Adapter with --adapter.");
+      const selected = selectAdapter(definition.adapters, adapter);
       const registry = new CapabilityRegistry(capabilityEntries(result, definition));
       const checks = await runExtensionFixtureCheck(selected, String(argv.fixtures), registry);
       process.stdout.write(JSON.stringify(checks.map(({ name, ok }) => ({ name, ok }))) + "\n");

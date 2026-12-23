@@ -230,6 +230,31 @@ describe("local discovery", () => {
       active: "grok", skills: [{ name: "jue", sameName: true, locations: ["~/.agents/skills", "~/.grok/skills"] }],
     });
   });
+  it.each(["project", "user"])("retains Agy bundle contents in %s scope", scope => {
+    const source = path.join(project, ".agents/skills/handoff");
+    const target = scope === "user" ? path.join(home, ".gemini/config/skills") : path.join(project, ".claude/skills");
+    const args = scope === "user" ? ["--adapter", "antigravity", "--scope", "user"] : ["--from", "antigravity", "--adapter", "claude"];
+    write(path.join(source, "SKILL.md"), "---\nname: handoff\ndescription: Check attachments\nmetadata:\n  owner: team\n---\nRead references/team/check.md.");
+    write(path.join(source, "references/team/check.md"), "reference");
+    write(path.join(source, "scripts/check.js"), "module.exports = 'marker'");
+    fs.mkdirSync(path.join(source, "assets/icons"), { recursive: true });
+    fs.writeFileSync(path.join(source, "assets/icons/sample.bin"), Buffer.from([0, 255, 128]));
+    write(path.join(target, "unrelated/SKILL.md"), "local");
+    invoke(["apply", ...args, "--dry-run"]);
+    expect(fs.existsSync(path.join(target, "handoff"))).toBe(false);
+    invoke(["apply", ...args]);
+    invoke(["apply", ...args, "--check"]);
+    expect(fs.readFileSync(path.join(target, "handoff/SKILL.md"), "utf8")).toContain("owner: team");
+    for (const file of ["references/team/check.md", "scripts/check.js", "assets/icons/sample.bin"]) {
+      expect(fs.readFileSync(path.join(target, "handoff", file))).toEqual(fs.readFileSync(path.join(source, file)));
+    }
+    expect(fs.readFileSync(path.join(target, "unrelated/SKILL.md"), "utf8")).toBe("local");
+  });
+  it("checks fixtures through the selected Extension's alias", () => {
+    write(path.join(project, "fixtures/team/AGENTS.md"), "Use project instructions.");
+    const result = invoke(["inspect", "--extension", "ai-jue-adapter-antigravity", "--fixtures", "fixtures", "--adapter", "agy"]);
+    expect(JSON.parse(result)).toEqual([{ name: "team", ok: true }]);
+  });
   it("discovers each physical skill root once, excluding legacy and runtime copies", () => {
     for (const root of [".agents", ".grok", ".claude", ".ai", ".ai-jue/.ai"]) {
       write(path.join(project, root, "skills/review/SKILL.md"), "PRIVATE");
@@ -241,6 +266,20 @@ describe("local discovery", () => {
       ".agents/skills", ".claude/skills", ".grok/skills", "~/.gemini/config/skills",
     ]);
     expect(report.destination).toBe(".agents/skills/");
+  });
+  it.each([["agy", "antigravity"], ["CLAUDE-CODE", "claude"]])("uses %s for read-only inventory", (alias, active) => {
+    write(path.join(project, "jue.config.js"), 'require("fs").writeFileSync("executed", "unexpected")');
+    for (const dir of [path.join(project, ".agents"), path.join(project, ".claude"), path.join(home, ".gemini/config")]) {
+      write(path.join(dir, "skills/handoff/SKILL.md"), "PRIVATE");
+    }
+    const inventory = (name: string) => invoke(["inspect", "--assets", "--adapter", name]);
+    const report = inventory(alias);
+    expect(report).toEqual(inventory(active));
+    expect(report).not.toContain("PRIVATE");
+    expect(JSON.parse(report)).toMatchObject({ active, skills: [{ name: "handoff", sameName: true }] });
+    expect(JSON.parse(report).compatibility).not.toContain(active);
+    expect(fs.existsSync(path.join(project, "executed"))).toBe(false);
+    expect(() => activeAgent([], {}, "unknown")).toThrow("Unknown built-in Agent");
   });
   it("distinguishes environment from installation and never evaluates project config", () => {
     write(path.join(project, "jue.config.js"), 'throw Error("unexpected execution")');

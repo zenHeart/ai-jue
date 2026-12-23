@@ -1,3 +1,7 @@
+## [3.1.24] (2026-12-23)
+
+- Recognize built-in Adapter aliases during read-only inventory. Resolve IDs, config keys and aliases consistently for Extension diagnostics and fixtures. Require a unique match.
+
 ## [3.1.23] (2026-12-23)
 
 - Stop project preview, check and apply when the configuration filename is wrong or project inputs are missing. Authored instructions and local assets still work on their own.

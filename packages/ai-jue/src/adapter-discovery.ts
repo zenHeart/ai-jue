@@ -57,7 +57,7 @@ function shortPackageName(packageName: string): string {
   return packageName.startsWith(prefix) ? packageName.slice(prefix.length) : packageName;
 }
 
-function adapterIdentityMatches(adapter: Adapter, token: string): boolean {
+export function adapterIdentityMatches(adapter: Adapter, token: string): boolean {
   const normalized = token.toLowerCase();
   return [
     adapter.id,

@@ -1,5 +1,7 @@
 # Antigravity / Agy
 
+在项目和个人目录中发现同名技能时，先用 `jue inspect --assets --adapter agy` 核对 `locations`，再在目标客户端核对实际来源。迁移后，按 `SKILL.md` 中的相对路径检查 `references/`、`assets/` 和 `scripts/`。Jue 按内容比较附件，脚本的执行权限由目标环境管理。先审查脚本，再从技能目录用对应解释器运行，例如 `node scripts/check.js`。
+
 项目的 `.agents/rules/*.md` 和 `.agents/agents/*.md` 也能作为项目原件。Jue 为新生成的文件记录本机基线，更新预设时核对原件与生成文件。遇到本地修改时先比较。没有基线的旧文件请保留，先在空项目或用独立的 [配置来源](../guide/configuration-guide.md) 对照预览。
 
 手写或用 `jue init --from claude` 提取的项目原件可以就地转换。预览时检查同一文件新增的 Agy 元数据，例如规则的 `trigger`。应用后仍可编辑原件。若内联配置也定义了同名项，或输出目录另有同名文件，请先分开来源。

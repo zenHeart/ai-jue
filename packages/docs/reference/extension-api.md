@@ -13,7 +13,7 @@ export default defineExtension({
 Adapter，用户按 Adapter identity 选择目标，Core 对每个 Adapter 分别解析目标上下文、
 Artifact 差异和确认。
 
-多 Adapter 包在 `apply` 中通过 `package#adapterId` 或 Adapter 元数据别名选取目标。单 Adapter 包可以直接使用包名。在 `inspect --extension <package>` 中用 `--adapter <id>` 选择诊断和夹具检查的目标。
+多 Adapter 包在 `apply` 中通过 `package#adapterId` 或 Adapter 元数据别名选取目标。单 Adapter 包可以直接使用包名。在 `inspect --extension <package>` 中用 `--adapter <id>` 选择诊断和夹具检查的目标。可填写 Adapter ID、配置键或别名，名称须在该包中唯一。
 
 例如，团队把两个 Adapter 和共用的 `team/badge` 能力放在 `team-provider` 包中。在 `jue.config.js` 里用 `extensions: ["team-provider"]` 信任这个包，运行 `jue apply --adapter team-provider#one --adapter team-provider#two --dry-run` 分别核对两个目标。把示例包名和 ID 换成实际值。
 
