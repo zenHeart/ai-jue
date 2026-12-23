@@ -2,6 +2,8 @@
 
 `jue.config.js` 可按需创建。默认工作区是 Git 工作树根，Git 之外取当前目录。`--config` 选择其他来源目录或其中的配置文件，写入范围仍为获准的工作区或个人目录。加载前先审阅 JavaScript。ES 模块项目使用 `export default`。
 
+从 JSON 迁移设置时，先核对字段，再按下例从 `jue.config.js` 导出对象。若只有其他后缀的 `jue.config.*` 文件，Jue 会停止加载项目配置。两者并存时，以 `jue.config.js` 为准。
+
 ```js
 module.exports = {
   presets: ["base", "team"],

@@ -1,6 +1,6 @@
 # 核心工作流
 
-日常使用从[一个技能](../../guide/start-with-a-prompt.md)开始。以下操作供手动控制和自动化使用。
+先[找出可以复用的能力](../../guide/start-with-a-prompt.md)。以下操作供手动控制和自动化使用。
 
 ## jue init
 
@@ -10,6 +10,8 @@
 - `jue init --sync-tools git --dry-run` 检查 Git，`github` 同时检查 GitHub CLI。安装需授权。
 
 ## jue apply
+
+项目可以从 [`jue.config.js`](../project-config.md)、`.agents/` 中的原创资产或 `AGENTS.md` 指令开始。缺少这些来源时，预览、检查和写入均返回 `1`。请在来源目录运行 `jue inspect --assets` 核对。要从另一款 Agent 直接转换，用 `--from` 指定来源。
 
 - `jue apply --base-skills --adapter codex --scope user` 安装个人入口。
 - `jue apply --skill review --adapter claude --dry-run` 只预览指定技能。确认后去掉 `--dry-run`，再加 `--check` 核对文件。

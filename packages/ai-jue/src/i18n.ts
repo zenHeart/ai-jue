@@ -8,6 +8,7 @@ const resources = {
         invalid_preset: "Use an object for ai and an array of nonempty names for ai.presets.",
         invalid_selector: "Provide one nonempty value for --{{option}}.",
         invalid_source: "Provide one source name, for example --from claude.",
+        invalid_config_file: "Found {{file}}. Review the settings and export the object from jue.config.js using module.exports or export default.",
         empty_source: "No project assets found for {{source}}. Run jue inspect --assets at the project root and check the source files.",
         error: "Error: {{message}}",
         warning: "Warning: {{message}}",
@@ -30,7 +31,7 @@ const resources = {
           skip_unsupported_describe: "Skip Capability subsets that a target declares unsupported",
           running: "\n🚀 Running apply command...",
           no_config_detected:
-            "No jue config file detected in current project.",
+            "No project input found. Check jue.config.js, .agents/ or AGENTS.md in the source directory, or run jue init.",
           ask_init_before_apply:
             "Run interactive initialization now? (Y/n)",
           no_config_non_interactive:
@@ -198,6 +199,7 @@ const resources = {
         invalid_preset: "请将 ai 写成对象，ai.presets 写成由非空名称组成的数组。",
         invalid_selector: "请为 --{{option}} 指定一个非空值。",
         invalid_source: "请指定一个来源，例如 --from claude。",
+        invalid_config_file: "发现 {{file}}。请核对设置，在 jue.config.js 中用 module.exports 或 export default 导出配置对象。",
         empty_source: "未找到 {{source}} 可读取的项目资产。请在项目根目录运行 jue inspect --assets 并核对来源文件。",
         lang_describe: "运行时语言覆盖（如 en、zh）",
       },
@@ -215,7 +217,7 @@ const resources = {
           skip_unsupported_describe: "跳过目标声明不支持的能力子集",
           running: "\n🚀 正在运行 apply 命令...",
           no_config_detected:
-            "当前项目未检测到 jue 配置文件。",
+            "未找到项目来源。请检查来源目录中的 jue.config.js、.agents/ 或 AGENTS.md，或运行 jue init。",
           ask_init_before_apply:
             "是否现在执行交互式初始化？(Y/n)",
           no_config_non_interactive:

@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises';
 import { cosmiconfig } from 'cosmiconfig';
 import { z } from 'zod';
 import { CONFIG_FILE } from './paths';
@@ -168,13 +169,21 @@ function describeValidationError(error: z.ZodError): string {
 
 export async function loadConfig(configPath?: string): Promise<MergedConfig> {
   let result: Awaited<ReturnType<typeof explorer.search>>;
+  const root = configPath ?? process.cwd();
+  let files: string[] = [];
   try {
-    result = await explorer.search(configPath ?? process.cwd());
+    result = await explorer.search(root);
+    if (!result || result.config === undefined) files = await readdir(root);
   } catch (error) {
     throw new ConfigError(`Unable to load configuration: ${describeErrorSafely(error)}`, error);
   }
 
   if (!result || result.config === undefined) {
+    // Never load alternative files or echo arbitrary names in diagnostics.
+    if (files.some(name => /^jue\.config\./i.test(name))) {
+      const file = files.includes('jue.config.json') ? 'jue.config.json' : 'jue.config.*';
+      throw new ConfigError(t('common.invalid_config_file', { file }));
+    }
     return {};
   }
 

@@ -38,6 +38,46 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
+describe("project input discovery", () => {
+  const apply = ["apply", "--adapter", "claude", "--adapter", "codex"];
+  it.each([["--dry-run"], ["--check"], [""]])("stops before target comparison or writes (%s)", flag => {
+    const args = flag ? [...apply, flag] : apply;
+    expect(invoke(args, 1)).toContain("jue.config.js");
+    const file = path.join(project, "jue.config.json");
+    const body = JSON.stringify({ presets: ["private-marker"] });
+    write(file, body);
+    const output = invoke(args, 1);
+    expect(output).toContain("jue.config.json");
+    expect(output).toContain("jue.config.js");
+    expect(output).not.toContain("private-marker");
+    expect(fs.readdirSync(project)).toEqual(["jue.config.json"]);
+    expect(fs.readFileSync(file, "utf8")).toBe(body);
+  });
+
+  it("checks the selected directory and gives the supported config precedence", () => {
+    const source = path.join(home, "source");
+    const args = [...apply, "--config", source];
+    write(path.join(source, "AGENTS.md"), "Team instructions");
+    write(path.join(source, "jue.config.yaml"), "presets: []");
+    expect(invoke(args, 1)).toContain("jue.config.js");
+    expect(fs.readdirSync(project)).toEqual([]);
+    write(path.join(source, "jue.config.js"), "module.exports = { context: { global: 'Preset instructions' } };");
+    invoke(args);
+    for (const name of ["AGENTS.md", "CLAUDE.md"]) {
+      const body = fs.readFileSync(path.join(project, name), "utf8");
+      expect(body).toContain("Team instructions");
+      expect(body).toContain("Preset instructions");
+    }
+    invoke([...args, "--check"]);
+  });
+
+  it("uses authored project assets without requiring a configuration file", () => {
+    write(path.join(project, ".agents/rules/paths.md"), "Check project paths");
+    invoke(["apply", "--adapter", "claude"]);
+    expect(fs.readFileSync(path.join(project, ".claude/rules/paths.md"), "utf8")).toContain("Check project paths");
+  });
+});
+
 describe("explicit whole-project sources", () => {
   const init = ["init", "--from", "claude", "--adapter", "codex", "--yes"];
   const direct = ["apply", "--from", "claude", "--adapter", "codex"];

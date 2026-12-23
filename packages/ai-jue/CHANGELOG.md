@@ -1,3 +1,7 @@
+## [3.1.23] (2026-12-23)
+
+- Stop project preview, check and apply when the configuration filename is wrong or project inputs are missing. Authored instructions and local assets still work on their own.
+
 ## [3.1.22] (2026-12-22)
 
 - Restore file references shipped inside locked npm presets during frozen apply and check.
