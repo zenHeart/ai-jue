@@ -10,6 +10,7 @@ import {
   resolveApplyPluginManifest,
   isTargetEnabled,
   resolveTargetSelection,
+  adapterConfigKey,
   UnsupportedArtifactKindError,
 } from "../src/artifact-kind";
 
@@ -17,6 +18,25 @@ const claudeMetadata = claudeExtension.adapters[0].metadata!;
 const codexMetadata = codexExtension.adapters[0].metadata!;
 const openclawMetadata = openclawExtension.adapters[0].metadata!;
 const hermesMetadata = hermesExtension.adapters[0].metadata!;
+
+describe("Adapter target identity", () => {
+  it("does not synthesize config keys from a conventional package prefix", () => {
+    expect(adapterConfigKey("ai-jue-adapter-neutral")).toBe("ai-jue-adapter-neutral");
+    expect(resolveTargetSelection({ targets: { neutral: { enabled: false } } },
+      "ai-jue-adapter-neutral")).toBeUndefined();
+    expect(resolveTargetSelection({ targets: { "ai-jue-adapter-neutral": { enabled: false } } },
+      "ai-jue-adapter-neutral")).toEqual({ enabled: false });
+  });
+
+  it("uses only declared aliases and exact identity for metadata-backed targets", () => {
+    const metadata = { configKey: "vendor", aliases: ["explicit"] } as const;
+    const config = { targets: { neutral: { enabled: false },
+      "ai-jue-adapter-neutral": { enabled: true } } };
+    expect(resolveTargetSelection(config, "ai-jue-adapter-neutral", metadata)).toEqual({ enabled: true });
+    expect(resolveTargetSelection({ targets: { explicit: { enabled: false } } },
+      "ai-jue-adapter-neutral", metadata)).toEqual({ enabled: false });
+  });
+});
 
 describe("resolveArtifactKind", () => {
   it("resolves custom Artifact aliases from Adapter metadata", () => {

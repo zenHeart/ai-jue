@@ -32,7 +32,6 @@ import {
   resolveArtifactKind,
   resolveApplyPluginManifest,
   resolveTargetSelection,
-  shortAdapterName,
   UnsupportedArtifactKindError,
 } from "./artifact-kind";
 import { MergedConfig } from "./config";
@@ -394,11 +393,10 @@ export function resolveAdapterWriteContext(
   options: RunCoreAdapterOptions,
 ): ResolvedAdapterWriteContext {
   const adapterName = adapter.id;
-  const short = shortAdapterName(adapterName);
   const configKey = adapterConfigKey(adapterName, adapter.metadata);
   const targetSelection = resolveTargetSelection(config, adapterName, adapter.metadata);
   const scope = resolveApplyScope(options.scope, targetSelection?.scope);
-  assertAdapterSupportsScope(short, adapter.supportedScopes, scope);
+  assertAdapterSupportsScope(adapterName, adapter.supportedScopes, scope);
   const artifactRoot = options.artifactRoot !== undefined
     ? path.resolve(options.artifactRoot)
     : resolveArtifactRoot(scope, outputDir, options.userHome ?? os.homedir());
@@ -410,10 +408,10 @@ export function resolveAdapterWriteContext(
   });
   if (scope === "user" && !["project", "workspace"].includes(artifactKind)) {
     throw new UnsupportedArtifactKindError(
-      short,
+      adapterName,
       artifactKind,
       ["project", "workspace"],
-      `Adapter "${short}" cannot apply artifact kind "${artifactKind}" in user scope. ` +
+      `Adapter "${adapterName}" cannot apply artifact kind "${artifactKind}" in user scope. ` +
         "User scope supports only native project/workspace artifacts.",
     );
   }
@@ -421,7 +419,7 @@ export function resolveAdapterWriteContext(
   const toolsConfig = (config as Record<string, any>)?.tools?.[configKey];
   const pluginManifest = resolveApplyPluginManifest(
     config as Record<string, unknown>,
-    short,
+    adapterName,
     artifactKind,
   );
   const artifactWriter = resolveArtifactWriter(
