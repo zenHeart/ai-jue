@@ -199,6 +199,30 @@ describe("Adapter metadata discovery", () => {
     }
   });
 
+  it("merges selectors for the same physical Extension package", () => {
+    const root = tempRoot("jue-adapter-same-package-");
+    const name = writeAdapterPackage(root, { name: "neutral-provider" });
+    const directory = path.join(root, "node_modules", name);
+    const catalog = loadAdapterCatalog([name, directory], root);
+    expect(catalog.packageNames()).toEqual([name]);
+    expect(catalog.entries[0].selectors).toEqual([name, directory]);
+    expect(catalog.resolveAdapter(directory)?.id).toBe("third-party");
+  });
+
+  it.each(["neutral-provider", "ai-jue-adapter-claude"])(
+    "rejects distinct installations of %s rather than silently selecting the first", (name) => {
+      const root = tempRoot("jue-adapter-package-conflict-");
+      const other = tempRoot("jue-adapter-package-other-");
+      writeAdapterPackage(root, { name, id: "first" });
+      writeAdapterPackage(other, { name, id: "second" });
+      const second = path.join(other, "node_modules", name);
+      const onError = vi.fn();
+      expect(() => loadAdapterCatalog([name, second], root, { onError }))
+        .toThrow(/Conflicting Extension package identity/);
+      expect(onError).not.toHaveBeenCalled();
+    },
+  );
+
   it("rejects duplicate IDs even when package load failures would be skipped", () => {
     const root = tempRoot("jue-adapter-conflict-");
     const first = writeAdapterPackage(root, { name: "first-provider", id: "codex" });

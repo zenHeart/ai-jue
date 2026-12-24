@@ -182,25 +182,47 @@ export function loadAdapterCatalog(
   options: AdapterCatalogLoadOptions = {},
 ): AdapterCatalog {
   const entries: AdapterCatalogEntry[] = [];
+  const packages = new Map<string, {
+    resolved: ReturnType<typeof resolveExtensionPackage>;
+    directory: string;
+    selectors: string[];
+  }>();
+  // Resolve the complete selection before importing any Extension. A conflict
+  // between package identities is not an optional per-package load failure.
   for (const packageName of [...new Set(packageNames)]) {
+    let resolved: ReturnType<typeof resolveExtensionPackage>;
+    let directory: string;
     try {
-      const resolved = resolveExtensionPackage(packageName, baseDir);
+      resolved = resolveExtensionPackage(packageName, baseDir);
       assertExtensionPackageCompatible(resolved);
-      const definition = loadExtensionGuarded(resolved.entryPath);
-      const existing = entries.find((entry) => entry.packageName === resolved.name);
-      if (existing) {
-        if (!existing.selectors.includes(packageName)) existing.selectors.push(packageName);
-        continue;
+      directory = fs.realpathSync(resolved.packageDir);
+    } catch (error) {
+      if (!options.onError) throw error;
+      options.onError(packageName, error);
+      continue;
+    }
+    const existing = packages.get(resolved.name);
+    if (existing) {
+      if (existing.directory !== directory) {
+        throw new Error(`Conflicting Extension package identity "${resolved.name}": "${existing.selectors[0]}" and "${packageName}" resolve to distinct installations`);
       }
+      existing.selectors.push(packageName);
+      continue;
+    }
+    packages.set(resolved.name, { resolved, directory, selectors: [packageName] });
+  }
+  for (const { resolved, selectors } of packages.values()) {
+    try {
+      const definition = loadExtensionGuarded(resolved.entryPath);
       entries.push({
         packageName: resolved.name,
         packageDir: resolved.packageDir,
-        selectors: [packageName],
+        selectors,
         adapters: definition.adapters,
       });
     } catch (error) {
       if (!options.onError) throw error;
-      options.onError(packageName, error);
+      for (const selector of selectors) options.onError(selector, error);
     }
   }
   return new AdapterCatalog(entries);
