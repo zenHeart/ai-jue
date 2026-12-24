@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { ASSET_DIR } from "./paths";
+import { ASSET_DIR, EXTENSION_ASSET_FILE } from "./paths";
+import { isDeepStrictEqual } from "node:util";
 import * as yaml from "js-yaml";
 import {
   assertNoLiteralCredentials,
@@ -9,6 +10,7 @@ import {
   equivalentMarkdown,
   resolvePathWithinRoot,
   type CanonicalDocument,
+  type CapabilityRegistry,
   type SupportFile,
 } from "ai-jue-core";
 
@@ -20,6 +22,7 @@ export interface CanonicalWriteFile {
 export interface CanonicalWriteOptions {
   dryRun?: boolean;
   readsProjectInstructions?: boolean;
+  registry?: CapabilityRegistry;
 }
 
 export interface CanonicalWriteResult {
@@ -121,8 +124,16 @@ export function writeCanonicalDocument(
       `${message}; replace literal secrets with runtime placeholders such as \${ENV_VAR}`,
     );
   }
+  let extensionContent: Buffer | undefined;
   if (validated.extensions && Object.keys(validated.extensions).length > 0) {
-    throw new Error("Canonical Extension values require an Adapter-specific writer");
+    if (!options.registry) throw new Error("Canonical Extension values require a trusted registry");
+    const normalized = options.registry.validateDocument(validated).extensions;
+    assertNoLiteralCredentials(normalized, "Canonical Extension values");
+    extensionContent = jsonFile(normalized, "Canonical Extension values");
+    // Refuse JSON serialization that silently drops or changes Schema-approved data.
+    if (!isDeepStrictEqual(JSON.parse(extensionContent.toString("utf8")), normalized)) {
+      throw new Error("Canonical Extension values must be losslessly JSON-serializable");
+    }
   }
 
   const files = new Map<string, Buffer>();
@@ -140,6 +151,8 @@ export function writeCanonicalDocument(
     files.set(portablePath, content);
     if (renderedMarkdown) markdown.add(portablePath);
   };
+
+  if (extensionContent) addFile(EXTENSION_ASSET_FILE, extensionContent);
 
   if (validated.context?.global !== undefined) {
     assertSafeText(validated.context.global, "Canonical context.global");

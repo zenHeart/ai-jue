@@ -9,9 +9,9 @@ import path from 'path';
 import fs from 'fs';
 import { normalizeConfig } from './normalize';
 import { layeredInstructions, mergeConfigWithLayeredContext } from './merge';
-import { hashArtifactContent, resolvePathWithinRoot, stripManagedBlock, stripManagedBlocksPreservingText, toCanonicalDocument } from 'ai-jue-core';
+import { assertNoLiteralCredentials, CanonicalDocumentSchema, hashArtifactContent, resolvePathWithinRoot, stripManagedBlock, stripManagedBlocksPreservingText, toCanonicalDocument } from 'ai-jue-core';
 import { assertProjectInputs } from './frozen';
-import { isProjectMarkdown, ASSET_DIR, CONFIG_FILE, userHome } from './paths';
+import { isProjectMarkdown, ASSET_DIR, CONFIG_FILE, EXTENSION_ASSET_FILE, userHome } from './paths';
 import {
   loadCapabilityRefs,
   mergeCapabilityExtensions,
@@ -107,6 +107,19 @@ export async function resolveFinalConfig(
         throw new Error("Ambiguous skill " + name + ". Compare both sources and select one or rename it.");
     }
     finalConfig = mergeConfigWithLayeredContext(finalConfig, assets);
+  }
+  if (!sourceOptions.selectedSkills) {
+    const captured = resolvePathWithinRoot(configRoot, ASSET_DIR + '/' + EXTENSION_ASSET_FILE, { rejectSymlinks: true });
+    if (fs.existsSync(captured)) {
+      if (!options.registry) throw new Error('Captured Extension values require a trusted registry');
+      const extensions = CanonicalDocumentSchema.shape.extensions.unwrap().parse(
+        JSON.parse(await fs.promises.readFile(captured, 'utf8')),
+      );
+      assertNoLiteralCredentials(extensions, 'Captured Extension values');
+      const validated = options.registry.validateDocument({ extensions }).extensions;
+      assertNoLiteralCredentials(validated, 'Captured Extension values');
+      extensionValues = mergeCapabilityExtensions(extensionValues, validated, options.registry);
+    }
   }
   let projectInstructions: { root: string; managed: string } | undefined;
   if (!sourceOptions.selectedSkills) {

@@ -2,12 +2,13 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
-import { parseFrontmatter, type CanonicalDocument } from "ai-jue-core";
+import { CapabilityRegistry, parseFrontmatter, type CanonicalDocument } from "ai-jue-core";
 import {
   CanonicalWriteConflictError,
   writeCanonicalDocument,
 } from "../src/canonical-writer";
 import { loadAssetsFromDir } from "../src/preset";
+import { resolveFinalConfig, RESOLVED_EXTENSION_CAPABILITIES } from "../src/resolver";
 
 const roots: string[] = [];
 
@@ -66,6 +67,41 @@ function fullDocument(): CanonicalDocument {
 }
 
 describe("writeCanonicalDocument", () => {
+  it("validates captured Extension values and rejects untrusted, lossy or conflicting writes", async () => {
+    const root = tempRoot();
+    const registry = new CapabilityRegistry([{ owner: "neutral-provider", registration: {
+      type: "neutral/badge", version: "1.0.0",
+      schema: { parse: value => {
+        if (typeof value !== "string") throw new Error("expected string");
+        return value;
+      } },
+      load: async () => { throw new Error("capture replay must not invoke a source loader"); },
+      merge: (_, right) => right,
+    } }]);
+    const document = { extensions: { neutral: { badge: "reviewed" } } };
+    const relative = ".agents/extensions.json";
+    expect(() => writeCanonicalDocument(document, root)).toThrow(/trusted registry/);
+    expect(() => writeCanonicalDocument({ extensions: { neutral: { unknown: "x" } } }, root, { registry })).toThrow(/not registered/);
+    expect(() => writeCanonicalDocument({ extensions: { neutral: { badge: 1 } } }, root, { registry })).toThrow(/expected string/);
+    expect(writeCanonicalDocument(document, root, { registry, dryRun: true }).files.map(file => file.path)).toEqual([relative]);
+    expect(fs.existsSync(path.join(root, relative))).toBe(false);
+    expect(writeCanonicalDocument(document, root, { registry }).written).toEqual([relative]);
+    expect(writeCanonicalDocument(document, root, { registry }).unchanged).toEqual([relative]);
+    expect(() => writeCanonicalDocument({ extensions: { neutral: { badge: "different" } } }, root, { registry })).toThrow(CanonicalWriteConflictError);
+    await expect(resolveFinalConfig({}, { configRoot: root })).rejects.toThrow(/trusted registry/);
+    const resolved = await resolveFinalConfig({}, { configRoot: root, registry });
+    expect((resolved as any)[RESOLVED_EXTENSION_CAPABILITIES]).toEqual(document.extensions);
+    fs.writeFileSync(path.join(root, relative), JSON.stringify({ neutral: { unknown: "x" } }));
+    await expect(resolveFinalConfig({}, { configRoot: root, registry })).rejects.toThrow(/not registered/);
+    fs.writeFileSync(path.join(root, relative), JSON.stringify({ neutral: { badge: 1 } }));
+    await expect(resolveFinalConfig({}, { configRoot: root, registry })).rejects.toThrow(/expected string/);
+    const lossy = new CapabilityRegistry([{ owner: "lossy", registration: {
+      type: "neutral/badge", version: "1.0.0",
+      schema: { parse: () => ({ value: undefined }) }, load: async () => ({}), merge: (_, right) => right,
+    } }]);
+    expect(() => writeCanonicalDocument(document, root, { registry: lossy })).toThrow(/losslessly JSON-serializable/);
+  });
+
   it("preserves metadata, body and nested attachment conflicts even for Markdown files", () => {
     const root = tempRoot();
     const original = {

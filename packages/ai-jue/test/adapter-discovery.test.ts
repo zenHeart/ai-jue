@@ -178,6 +178,22 @@ describe("Adapter metadata discovery", () => {
       expect(fs.readFileSync(path.join(root, "source.badge"), "utf8")).toBe("captured badge");
       await handler({ ...args, check: true } as any);
       expect(process.exitCode).toBe(0);
+      // The same explicitly trusted conversion can be captured, then replayed
+      // without the original native source or an Extension-specific writer.
+      await runInitFlow({ cwd: root, from: "portable", yes: true, dryRun: true, ensurePresetInstalled: false });
+      const captured = path.join(root, ".agents", "extensions.json");
+      expect(fs.existsSync(captured)).toBe(false);
+      await runInitFlow({ cwd: root, from: "portable", yes: true, ensurePresetInstalled: false });
+      expect(JSON.parse(fs.readFileSync(captured, "utf8"))).toEqual({ neutral: { badge: "captured badge" } });
+      expect(fs.readFileSync(path.join(root, "source.badge"), "utf8")).toBe("captured badge");
+      await runInitFlow({ cwd: root, from: "portable", yes: true, ensurePresetInstalled: false });
+      fs.unlinkSync(path.join(root, "source.badge"));
+      fs.unlinkSync(path.join(root, "destination.badge"));
+      await handler({ adapter: ["destination"] } as any);
+      expect(process.exitCode).toBe(0);
+      expect(fs.readFileSync(path.join(root, "destination.badge"), "utf8")).toBe("captured badge");
+      await handler({ adapter: ["destination"], check: true } as any);
+      expect(process.exitCode).toBe(0);
     } finally {
       process.chdir(originalCwd);
     }

@@ -11,12 +11,13 @@ import { logger } from "../logger";
 import {
   BUILTIN_ADAPTER_BOOTSTRAP,
 } from "../builtin-adapter-bootstrap";
-import { adapterPackageName, resolveAdapterAlias } from "../adapter-discovery";
+import { adapterPackageName, resolveAdapterAlias, loadAdapterCatalog } from "../adapter-discovery";
 import { detectAgents } from "../discovery";
-import { loadAdapterSelection } from "../extension-loader";
+import { loadAdapterSelection, loadCapabilityRegistry, bindSelectedAdapterConversions } from "../extension-loader";
 import { ASSET_DIR, CONFIG_FILE, workspaceRoot } from "../paths";
 import { hasSourceAssets } from "../core-apply";
 import { CanonicalWriteConflictError, writeCanonicalDocument } from "../canonical-writer";
+import { loadConfig } from "../config";
 import type { Adapter } from "ai-jue-core";
 
 import { t } from "../i18n";
@@ -234,8 +235,27 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
   let selectedPreset = "base";
 
   // Resolve the source before creating config or offering installs, including auto-detection.
-  const source = await resolveSourceAdapter(options.from, cwd, yes);
-  const canonical = await source?.adapter.read({ artifactRoot: cwd, scope: "project" });
+  const declared = options.from?.trim() && fs.existsSync(configPath)
+    ? (await loadConfig(cwd)).extensions
+    : undefined;
+  let source: InitSource | undefined;
+  let selection: string | undefined;
+  if (declared && options.from?.trim()) {
+    const catalog = loadAdapterCatalog(declared.map(adapterPackageName), cwd);
+    selection = catalog.resolve(options.from.trim());
+    const adapter = selection && catalog.resolveAdapter(selection);
+    if (selection && adapter) source = { packageName: adapterPackageName(selection), adapter };
+  }
+  // Capture can explicitly select a source outside the configured destination
+  // list. Preserve that legacy read, without binding untrusted contributions.
+  if (!source) source = await resolveSourceAdapter(options.from, cwd, yes);
+  const registry = declared && selection ? loadCapabilityRegistry(declared, cwd) : undefined;
+  const readContext = { artifactRoot: cwd, scope: "project" } as const;
+  const context = { ...readContext, artifactKind: source?.adapter.metadata?.defaultArtifact ?? "project" };
+  const reader = source && registry && selection
+    ? bindSelectedAdapterConversions(source.adapter, selection, cwd, context, registry)
+    : source?.adapter;
+  const canonical = await reader?.read(reader === source?.adapter ? readContext : context);
   const hasAssets = canonical && hasSourceAssets(canonical);
   const readsProjectInstructions = source?.adapter.metadata?.readsProjectInstructions;
   if (options.from?.trim() && !hasAssets) {
@@ -243,7 +263,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
   }
   if (canonical && hasAssets && !dryRun) {
     // The writer checks again after any interactive prompts.
-    const { conflicts } = writeCanonicalDocument(canonical, cwd, { dryRun: true, readsProjectInstructions });
+    const { conflicts } = writeCanonicalDocument(canonical, cwd, { dryRun: true, readsProjectInstructions, registry });
     if (conflicts.length) throw new CanonicalWriteConflictError(conflicts);
   }
 
@@ -314,7 +334,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
       logger.warn(t("common.empty_source", { source: source.adapter.id }));
       return;
     }
-    const result = writeCanonicalDocument(canonical, cwd, { dryRun, readsProjectInstructions });
+    const result = writeCanonicalDocument(canonical, cwd, { dryRun, readsProjectInstructions, registry });
     if (dryRun) {
       logger.info(t("commands.init.extract_preview", { count: result.files.length }));
       for (const file of result.files) logger.info(JSON.stringify(file.path));
