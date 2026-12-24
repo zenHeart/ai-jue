@@ -126,6 +126,63 @@ describe("Adapter metadata discovery", () => {
     expect(() => catalog.resolve("shared")).toThrow(/ambiguous/);
   });
 
+  it("converts a native Extension-only source through the same declared conversion registry", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-extension-source-");
+    const source = writeAdapterPackage(root, { name: "source-provider", id: "source", aliases: ["portable"] });
+    const target = writeAdapterPackage(root, { name: "target-provider", id: "destination" });
+    const contribution = writeAdapterPackage(root, { name: "badge-provider" });
+    fs.writeFileSync(path.join(root, "node_modules", contribution, "index.js"), `
+      const fs = require("fs"), path = require("path"), crypto = require("crypto");
+      const hash = text => crypto.createHash("sha256").update(text).digest("hex");
+      const conversion = (adapterPackage, adapterId, filename) => {
+        const file = c => path.join(c.artifactRoot, filename);
+        const read = c => fs.existsSync(file(c)) ? fs.readFileSync(file(c), "utf8") : undefined;
+        return {
+          type: "neutral/badge", capabilityVersion: "1.0.0",
+          adapterPackage, adapterVersion: "1.0.0", adapterId, scope: "project", artifactKind: "project",
+          read: async c => read(c),
+          write: async (value, c) => {
+            const before = read(c);
+            return before === value ? [] : [{
+              target: adapterId, scope: c.scope, path: filename,
+              kind: before === undefined ? "create" : "update",
+              beforeHash: before === undefined ? null : hash(before), afterHash: hash(value),
+              ownership: "full", content: value, risk: "low", requiresApproval: false, atomicState: "planned"
+            }];
+          }
+        };
+      };
+      module.exports.default = {
+        adapters: [],
+        capabilities: [{ type: "neutral/badge", version: "1.0.0",
+          schema: { parse: x => { if (typeof x !== "string") throw Error("expected string"); return x; } },
+          load: async () => { throw Error("native capture must not load a DSL value"); }, merge: (_, x) => x }],
+        conversions: [conversion("source-provider", "source", "source.badge"),
+          conversion("target-provider", "destination", "destination.badge")]
+      };
+    `);
+    fs.writeFileSync(path.join(root, "jue.config.js"),
+      "module.exports = " + JSON.stringify({ extensions: [source, target, contribution] }));
+    fs.writeFileSync(path.join(root, "source.badge"), "captured badge");
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      const args = { from: "portable", adapter: ["destination"] };
+      await handler({ ...args, "dry-run": true } as any);
+      expect(process.exitCode).toBe(0);
+      expect(fs.existsSync(path.join(root, "destination.badge"))).toBe(false);
+      await handler(args as any);
+      expect(process.exitCode).toBe(0);
+      expect(fs.readFileSync(path.join(root, "destination.badge"), "utf8")).toBe("captured badge");
+      expect(fs.readFileSync(path.join(root, "source.badge"), "utf8")).toBe("captured badge");
+      await handler({ ...args, check: true } as any);
+      expect(process.exitCode).toBe(0);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
   it("rejects duplicate IDs even when package load failures would be skipped", () => {
     const root = tempRoot("jue-adapter-conflict-");
     const first = writeAdapterPackage(root, { name: "first-provider", id: "codex" });

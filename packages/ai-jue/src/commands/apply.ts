@@ -33,6 +33,7 @@ import {
   type PreparedCoreAdapter,
 } from "../core-apply";
 import {
+  bindSelectedAdapterConversions,
   loadAdapterSelection,
   loadCapabilityRegistry,
   resolveExtensionPackage,
@@ -172,10 +173,15 @@ function declaredExtensionsOf(config: MergedConfig): string[] | null {
 /** Match the source against the same project allowlist as the targets before reading files. */
 function sourceAdapterFor(from: string, config: MergedConfig, baseDir: string) {
   const declared = declaredExtensionsOf(config);
-  if (!declared) return loadAdapterSelection(resolveAdapterAlias(from, baseDir), baseDir);
-  const source = loadAdapterCatalog(declared.map(adapterPackageName), baseDir).resolveAdapter(from);
-  if (!source) throw new Error(t("commands.apply.source_not_declared", { source: from }));
-  return source;
+  if (!declared) {
+    const selection = resolveAdapterAlias(from, baseDir);
+    return { selection, adapter: loadAdapterSelection(selection, baseDir) };
+  }
+  const catalog = loadAdapterCatalog(declared.map(adapterPackageName), baseDir);
+  const selection = catalog.resolve(from);
+  const adapter = selection && catalog.resolveAdapter(selection);
+  if (!selection || !adapter) throw new Error(t("commands.apply.source_not_declared", { source: from }));
+  return { selection, adapter };
 }
 
 function resolveDeclaredPackageName(selection: string, baseDir: string = process.cwd()): string {
@@ -1018,22 +1024,28 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         if (frozen) {
           throw new Error(t("commands.apply.from_frozen_error"));
         }
-        const sourceAdapter = sourceAdapterFor(from, config, configRoot);
+        const source = sourceAdapterFor(from, config, configRoot);
+        const builtinExtensions = BUILTIN_ADAPTER_BOOTSTRAP
+          .map((entry) => entry.packageName)
+          .filter((packageName) => canResolveAdapter(packageName));
+        const extensions = config.extensions ?? builtinExtensions;
+        registry = loadCapabilityRegistry(extensions, configRoot);
+        const readContext = { artifactRoot: workspace, scope: "project" } as const;
+        const context = { ...readContext, artifactKind: source.adapter.metadata?.defaultArtifact ?? "project" };
+        const sourceAdapter = bindSelectedAdapterConversions(
+          source.adapter, source.selection, configRoot, context, registry,
+        );
         const tools: Record<string, Record<string, unknown>> = {};
+        // Preserve native artifact detection when no contribution was bound.
         const canonical = await sourceAdapter.read({
-          artifactRoot: workspace,
-          scope: "project",
-          tools,
+          ...(sourceAdapter === source.adapter ? readContext : context), tools,
         });
         if (!hasSourceAssets(canonical) && !Object.keys(tools).length) {
           throw new Error(t("common.empty_source", { source: from }));
         }
-        const builtinExtensions = BUILTIN_ADAPTER_BOOTSTRAP
-          .map((entry) => entry.packageName)
-          .filter((packageName) => canResolveAdapter(packageName));
         finalConfig = {
           ...canonical,
-          extensions: config.extensions ?? builtinExtensions,
+          extensions,
           targets: config.targets,
           tools: { ...tools, ...(config.tools ?? {}) },
         } as MergedConfig;
