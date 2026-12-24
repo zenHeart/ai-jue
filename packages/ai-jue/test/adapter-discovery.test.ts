@@ -393,10 +393,14 @@ describe("Adapter metadata discovery", () => {
         inventoryId: adapter.metadata?.configKey ?? adapter.id,
         aliases: [...new Set([adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? [])].filter(Boolean))],
         discovery: adapter.metadata?.discovery ?? [],
+        inventoryDiscovery: adapter.metadata?.inventoryDiscovery ?? adapter.metadata?.discovery ?? [],
         skillRoots: adapter.metadata?.skillRoots ? [adapter.metadata.skillRoots] : [],
       })),
     );
     expect(BUILTIN_ADAPTER_BOOTSTRAP).toEqual(expected);
+    const claude = BUILTIN_ADAPTER_BOOTSTRAP.find(entry => entry.inventoryId === "claude");
+    expect(claude?.inventoryDiscovery).toContain(".claude.json");
+    expect(claude?.discovery).not.toContain(".claude.json");
   });
 
   it("does not import an unselected installed Adapter without an allowlist", async () => {

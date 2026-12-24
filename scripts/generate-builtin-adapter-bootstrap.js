@@ -31,6 +31,7 @@ const entries = packageNames.flatMap((packageName) => {
     inventoryId: adapter.metadata?.configKey ?? adapter.id,
     aliases: [...new Set([adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? [])].filter(Boolean))],
     discovery: adapter.metadata?.discovery ?? [],
+    inventoryDiscovery: adapter.metadata?.inventoryDiscovery ?? adapter.metadata?.discovery ?? [],
     skillRoots: adapter.metadata?.skillRoots ? [adapter.metadata.skillRoots] : [],
   }));
 });
@@ -45,6 +46,7 @@ export interface BuiltinAdapterBootstrap {
   inventoryId: string;
   aliases: readonly string[];
   discovery: readonly string[];
+  inventoryDiscovery: readonly string[];
   skillRoots: readonly NonNullable<import('ai-jue-core').AdapterMetadata['skillRoots']>[];
 }
 

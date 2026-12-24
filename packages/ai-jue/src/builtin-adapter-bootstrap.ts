@@ -8,6 +8,7 @@ export interface BuiltinAdapterBootstrap {
   inventoryId: string;
   aliases: readonly string[];
   discovery: readonly string[];
+  inventoryDiscovery: readonly string[];
   skillRoots: readonly NonNullable<import('ai-jue-core').AdapterMetadata['skillRoots']>[];
 }
 
@@ -23,6 +24,11 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
       ".claude",
       "CLAUDE.md"
     ],
+    "inventoryDiscovery": [
+      ".claude",
+      "CLAUDE.md",
+      ".claude.json"
+    ],
     "skillRoots": [
       {
         "project": ".claude/skills",
@@ -37,6 +43,11 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
       "codex"
     ],
     "discovery": [
+      "AGENTS.md",
+      ".agents/skills",
+      ".codex"
+    ],
+    "inventoryDiscovery": [
       "AGENTS.md",
       ".agents/skills",
       ".codex"
@@ -57,6 +68,9 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
     "discovery": [
       "MEMORY.md"
     ],
+    "inventoryDiscovery": [
+      "MEMORY.md"
+    ],
     "skillRoots": [
       {
         "project": "skills",
@@ -72,6 +86,9 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
       "openclaw"
     ],
     "discovery": [
+      "openclaw.json"
+    ],
+    "inventoryDiscovery": [
       "openclaw.json"
     ],
     "skillRoots": [
@@ -94,6 +111,12 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
       "plugin.json",
       ".antigravity-plugin"
     ],
+    "inventoryDiscovery": [
+      ".agents",
+      "AGENTS.md",
+      "plugin.json",
+      ".antigravity-plugin"
+    ],
     "skillRoots": [
       {
         "project": ".agents/skills",
@@ -108,6 +131,10 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
       "workbuddy"
     ],
     "discovery": [
+      ".codebuddy",
+      ".workbuddy"
+    ],
+    "inventoryDiscovery": [
       ".codebuddy",
       ".workbuddy"
     ],

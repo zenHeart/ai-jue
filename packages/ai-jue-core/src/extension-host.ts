@@ -42,6 +42,8 @@ export interface AdapterMetadata {
   artifacts: readonly AdapterArtifactMetadata[];
   defaultArtifact: string;
   discovery?: readonly string[];
+  /** Optional markers for read-only inventory, independent of automatic apply selection. */
+  inventoryDiscovery?: readonly string[];
   /** The project layout reads root AGENTS.md directly, including its unmanaged text. */
   readsProjectInstructions?: boolean;
   /** Relative skill roots for metadata-only inventory. Categorized roots nest one extra level. */

@@ -285,6 +285,13 @@ describe("local discovery", () => {
     expect(fs.existsSync(path.join(project, "executed"))).toBe(false);
     expect(() => activeAgent([], {}, "unknown")).toThrow("Unknown built-in Agent");
   });
+  it("recognizes inventory-only markers without opening their contents", () => {
+    write(path.join(home, ".claude.json"), "PRIVATE");
+    const report = discoverAssets(project, home, {});
+    expect(report.active).toBeUndefined();
+    expect(report.compatibility).toEqual(["claude"]);
+    expect(JSON.stringify(report)).not.toContain("PRIVATE");
+  });
   it("distinguishes environment from installation and never evaluates project config", () => {
     write(path.join(project, "jue.config.js"), 'throw Error("unexpected execution")');
     write(path.join(home, ".claude.json"), "PRIVATE");

@@ -12,10 +12,9 @@ export function hasNativeMarker(root: string, markers: readonly string[]): boole
 }
 
 export function detectAgents(root: string) {
-  const agents = BUILTIN_ADAPTER_BOOTSTRAP.flatMap(({ inventoryId: id, discovery }) => {
-    const markers = id === "claude" ? [...discovery, ".claude.json"] : discovery;
-    return hasNativeMarker(root, markers) ? [id] : [];
-  });
+  const agents = BUILTIN_ADAPTER_BOOTSTRAP.flatMap(({ inventoryId: id, inventoryDiscovery }) =>
+    hasNativeMarker(root, inventoryDiscovery) ? [id] : [],
+  );
   if (fs.existsSync(path.join(root, ".grok"))) agents.push("grok");
   return agents;
 }
