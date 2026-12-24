@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { bindAdapterConversions } from '../src/adapter-conversion';
+import { CapabilityRegistry } from '../src/capability-registry';
+import type { AdapterConversion } from '../src/extension-host';
 import {
   Adapter,
   CapabilitySupport,
@@ -221,5 +224,53 @@ describe('ReadContext contract helpers', () => {
     const context = { artifactRoot: '/tmp/read-contract', scope: 'project' as const };
     expect(() => mergeReadToolValues(context, 'example', { ignore: ['dist/'] })).not.toThrow();
     expect(context).not.toHaveProperty('tools');
+  });
+});
+
+describe('additive Adapter conversions', () => {
+  const context = { artifactRoot: '/fixture', scope: 'project', artifactKind: 'project' } as const;
+  const target = { name: 'jue-neutral', version: '1.0.0' };
+  const registry = new CapabilityRegistry([{ owner: 'jue-badge@1.0.0', registration: {
+    type: 'neutral/badge', version: '1.0.0', schema: { parse: value => value },
+    load: async () => 'badge', merge: (_, value) => value,
+  } }]);
+  const conversion: AdapterConversion = {
+    type: 'neutral/badge', capabilityVersion: '1.0.0', adapterPackage: target.name,
+    adapterVersion: target.version, adapterId: 'neutral-agent', scope: 'project',
+    artifactKind: 'project', read: async () => 'badge', write: async () => [],
+  };
+  const bind = (patch: Partial<AdapterConversion> = {}, adapter = neutralAdapter()) =>
+    bindAdapterConversions(adapter, target, context, [{ owner: 'jue-badge@1.0.0',
+      conversion: { ...conversion, ...patch } }], registry);
+
+  it('accepts a conversion-only Extension but rejects a one-way definition', () => {
+    expect(() => assertExtensionDefinition({ adapters: [], conversions: [conversion] })).not.toThrow();
+    expect(() => assertExtensionDefinition({ adapters: [], conversions: [{ ...conversion, read: undefined }] }))
+      .toThrow('bidirectional');
+  });
+
+  it.each([{ adapterVersion: '2.0.0' }, { scope: 'user' as const }, { artifactKind: 'plugin' }])(
+    'does not advertise support outside an exact match (%j)', patch => {
+      expect(bind(patch).capabilities['neutral/badge']).toBe('unsupported');
+    },
+  );
+
+  it('rejects unknown or incompatible Capability versions and duplicate providers', () => {
+    expect(() => bind({ capabilityVersion: '2.0.0' })).toThrow('version mismatch');
+    expect(() => bind({ type: 'unknown/thing' })).toThrow('not registered');
+    expect(() => bindAdapterConversions(neutralAdapter(), target, context, [
+      { conversion, owner: 'first' }, { conversion, owner: 'second' },
+    ], registry)).toThrow('Conflicting conversion providers');
+  });
+
+  it('refuses to override a declared or observed native implementation', async () => {
+    expect(() => bind({}, neutralAdapter({ capabilities: { ...fullSupport(), 'neutral/badge': 'supported' } })))
+      .toThrow('cannot replace');
+    const adapter = bind({}, neutralAdapter({ read: async () => ({ extensions: { neutral: { badge: 'native' } } }) }));
+    await expect(adapter.read(context)).rejects.toThrow('overlaps existing Adapter read');
+  });
+
+  it('refuses a different target context before calling a conversion', async () => {
+    await expect(bind().read({ ...context, artifactRoot: '/other' })).rejects.toThrow('context mismatch');
   });
 });

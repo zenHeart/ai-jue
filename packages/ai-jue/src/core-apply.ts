@@ -40,7 +40,7 @@ import { logger } from "./logger";
 import { t } from "./i18n";
 import { PROJECT_INSTRUCTIONS, RESOLVED_EXTENSION_CAPABILITIES } from "./resolver";
 import { adapterPackageName, resolveAdapterAlias } from "./adapter-discovery";
-import { loadAdapterSelection } from "./extension-loader";
+import { bindSelectedAdapterConversions, loadAdapterSelection } from "./extension-loader";
 import {
   assertAdapterSupportsScope,
   resolveApplyScope,
@@ -66,6 +66,8 @@ export interface RunCoreAdapterOptions {
   /** Skip unsupported Capability subsets instead of failing the target. */
   skipUnsupported?: boolean;
   registry?: CapabilityRegistry;
+  /** Trusted selection used for context-specific conversion binding. */
+  adapterSelection?: string;
 }
 
 const EXIT_CODE_BY_STATUS: Record<ExecutionStatus, number> = {
@@ -467,6 +469,11 @@ export async function prepareCoreAdapter(
     outputDir,
     options,
   );
+
+  if (options.registry && options.adapterSelection) {
+    adapter = bindSelectedAdapterConversions(adapter, options.adapterSelection,
+      options.baseDir ?? process.cwd(), writeContext, options.registry, Boolean(options.frozen));
+  }
 
   logger.info(
     pc.dim(

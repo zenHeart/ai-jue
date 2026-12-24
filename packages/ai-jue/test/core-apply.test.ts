@@ -20,6 +20,7 @@ import type { MergedConfig } from "../src/config";
 import { initI18n } from "../src/i18n";
 import { logger } from "../src/logger";
 import { RESOLVED_EXTENSION_CAPABILITIES } from "../src/resolver";
+import { loadAdapterSelection, loadCapabilityRegistry } from "../src/extension-loader";
 
 beforeAll(async () => {
   await initI18n("en");
@@ -423,6 +424,79 @@ describe("runCoreAdapter apply scope", () => {
     expect(read).toHaveBeenCalledWith(expect.objectContaining({ artifactRoot: root, scope: "project" }));
     if (expected !== 0) expect(errors.mock.calls.flat().join(" ")).toContain("neutral/badge");
     expect(fs.readdirSync(root)).toEqual(writes && expected === 0 ? ["notes.md"] : []);
+  });
+
+  it("binds a separately installed trusted Extension to an unchanged Adapter in preview, apply and readback", async () => {
+    const workspace = tempRoot("jue-conversion-packages-");
+    const output = tempRoot("jue-conversion-output-");
+    const pkg = (name: string, entry: string) => {
+      const root = path.join(workspace, "node_modules", name);
+      fs.mkdirSync(root, { recursive: true });
+      fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({
+        name, version: "1.0.0", main: "index.js", peerDependencies: { "ai-jue-core": "^3.0.0" },
+      }));
+      fs.writeFileSync(path.join(root, "index.js"), entry);
+    };
+    pkg("jue-extension-target", `
+      module.exports.default = { adapters: [{
+        id: "fake",
+        capabilities: { rules: "unsupported", commands: "unsupported", skills: "unsupported",
+          agents: "unsupported", hooks: "unsupported", mcp: "unsupported" },
+        read: async () => ({}), write: async () => [],
+        confirm: async () => ({ target: "fake", status: "confirmed" })
+      }] };
+    `);
+    pkg("jue-extension-badge", `
+      const fs = require("fs"), path = require("path"), crypto = require("crypto");
+      const file = c => path.join(c.artifactRoot, "badge.txt");
+      const hash = text => crypto.createHash("sha256").update(text).digest("hex");
+      const read = c => fs.existsSync(file(c)) ? fs.readFileSync(file(c), "utf8") : undefined;
+      module.exports.default = {
+        adapters: [],
+        capabilities: [{ type: "neutral/badge", version: "1.0.0",
+          schema: { parse: x => { if (typeof x !== "string") throw Error("expected string"); return x; } },
+          load: async () => "new", merge: (_, x) => x }],
+        conversions: [{
+          type: "neutral/badge", capabilityVersion: "1.0.0",
+          adapterPackage: "jue-extension-target", adapterVersion: "1.0.0",
+          adapterId: "fake", scope: "project", artifactKind: "project",
+          read: async c => read(c),
+          write: async (value, c) => {
+            const before = read(c);
+            return before === value ? [] : [{
+              target: "fake", scope: c.scope, path: "badge.txt",
+              kind: before === undefined ? "create" : "update",
+              beforeHash: before === undefined ? null : hash(before), afterHash: hash(value),
+              ownership: "full", content: value, risk: "low", requiresApproval: false, atomicState: "planned"
+            }];
+          }
+        }]
+      };
+    `);
+    const selection = "jue-extension-target";
+    const registry = loadCapabilityRegistry([selection, "jue-extension-badge"], workspace);
+    const adapter = loadAdapterSelection(selection, workspace);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const options = { baseDir: workspace, registry, adapterSelection: selection };
+    const prepared = await prepareCoreAdapter(adapter, config, output, { ...options, dryRun: true });
+    expect(prepared.adapter.capabilities["neutral/badge"]).toBe("supported");
+    expect(fs.readdirSync(output)).toEqual([]);
+    expect(await runCoreAdapter(adapter, config, output, { ...options, dryRun: true })).toBe(0);
+    expect(fs.readdirSync(output)).toEqual([]);
+    expect(await runCoreAdapter(adapter, config, output, options)).toBe(0);
+    expect(fs.readFileSync(path.join(output, "badge.txt"), "utf8")).toBe("new");
+    expect(await runCoreAdapter(adapter, config, output, { ...options, check: true })).toBe(0);
+    expect(await prepared.adapter.read({ artifactRoot: output, scope: "project", artifactKind: "project" }))
+      .toEqual({ extensions: { neutral: { badge: "new" } } });
+    expect(await prepared.adapter.confirm([], { artifactRoot: output, scope: "project", artifactKind: "project" }))
+      .toMatchObject({ status: "unconfirmed" });
+    expect(adapter.capabilities["neutral/badge"]).toBeUndefined();
+    await expect(prepareCoreAdapter(adapter, config, output, { ...options, frozen: true }))
+      .rejects.toThrow("Frozen conversion replay is not implemented");
+    expect(fs.readFileSync(path.join(output, "badge.txt"), "utf8")).toBe("new");
   });
 
   it.each([

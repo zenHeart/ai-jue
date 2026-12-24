@@ -486,7 +486,7 @@ async function runReadyAdapters(
   try {
     const adapter = loadAdapterSelection(adapterName, coreOptions.baseDir ?? process.cwd());
     adapterSpinner.stop();
-    return await runCoreAdapter(adapter, config, outputDir, coreOptions);
+    return await runCoreAdapter(adapter, config, outputDir, { ...coreOptions, adapterSelection: adapterName });
   } catch (error: any) {
     adapterSpinner.fail(
       pc.red(
@@ -518,7 +518,7 @@ async function runTransactionalAdapterList(
         throw new Error(`Adapter "${adapterName}" is not trusted by this project.`);
       }
       const adapter = loadAdapterSelection(adapterName, coreOptions.baseDir ?? process.cwd());
-      prepared.push(await prepareCoreAdapter(adapter, config, outputDir, coreOptions));
+      prepared.push(await prepareCoreAdapter(adapter, config, outputDir, { ...coreOptions, adapterSelection: adapterName }));
       spinner.stop();
     } catch (error: any) {
       spinner.fail(

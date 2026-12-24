@@ -4,6 +4,9 @@ import * as semver from 'semver';
 import {
   assertExtensionDefinition,
   CapabilityRegistry,
+  bindAdapterConversions,
+  type ArtifactTargetContext,
+  type OwnedAdapterConversion,
   type Adapter,
   type ExtensionDefinition,
 } from 'ai-jue-core';
@@ -266,11 +269,33 @@ export function capabilityEntries(
  * selection so a capability-only Extension participates in bootstrap without
  * becoming an implicit target.
  */
+const conversionSnapshots = new WeakMap<CapabilityRegistry, readonly OwnedAdapterConversion[]>();
+
+export function bindSelectedAdapterConversions(
+  adapter: Adapter,
+  selection: string,
+  baseDir: string,
+  context: ArtifactTargetContext,
+  registry: CapabilityRegistry,
+  frozen = false,
+): Adapter {
+  const entries = conversionSnapshots.get(registry) ?? [];
+  if (!entries.length) return adapter;
+  const target = resolveExtensionPackage(selection.split('#')[0], baseDir);
+  assertExtensionPackageCompatible(target);
+  if (frozen && entries.some(({ conversion }) =>
+      conversion.adapterPackage === target.name && conversion.adapterId === adapter.id)) {
+    throw new Error('Frozen conversion replay is not implemented; no target changes planned');
+  }
+  return bindAdapterConversions(adapter, target, context, entries, registry);
+}
+
 export function loadCapabilityRegistry(
   pathOrPackages: readonly string[],
   baseDir: string = process.cwd(),
 ): CapabilityRegistry {
   const entries = [];
+  const conversions: OwnedAdapterConversion[] = [];
   const registered = new Set<string>();
   for (const pathOrPackage of pathOrPackages) {
     const selection = pathOrPackage.trim();
@@ -285,8 +310,13 @@ export function loadCapabilityRegistry(
     registered.add(directory);
     const definition = loadExtensionGuarded(resolved.entryPath);
     entries.push(...capabilityEntries(resolved, definition));
+    for (const conversion of definition.conversions ?? []) {
+      conversions.push({ conversion: Object.freeze({ ...conversion }), owner: `${resolved.name}@${resolved.version}` });
+    }
   }
-  return new CapabilityRegistry(entries);
+  const registry = new CapabilityRegistry(entries);
+  conversionSnapshots.set(registry, Object.freeze(conversions));
+  return registry;
 }
 
 /**

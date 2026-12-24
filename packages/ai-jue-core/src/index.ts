@@ -7,6 +7,7 @@ export * from './capability-types';
 export * from './core-executor';
 export * from './diagnostics';
 export * from './extension-host';
+export * from './adapter-conversion';
 export * from './file-io';
 export * from './frontmatter';
 export * from './markdown-rendering';
