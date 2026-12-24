@@ -52,11 +52,6 @@ function entryMatchesSelector(entry: AdapterCatalogEntry, selector: string): boo
   return entry.packageName === selector || entry.selectors.includes(selector);
 }
 
-function shortPackageName(packageName: string): string {
-  const prefix = "ai-jue-adapter-";
-  return packageName.startsWith(prefix) ? packageName.slice(prefix.length) : packageName;
-}
-
 export function adapterIdentityMatches(adapter: Adapter, token: string): boolean {
   const normalized = token.toLowerCase();
   return [
@@ -69,7 +64,6 @@ export function adapterIdentityMatches(adapter: Adapter, token: string): boolean
 function adapterMatches(adapter: Adapter, packageName: string, token: string): boolean {
   const normalized = token.toLowerCase();
   return normalized === packageName.toLowerCase() ||
-    normalized === shortPackageName(packageName).toLowerCase() ||
     adapterIdentityMatches(adapter, token);
 }
 

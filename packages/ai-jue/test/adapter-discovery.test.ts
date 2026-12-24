@@ -105,6 +105,34 @@ describe("Adapter metadata discovery", () => {
     expect(catalog.detect(root)).toEqual([packageName]);
   });
 
+  it("uses explicit metadata rather than package naming conventions for catalog aliases", () => {
+    const root = tempRoot("jue-adapter-catalog-naming-");
+    const conventional = writeAdapterPackage(root, {
+      name: "ai-jue-adapter-special", id: "first", aliases: ["first-alias"],
+    });
+    const external = writeAdapterPackage(root, {
+      name: "external-provider", id: "second", aliases: ["special"],
+    });
+
+    const catalog = loadAdapterCatalog([conventional, external], root);
+
+    expect(catalog.resolve("special")).toBe(external);
+    expect(catalog.resolve("first-alias")).toBe(conventional);
+    expect(catalog.resolve(conventional)).toBe(conventional);
+    expect(catalog.resolve(external)).toBe(external);
+  });
+
+  it("does not synthesize an undeclared alias from a conventional package name", () => {
+    const root = tempRoot("jue-adapter-catalog-no-synthetic-alias-");
+    const name = writeAdapterPackage(root, {
+      name: "ai-jue-adapter-undeclared", id: "declared", aliases: [],
+    });
+    const catalog = loadAdapterCatalog([name], root);
+
+    expect(catalog.resolve("undeclared")).toBeUndefined();
+    expect(catalog.resolve("declared")).toBe(name);
+  });
+
   it("supports multi-Adapter package selection by metadata alias", () => {
     const root = tempRoot("jue-adapter-catalog-multi-");
     const packageName = writeAdapterPackage(root, { secondAdapter: true });
