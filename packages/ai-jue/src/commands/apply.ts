@@ -1,6 +1,5 @@
 import { executePrepared } from "../core-apply";
 import { assertCommitted, lockedPackages } from "../frozen";
-import { resolvePackageEntry } from "../package-resolver";
 import { buildDevDependencyInstallArgs, detectPackageManager, packageManagerExecutable, packageManagerSpawnOptions } from "../package-manager";
 import { Arguments, CommandBuilder } from "yargs";
 import path from "path";
@@ -1047,19 +1046,9 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         attachExtensionValues(finalConfig, canonical.extensions);
       } else {
         const checkPackage = frozen ? lockedPackages(configRoot) : undefined;
-        if (checkPackage) {
-          if (!config.extensions?.length)
-            throw new Error("Declare the required npm packages in extensions before running --frozen.");
-          for (const entry of config.extensions) {
-            const name = adapterPackageName(entry);
-            const installed = resolvePackageEntry(name, [configRoot]);
-            const resolved = resolveExtensionPackage(name, configRoot);
-            if (installed.packageDir !== resolved.packageDir)
-              throw new Error("Frozen Extension must resolve to the installed package: " + name);
-            checkPackage(configRoot, name, installed.packageDir);
-          }
-        }
-        registry = loadCapabilityRegistry(config.extensions ?? [], configRoot);
+        if (checkPackage && !config.extensions?.length)
+          throw new Error("Declare the required npm packages in extensions before running --frozen.");
+        registry = loadCapabilityRegistry(config.extensions ?? [], configRoot, checkPackage);
         finalConfig = await resolveFinalConfig(config, {
           authored: ownership?.authored,
           frozen, checkPackage,

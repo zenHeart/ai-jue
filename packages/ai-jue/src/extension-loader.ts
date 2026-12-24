@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import * as semver from 'semver';
+import type { lockedPackages } from './frozen';
 import {
   assertExtensionDefinition,
   CapabilityRegistry,
@@ -270,6 +271,9 @@ export function capabilityEntries(
  * becoming an implicit target.
  */
 const conversionSnapshots = new WeakMap<CapabilityRegistry, readonly OwnedAdapterConversion[]>();
+// Only a registry bootstrapped from checked npm dependencies may replay
+// conversions in frozen mode. Keep the exact package identity with that run.
+const frozenPackages = new WeakMap<CapabilityRegistry, readonly ResolvedExtensionPackage[]>();
 
 export function bindSelectedAdapterConversions(
   adapter: Adapter,
@@ -285,7 +289,11 @@ export function bindSelectedAdapterConversions(
   assertExtensionPackageCompatible(target);
   if (frozen && entries.some(({ conversion }) =>
       conversion.adapterPackage === target.name && conversion.adapterId === adapter.id)) {
-    throw new Error('Frozen conversion replay is not implemented; no target changes planned');
+    const checked = frozenPackages.get(registry);
+    if (!checked?.some(pkg => pkg.name === target.name && pkg.version === target.version &&
+        pkg.packageDir === target.packageDir && pkg.entryPath === target.entryPath)) {
+      throw new Error('Frozen conversion replay requires verified locked Extension packages; no target changes planned');
+    }
   }
   return bindAdapterConversions(adapter, target, context, entries, registry);
 }
@@ -293,10 +301,12 @@ export function bindSelectedAdapterConversions(
 export function loadCapabilityRegistry(
   pathOrPackages: readonly string[],
   baseDir: string = process.cwd(),
+  checkPackage?: ReturnType<typeof lockedPackages>,
 ): CapabilityRegistry {
   const entries = [];
   const conversions: OwnedAdapterConversion[] = [];
   const registered = new Set<string>();
+  const resolvedPackages: ResolvedExtensionPackage[] = [];
   for (const pathOrPackage of pathOrPackages) {
     const selection = pathOrPackage.trim();
     if (!selection) continue;
@@ -304,10 +314,20 @@ export function loadCapabilityRegistry(
     const packageName = separator > 0 ? selection.slice(0, separator) : selection;
     const resolved = resolveExtensionPackage(packageName, baseDir);
     assertExtensionPackageCompatible(resolved);
+    if (checkPackage) {
+      const installed = resolvePackageEntry(packageName, [baseDir]);
+      if (installed.packageDir !== resolved.packageDir || installed.entryPath !== resolved.entryPath)
+        throw new Error('Frozen Extension must resolve to the installed package: ' + packageName);
+      checkPackage(baseDir, packageName, installed.packageDir);
+    }
     // Adapter selectors share a package's registrations. Separate installs must still conflict.
     const directory = fs.realpathSync(resolved.packageDir);
     if (registered.has(directory)) continue;
     registered.add(directory);
+    resolvedPackages.push(resolved);
+  }
+  // Complete every package verification before importing any Extension.
+  for (const resolved of resolvedPackages) {
     const definition = loadExtensionGuarded(resolved.entryPath);
     entries.push(...capabilityEntries(resolved, definition));
     for (const conversion of definition.conversions ?? []) {
@@ -316,6 +336,7 @@ export function loadCapabilityRegistry(
   }
   const registry = new CapabilityRegistry(entries);
   conversionSnapshots.set(registry, Object.freeze(conversions));
+  if (checkPackage) frozenPackages.set(registry, Object.freeze(resolvedPackages));
   return registry;
 }
 

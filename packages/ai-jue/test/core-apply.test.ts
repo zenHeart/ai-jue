@@ -1,4 +1,6 @@
 import fs from "fs";
+import { execFileSync } from "node:child_process";
+import { lockedPackages } from "../src/frozen";
 import os from "os";
 import path from "path";
 import { stripVTControlCharacters } from "node:util";
@@ -427,10 +429,10 @@ describe("runCoreAdapter apply scope", () => {
   });
 
   it("binds a separately installed trusted Extension to an unchanged Adapter in preview, apply and readback", async () => {
-    const workspace = tempRoot("jue-conversion-packages-");
+    const workspace = fs.realpathSync(tempRoot("jue-conversion-packages-"));
     const output = tempRoot("jue-conversion-output-");
     const pkg = (name: string, entry: string) => {
-      const root = path.join(workspace, "node_modules", name);
+      const root = path.join(workspace, "vendor", name);
       fs.mkdirSync(root, { recursive: true });
       fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({
         name, version: "1.0.0", main: "index.js", peerDependencies: { "ai-jue-core": "^3.0.0" },
@@ -474,7 +476,23 @@ describe("runCoreAdapter apply scope", () => {
       };
     `);
     const selection = "jue-extension-target";
-    const registry = loadCapabilityRegistry([selection, "jue-extension-badge"], workspace);
+    const packages = [selection, "jue-extension-badge"];
+    const manifest = { dependencies: Object.fromEntries(packages.map(name => [name, "file:vendor/" + name])) };
+    const lockEntries: Record<string, unknown> = { "": manifest };
+    for (const name of packages) {
+      const relative = "vendor/" + name;
+      lockEntries[relative] = JSON.parse(fs.readFileSync(path.join(workspace, relative, "package.json"), "utf8"));
+      lockEntries["node_modules/" + name] = { link: true, resolved: relative };
+    }
+    fs.writeFileSync(path.join(workspace, "package.json"), JSON.stringify(manifest));
+    fs.writeFileSync(path.join(workspace, "package-lock.json"), JSON.stringify({ lockfileVersion: 3, packages: lockEntries }));
+    const git = (...args: string[]) => execFileSync("git", ["-c", "core.hooksPath=" + os.devNull, ...args], { cwd: workspace });
+    git("init", "-q");
+    git("add", ".");
+    git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture");
+    fs.mkdirSync(path.join(workspace, "node_modules"));
+    for (const name of packages) fs.symlinkSync(path.join(workspace, "vendor", name), path.join(workspace, "node_modules", name), "junction");
+    const registry = loadCapabilityRegistry(packages, workspace);
     const adapter = loadAdapterSelection(selection, workspace);
     const config = {} as MergedConfig;
     Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
@@ -495,8 +513,16 @@ describe("runCoreAdapter apply scope", () => {
       .toMatchObject({ status: "unconfirmed" });
     expect(adapter.capabilities["neutral/badge"]).toBeUndefined();
     await expect(prepareCoreAdapter(adapter, config, output, { ...options, frozen: true }))
-      .rejects.toThrow("Frozen conversion replay is not implemented");
+      .rejects.toThrow("Frozen conversion replay requires verified locked Extension packages");
     expect(fs.readFileSync(path.join(output, "badge.txt"), "utf8")).toBe("new");
+    const frozenRegistry = loadCapabilityRegistry(packages, workspace, lockedPackages(workspace));
+    const frozenOptions = { ...options, registry: frozenRegistry, frozen: true };
+    expect(await runCoreAdapter(adapter, config, output, { ...frozenOptions, check: true })).toBe(0);
+    fs.unlinkSync(path.join(output, "badge.txt"));
+    expect(await runCoreAdapter(adapter, config, output, frozenOptions)).toBe(0);
+    expect(fs.readFileSync(path.join(output, "badge.txt"), "utf8")).toBe("new");
+    fs.appendFileSync(path.join(workspace, "vendor", packages[1], "index.js"), "\n// drift");
+    expect(() => loadCapabilityRegistry(packages, workspace, lockedPackages(workspace))).toThrow("Frozen input");
   });
 
   it.each([
