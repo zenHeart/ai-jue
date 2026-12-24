@@ -425,6 +425,58 @@ describe("runCoreAdapter apply scope", () => {
     expect(fs.readdirSync(root)).toEqual(writes && expected === 0 ? ["notes.md"] : []);
   });
 
+  it.each([
+    { label: "apply", options: {} },
+    { label: "dry-run", options: { dryRun: true } },
+    { label: "check", options: { check: true } },
+  ])("blocks explicitly unsupported Extension capabilities before planning in $label mode", async ({ options }) => {
+    const root = tempRoot("jue-extension-unsupported-");
+    const registry = new CapabilityRegistry([{
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type: "neutral/badge", version: "1.0.0",
+        schema: { parse: value => value },
+        load: async () => "new",
+        merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const write = vi.fn(async () => []);
+    const adapter = fakeAdapter({ write });
+    adapter.capabilities = { ...adapter.capabilities, "neutral/badge": "unsupported" };
+    await expect(prepareCoreAdapter(adapter, config, root, { ...options, registry })).rejects.toMatchObject({ exitCode: 2 });
+    expect(write).not.toHaveBeenCalled();
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
+  it("projects only explicitly skipped Extension types and preserves the others", async () => {
+    const root = tempRoot("jue-extension-skip-");
+    const registry = new CapabilityRegistry((["neutral/badge", "neutral/label"] as const).map(type => ({
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type, version: "1.0.0",
+        schema: { parse: value => value },
+        load: async () => "new",
+        merge: (_, right) => right,
+      },
+    })));
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new", label: "keep" } },
+    });
+    const write = vi.fn(async () => []);
+    const adapter = fakeAdapter({ write });
+    adapter.capabilities = { ...adapter.capabilities, "neutral/badge": "unsupported" };
+    const prepared = await prepareCoreAdapter(adapter, config, root, { registry, skipUnsupported: true });
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ extensions: { neutral: { label: "keep" } } }), expect.anything());
+    expect(prepared.extensionValues).toEqual({ neutral: { label: "keep" } });
+    expect(prepared.capabilityWarnings).toContainEqual({ target: "fake", capability: "neutral/badge", level: "unsupported", count: 1 });
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
   it("rolls back an otherwise successful target when another target fails Extension readback", async () => {
     const first = tempRoot("jue-extension-first-");
     const second = tempRoot("jue-extension-second-");

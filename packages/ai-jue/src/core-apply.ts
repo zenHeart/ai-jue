@@ -15,6 +15,7 @@ import {
   type ArtifactResult,
   CANONICAL_CAPABILITY_TYPES,
   type CanonicalCapabilityType,
+  type ExtensionCapabilityType,
   type CanonicalDocument,
   type CapabilitySupportLevel,
   type Confirmation,
@@ -78,7 +79,7 @@ const EXIT_CODE_BY_STATUS: Record<ExecutionStatus, number> = {
 
 export interface CapabilityDegradationWarning {
   target: string;
-  capability: CanonicalCapabilityType;
+  capability: CanonicalCapabilityType | ExtensionCapabilityType;
   level: Exclude<CapabilitySupportLevel, "supported">;
   count: number;
 }
@@ -140,6 +141,16 @@ export function collectCapabilityWarnings(
       });
     }
   }
+  for (const [namespace, values] of Object.entries(canonical.extensions ?? {})) {
+    for (const name of Object.keys(values)) {
+      const capability: ExtensionCapabilityType = `${namespace}/${name}`;
+      if (!Object.prototype.hasOwnProperty.call(adapter.capabilities, capability)) continue;
+      const level = adapter.capabilities[capability];
+      if (level === "degraded" || level === "unsupported") {
+        warnings.push({ target: adapter.id, capability, level, count: 1 });
+      }
+    }
+  }
   return warnings;
 }
 
@@ -181,8 +192,19 @@ function withoutUnsupportedCapabilities(
   );
   if (skipped.size === 0) return canonical;
   const projected = { ...canonical };
-  for (const capability of skipped) {
-    delete projected[capability];
+  for (const capability of CANONICAL_CAPABILITY_TYPES) {
+    if (skipped.has(capability)) delete projected[capability];
+  }
+  if (canonical.extensions) {
+    const extensions = Object.fromEntries(
+      Object.entries(canonical.extensions).map(([namespace, values]) => [
+        namespace,
+        Object.fromEntries(Object.entries(values).filter(([name]) =>
+          !skipped.has(`${namespace}/${name}`))),
+      ]).filter(([, values]) => Object.keys(values).length > 0),
+    );
+    if (Object.keys(extensions).length) projected.extensions = extensions;
+    else delete projected.extensions;
   }
   return projected;
 }

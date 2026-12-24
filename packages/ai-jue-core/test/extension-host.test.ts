@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Adapter,
   CapabilitySupport,
+  type CapabilitySupportLevel,
   assertAdapter,
   assertExtensionDefinition,
   defineExtension,
@@ -10,9 +11,7 @@ import {
   scopedArtifactKind,
 } from '../src/extension-host';
 
-type CanonicalKey = keyof CapabilitySupport;
-
-function fullSupport(level: CapabilitySupport[CanonicalKey] = 'supported'): CapabilitySupport {
+function fullSupport(level: CapabilitySupportLevel = 'supported'): CapabilitySupport {
   return { rules: level, commands: level, skills: level, agents: level, hooks: level, mcp: level };
 }
 
@@ -40,6 +39,15 @@ describe('scopedArtifactKind', () => {
 });
 
 describe('assertAdapter', () => {
+  it('accepts namespaced Extension support and rejects invalid levels', () => {
+    expect(() => assertAdapter(neutralAdapter({
+      capabilities: { ...fullSupport(), 'neutral/badge': 'unsupported' },
+    }))).not.toThrow();
+    expect(() => assertAdapter(neutralAdapter({
+      capabilities: { ...fullSupport(), 'neutral/badge': 'maybe' as any },
+    }))).toThrow('capabilities.neutral/badge');
+  });
+
   it('accepts a well-formed Adapter', () => {
     expect(() => assertAdapter(neutralAdapter())).not.toThrow();
   });

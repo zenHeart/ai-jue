@@ -3,7 +3,9 @@ import type { ArtifactChange, ArtifactResult, Confirmation } from './artifact-ch
 import type { CanonicalDocument } from './canonical-document';
 import {
   assertCapabilityRegistration,
+  isExtensionCapabilityType,
   type CapabilityRegistration,
+  type ExtensionCapabilityType,
 } from './capability-registry';
 import {
   CANONICAL_CAPABILITY_TYPES,
@@ -16,7 +18,11 @@ export type CapabilitySupportLevel = 'supported' | 'degraded' | 'unsupported';
 
 export type ApplyScope = 'project' | 'user';
 
-export type CapabilitySupport = Record<CanonicalCapabilityType, CapabilitySupportLevel>;
+/** Legacy atomic support plus optional declarations for registered Extension types.
+ * An omitted Extension type is unknown, not implicitly supported or unsupported.
+ */
+export type CapabilitySupport = Record<CanonicalCapabilityType, CapabilitySupportLevel> &
+  Partial<Record<ExtensionCapabilityType, CapabilitySupportLevel>>;
 
 /**
  * Target-facing Artifact kind metadata owned by an Adapter.
@@ -154,6 +160,12 @@ function assertCapabilitySupport(value: unknown): asserts value is CapabilitySup
       throw new Error(
         `Adapter.capabilities.${capabilityType} must be one of: ${[...CAPABILITY_SUPPORT_LEVELS].join(', ')}`,
       );
+    }
+  }
+  for (const [type, level] of Object.entries(support)) {
+    if (!isExtensionCapabilityType(type)) continue;
+    if (typeof level !== 'string' || !CAPABILITY_SUPPORT_LEVELS.has(level as CapabilitySupportLevel)) {
+      throw new Error(`Adapter.capabilities.${type} must be one of: ${[...CAPABILITY_SUPPORT_LEVELS].join(', ')}`);
     }
   }
 }
