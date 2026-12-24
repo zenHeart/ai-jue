@@ -174,14 +174,6 @@ function findTargetTables(
 }
 
 function findAllowedPolicyLiteral(source: ts.SourceFile, filePath: string): ts.Node | undefined {
-  if (filePath.endsWith(path.join("src", "adapter-discovery.ts"))) {
-    const initializer = findVariableInitializer(source, "BUILTIN_AUTO_INSTALL_ADAPTERS");
-    if (initializer && ts.isNewExpression(initializer) && initializer.arguments?.length === 1) {
-      const argument = initializer.arguments[0];
-      return ts.isArrayLiteralExpression(argument) ? argument : undefined;
-    }
-    return undefined;
-  }
   if (filePath.endsWith(path.join("src", "builtin-adapter-bootstrap.ts"))) {
     const initializer = findVariableInitializer(source, "BUILTIN_ADAPTER_BOOTSTRAP");
     return initializer && ts.isArrayLiteralExpression(initializer) ? initializer : undefined;

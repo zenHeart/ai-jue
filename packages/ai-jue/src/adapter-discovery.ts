@@ -9,15 +9,12 @@ import {
   resolveExtensionPackage,
 } from "./extension-loader";
 
-/** Installation policy only; discovery and aliases come from Adapter metadata. */
-export const BUILTIN_AUTO_INSTALL_ADAPTERS: ReadonlySet<string> = new Set([
-  "ai-jue-adapter-claude",
-  "ai-jue-adapter-codex",
-  "ai-jue-adapter-hermes",
-  "ai-jue-adapter-openclaw",
-  "ai-jue-adapter-antigravity",
-  "ai-jue-adapter-workbuddy",
-]);
+import { BUILTIN_ADAPTER_BOOTSTRAP } from "./builtin-adapter-bootstrap";
+
+/** Default installation policy derives from the same generated bootstrap inventory. */
+export const BUILTIN_AUTO_INSTALL_ADAPTERS: ReadonlySet<string> = new Set(
+  BUILTIN_ADAPTER_BOOTSTRAP.map((entry) => entry.packageName),
+);
 
 export interface AdapterCatalogEntry {
   packageName: string;
