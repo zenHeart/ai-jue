@@ -161,15 +161,6 @@ export class AdapterCatalog {
   }
 }
 
-function canResolvePackage(packageName: string, baseDir: string): boolean {
-  try {
-    resolveExtensionPackage(packageName, baseDir);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function loadAdapterCatalog(
   packageNames: readonly string[],
   baseDir: string = process.cwd(),
@@ -259,17 +250,18 @@ function packageCandidates(selection: string): string[] {
 }
 
 /**
- * Resolves package names and conventional short names without importing an
- * Extension. Metadata aliases are resolved later against a trusted catalog.
+ * Preserves explicit package selections and the current default-install short
+ * names without importing an Extension. Other aliases must come from the
+ * trusted catalog, not from the existence of a conventionally named package.
  */
-export function resolveAdapterAlias(name: string, baseDir: string = process.cwd()): string {
+export function resolveAdapterAlias(name: string, _baseDir: string = process.cwd()): string {
   const trimmed = name.trim();
   if (!trimmed) return trimmed;
   const separator = trimmed.indexOf("#");
   const packageName = separator > 0 ? trimmed.slice(0, separator) : trimmed;
   const adapterSuffix = separator > 0 ? trimmed.slice(separator) : "";
   const candidate = packageCandidates(packageName).find((entry) =>
-    canResolvePackage(entry, baseDir) || BUILTIN_AUTO_INSTALL_ADAPTERS.has(entry),
+    BUILTIN_AUTO_INSTALL_ADAPTERS.has(entry),
   );
   if (candidate) return `${candidate}${adapterSuffix}`;
   return trimmed;

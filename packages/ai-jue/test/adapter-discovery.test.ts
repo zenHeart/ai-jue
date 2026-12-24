@@ -583,13 +583,26 @@ describe("Adapter metadata discovery", () => {
     }
   });
 
+  it("does not infer an Extension identity from an installed package prefix", () => {
+    const root = tempRoot("jue-adapter-prefix-is-not-identity-");
+    const packageName = writeAdapterPackage(root, {
+      name: "ai-jue-adapter-neutral-fixture",
+      id: "declared-id",
+      aliases: ["declared-alias"],
+    });
+    expect(resolveAdapterAlias("neutral-fixture", root)).toBe("neutral-fixture");
+    expect(resolveAdapterAlias("neutral-fixture#declared-id", root)).toBe("neutral-fixture#declared-id");
+    expect(resolveAdapterAlias(packageName, root)).toBe(packageName);
+    expect(loadAdapterCatalog([packageName], root).resolve("declared-alias")).toBe(packageName);
+  });
+
   it("keeps conventional short-name resolution narrow and deterministic", () => {
     const root = tempRoot("jue-adapter-alias-narrow-");
     writeAdapterPackage(root, { name: "ai-jue-adapter-foo", id: "foo", aliases: [] });
     writeAdapterPackage(root, { name: "ai-jue-adapter-claude-code", id: "conflict", aliases: [] });
     expect(resolveAdapterAlias("foo-bar", root)).toBe("foo-bar");
     expect(resolveAdapterAlias("foo-code", root)).toBe("foo-code");
-    expect(resolveAdapterAlias("claude-code", root)).toBe("ai-jue-adapter-claude-code");
+    expect(resolveAdapterAlias("claude-code", root)).toBe("claude-code");
 
     const exactPackage = path.join(root, "node_modules", "claude");
     fs.mkdirSync(exactPackage, { recursive: true });
