@@ -283,6 +283,13 @@ describe("architecture package boundaries", () => {
     }
   });
 
+  it("does not derive inventory or init source identities from package name prefixes", () => {
+    for (const relative of ["discovery/index.ts", "commands/init.ts"]) {
+      const source = parseSource(path.join(cliRoot, "src", relative));
+      expect(collectStringLiterals(source), relative).not.toContain("ai-jue-adapter-");
+    }
+  });
+
   it("bounds the installation policy and command modules", () => {
     const adapterPackageNames = adapterRoots.map((root) => readPackageJson(root).name).sort();
     expect([...BUILTIN_AUTO_INSTALL_ADAPTERS].sort()).toEqual(adapterPackageNames);

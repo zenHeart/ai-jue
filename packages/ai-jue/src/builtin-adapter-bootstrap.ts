@@ -5,6 +5,7 @@
  */
 export interface BuiltinAdapterBootstrap {
   packageName: string;
+  inventoryId: string;
   aliases: readonly string[];
   discovery: readonly string[];
   skillRoots: readonly NonNullable<import('ai-jue-core').AdapterMetadata['skillRoots']>[];
@@ -13,6 +14,7 @@ export interface BuiltinAdapterBootstrap {
 export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   {
     "packageName": "ai-jue-adapter-claude",
+    "inventoryId": "claude",
     "aliases": [
       "claude-code",
       "claude"
@@ -30,6 +32,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-codex",
+    "inventoryId": "codex",
     "aliases": [
       "codex"
     ],
@@ -47,6 +50,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-hermes",
+    "inventoryId": "hermes",
     "aliases": [
       "hermes"
     ],
@@ -63,6 +67,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-openclaw",
+    "inventoryId": "openclaw",
     "aliases": [
       "openclaw"
     ],
@@ -78,6 +83,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-antigravity",
+    "inventoryId": "antigravity",
     "aliases": [
       "antigravity",
       "agy"
@@ -97,6 +103,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-workbuddy",
+    "inventoryId": "workbuddy",
     "aliases": [
       "workbuddy"
     ],

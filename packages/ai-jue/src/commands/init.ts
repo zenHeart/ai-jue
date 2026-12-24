@@ -172,21 +172,23 @@ async function resolveSourceAdapter(
   };
   if (from?.trim()) return load(from.trim());
   // Inventory must not import installed third-party packages or interpret shared files as a client.
-  const detected = detectAgents(cwd).filter(id => canResolveBuiltinAdapter("ai-jue-adapter-" + id, cwd));
+  const ids = new Set(detectAgents(cwd));
+  const detected = BUILTIN_ADAPTER_BOOTSTRAP.filter(entry =>
+    ids.has(entry.inventoryId) && canResolveBuiltinAdapter(entry.packageName, cwd));
   if (detected.length === 0) return undefined;
-  if (detected.length === 1) return load(detected[0]);
+  if (detected.length === 1) return load(detected[0].packageName);
   if (yes) {
     throw new Error(t("commands.init.multiple_sources", {
-      names: detected.join(", "),
+      names: detected.map(entry => entry.inventoryId).join(", "),
     }));
   }
   logger.info(t("commands.init.select_source", {
-    names: detected.map((id, index) => `${index + 1}. ${id}`).join("\n"),
+    names: detected.map((entry, index) => `${index + 1}. ${entry.inventoryId}`).join("\n"),
   }));
   const answer = await askQuestion(t("commands.init.source_selection_prompt"));
   const selected = detected[Number(answer) - 1];
   if (!selected) throw new Error(t("commands.init.invalid_source_selection"));
-  return load(selected);
+  return load(selected.packageName);
 }
 
 function resolveTemplateOptions(

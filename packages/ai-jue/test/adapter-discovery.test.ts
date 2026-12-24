@@ -375,6 +375,7 @@ describe("Adapter metadata discovery", () => {
     const expected = extensions.flatMap(([packageName, extension]) =>
       extension.adapters.map((adapter) => ({
         packageName,
+        inventoryId: adapter.metadata?.configKey ?? adapter.id,
         aliases: [...new Set([adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? [])].filter(Boolean))],
         discovery: adapter.metadata?.discovery ?? [],
         skillRoots: adapter.metadata?.skillRoots ? [adapter.metadata.skillRoots] : [],
