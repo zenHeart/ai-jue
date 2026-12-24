@@ -16,7 +16,7 @@ On macOS, use a dedicated test account for Claude. If initialization times out, 
 
 On macOS and Linux, each inventory probe runs in its own process group. The script stops remaining helpers in that group after a valid reply or a timeout. Check that the fixture directory is idle before removing it. If cleanup reports a permission error during exit, the probe waits briefly for the CLI to close and checks the process group again. Only a missing group clears the cleanup error. A malformed reply still fails the probe.
 
-On Windows, `smoke-personal-sync.js --native` uses a temporary home. Its preflight reports the profile mismatch before creating the Git fixture. Keep the regular sync test. In a dedicated test account, point the process’s `HOME` at its system profile and run `scripts/verify-personal-skill.js` by absolute path from an empty directory.
+On Windows, the native inventory uses fixtures under `JUE_NATIVE_HOME`, `HOME`, `USERPROFILE`, or the system user profile. Do not redirect only `HOME` and `USERPROFILE` while placing fixtures in an unrelated temporary directory. Prepare synthetic fixtures under the current user profile, then run `scripts/verify-personal-skill.js` by absolute path from an empty directory. Keep the regular sync test and remove only the fixtures created for this run afterward.
 
 Preserve `PATH`, `SystemRoot`, `ComSpec` and `PATHEXT` for command resolution in Windows child processes. When testing constrained PowerShell, check the language mode, child exit code and expected output separately. Record the native Codex sandbox result independently.
 

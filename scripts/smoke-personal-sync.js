@@ -119,8 +119,6 @@ const doc = (body) =>
 const skill = ".claude/skills/review/SKILL.md",
   canonical = ".agents/skills/review/SKILL.md";
 try {
-  if (process.argv.includes("--native"))
-    require("./verify-personal-skill").assertInventoryHome(process.platform, b, os.userInfo().homedir);
   for (const dir of [source, a, b, c, work]) fs.mkdirSync(dir);
   git("init");
   git("symbolic-ref", "HEAD", "refs/heads/main");

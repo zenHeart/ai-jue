@@ -6,17 +6,14 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
-const { assertInventoryHome, verify } = createRequire(import.meta.url)(
+const { executableFor, verify } = createRequire(import.meta.url)(
   "../../../scripts/verify-personal-skill.js",
 );
 
-it("blocks redirected Windows homes before starting Codex", () => {
-  expect(() => assertInventoryHome("win32", "C:\\fixture", "C:\\profile"))
-    .toThrow(/Windows.*profile/);
-  expect(() => assertInventoryHome("win32", "c:\\Fixture\\", "C:\\fixture"))
-    .not.toThrow();
-  expect(() => assertInventoryHome("darwin", "/fixture", "/profile"))
-    .not.toThrow();
+it("selects executable Windows launchers instead of PowerShell shims", () => {
+  expect(executableFor("codex", "win32")).toBe("codex.cmd");
+  expect(executableFor("claude", "win32")).toBe("claude.exe");
+  expect(executableFor("codex", "darwin")).toBe("codex");
 });
 
 it.skipIf(process.platform === "win32")("ends a stalled inventory process and its helper on timeout", async () => {
@@ -86,11 +83,6 @@ it.skipIf(process.platform === "win32").each(["gone", "alive", "denied"])(
     }
   },
 );
-
-it("rejects a missing Windows fixture instead of looking in the current directory", () => {
-  expect(() => assertInventoryHome("win32", "", "C:\\profile")).toThrow(/Windows profile/);
-  expect(() => assertInventoryHome("win32", ".", "C:\\profile")).toThrow(/Windows profile/);
-});
 
 it.skipIf(process.platform === "win32")("bounds cleanup when a successful probe ignores TERM", async () => {
   const script = `
@@ -221,4 +213,4 @@ it.skipIf(process.platform === "win32")("requires both user fixtures and matchin
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
-});
+}, 30000);

@@ -5,18 +5,13 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 const { setTimeout: delay } = require("node:timers/promises");
-const home = process.env.HOME;
+const os = require("node:os");
+const home = process.env.JUE_NATIVE_HOME || process.env.HOME || process.env.USERPROFILE || os.homedir();
 const cwd = process.cwd();
-
-/** Codex uses the Windows account profile for .agents even when Node sees a redirected HOME. */
-function assertInventoryHome(platform, fixture, profile) {
-  if (platform !== "win32") return;
-  if (!fixture || !profile || !path.win32.isAbsolute(fixture) || path.win32.relative(profile, fixture)) {
-    throw Error(
-      "Windows profile differs from the fixture home. Native discovery is unverified. " +
-      "Run the inventory check in a dedicated test account with fixtures under its system profile.",
-    );
-  }
+const skillName = process.env.JUE_NATIVE_SKILL_NAME || "review";
+function executableFor(agent, platform = process.platform) {
+  if (platform !== "win32") return agent;
+  return { codex: "codex.cmd", claude: "claude.exe" }[agent] || agent;
 }
 
 /** Only ESRCH proves that cleanup left no process in this probe's group. */
@@ -31,10 +26,11 @@ function groupGone(pid) {
 }
 
 async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
-  const child = spawn(agent, args, {
+  const child = spawn(executableFor(agent), args, {
     cwd,
     // A CLI can leave helpers holding the pipe after its own process exits.
     detached: process.platform !== "win32",
+    shell: process.platform === "win32" && agent === "codex",
     stdio: ["pipe", "pipe", "ignore"],
     env: {
       PATH: process.env.PATH,
@@ -101,13 +97,13 @@ async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
 
 // Validate only the fixed smoke fixture. A same-name Claude command also appears in commands.
 const description = "Review fixture";
-const expectedHeaders = ["description: " + description, "name: review"];
+const expectedHeaders = ["description: " + description, "name: " + skillName];
 function assertFixture() {
-  if (fs.existsSync(path.join(home, ".claude/commands/review.md")))
-    throw Error("Ambiguous Claude review command. Use a clean test profile.");
+  if (fs.existsSync(path.join(home, ".claude/commands", skillName + ".md")))
+    throw Error("Ambiguous Claude skill command. Preserve the existing command and choose another fixture name.");
   const root = fs.realpathSync(home);
   for (const dir of [".agents", ".claude"]) {
-    const folder = path.join(root, dir, "skills/review");
+    const folder = path.join(root, dir, "skills", skillName);
     const skill = path.join(folder, "SKILL.md");
     const reference = path.join(folder, "references/check.md");
     const invalid = new Error("Missing or incorrect " + dir + " user skill fixture or attachment");
@@ -126,7 +122,6 @@ function assertFixture() {
 }
 
 async function main() {
-  assertInventoryHome(process.platform, home, require("node:os").userInfo().homedir);
   assertFixture();
   fs.mkdirSync(path.join(home, ".codex"), { recursive: true });
   await verify(
@@ -149,12 +144,12 @@ async function main() {
       if (msg.id !== 2) return false;
       const skills = msg.result?.data
         ?.flatMap((d) => d.skills)
-        .filter((s) => s.name === "review" && s.enabled === true);
+        .filter((s) => s.name === skillName && s.enabled === true);
       const skill = skills?.[0];
       if (
         skills?.length !== 1 || skill.scope !== "user" || skill.description !== description ||
         !path.isAbsolute(skill.path || "") || !fs.existsSync(skill.path) ||
-        fs.realpathSync(skill.path) !== fs.realpathSync(path.join(home, ".agents/skills/review/SKILL.md"))
+        fs.realpathSync(skill.path) !== fs.realpathSync(path.join(home, ".agents/skills", skillName, "SKILL.md"))
       )
         throw Error("Codex did not uniquely identify the installed user skill");
       return true;
@@ -189,7 +184,7 @@ async function main() {
         msg.response?.request_id !== "jue-probe"
       )
         return false;
-      const matches = msg.response.response?.commands?.filter((item) => item.name === "review");
+      const matches = msg.response.response?.commands?.filter((item) => item.name === skillName);
       const skill = matches?.[0];
       if (
         msg.response.subtype !== "success" || matches?.length !== 1 ||
@@ -210,4 +205,4 @@ if (require.main === module) {
     process.exitCode = 1;
   });
 }
-module.exports = { assertInventoryHome, verify };
+module.exports = { executableFor, verify };
