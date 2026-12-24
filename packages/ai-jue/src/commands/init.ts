@@ -212,8 +212,9 @@ function resolveTemplateOptions(
     const extensions = builtins.includes(source.packageName) ? builtins : [source.packageName];
     return { extensions, targets };
   }
-  const extensions = [...new Set(explicit.length ? explicit : builtins)];
-  for (const selection of extensions) {
+  const selections = [...new Set(explicit.length ? explicit : builtins)];
+  const extensions = [...new Set(selections.map(adapterPackageName))];
+  for (const selection of selections) {
     try {
       addTarget(loadAdapterSelection(selection, cwd));
     } catch {

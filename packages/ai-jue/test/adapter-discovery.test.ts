@@ -331,6 +331,21 @@ describe("Adapter metadata discovery", () => {
     expect(catalog.resolveAdapter("handoff")?.id).toBe(id);
   });
 
+  it("keeps explicit multi-Adapter targets separate from Extension package references in init", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-init-multi-target-");
+    const name = writeAdapterPackage(root, {
+      name: "custom-source", id: "first", configKey: "team", secondAdapter: true,
+    });
+    await runInitFlow({ cwd: root, adapters: [`${name}#first`, `${name}#third-party-secondary`], yes: true, ensurePresetInstalled: false });
+    const config = await loadConfig(root);
+    expect(config.extensions).toEqual([name]);
+    expect(config.targets).toEqual({ team: { artifact: "project" }, "third-party-secondary": { artifact: "project" } });
+    const catalog = loadAdapterCatalog(config.extensions!, root);
+    expect(catalog.resolveAdapter("team")?.id).toBe("first");
+    expect(catalog.resolveAdapter("third-party-secondary")?.id).toBe("third-party-secondary");
+  });
+
   it("auto-discovers an installed third-party Adapter without a host table", async () => {
     await initI18n("en");
     const root = tempRoot("jue-adapter-auto-discover-");

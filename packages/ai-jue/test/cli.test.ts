@@ -12,7 +12,8 @@ vi.mock("../src/i18n", () => ({
   t: (key: string) => key,
   initI18n: vi.fn(),
 }));
-vi.mock("../src/adapter-discovery", () => ({
+vi.mock("../src/adapter-discovery", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../src/adapter-discovery")>(),
   findAdapterPackageNames: vi.fn(async () => []),
   loadAdapterCatalog: vi.fn(() => ({ entries: [] })),
   resolveAdapterAlias: vi.fn((value: string) => value),
