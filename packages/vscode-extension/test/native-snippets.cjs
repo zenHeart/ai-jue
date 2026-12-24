@@ -9,6 +9,14 @@ const vscode = require("vscode");
 const cli = path.join(path.dirname(require.resolve("ai-jue/package.json")), "dist/cli.js");
 const run = (...args) => vscode.commands.executeCommand(...args);
 const insert = (name) => run("editor.action.insertSnippet", { name, langId: "javascript" });
+async function waitForText(doc, text, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (doc.getText().includes(text)) return;
+    await delay(25);
+  }
+  assert.fail(`Timed out waiting for snippet text: ${text}`);
+}
 
 async function exercise(target, type, folder) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "blank-"));
@@ -30,6 +38,7 @@ async function exercise(target, type, folder) {
     }
   }
   await run("leaveSnippet");
+  await waitForText(doc, "ai-jue-adapter-" + target);
   assert.ok(doc.getText().includes("ai-jue-adapter-" + target));
   assert.ok(doc.getText().includes(target + ": { enabled: true }"));
   if (target === "claude") {
