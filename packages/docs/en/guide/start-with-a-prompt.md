@@ -22,7 +22,7 @@ jue apply --base-skills --scope user --adapter codex --check
 
 Use the same target (`codex`, `claude` or `grok`) as the installer. On failure, keep local files and compare missing or modified attachments first. After the check passes, select `jue` in a fresh session. Ask it for one check before reuse from `references/reuse.md` and compare the answer with the local file.
 
-## Use one skill for everyday tasks {#ask}
+## Reuse capabilities through one entry {#ask}
 
 Open a fresh session. Select `$jue` in Codex or type `/jue` in Claude Code. Follow it with a request in your own words. Each example works independently.
 

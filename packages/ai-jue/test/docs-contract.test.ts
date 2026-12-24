@@ -266,6 +266,36 @@ describe("documentation contract", () => {
     }
   });
 
+  it("keeps the first-run promise capability-oriented", () => {
+    const checks = [
+      {
+        prefix: "",
+        basePreset: "基础预设",
+        capabilityAsset: "能力资产",
+        capabilityHeading: "新会话能找到需要的能力并读到来源文件吗？",
+        skillOnlyPhrase: "安装 Jue 和基础技能，并推荐",
+        entryHeading: "用一个入口复用各种能力",
+      },
+      {
+        prefix: "en/",
+        basePreset: "base preset",
+        capabilityAsset: "capability asset",
+        capabilityHeading: "Can a new session find the capability you need and read its source files?",
+        skillOnlyPhrase: "installs Jue and the starter skills, and suggests",
+        entryHeading: "Reuse capabilities through one entry",
+      },
+    ];
+    for (const check of checks) {
+      const home = readRepoFile("packages", "docs", check.prefix, "index.md");
+      const start = readRepoFile("packages", "docs", check.prefix, "guide", "start-with-a-prompt.md");
+      expect(home).toContain(check.basePreset);
+      expect(home).toContain(check.capabilityAsset);
+      expect(home).toContain(check.capabilityHeading);
+      expect(home).not.toContain(check.skillOnlyPhrase);
+      expect(start).toContain(check.entryHeading);
+    }
+  });
+
   it("keeps active bilingual contracts on the shared roots and current commands", () => {
     const stale = /\bai\.config\.js\b|\.ai\/(?:skills|commands|rules)|ai-jue\.lock|--artifact-kind|\bjue (?:format|validate|extension validate|capability update)\b|\bextension validate\b|\$ai-jue\b|jue-(?:extract|sync-local|sync-remote)\b/;
     for (const locale of ["", "en"]) {
