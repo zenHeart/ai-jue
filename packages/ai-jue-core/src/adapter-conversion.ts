@@ -1,6 +1,8 @@
 import type { Adapter, AdapterConversion, ArtifactTargetContext } from './extension-host';
 import type { CapabilityRegistry } from './capability-registry';
 import type { CanonicalDocument } from './canonical-document';
+import type { ArtifactChange } from './artifact-change';
+import { composeContributedArtifactChanges } from './artifact-ownership';
 
 export interface OwnedAdapterConversion {
   conversion: AdapterConversion;
@@ -71,16 +73,17 @@ export function bindAdapterConversions(
       if (Object.keys(extensions).length) remaining.extensions = extensions;
       else delete remaining.extensions;
       const changes = [...await adapter.write(remaining, actual)];
+      const contributed: ArtifactChange[] = [];
       for (const { entry, value } of requested) {
         const plan = await entry.conversion.write(value, conversionContext());
         for (const change of plan) {
           if (change.target !== adapter.id || change.scope !== context.scope) {
             throw new Error('Conversion plan target or scope mismatch: ' + entry.owner);
           }
-          changes.push(change);
+          contributed.push(change);
         }
       }
-      return changes;
+      return composeContributedArtifactChanges(context.artifactRoot, changes, contributed);
     },
     async read(actual) {
       assertContext(actual);
