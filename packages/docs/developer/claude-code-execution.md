@@ -16,7 +16,7 @@ macOS 上仅在隔离测试账户中验证 Claude。初始化超时时先记录�
 
 macOS 和 Linux 上，清单脚本为每次探测创建独立进程组。无论收到有效回复还是超时，脚本都会清理该组内残留的助手进程。删除测试目录前，确认没有进程仍在使用它。若进程退出时清理操作报告权限错误，脚本会短暂等待客户端关闭，再检查进程组。只有确认进程组消失才解除清理错误。无效回复仍会导致探测失败。
 
-Windows 的 `smoke-personal-sync.js --native` 使用临时目录，预检会在创建 Git 样本前报告目录不符。保留常规同步测试，在专用测试账户中将进程的 `HOME` 指向系统用户目录，再从空目录用绝对路径运行 `scripts/verify-personal-skill.js`。
+Windows 原生清单使用 `JUE_NATIVE_HOME`、`HOME`、`USERPROFILE` 或系统用户目录中的夹具。不要只重定向 `HOME` 和 `USERPROFILE` 后把夹具放在临时目录。先在当前用户目录准备合成样本，再从空目录用绝对路径运行 `scripts/verify-personal-skill.js`。保留常规同步测试，并在测试结束后删除本轮创建的夹具。
 
 Windows 子进程需要继承 `PATH`、`SystemRoot`、`ComSpec` 和 `PATHEXT` 才能按预期查找命令。检查受限 PowerShell 时，分别验证语言模式、子命令退出码和预期输出。单独记录 Codex 原生沙箱的结果。
 

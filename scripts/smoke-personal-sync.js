@@ -119,8 +119,6 @@ const doc = (body) =>
 const skill = ".claude/skills/review/SKILL.md",
   canonical = ".agents/skills/review/SKILL.md";
 try {
-  if (process.argv.includes("--native"))
-    require("./verify-personal-skill").assertInventoryHome(process.platform, b, os.userInfo().homedir);
   for (const dir of [source, a, b, c, work]) fs.mkdirSync(dir);
   git("init");
   git("symbolic-ref", "HEAD", "refs/heads/main");
@@ -289,12 +287,38 @@ try {
     assert.match(run(b, ["apply", "--sync"]), /"files":\[\]/);
     assert.match(JSON.parse(run(b, ["inspect", "--sync"])).status, /^Current/);
   }
-  if (process.argv.includes("--native"))
-    execFileSync(
-      process.execPath,
-      [path.join(__dirname, "verify-personal-skill.js")],
-      { cwd: work, env: { ...env, HOME: b, USERPROFILE: b }, stdio: "inherit" },
-    );
+  if (process.argv.includes("--native")) {
+    const nativeHome = fs.realpathSync(process.env.JUE_NATIVE_HOME || process.env.HOME || process.env.USERPROFILE || os.homedir());
+    const nativeName = "jue-native-smoke-" + require("node:crypto").randomUUID();
+    const nativeRoots = [
+      path.join(nativeHome, ".agents", "skills", nativeName),
+      path.join(nativeHome, ".claude", "skills", nativeName),
+    ];
+    if (nativeRoots.some(fs.existsSync)) throw Error("Native smoke fixture already exists: " + nativeName);
+    try {
+      put(nativeRoots[0], "SKILL.md", doc("version one").replace("name: review", "name: " + nativeName));
+      put(nativeRoots[0], "references/check.md", "test marker");
+      put(nativeRoots[1], "SKILL.md", doc("version one").replace("name: review", "name: " + nativeName));
+      put(nativeRoots[1], "references/check.md", "test marker");
+      execFileSync(
+        process.execPath,
+        [path.join(__dirname, "verify-personal-skill.js")],
+        {
+          cwd: work,
+          env: {
+            ...env,
+            HOME: nativeHome,
+            USERPROFILE: nativeHome,
+            JUE_NATIVE_HOME: nativeHome,
+            JUE_NATIVE_SKILL_NAME: nativeName,
+          },
+          stdio: "inherit",
+        },
+      );
+    } finally {
+      for (const root of nativeRoots) fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
   // Exercise the same commands as a second, configured project receiving a user skill.
   fs.rmSync(path.join(project, ".agents/skills/review"), { recursive: true });
   const capture = [

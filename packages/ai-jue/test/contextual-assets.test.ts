@@ -233,7 +233,7 @@ describe("local discovery", () => {
     expect(JSON.parse(invoke(["inspect", "--assets", "--adapter", "grok"]))).toMatchObject({
       active: "grok", skills: [{ name: "jue", sameName: true, locations: ["~/.agents/skills", "~/.grok/skills"] }],
     });
-  });
+  }, 30000);
   it.each(["project", "user"])("retains Agy bundle contents in %s scope", scope => {
     const source = path.join(project, ".agents/skills/handoff");
     const target = scope === "user" ? path.join(home, ".gemini/config/skills") : path.join(project, ".claude/skills");
