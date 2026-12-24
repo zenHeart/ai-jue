@@ -197,7 +197,10 @@ function resolveDeclaredPackageName(selection: string, baseDir: string = process
  * Returns the normalized Extension allowlist when `config.extensions` is
  * declared, or `null` for automatic discovery when omitted.
  */
-export function getTrustedExtensions(config: MergedConfig): Set<string> | null {
+export function getTrustedExtensions(
+  config: MergedConfig,
+  baseDir: string = process.cwd(),
+): Set<string> | null {
   if (!Array.isArray(config.extensions)) {
     return null;
   }
@@ -207,7 +210,7 @@ export function getTrustedExtensions(config: MergedConfig): Set<string> | null {
     const trimmed = entry.trim();
     if (!trimmed) continue;
     trusted.add(trimmed);
-    trusted.add(resolveDeclaredPackageName(trimmed));
+    trusted.add(resolveDeclaredPackageName(trimmed, baseDir));
   }
   return trusted;
 }
@@ -215,11 +218,12 @@ export function getTrustedExtensions(config: MergedConfig): Set<string> | null {
 export function isExtensionTrusted(
   adapterName: string,
   config: MergedConfig,
+  baseDir: string = process.cwd(),
 ): boolean {
-  const trusted = getTrustedExtensions(config);
+  const trusted = getTrustedExtensions(config, baseDir);
   if (trusted === null) return true;
   const packageName = adapterPackageName(adapterName);
-  return trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName)));
+  return trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName, baseDir)));
 }
 
 /**
@@ -230,8 +234,9 @@ export function filterTrustedAdapters(
   adapterNames: string[],
   config: MergedConfig,
   warned: Set<string> = new Set(),
+  baseDir: string = process.cwd(),
 ): { allowed: string[]; blocked: string[] } {
-  const trusted = getTrustedExtensions(config);
+  const trusted = getTrustedExtensions(config, baseDir);
   if (trusted === null) {
     return { allowed: adapterNames, blocked: [] };
   }
@@ -239,7 +244,7 @@ export function filterTrustedAdapters(
   const blocked: string[] = [];
   for (const adapterName of adapterNames) {
     const packageName = adapterPackageName(adapterName);
-    if (trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName)))) {
+    if (trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName, baseDir)))) {
       allowed.push(adapterName);
     } else {
       blocked.push(adapterName);
@@ -474,7 +479,7 @@ async function runReadyAdapters(
 ): Promise<number> {
   if (adapters.length > 1) return runTransactionalAdapterList(adapters, config, outputDir, coreOptions);
   const [adapterName] = adapters;
-  if (!isExtensionTrusted(adapterName, config)) {
+  if (!isExtensionTrusted(adapterName, config, coreOptions.baseDir)) {
     logger.warn(
       pc.yellow(
         t("commands.apply.untrusted_extension", {
@@ -519,7 +524,7 @@ async function runTransactionalAdapterList(
   for (const adapterName of adapterNames) {
     const spinner = ora(t("commands.apply.running_adapter", { name: adapterName })).start();
     try {
-      if (!isExtensionTrusted(adapterName, config)) {
+      if (!isExtensionTrusted(adapterName, config, coreOptions.baseDir)) {
         throw new Error(`Adapter "${adapterName}" is not trusted by this project.`);
       }
       const adapter = loadAdapterSelection(adapterName, coreOptions.baseDir ?? process.cwd());
@@ -595,6 +600,8 @@ export async function runAdapterList(
   const { allowed: trustedAdapters } = filterTrustedAdapters(
     adapterNames,
     config,
+    new Set(),
+    coreOptions.baseDir,
   );
   if (trustedAdapters.length !== adapterNames.length) {
     logger.warn(pc.yellow(selectionFailure(trustedAdapters)));
@@ -681,7 +688,7 @@ async function runAdapters(
     },
   );
   if (declaredExtensions) {
-    filterTrustedAdapters(discoveredPackages, config, warnedUntrusted);
+    filterTrustedAdapters(discoveredPackages, config, warnedUntrusted, cwd);
   }
   const resolveSelection = (selection: string): string =>
     catalog.resolve(selection) ?? resolveAdapterAlias(selection, cwd);
@@ -690,6 +697,7 @@ async function runAdapters(
     catalog.selections(),
     config,
     warnedUntrusted,
+    cwd,
   ).allowed;
   const loadedPackages = catalog.packageNames();
   const bootstrapCandidates = BUILTIN_ADAPTER_BOOTSTRAP
@@ -810,6 +818,7 @@ async function runAdapters(
           configured,
           config,
           warnedUntrusted,
+          cwd,
         );
         if (trustedConfigured.length !== configured.length) {
           spinner.fail(pc.red(selectionFailure(trustedConfigured)));
@@ -872,6 +881,7 @@ async function runAdapters(
         requestedAdapters,
         config,
         warnedUntrusted,
+        cwd,
       );
       if (trustedRequested.length !== requestedAdapters.length) {
         spinner.fail(pc.red(selectionFailure(trustedRequested)));

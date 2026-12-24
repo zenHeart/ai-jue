@@ -9,7 +9,7 @@ import antigravityExtension from "ai-jue-adapter-antigravity";
 import workbuddyExtension from "ai-jue-adapter-workbuddy";
 import { loadAdapterCatalog, resolveAdapterAlias } from "../src/adapter-discovery";
 import { BUILTIN_ADAPTER_BOOTSTRAP } from "../src/builtin-adapter-bootstrap";
-import { handler } from "../src/commands/apply";
+import { handler, getTrustedExtensions, isExtensionTrusted, filterTrustedAdapters } from "../src/commands/apply";
 import { runExtensionDiagnostics } from "../src/commands/inspect";
 import { runInitFlow } from "../src/commands/init";
 import { loadConfig } from "../src/config";
@@ -455,6 +455,23 @@ describe("Adapter metadata discovery", () => {
     } finally {
       process.chdir(originalCwd);
     }
+  });
+
+  it("normalizes declared Extension trust relative to the selected project", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-trust-project-base-");
+    const name = writeAdapterPackage(root, { name: "vendor-project-provider" });
+    fs.cpSync(path.join(root, "node_modules", name), path.join(root, "local-ext"), {
+      recursive: true,
+    });
+    const config = { extensions: ["./local-ext"] } as any;
+    expect(getTrustedExtensions(config, root)).toContain(name);
+    expect(isExtensionTrusted(name, config, root)).toBe(true);
+    expect(isExtensionTrusted("unrelated-provider", config, root)).toBe(false);
+    expect(filterTrustedAdapters([name, "unrelated-provider"], config, new Set(), root))
+      .toEqual({ allowed: [name], blocked: ["unrelated-provider"] });
+    const otherRoot = tempRoot("jue-trust-other-base-");
+    expect(isExtensionTrusted(name, config, otherRoot)).toBe(false);
   });
 
   it("keeps local-path Extensions trusted after package-name normalization", async () => {
