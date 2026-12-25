@@ -36,12 +36,11 @@ export function targetName(value: string): Target {
   if (value === "claude" || value === "codex") return value;
   throw new Error("Personal skill sync supports claude, codex and grok.");
 }
+export function isSkillName(value: string): boolean {
+  return /^[a-z0-9][a-z0-9_.-]*$/i.test(value) && !["constructor", "prototype"].includes(value);
+}
 export function skillName(value: string): string {
-  if (
-    !/^[a-z0-9][a-z0-9_.-]*$/i.test(value) ||
-    ["constructor", "prototype"].includes(value)
-  )
-    throw new Error("Invalid skill name.");
+  if (!isSkillName(value)) throw new Error("Invalid skill name.");
   return value;
 }
 export function safe(root: string, relative: string): string {

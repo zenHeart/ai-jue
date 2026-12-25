@@ -3,12 +3,15 @@ import path from "node:path";
 import os from "node:os";
 import { createHmac, randomBytes } from "node:crypto";
 import { hashArtifactContent, type ApplyScope, type ArtifactChange } from "ai-jue-core";
+import { t } from "./i18n";
 import { isProjectMarkdown, projectRuntime, userRuntime } from "./paths";
 import { equal, filesAt, hashes, planFiles, safe, type Fingerprints } from "./personal-sync/skills";
 
 interface Receipt {
   source: string;
+  provider?: string;
   files: Fingerprints;
+  skill?: boolean;
 }
 
 /** A project may contain committed state. Only this user's private runtime can
@@ -72,6 +75,7 @@ export interface OwnershipOptions {
   home: string;
   runtimeDir?: string;
   source: string;
+  provider?: string;
   authored?: ReadonlyMap<string, string>;
   basePreset?: boolean;
 }
@@ -116,6 +120,17 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
       throw new Error("Generated asset changed locally: " + dir);
     return Boolean(receipt);
   }
+  /** A missing selection never authorizes deletion. Inspect bytes only for authenticated copies. */
+  function retained(dir: string, hasCommands: boolean) {
+    const prior = read(dir);
+    // Older records can include commands projected as skills without identifying their origin.
+    if (!prior || prior.source !== options.source || !(prior.skill ?? !hasCommands)) return;
+    try {
+      return equal(prior.files, fingerprints(dir)) ? "unchanged" : "modified";
+    } catch {
+      return "unverified";
+    }
+  }
   const backups: ArtifactChange[] = [];
   const removals: ArtifactChange[] = [];
   // Only the signed 3.1 starter layout qualifies. Dotted names in other skills are independent files.
@@ -143,6 +158,13 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
   }
   function plan(dir: string, changes: ArtifactChange[], preview: boolean, expected?: Set<string>): ArtifactChange | undefined {
     const prior = read(dir);
+    if (prior && prior.source !== options.source && (options.provider || prior.provider)) {
+      const label = (value?: string) => value && /^(@[\w.-]+\/)?[\w.-]+#[\w.-]+$/.test(value)
+        ? value : t("commands.apply.unknown_provider");
+      throw new Error(t("commands.apply.source_conflict", {
+        dir, previous: label(prior.provider), current: label(options.provider),
+      }));
+    }
     const files = fingerprints(dir);
     const complete = () => !expected || (Object.keys(files).length === expected.size &&
       [...expected].every(name => Object.prototype.hasOwnProperty.call(files, name)));
@@ -166,7 +188,7 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     const key = keyFor(!preview);
     if (preview || !key) return;
     const file = receiptPath(dir);
-    const data = JSON.stringify({ source: options.source, files });
+    const data = JSON.stringify({ source: options.source, provider: options.provider, skill: Boolean(expected), files });
     const content = JSON.stringify({ data, mac: signature(key, file, data) });
     return {
       path: path.relative(runtime, file), scope, target: "jue", ownership: "full",
@@ -175,5 +197,5 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
       beforeHash: prior ? hashArtifactContent(fs.readFileSync(file)) : null,
     };
   }
-  return { runtime, generated, plan, backups, removals };
+  return { runtime, generated, retained, plan, backups, removals };
 }

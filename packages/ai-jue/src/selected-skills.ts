@@ -1,8 +1,11 @@
+import fs from "node:fs";
+import { logger } from "./logger";
+import { t } from "./i18n";
 import { flatSkillItems } from "ai-jue-core";
 import type { Adapter, ArtifactChange, CanonicalDocument, WriteContext } from "ai-jue-core";
 import { isProjectMarkdown } from "./paths";
 import { ownership, type OwnershipOptions } from "./ownership";
-import { safe, skillName } from "./personal-sync/skills";
+import { isSkillName, safe, skillName } from "./personal-sync/skills";
 
 /** Verify the complete bundle, including extra files which an Adapter need not emit.
  * Changes and their authenticated receipts go into the same Core transaction. */
@@ -31,8 +34,19 @@ export function planAssetReceipts(
     if (!groups.has(id)) groups.set(id, []);
     groups.get(id)!.push(change);
   }
-  if (!groups.size && !markdown.length) return;
   const store = ownership(context.artifactRoot, context.scope, options);
+  if (root && !selected && fs.existsSync(safe(store.runtime, "receipts"))) {
+    const directory = safe(context.artifactRoot, root);
+    const hasCommands = Boolean(Object.keys(doc.commands ?? {}).length);
+    for (const entry of fs.existsSync(directory) ? fs.readdirSync(directory, { withFileTypes: true }) : []) {
+      if (!entry.isDirectory() || !isSkillName(entry.name) || groups.has(entry.name)) continue;
+      const dir = root + "/" + entry.name;
+      const status = store.retained(dir, hasCommands);
+      if (status) logger.warn(t("commands.apply.retained", {
+        adapter: adapter.id, scope: context.scope, dir, status: t("commands.apply." + status),
+      }));
+    }
+  }
   const receipts: ArtifactChange[] = [];
   const generated: string[] = [];
   // A projected rule or subagent must not become a higher-priority authoring source on the next run.

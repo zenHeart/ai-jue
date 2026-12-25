@@ -51,6 +51,18 @@ npm 默认链接本地目录。改动 `../team/rules/evidence.md` 再预览，�
 
 如果只看到项目自身的要求，先核对预设源包的 [`ai.presets` 依赖列表](../reference/preset-manifest.md)。例如，团队预设引用基础预设时写成 `"presets": ["base"]`。修改源包后更新消费项目的依赖，再次预览。
 
+## 改名后，菜单里为什么还有旧名称？ {#retained-skills}
+
+把预设中的 `review` 改名为 `review-change` 或移除后，在使用预设的项目里完整预览。
+
+```bash
+npx jue apply --adapter claude --adapter codex --dry-run
+```
+
+留意 `.claude/skills/review` 和 `.agents/skills/review`。Jue 会在写入计划之外提示同一来源留下的旧副本。比较整个目录，包括本地修改和附件。核对哪些 Agent 还在用这个目录，包括 Agy 或 Grok Build。决定保留哪份之前先保管好原件。确认旧副本可以停用后，先在发现目录之外备份，再将旧目录移出 Agent 搜索路径。保留本机状态以便恢复。要复用旧名，先还原原目录。
+
+按确认过的计划写入，再加 `--check` 复查，开新会话核对菜单。有保留提示时，检查仍可返回 `0`。详见[检查范围和更新权限](../reference/cli/workflow.md#copy-ownership)。
+
 ## 团队预设在私有仓库里，怎样交给同事？ {#private-preset}
 
 把仓库地址交给 npm，把包名交给 Jue。以这里的 `jue-preset-team` 为例，仓库根目录是上面的团队包，消费项目已有 CLI 和适配器。先确认开发机或 CI 已有仓库读取权限，将下面的依赖合并到消费项目的 `package.json`。替换组织、仓库和完整提交 SHA。凭据留在本机或 CI 的授权环境。

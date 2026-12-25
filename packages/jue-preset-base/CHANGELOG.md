@@ -1,3 +1,7 @@
+## [3.2.3] (2026-12-26)
+
+- Require CLI 3.2.3 for retained skill diagnostics and source checks during direct conversion.
+
 ## [3.2.2] (2026-12-25)
 
 - Label all nine command prompts consistently and document which assets ship in the preset.

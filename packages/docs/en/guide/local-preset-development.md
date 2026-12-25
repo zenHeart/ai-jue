@@ -51,6 +51,18 @@ npm links the local directory by default. Change `../team/rules/evidence.md` and
 
 If only the project’s own instructions appear, check the [`ai.presets` dependency list](../reference/preset-manifest.md) in the source package. For example, use `"presets": ["base"]` to include the base preset. After correcting the source, update the dependency in the consuming project and preview again.
 
+## Why does the old name still appear? {#retained-skills}
+
+After renaming the preset skill `review` to `review-change` or removing it, run the full preview in the consuming project.
+
+```bash
+npx jue apply --adapter claude --adapter codex --dry-run
+```
+
+Look for `.claude/skills/review` and `.agents/skills/review`. Jue lists previous copies from this source separately from planned writes. Compare the entire directory, including local edits and attachments. Check every Agent using the directory, including Agy or Grok Build. Keep the original until you confirm which copies to retain. To retire a copy, back it up outside discovery roots and move it out of the Agent's search path. Preserve the local state for recovery. Restore the original directory before reusing the old name.
+
+Apply the reviewed plan, repeat it with `--check` and open a fresh Agent session to verify the menu. A check can return `0` with a retained copy. [Check the scope and update permissions](../reference/cli/workflow.md#copy-ownership).
+
 ## How can teammates reuse a preset from a private repository? {#private-preset}
 
 Give npm the repository location and Jue the package name. Here the team repository contains `jue-preset-team` at its root. Start with the CLI and Adapters installed in the consuming project. Confirm that the workstation or CI already has read access, then merge this dependency into its `package.json`. Substitute the organization, repository and full commit SHA. Keep credentials in the local or CI environment.

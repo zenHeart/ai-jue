@@ -2,7 +2,7 @@
 
 ## Jue 3.2 {#jue-v3}
 
-The 3.2.2 verification baseline pairs `ai-jue@3.2.2` with `ai-jue-core@3.2.2`. Test empty plans, changed values and rollback after failed Extension readback. Keep native invocation results separate.
+The 3.2.3 verification baseline pairs `ai-jue@3.2.3` with `ai-jue-core@3.2.2`. Verify retained skill copies and direct conversion ownership with `asset-lifecycle.test.ts`. Test empty plans, changed values and rollback after failed Extension readback. Keep native invocation results separate.
 
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) defines the asset ownership and runtime boundaries for the current release line. Use an independent runtime and sync source, establish the [project configuration](../reference/project-config.md) and permissions, and retain original data for rollback.
 
@@ -15,7 +15,7 @@ The 3.2.2 verification baseline pairs `ai-jue@3.2.2` with `ai-jue-core@3.2.2`. T
 
 ## Skill renames and removals
 
-The 2026-12-23 release gate used `ai-jue@3.2.1` and `ai-jue-core@3.2.0` to verify project and user scope for Antigravity, Codex and Claude. Applying a renamed skill and then an empty skill set retains both names at each scope. `--check` passes after each apply. Dropping a managed attachment from the source causes a conflict and preserves the target. See `user-scope.test.ts`.
+CLI 3.2.3 reports [retained skill directories](../guide/local-preset-development.md#retained-skills) separately from drift. `asset-lifecycle.test.ts` covers alias changes, provider replacements and locally edited files. `user-scope.test.ts` covers Antigravity project and user directories. A missing managed attachment still blocks updates.
 
 On 2026-12-23, Agy CLI 1.6.2 passed strict validation for both plugin builds. Installation from the reused directory exposed both names. A new empty output directory exposed only the new name. [Check the plugin list and desktop menu separately](../agents/antigravity.md). Desktop discovery remains unverified.
 

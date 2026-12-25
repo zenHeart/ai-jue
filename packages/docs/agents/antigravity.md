@@ -79,7 +79,7 @@ agy plugin list --json
 
 ## 技能改名或移除后如何核对
 
-`jue apply --check` 检查本次选中的输出。即使检查通过，菜单里也可能还有旧名称。
+`jue apply --check` 检查本次选中的输出。检查通过后仍需核对[保留的旧副本](../guide/local-preset-development.md#retained-skills)。
 
 1. 备份来源、目标和附件。在 `.agents/skills/` 和 `~/.gemini/config/skills/` 中分别查找新旧名称。处理副本前，先确认还有哪些工具读取项目目录。
 2. 遇到附件清单冲突时，先恢复来源中缺少的附件，再预览。要试用精简后的内容，可在独立的空 Git 仓库中生成。

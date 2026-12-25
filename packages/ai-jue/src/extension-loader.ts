@@ -380,10 +380,18 @@ export function loadAdapterSelection(
   selection: string,
   baseDir: string = process.cwd(),
 ): Adapter {
+  return resolveAdapterProvider(selection, baseDir).adapter;
+}
+
+/** Keep provider identity tied to the exact package used for this read. */
+export function resolveAdapterProvider(selection: string, baseDir: string) {
   const separator = selection.indexOf('#');
   const packageName = separator > 0 ? selection.slice(0, separator) : selection;
   const adapterId = separator > 0 ? selection.slice(separator + 1) : undefined;
   const resolved = resolveExtensionPackage(packageName, baseDir);
   assertExtensionPackageCompatible(resolved);
-  return loadExtensionAdapterGuarded(resolved.entryPath, adapterId);
+  return {
+    adapter: loadExtensionAdapterGuarded(resolved.entryPath, adapterId),
+    packageName: resolved.name, packageDir: resolved.packageDir,
+  };
 }
