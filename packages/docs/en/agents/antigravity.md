@@ -84,7 +84,7 @@ Project and user customizations return `unconfirmed`. Reload the workspace in th
 
 ## After renaming or removing a skill
 
-`jue apply --check` checks the selected outputs. An old name can still appear in the menu when the check passes.
+`jue apply --check` checks the selected outputs. Review [retained copies](../guide/local-preset-development.md#retained-skills) even when the check passes.
 
 1. Back up the source and target, including attachments. Check both names in `.agents/skills/` and `~/.gemini/config/skills/`. Check which other tools read the project directory before changing a copy.
 2. If the attachment list conflicts, restore the missing source attachments and preview again. To test a smaller set, generate it in a separate empty Git repository.

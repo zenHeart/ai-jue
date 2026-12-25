@@ -15,6 +15,7 @@ import { logger } from "../logger";
 import { t } from "../i18n";
 import { CONFIG_FILE, ASSET_DIR, sourceRoot, userHome, workspaceRoot } from "../paths";
 import {
+  hashArtifactContent,
   toCanonicalDocument,
   type ApplyScope,
   type CapabilityRegistry,
@@ -35,6 +36,7 @@ import {
 import {
   bindSelectedAdapterConversions,
   loadAdapterSelection,
+  resolveAdapterProvider,
   loadCapabilityRegistry,
   resolveExtensionPackage,
 } from "../extension-loader";
@@ -175,13 +177,14 @@ function sourceAdapterFor(from: string, config: MergedConfig, baseDir: string) {
   const declared = declaredExtensionsOf(config);
   if (!declared) {
     const selection = resolveAdapterAlias(from, baseDir);
-    return { selection, adapter: loadAdapterSelection(selection, baseDir) };
+    return { selection, ...resolveAdapterProvider(selection, baseDir) };
   }
   const catalog = loadAdapterCatalog(declared.map(adapterPackageName), baseDir);
   const selection = catalog.resolve(from);
   const adapter = selection && catalog.resolveAdapter(selection);
   if (!selection || !adapter) throw new Error(t("commands.apply.source_not_declared", { source: from }));
-  return { selection, adapter };
+  const { packageName, packageDir } = catalog.entries.find(entry => entry.adapters.includes(adapter))!;
+  return { selection, adapter, packageName, packageDir };
 }
 
 function resolveDeclaredPackageName(selection: string, baseDir: string = process.cwd()): string {
@@ -565,13 +568,10 @@ async function runTransactionalAdapterList(
     return 1;
   }
 
-  let exitCode = 0;
+  const codes: number[] = [];
   for (let index = 0; index < prepared.length; index += 1) {
     try {
-      exitCode = Math.max(
-        exitCode,
-        await runPreparedCoreAdapter(prepared[index], coreOptions, results[index]),
-      );
+      codes.push(await runPreparedCoreAdapter(prepared[index], coreOptions, results[index]));
     } catch (error: any) {
       const message = error instanceof Error ? error.message : String(error);
       logger.error(
@@ -580,12 +580,11 @@ async function runTransactionalAdapterList(
           message,
         })),
       );
-      exitCode = Math.max(
-        exitCode,
-        typeof error?.exitCode === "number" ? error.exitCode : 1,
-      );
+      codes.push(typeof error?.exitCode === "number" ? error.exitCode : 1);
     }
   }
+  // Pending files on one target must not mask a failed ownership check on another.
+  const exitCode = codes.includes(1) ? 1 : Math.max(0, ...codes);
   process.exitCode = exitCode;
   return exitCode;
 }
@@ -1018,7 +1017,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       const ownership = runtime.personalSkillsOnly ? undefined : {
         authored: new Map<string, string>(),
         home, runtimeDir: configRoot === workspace ? config.runtimeDir : undefined,
-        source: starter ? "jue-preset-base" : from ? workspace + "#" + from : configRoot,
+        source: starter ? "jue-preset-base" : configRoot,
         basePreset: starter || Boolean(config.presets?.includes("base")),
       };
       const configured = fs.existsSync(path.join(configRoot, CONFIG_FILE));
@@ -1040,6 +1039,17 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           throw new Error(t("commands.apply.from_frozen_error"));
         }
         const source = sourceAdapterFor(from, config, configRoot);
+        // Selectors can change spelling or resolve to a different provider between runs.
+        if (ownership) {
+          const { adapter, packageName, packageDir } = source;
+          const identity = [fs.realpathSync(workspace), fs.realpathSync(configRoot), "project",
+            packageName, fs.realpathSync(packageDir), adapter.id, adapter.metadata?.defaultArtifact ?? "project",
+            adapter.metadata?.skillRoots?.project];
+          Object.assign(ownership, {
+            source: "direct:" + hashArtifactContent(JSON.stringify(identity)),
+            provider: packageName + "#" + adapter.id,
+          });
+        }
         const builtinExtensions = BUILTIN_ADAPTER_BOOTSTRAP
           .map((entry) => entry.packageName)
           .filter((packageName) => canResolveAdapter(packageName));

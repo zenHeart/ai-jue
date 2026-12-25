@@ -23,6 +23,14 @@ For a project, start with [`jue.config.js`](../project-config.md), original asse
 
 A multi-target preview, check or apply compares outputs for shared paths. Incompatible target settings exit with `1` and preserve the original files. When targets share project instructions, a target that is already up to date still matters. See [shared instructions](../../guide/local-preset-development.md#shared-instructions).
 
+### Which source can update a copy? {#copy-ownership}
+
+With CLI 3.2.3, a full apply, preview or check reports retained skills in flat project and user skill directories when the local record verifies the same source. This includes a configured empty skill set. Review the scope, Adapter, relative path and file status. Selected installs (`--skill`, `--base-skills`), personal sync, plugins and categorized layouts use separate checks. [Review a rename](../../guide/local-preset-development.md#retained-skills).
+
+For `jue apply --from claude --adapter codex`, the same installed provider can also be selected by `claude-code` or its package name. Jue binds tracked copies to the workspace, configuration root, resolved package and location, Adapter ID and declared project layout. Updating the version in place keeps that identity. Verify internal input paths separately when a custom Adapter changes its own reading logic.
+
+For an unchanged target with a source update, `--check` returns `3` before applying and `0` afterwards. A different provider, a local edit or an older direct conversion record with only the typed selector stops the update with `1`. A source conflict takes priority over pending updates in a batch. Preserve the files, local state and lockfile together. Rebuild in a separate empty project, compare all files and continue in the verified copy. Keep the original for rollback.
+
 ## jue inspect
 
 - `jue inspect --assets` inventories local assets. Add `--sessions` after obtaining consent for local history summaries.
