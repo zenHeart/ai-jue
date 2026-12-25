@@ -671,7 +671,7 @@ async function runAdapters(
     .filter(([, selection]) => selection?.enabled !== false)
     .map(([name]) => adapterPackageName(resolveAdapterAlias(name, cwd)));
   const current = !options.all && !options.requestedAdapters.length && !configuredPackages.length
-    && options.scope !== "user" ? activeAgent([], process.env) : undefined;
+    && options.scope !== "user" ? activeAgent([], process.env, undefined, composition) : undefined;
   const requested = current ? [current] : options.requestedAdapters;
   const requestedPackages = requested.map((selection) => adapterPackageName(resolveAdapterAlias(selection, cwd, composition)));
   const candidatePackages = declaredSelectors ?? [
