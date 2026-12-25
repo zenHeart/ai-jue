@@ -472,10 +472,15 @@ function parseCliArtifact(argv: Arguments): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function configuredAdapters(config: MergedConfig, catalog?: AdapterCatalog): string[] {
+function configuredAdapters(
+  config: MergedConfig,
+  catalog: AdapterCatalog | undefined,
+  baseDir: string,
+  composition: readonly BuiltinAdapterBootstrap[],
+): string[] {
   return Object.entries(config.targets ?? {})
     .filter(([, selection]) => selection?.enabled !== false)
-    .map(([name]) => catalog?.resolve(name) ?? resolveAdapterAlias(name));
+    .map(([name]) => catalog?.resolve(name) ?? resolveAdapterAlias(name, baseDir, composition));
 }
 
 async function runReadyAdapters(
@@ -667,9 +672,8 @@ async function runAdapters(
   const declaredPackageNames = declaredPackages
     ? [...new Set(declaredPackages.map((entry) => entry.packageName))]
     : null;
-  const configuredPackages = Object.entries(config.targets ?? {})
-    .filter(([, selection]) => selection?.enabled !== false)
-    .map(([name]) => adapterPackageName(resolveAdapterAlias(name, cwd)));
+  const configuredPackages = configuredAdapters(config, undefined, cwd, composition)
+    .map(adapterPackageName);
   const current = !options.all && !options.requestedAdapters.length && !configuredPackages.length
     && options.scope !== "user" ? activeAgent([], process.env, undefined, composition) : undefined;
   const requested = current ? [current] : options.requestedAdapters;
@@ -725,7 +729,7 @@ async function runAdapters(
   if (availableAdapters.length === 0) {
     spinner.warn(pc.yellow(t("commands.apply.no_adapters")));
     if (!options.all && requestedAdapters.length === 0) {
-      const configured = configuredAdapters(config, catalog);
+      const configured = configuredAdapters(config, catalog, cwd, composition);
       if (configured.length > 0) {
         return await runAdapterList(
           configured,
@@ -816,7 +820,7 @@ async function runAdapters(
     : availableAdapters;
   if (!options.all) {
     if (requestedAdapters.length === 0) {
-      const configured = configuredAdapters(config, catalog);
+      const configured = configuredAdapters(config, catalog, cwd, composition);
       if (configured.length > 0) {
         const { allowed: trustedConfigured } = filterTrustedAdapters(
           configured,

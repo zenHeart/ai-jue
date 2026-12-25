@@ -829,6 +829,17 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
       expect(spawnMock).not.toHaveBeenCalled();
       await handler({ all: true } as any, { ...runtime, composition: [] });
       expect(spawnMock).not.toHaveBeenCalled();
+      const configuredRoot = createTempProject("configured-", root);
+      fs.writeFileSync(path.join(configuredRoot, "jue.config.js"), "module.exports = { targets: { neutral: {} } };");
+      process.chdir(configuredRoot);
+      await handler({} as any, runtime);
+      expect(spawnMock).toHaveBeenCalledTimes(1);
+      expect(spawnMock).toHaveBeenCalledWith(
+        "npm", ["install", "-D", "--ignore-scripts", neutral], expect.any(Object),
+      );
+      spawnMock.mockClear();
+      await handler({} as any, { ...runtime, composition: [] });
+      expect(spawnMock).not.toHaveBeenCalled();
     } finally {
       process.chdir(previous);
       fs.rmSync(root, { recursive: true, force: true });
