@@ -47,7 +47,7 @@ import {
   resolveAdapterAlias,
 } from "../adapter-discovery";
 import { activeAgent, hasNativeMarker } from "../discovery";
-import { BUILTIN_ADAPTER_BOOTSTRAP } from "../builtin-adapter-bootstrap";
+import { BUILTIN_ADAPTER_BOOTSTRAP, type BuiltinAdapterBootstrap } from "../builtin-adapter-bootstrap";
 
 export { BUILTIN_AUTO_INSTALL_ADAPTERS, resolveAdapterAlias } from "../adapter-discovery";
 
@@ -360,6 +360,8 @@ async function promptManualAdapterSelection(
 }
 
 export interface AdapterInstallRuntime {
+  /** Host discovery defaults; an empty composition intentionally has no fallback candidates. */
+  composition?: readonly BuiltinAdapterBootstrap[];
   /** Host-approved distribution policy; never derived from discovered project metadata. */
   autoInstallPackages?: ReadonlySet<string>;
   /** Injectable spawnSync hook for tests verifying auto-install guards. */
@@ -702,7 +704,8 @@ async function runAdapters(
     cwd,
   ).allowed;
   const loadedPackages = catalog.packageNames();
-  const bootstrapCandidates = BUILTIN_ADAPTER_BOOTSTRAP
+  const composition = runtime.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
+  const bootstrapCandidates = composition
     .filter((entry) => !declaredPackageNames || declaredPackageNames.includes(entry.packageName))
     .filter((entry) => hasNativeMarker(outputDir, entry.discovery))
     .map((entry) => entry.packageName)
@@ -717,7 +720,7 @@ async function runAdapters(
       ])]
     : [...new Set([
         ...discoveredPackages,
-        ...BUILTIN_ADAPTER_BOOTSTRAP.map((entry) => entry.packageName),
+        ...composition.map((entry) => entry.packageName),
       ])];
 
   if (availableAdapters.length === 0) {
