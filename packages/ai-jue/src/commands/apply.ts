@@ -1026,6 +1026,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       const ownership = runtime.personalSkillsOnly ? undefined : {
         authored: new Map<string, string>(),
         home, runtimeDir: configRoot === workspace ? config.runtimeDir : undefined,
+        composition: runtime.composition,
         source: starter ? "jue-preset-base" : configRoot,
         basePreset: starter || Boolean(config.presets?.includes("base")),
       };
@@ -1098,6 +1099,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         registry = loadCapabilityRegistry(config.extensions ?? [], configRoot, checkPackage);
         finalConfig = await resolveFinalConfig(config, {
           authored: ownership?.authored,
+          composition: runtime.composition,
           frozen, checkPackage,
           selectedSkills: runtime.renderNames ? new Set(runtime.renderNames) : names ?? (grokOnly ? new Set<string>() : undefined),
           home,

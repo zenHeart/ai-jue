@@ -188,6 +188,23 @@ describe("explicit whole-project sources", () => {
 });
 
 describe("runtime separation", () => {
+  it("protects custom host inventory roots without weakening existing runtime separation", () => {
+    const composition = [{
+      packageName: "neutral-adapter", autoInstall: false, inventoryId: "neutral",
+      aliases: ["neutral"], discovery: [".neutral"], inventoryDiscovery: [".neutral"],
+      skillRoots: [{ project: "neutral-assets/skills", user: "neutral-home/skills" }],
+    }];
+    expect(() => projectRuntime(project, ".neutral/runtime", home, composition)).toThrow(/protected/);
+    expect(() => projectRuntime(project, "neutral-assets/runtime", home, composition)).toThrow(/protected/);
+    expect(() => userRuntime(home, path.join(home, "neutral-home/runtime"), composition)).toThrow(/protected/);
+    expect(() => ownership(project, "project", {
+      home, runtimeDir: "neutral-assets/runtime", source: project, composition,
+    })).toThrow(/protected/);
+    expect(() => projectRuntime(project, ".claude/runtime", home, composition)).toThrow(/protected/);
+    expect(projectRuntime(project, "isolated-runtime", home, composition)).toBe(path.join(project, "isolated-runtime"));
+    expect(fs.existsSync(path.join(project, "neutral-assets"))).toBe(false);
+    expect(fs.existsSync(path.join(home, "neutral-home"))).toBe(false);
+  });
   it("blocks nested or aliased native paths before creation", () => {
     for (const dir of ["a/.git/data", ".AGENTS/work", "data/.claude", "sandbox/node_modules/store"]) {
       expect(() => projectRuntime(project, dir, home)).toThrow(/protected/);
