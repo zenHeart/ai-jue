@@ -78,7 +78,7 @@ const resources = {
           install_adapter_failed:
             "Failed to install adapter {{packageName}}. Please install it manually and rerun apply.",
           auto_install_blocked:
-            "Automatic installation is only allowed for built-in Adapters. Skipping {{packageName}}; install it manually via: {{command}}",
+            "The installation policy does not allow automatic installation of {{packageName}}; install it manually via: {{command}}",
           untrusted_extension:
             "Skipping extension {{packageName}}: not listed in `extensions` allowlist.",
           running_adapter: "Running adapter: {{name}}",
@@ -116,6 +116,10 @@ const resources = {
               "target={{target}} capability={{capability}} level={{level}} ({{count}} item(s) skipped for this target)",
             capability_unsupported_error:
               "target={{target}} cannot apply unsupported capabilities: {{capabilities}}",
+            extension_check_unverified:
+              "target={{target}} cannot verify requested Extension capabilities by readback: {{capabilities}}",
+            extension_check_read_failed:
+              "target={{target}} could not read back requested Extension capabilities: {{capabilities}}",
           },
           loaded_config: "Loaded user config.",
           finished: "✨ Apply command finished.",
@@ -263,7 +267,7 @@ const resources = {
           install_adapter_failed:
             "适配器 {{packageName}} 安装失败，请手动安装后重新执行 apply。",
           auto_install_blocked:
-            "自动安装仅允许内置 Adapter，已跳过 {{packageName}}；请手动安装：{{command}}",
+            "安装策略不允许自动安装 {{packageName}}；请手动执行：{{command}}",
           untrusted_extension:
             "已跳过未信任的扩展 {{packageName}}：未在 `extensions` 白名单中声明。",
           running_adapter: "正在运行适配器: {{name}}",
@@ -297,6 +301,10 @@ const resources = {
               "target={{target}} capability={{capability}} level={{level}}（已为该目标跳过 {{count}} 项能力）",
             capability_unsupported_error:
               "target={{target}} 无法应用不支持的能力：{{capabilities}}",
+            extension_check_unverified:
+              "target={{target}} 无法通过回读验证所请求的 Extension 能力：{{capabilities}}",
+            extension_check_read_failed:
+              "target={{target}} 回读所请求的 Extension 能力失败：{{capabilities}}",
           },
           loaded_config: "已加载用户配置。",
           finished: "✨ Apply 命令执行完毕。",

@@ -1,3 +1,7 @@
+## [3.2.2] (2026-12-25)
+
+- Verify contributed conversions against the selected target and retain rollback snapshots through readback.
+
 ## [3.2.0] (2026-12-23)
 
 - Remove the optional asset language fields from the capability loader and Adapter write contexts. Update extensions that read those fields.

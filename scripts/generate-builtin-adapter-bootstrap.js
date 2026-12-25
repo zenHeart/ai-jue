@@ -2,14 +2,26 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const packageNames = [
-  'ai-jue-adapter-claude',
-  'ai-jue-adapter-codex',
-  'ai-jue-adapter-hermes',
-  'ai-jue-adapter-openclaw',
-  'ai-jue-adapter-antigravity',
-  'ai-jue-adapter-workbuddy',
-];
+// This is a build-time composition, not a runtime project configuration or trust grant.
+const manifestPath = path.resolve(process.argv[2] ?? path.join(__dirname, 'adapter-bootstrap-composition.json'));
+const outputPath = path.resolve(process.argv[3] ?? path.join(root, 'packages/ai-jue/src/builtin-adapter-bootstrap.ts'));
+if (process.argv.length !== 2 && process.argv.length !== 4) {
+  throw new Error('Provide both a composition manifest and a separate output path, or neither.');
+}
+const { adapterPackages: packageNames, autoInstallPackages = [] } = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+if (!Array.isArray(packageNames) || packageNames.some(name =>
+  typeof name !== 'string' || !/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/.test(name)
+) || new Set(packageNames).size !== packageNames.length) {
+  throw new Error('Expected distinct Adapter package names in the build composition.');
+}
+
+// Discovery is descriptive; only an explicit distribution policy permits auto-install.
+if (!Array.isArray(autoInstallPackages) || autoInstallPackages.some(name =>
+  typeof name !== 'string' || !packageNames.includes(name)
+) || new Set(autoInstallPackages).size !== autoInstallPackages.length) {
+  throw new Error('Expected distinct auto-install package names from the build composition.');
+}
+const autoInstall = new Set(autoInstallPackages);
 
 function findPackageJson(entryPath) {
   let current = path.dirname(entryPath);
@@ -22,27 +34,35 @@ function findPackageJson(entryPath) {
   }
 }
 
-const entries = packageNames.map((packageName) => {
-  const entryPath = require.resolve(packageName);
+const entries = packageNames.flatMap((packageName) => {
+  const entryPath = require.resolve(packageName, { paths: [path.dirname(manifestPath)] });
   const packageJson = JSON.parse(fs.readFileSync(findPackageJson(entryPath), 'utf8'));
-  const extension = require(packageName).default;
-  const aliases = extension.adapters.flatMap(adapter => [
-    adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? []),
-  ].filter(Boolean));
-  const discovery = extension.adapters.flatMap((adapter) => adapter.metadata?.discovery ?? []);
-  const skillRoots = extension.adapters.flatMap(adapter => adapter.metadata?.skillRoots ?? []);
-  return { packageName: packageJson.name, aliases: [...new Set(aliases)], discovery: [...new Set(discovery)], skillRoots };
+  if (packageJson.name !== packageName) throw new Error('Adapter package identity mismatch: ' + packageName);
+  const extension = require(entryPath).default;
+  if (!Array.isArray(extension?.adapters)) throw new Error('Missing Adapter contributions: ' + packageName);
+  return extension.adapters.map(adapter => ({
+    packageName: packageJson.name,
+    autoInstall: autoInstall.has(packageJson.name),
+    inventoryId: adapter.metadata?.configKey ?? adapter.id,
+    aliases: [...new Set([adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? [])].filter(Boolean))],
+    discovery: adapter.metadata?.discovery ?? [],
+    inventoryDiscovery: adapter.metadata?.inventoryDiscovery ?? adapter.metadata?.discovery ?? [],
+    skillRoots: adapter.metadata?.skillRoots ? [adapter.metadata.skillRoots] : [],
+  }));
 });
 
 const output = `/**
- * Generated from official Adapters for installation and read-only inventory
+ * Generated from a build composition for installation policy and read-only inventory
  * without executing project code. Keep it in sync with the built-in
  * Extension exports via adapter-discovery.test.ts.
  */
 export interface BuiltinAdapterBootstrap {
   packageName: string;
+  autoInstall: boolean;
+  inventoryId: string;
   aliases: readonly string[];
   discovery: readonly string[];
+  inventoryDiscovery: readonly string[];
   skillRoots: readonly NonNullable<import('ai-jue-core').AdapterMetadata['skillRoots']>[];
 }
 
@@ -50,6 +70,6 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = ${J
 `;
 
 fs.writeFileSync(
-  path.join(root, 'packages/ai-jue/src/builtin-adapter-bootstrap.ts'),
+  outputPath,
   output,
 );

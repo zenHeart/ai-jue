@@ -45,9 +45,9 @@ export function mergeCapabilityExtensions(
   for (const source of [left, right]) {
     if (!source) continue;
     for (const [namespace, values] of Object.entries(source)) {
-      result[namespace] ??= {};
+      if (!Object.prototype.hasOwnProperty.call(result, namespace)) result[namespace] = {};
       for (const [name, value] of Object.entries(values)) {
-        const previous = result[namespace][name];
+        const previous = Object.prototype.hasOwnProperty.call(result[namespace], name) ? result[namespace][name] : undefined;
         const type = `${namespace}/${name}`;
         result[namespace][name] = previous === undefined
           ? value

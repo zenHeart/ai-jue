@@ -9,14 +9,15 @@ import readline from "readline";
 import { spawnSync } from "child_process";
 import { logger } from "../logger";
 import {
-  BUILTIN_ADAPTER_BOOTSTRAP,
+  BUILTIN_ADAPTER_BOOTSTRAP, type BuiltinAdapterBootstrap,
 } from "../builtin-adapter-bootstrap";
-import { adapterPackageName, resolveAdapterAlias } from "../adapter-discovery";
+import { adapterPackageName, resolveAdapterAlias, loadAdapterCatalog } from "../adapter-discovery";
 import { detectAgents } from "../discovery";
-import { loadAdapterSelection } from "../extension-loader";
+import { loadAdapterSelection, loadCapabilityRegistry, bindSelectedAdapterConversions } from "../extension-loader";
 import { ASSET_DIR, CONFIG_FILE, workspaceRoot } from "../paths";
 import { hasSourceAssets } from "../core-apply";
 import { CanonicalWriteConflictError, writeCanonicalDocument } from "../canonical-writer";
+import { loadConfig } from "../config";
 import type { Adapter } from "ai-jue-core";
 
 import { t } from "../i18n";
@@ -81,6 +82,8 @@ export interface InitFlowOptions {
   dryRun?: boolean;
   yes?: boolean;
   cwd?: string;
+  /** Host-selected distribution; never inferred from untrusted project metadata. */
+  composition?: readonly BuiltinAdapterBootstrap[];
 }
 
 function isEsmProject(cwd: string = process.cwd()): boolean {
@@ -98,7 +101,7 @@ function isPresetInstalled(presetName: string, cwd: string = process.cwd()): boo
   return canResolvePackageManifest(normalizePresetPackageName(presetName), [cwd]);
 }
 
-function canResolveBuiltinAdapter(packageName: string, cwd: string): boolean {
+function canResolveAdapter(packageName: string, cwd: string): boolean {
   try {
     require.resolve(packageName, { paths: [cwd, __dirname] });
     return true;
@@ -141,7 +144,7 @@ export function renderConfigTemplate(
   const normalizedPreset = presetName.trim() || "base";
   const exportPrefix = esm ? "export default" : "module.exports =";
   // Empty sections request synchronization. Leave undeclared assets under local control.
-  const extensions = options.extensions?.length
+  const extensions = options.extensions !== undefined
     ? `\n  extensions: ${JSON.stringify(options.extensions)},\n`
     : "";
   const targets = options.targets && Object.keys(options.targets).length > 0
@@ -164,39 +167,43 @@ async function resolveSourceAdapter(
   from: string | undefined,
   cwd: string,
   yes: boolean,
+  composition: readonly BuiltinAdapterBootstrap[],
 ): Promise<InitSource | undefined> {
   const load = (name: string): InitSource => {
-    const selection = resolveAdapterAlias(name, cwd);
+    const selection = resolveAdapterAlias(name, cwd, composition);
     return { packageName: adapterPackageName(selection), adapter: loadAdapterSelection(selection, cwd) };
   };
   if (from?.trim()) return load(from.trim());
   // Inventory must not import installed third-party packages or interpret shared files as a client.
-  const detected = detectAgents(cwd).filter(id => canResolveBuiltinAdapter("ai-jue-adapter-" + id, cwd));
+  const ids = new Set(detectAgents(cwd, composition));
+  const detected = composition.filter(entry =>
+    ids.has(entry.inventoryId) && canResolveAdapter(entry.packageName, cwd));
   if (detected.length === 0) return undefined;
-  if (detected.length === 1) return load(detected[0]);
+  if (detected.length === 1) return load(detected[0].packageName);
   if (yes) {
     throw new Error(t("commands.init.multiple_sources", {
-      names: detected.join(", "),
+      names: detected.map(entry => entry.inventoryId).join(", "),
     }));
   }
   logger.info(t("commands.init.select_source", {
-    names: detected.map((id, index) => `${index + 1}. ${id}`).join("\n"),
+    names: detected.map((entry, index) => `${index + 1}. ${entry.inventoryId}`).join("\n"),
   }));
   const answer = await askQuestion(t("commands.init.source_selection_prompt"));
   const selected = detected[Number(answer) - 1];
   if (!selected) throw new Error(t("commands.init.invalid_source_selection"));
-  return load(selected);
+  return load(selected.packageName);
 }
 
 function resolveTemplateOptions(
   source: InitSource | undefined,
   adapters: string[] | undefined,
   cwd: string,
+  composition: readonly BuiltinAdapterBootstrap[],
 ): ConfigTemplateOptions {
-  const builtins = BUILTIN_ADAPTER_BOOTSTRAP
+  const availablePackages = composition
     .map((entry) => entry.packageName)
-    .filter((packageName) => canResolveBuiltinAdapter(packageName, cwd));
-  const explicit = (adapters ?? []).map((adapter) => resolveAdapterAlias(adapter, cwd));
+    .filter((packageName) => canResolveAdapter(packageName, cwd));
+  const explicit = (adapters ?? []).map((adapter) => resolveAdapterAlias(adapter, cwd, composition));
   const targets: NonNullable<ConfigTemplateOptions["targets"]> = {};
   const addTarget = (adapter: Adapter) => {
     const key = adapter.metadata?.configKey ?? adapter.id;
@@ -206,11 +213,12 @@ function resolveTemplateOptions(
   // A provider can replace a built-in ID. Reconstructing its package from that ID can switch writers.
   if (source && !explicit.length) {
     addTarget(source.adapter);
-    const extensions = builtins.includes(source.packageName) ? builtins : [source.packageName];
+    const extensions = availablePackages.includes(source.packageName) ? availablePackages : [source.packageName];
     return { extensions, targets };
   }
-  const extensions = [...new Set(explicit.length ? explicit : builtins)];
-  for (const selection of extensions) {
+  const selections = [...new Set(explicit.length ? explicit : availablePackages)];
+  const extensions = [...new Set(selections.map(adapterPackageName))];
+  for (const selection of selections) {
     try {
       addTarget(loadAdapterSelection(selection, cwd));
     } catch {
@@ -226,6 +234,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
   const cwd = options.cwd ?? workspaceRoot();
   const yes = Boolean(options.yes || options.dryRun);
   const dryRun = Boolean(options.dryRun);
+  const composition = options.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
 
   logger.info(t("commands.init.running"));
   const esm = isEsmProject(cwd);
@@ -234,8 +243,27 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
   let selectedPreset = "base";
 
   // Resolve the source before creating config or offering installs, including auto-detection.
-  const source = await resolveSourceAdapter(options.from, cwd, yes);
-  const canonical = await source?.adapter.read({ artifactRoot: cwd, scope: "project" });
+  const declared = options.from?.trim() && fs.existsSync(configPath)
+    ? (await loadConfig(cwd)).extensions
+    : undefined;
+  let source: InitSource | undefined;
+  let selection: string | undefined;
+  if (declared && options.from?.trim()) {
+    const catalog = loadAdapterCatalog(declared.map(adapterPackageName), cwd);
+    selection = catalog.resolve(options.from.trim());
+    const adapter = selection && catalog.resolveAdapter(selection);
+    if (selection && adapter) source = { packageName: adapterPackageName(selection), adapter };
+  }
+  // Capture can explicitly select a source outside the configured destination
+  // list. Preserve that legacy read, without binding untrusted contributions.
+  if (!source) source = await resolveSourceAdapter(options.from, cwd, yes, composition);
+  const registry = declared && selection ? loadCapabilityRegistry(declared, cwd) : undefined;
+  const readContext = { artifactRoot: cwd, scope: "project" } as const;
+  const context = { ...readContext, artifactKind: source?.adapter.metadata?.defaultArtifact ?? "project" };
+  const reader = source && registry && selection
+    ? bindSelectedAdapterConversions(source.adapter, selection, cwd, context, registry)
+    : source?.adapter;
+  const canonical = await reader?.read(reader === source?.adapter ? readContext : context);
   const hasAssets = canonical && hasSourceAssets(canonical);
   const readsProjectInstructions = source?.adapter.metadata?.readsProjectInstructions;
   if (options.from?.trim() && !hasAssets) {
@@ -243,7 +271,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
   }
   if (canonical && hasAssets && !dryRun) {
     // The writer checks again after any interactive prompts.
-    const { conflicts } = writeCanonicalDocument(canonical, cwd, { dryRun: true, readsProjectInstructions });
+    const { conflicts } = writeCanonicalDocument(canonical, cwd, { dryRun: true, readsProjectInstructions, registry });
     if (conflicts.length) throw new CanonicalWriteConflictError(conflicts);
   }
 
@@ -263,7 +291,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
       const preset = await askQuestion(t("commands.init.ask_preset"));
       selectedPreset = (preset || "base").trim() || "base";
     }
-    const template = resolveTemplateOptions(source, options.adapters, cwd);
+    const template = resolveTemplateOptions(source, options.adapters, cwd, composition);
     const content = renderConfigTemplate(selectedPreset, esm, template);
     if (dryRun) {
       logger.info(t("commands.init.config_preview"));
@@ -314,7 +342,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
       logger.warn(t("common.empty_source", { source: source.adapter.id }));
       return;
     }
-    const result = writeCanonicalDocument(canonical, cwd, { dryRun, readsProjectInstructions });
+    const result = writeCanonicalDocument(canonical, cwd, { dryRun, readsProjectInstructions, registry });
     if (dryRun) {
       logger.info(t("commands.init.extract_preview", { count: result.files.length }));
       for (const file of result.files) logger.info(JSON.stringify(file.path));

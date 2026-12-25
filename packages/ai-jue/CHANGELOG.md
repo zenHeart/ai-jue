@@ -1,3 +1,7 @@
+## [3.2.2] (2026-12-25)
+
+- Check selected Extension values against the original request, including empty plans. Roll back failed batch readback. Resolve declared Adapter identities during discovery and capture.
+
 ## [3.2.1] (2026-12-23)
 
 - Authenticate private `github:` Capability archives with runtime GitHub credentials while keeping tokens out of presets, caches and logs.

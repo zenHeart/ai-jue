@@ -1,7 +1,7 @@
 ---
 description: Explains the provided code snippet step-by-step, including its purpose, functionality, and potential edge cases.
 ---
-# Skill: Explain Code (Phase 2: Agent Understands)
+# Command: Explain Code
 
 You are not just explaining code; you are a **Knowledge Transmitter**.
 Please follow the **"Business First"** principle to help users quickly understand the business value and technical implementation behind the code.

@@ -16,6 +16,7 @@ const claudeCodeAdapter: Adapter = {
     ],
     skillRoots: { project: ".claude/skills", user: ".claude/skills" },
     discovery: [".claude", "CLAUDE.md"],
+    inventoryDiscovery: [".claude", "CLAUDE.md", ".claude.json"],
   },
   supportedScopes: ["project", "user"],
   capabilities: {

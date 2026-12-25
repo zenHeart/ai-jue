@@ -1,15 +1,19 @@
 import fs from "fs";
+import { execFileSync } from "node:child_process";
+import { lockedPackages } from "../src/frozen";
 import os from "os";
 import path from "path";
 import { stripVTControlCharacters } from "node:util";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   hashArtifactContent,
+  CapabilityRegistry,
   type Adapter,
   type ArtifactChange,
 } from "ai-jue-core";
 import {
   collectCapabilityWarnings,
+  executePrepared,
   prepareCoreAdapter,
   resolveAdapterWriteContext,
   runCoreAdapter,
@@ -17,6 +21,8 @@ import {
 import type { MergedConfig } from "../src/config";
 import { initI18n } from "../src/i18n";
 import { logger } from "../src/logger";
+import { RESOLVED_EXTENSION_CAPABILITIES } from "../src/resolver";
+import { loadAdapterSelection, loadCapabilityRegistry } from "../src/extension-loader";
 
 beforeAll(async () => {
   await initI18n("en");
@@ -387,6 +393,250 @@ describe("runCoreAdapter apply scope", () => {
     });
     expect(messages).toContain("fake: applied 1 change(s):");
     expect(messages).not.toContain("fake: 1 change(s) would be written:");
+  });
+
+  it.each([
+    { observed: {}, expected: 1 },
+    { observed: { neutral: { badge: "old" } }, expected: 1 },
+    { observed: { neutral: { badge: "new" } }, expected: 0 },
+  ].flatMap(test => [{ check: true, writes: false }, { check: false, writes: false }, { check: false, writes: true }].map(mode => ({ ...test, ...mode }))))("verifies Extension values against the target read contract (check=$check, writes=$writes, exit=$expected)", async ({ observed, expected, check, writes }) => {
+    const root = tempRoot("jue-extension-check-");
+    const registry = new CapabilityRegistry([{
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type: "neutral/badge", version: "1.0.0",
+        schema: { parse(value) {
+          if (typeof value !== "string") throw Error("expected string");
+          return value;
+        } },
+        load: async () => "new",
+        merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const read = vi.fn(async () => ({ extensions: observed }));
+    const adapter = fakeAdapter({ read, write: async () => writes ? [change("project")] : [] });
+    const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const result = await runCoreAdapter(adapter, config, root, { check, registry });
+
+    expect(result).toBe(expected);
+    expect(read).toHaveBeenCalledWith(expect.objectContaining({ artifactRoot: root, scope: "project" }));
+    if (expected !== 0) expect(errors.mock.calls.flat().join(" ")).toContain("neutral/badge");
+    expect(fs.readdirSync(root)).toEqual(writes && expected === 0 ? ["notes.md"] : []);
+  });
+
+  it.each(["mutated", "unreadable"])("fails closed for %s Extension readback", async mode => {
+    const root = tempRoot("jue-readback-");
+    const registry = new CapabilityRegistry([{
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type: "neutral/badge", version: "1.0.0",
+        schema: { parse: value => value }, load: async () => "new", merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const adapter = fakeAdapter({
+      write: async doc => {
+        if (mode === "mutated") delete doc.extensions!.neutral.badge;
+        return [];
+      },
+      read: async () => {
+        if (mode === "unreadable") throw Error("private fixture details");
+        return {};
+      },
+    });
+    expect(await runCoreAdapter(adapter, config, root, { check: true, registry })).toBe(1);
+    expect(errors.mock.calls.flat().join(" ")).not.toContain("private fixture details");
+  });
+
+  it("binds a separately installed trusted Extension to an unchanged Adapter in preview, apply and readback", async () => {
+    const workspace = fs.realpathSync(tempRoot("jue-conversion-packages-"));
+    const output = tempRoot("jue-conversion-output-");
+    const pkg = (name: string, entry: string) => {
+      const root = path.join(workspace, "vendor", name);
+      fs.mkdirSync(root, { recursive: true });
+      fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({
+        name, version: "1.0.0", main: "index.js", peerDependencies: { "ai-jue-core": "^3.0.0" },
+      }));
+      fs.writeFileSync(path.join(root, "index.js"), entry);
+    };
+    pkg("jue-extension-target", `
+      module.exports.default = { adapters: [{
+        id: "fake",
+        capabilities: { rules: "unsupported", commands: "unsupported", skills: "unsupported",
+          agents: "unsupported", hooks: "unsupported", mcp: "unsupported" },
+        read: async () => ({}), write: async () => [],
+        confirm: async () => ({ target: "fake", status: "confirmed" })
+      }] };
+    `);
+    pkg("jue-extension-badge", `
+      const fs = require("fs"), path = require("path"), crypto = require("crypto");
+      const file = c => path.join(c.artifactRoot, "badge.txt");
+      const hash = text => crypto.createHash("sha256").update(text).digest("hex");
+      const read = c => fs.existsSync(file(c)) ? fs.readFileSync(file(c), "utf8") : undefined;
+      module.exports.default = {
+        adapters: [],
+        capabilities: [{ type: "neutral/badge", version: "1.0.0",
+          schema: { parse: x => { if (typeof x !== "string") throw Error("expected string"); return x; } },
+          load: async () => "new", merge: (_, x) => x }],
+        conversions: [{
+          type: "neutral/badge", capabilityVersion: "1.0.0",
+          adapterPackage: "jue-extension-target", adapterVersion: "1.0.0",
+          adapterId: "fake", scope: "project", artifactKind: "project",
+          read: async c => read(c),
+          write: async (value, c) => {
+            const before = read(c);
+            return before === value ? [] : [{
+              target: "fake", scope: c.scope, path: "badge.txt",
+              kind: before === undefined ? "create" : "update",
+              beforeHash: before === undefined ? null : hash(before), afterHash: hash(value),
+              ownership: "full", content: value, risk: "low", requiresApproval: false, atomicState: "planned"
+            }];
+          }
+        }]
+      };
+    `);
+    const selection = "jue-extension-target";
+    const packages = [selection, "jue-extension-badge"];
+    const manifest = { dependencies: Object.fromEntries(packages.map(name => [name, "file:vendor/" + name])) };
+    const lockEntries: Record<string, unknown> = { "": manifest };
+    for (const name of packages) {
+      const relative = "vendor/" + name;
+      lockEntries[relative] = JSON.parse(fs.readFileSync(path.join(workspace, relative, "package.json"), "utf8"));
+      lockEntries["node_modules/" + name] = { link: true, resolved: relative };
+    }
+    fs.writeFileSync(path.join(workspace, "package.json"), JSON.stringify(manifest));
+    fs.writeFileSync(path.join(workspace, "package-lock.json"), JSON.stringify({ lockfileVersion: 3, packages: lockEntries }));
+    const git = (...args: string[]) => execFileSync("git", ["-c", "core.hooksPath=" + os.devNull, ...args], { cwd: workspace });
+    git("init", "-q");
+    git("add", ".");
+    git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture");
+    fs.mkdirSync(path.join(workspace, "node_modules"));
+    for (const name of packages) fs.symlinkSync(path.join(workspace, "vendor", name), path.join(workspace, "node_modules", name), "junction");
+    const registry = loadCapabilityRegistry(packages, workspace);
+    const adapter = loadAdapterSelection(selection, workspace);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const options = { baseDir: workspace, registry, adapterSelection: selection };
+    const prepared = await prepareCoreAdapter(adapter, config, output, { ...options, dryRun: true });
+    expect(prepared.adapter.capabilities["neutral/badge"]).toBe("supported");
+    expect(fs.readdirSync(output)).toEqual([]);
+    expect(await runCoreAdapter(adapter, config, output, { ...options, dryRun: true })).toBe(0);
+    expect(fs.readdirSync(output)).toEqual([]);
+    expect(await runCoreAdapter(adapter, config, output, options)).toBe(0);
+    expect(fs.readFileSync(path.join(output, "badge.txt"), "utf8")).toBe("new");
+    expect(await runCoreAdapter(adapter, config, output, { ...options, check: true })).toBe(0);
+    expect(await prepared.adapter.read({ artifactRoot: output, scope: "project", artifactKind: "project" }))
+      .toEqual({ extensions: { neutral: { badge: "new" } } });
+    expect(await prepared.adapter.confirm([], { artifactRoot: output, scope: "project", artifactKind: "project" }))
+      .toMatchObject({ status: "unconfirmed" });
+    expect(adapter.capabilities["neutral/badge"]).toBeUndefined();
+    await expect(prepareCoreAdapter(adapter, config, output, { ...options, frozen: true }))
+      .rejects.toThrow("Frozen conversion replay requires verified locked Extension packages");
+    expect(fs.readFileSync(path.join(output, "badge.txt"), "utf8")).toBe("new");
+    const frozenRegistry = loadCapabilityRegistry(packages, workspace, lockedPackages(workspace));
+    const frozenOptions = { ...options, registry: frozenRegistry, frozen: true };
+    expect(await runCoreAdapter(adapter, config, output, { ...frozenOptions, check: true })).toBe(0);
+    fs.unlinkSync(path.join(output, "badge.txt"));
+    expect(await runCoreAdapter(adapter, config, output, frozenOptions)).toBe(0);
+    expect(fs.readFileSync(path.join(output, "badge.txt"), "utf8")).toBe("new");
+    fs.appendFileSync(path.join(workspace, "vendor", packages[1], "index.js"), "\n// drift");
+    expect(() => loadCapabilityRegistry(packages, workspace, lockedPackages(workspace))).toThrow("Frozen input");
+  });
+
+  it.each([
+    { label: "apply", options: {} },
+    { label: "dry-run", options: { dryRun: true } },
+    { label: "check", options: { check: true } },
+  ])("blocks explicitly unsupported Extension capabilities before planning in $label mode", async ({ options }) => {
+    const root = tempRoot("jue-extension-unsupported-");
+    const registry = new CapabilityRegistry([{
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type: "neutral/badge", version: "1.0.0",
+        schema: { parse: value => value },
+        load: async () => "new",
+        merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const write = vi.fn(async () => []);
+    const adapter = fakeAdapter({ write });
+    adapter.capabilities = { ...adapter.capabilities, "neutral/badge": "unsupported" };
+    await expect(prepareCoreAdapter(adapter, config, root, { ...options, registry })).rejects.toMatchObject({ exitCode: 2 });
+    expect(write).not.toHaveBeenCalled();
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
+  it("projects only explicitly skipped Extension types and preserves the others", async () => {
+    const root = tempRoot("jue-extension-skip-");
+    const registry = new CapabilityRegistry((["neutral/badge", "neutral/label"] as const).map(type => ({
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type, version: "1.0.0",
+        schema: { parse: value => value },
+        load: async () => "new",
+        merge: (_, right) => right,
+      },
+    })));
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new", label: "keep" } },
+    });
+    const write = vi.fn(async () => []);
+    const adapter = fakeAdapter({ write });
+    adapter.capabilities = { ...adapter.capabilities, "neutral/badge": "unsupported" };
+    const prepared = await prepareCoreAdapter(adapter, config, root, { registry, skipUnsupported: true });
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ extensions: { neutral: { label: "keep" } } }), expect.anything());
+    expect(prepared.extensionValues).toEqual({ neutral: { label: "keep" } });
+    expect(prepared.capabilityWarnings).toContainEqual({ target: "fake", capability: "neutral/badge", level: "unsupported", count: 1 });
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
+  it("rolls back an otherwise successful target when another target fails Extension readback", async () => {
+    const first = tempRoot("jue-extension-first-");
+    const second = tempRoot("jue-extension-second-");
+    const registry = new CapabilityRegistry([{
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type: "neutral/badge", version: "1.0.0",
+        schema: { parse: value => value },
+        load: async () => "new",
+        merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const good = fakeAdapter({
+      read: async () => ({ extensions: { neutral: { badge: "new" } } }),
+      write: async () => [change("project")],
+    });
+    const bad = fakeAdapter({
+      read: async () => ({}),
+      write: async () => [change("project")],
+    });
+    const plans = await Promise.all([
+      prepareCoreAdapter(good, config, first, { registry }),
+      prepareCoreAdapter(bad, config, second, { registry }),
+    ]);
+    const results = await executePrepared(plans);
+    expect(results.map(result => result.status)).toEqual(["rolled-back", "rolled-back"]);
+    expect(fs.readdirSync(first)).toEqual([]);
+    expect(fs.readdirSync(second)).toEqual([]);
   });
 
   it("keeps a converged check successful when native confirmation is unavailable", async () => {

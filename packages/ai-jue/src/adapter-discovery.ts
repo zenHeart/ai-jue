@@ -9,15 +9,12 @@ import {
   resolveExtensionPackage,
 } from "./extension-loader";
 
-/** Installation policy only; discovery and aliases come from Adapter metadata. */
-export const BUILTIN_AUTO_INSTALL_ADAPTERS: ReadonlySet<string> = new Set([
-  "ai-jue-adapter-claude",
-  "ai-jue-adapter-codex",
-  "ai-jue-adapter-hermes",
-  "ai-jue-adapter-openclaw",
-  "ai-jue-adapter-antigravity",
-  "ai-jue-adapter-workbuddy",
-]);
+import { BUILTIN_ADAPTER_BOOTSTRAP, type BuiltinAdapterBootstrap } from "./builtin-adapter-bootstrap";
+
+/** Default installation requires explicit distribution policy, not merely discovery metadata. */
+export const BUILTIN_AUTO_INSTALL_ADAPTERS: ReadonlySet<string> = new Set(
+  BUILTIN_ADAPTER_BOOTSTRAP.filter((entry) => entry.autoInstall).map((entry) => entry.packageName),
+);
 
 export interface AdapterCatalogEntry {
   packageName: string;
@@ -52,11 +49,6 @@ function entryMatchesSelector(entry: AdapterCatalogEntry, selector: string): boo
   return entry.packageName === selector || entry.selectors.includes(selector);
 }
 
-function shortPackageName(packageName: string): string {
-  const prefix = "ai-jue-adapter-";
-  return packageName.startsWith(prefix) ? packageName.slice(prefix.length) : packageName;
-}
-
 export function adapterIdentityMatches(adapter: Adapter, token: string): boolean {
   const normalized = token.toLowerCase();
   return [
@@ -69,7 +61,6 @@ export function adapterIdentityMatches(adapter: Adapter, token: string): boolean
 function adapterMatches(adapter: Adapter, packageName: string, token: string): boolean {
   const normalized = token.toLowerCase();
   return normalized === packageName.toLowerCase() ||
-    normalized === shortPackageName(packageName).toLowerCase() ||
     adapterIdentityMatches(adapter, token);
 }
 
@@ -167,40 +158,53 @@ export class AdapterCatalog {
   }
 }
 
-function canResolvePackage(packageName: string, baseDir: string): boolean {
-  try {
-    resolveExtensionPackage(packageName, baseDir);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function loadAdapterCatalog(
   packageNames: readonly string[],
   baseDir: string = process.cwd(),
   options: AdapterCatalogLoadOptions = {},
 ): AdapterCatalog {
   const entries: AdapterCatalogEntry[] = [];
+  const packages = new Map<string, {
+    resolved: ReturnType<typeof resolveExtensionPackage>;
+    directory: string;
+    selectors: string[];
+  }>();
+  // Resolve the complete selection before importing any Extension. A conflict
+  // between package identities is not an optional per-package load failure.
   for (const packageName of [...new Set(packageNames)]) {
+    let resolved: ReturnType<typeof resolveExtensionPackage>;
+    let directory: string;
     try {
-      const resolved = resolveExtensionPackage(packageName, baseDir);
+      resolved = resolveExtensionPackage(packageName, baseDir);
       assertExtensionPackageCompatible(resolved);
-      const definition = loadExtensionGuarded(resolved.entryPath);
-      const existing = entries.find((entry) => entry.packageName === resolved.name);
-      if (existing) {
-        if (!existing.selectors.includes(packageName)) existing.selectors.push(packageName);
-        continue;
+      directory = fs.realpathSync(resolved.packageDir);
+    } catch (error) {
+      if (!options.onError) throw error;
+      options.onError(packageName, error);
+      continue;
+    }
+    const existing = packages.get(resolved.name);
+    if (existing) {
+      if (existing.directory !== directory) {
+        throw new Error(`Conflicting Extension package identity "${resolved.name}": "${existing.selectors[0]}" and "${packageName}" resolve to distinct installations`);
       }
+      existing.selectors.push(packageName);
+      continue;
+    }
+    packages.set(resolved.name, { resolved, directory, selectors: [packageName] });
+  }
+  for (const { resolved, selectors } of packages.values()) {
+    try {
+      const definition = loadExtensionGuarded(resolved.entryPath);
       entries.push({
         packageName: resolved.name,
         packageDir: resolved.packageDir,
-        selectors: [packageName],
+        selectors,
         adapters: definition.adapters,
       });
     } catch (error) {
       if (!options.onError) throw error;
-      options.onError(packageName, error);
+      for (const selector of selectors) options.onError(selector, error);
     }
   }
   return new AdapterCatalog(entries);
@@ -227,34 +231,25 @@ export async function findAdapterPackageNames(cwd: string = process.cwd()): Prom
   return [...new Set(packageNames)].sort();
 }
 
-function packageCandidates(selection: string): string[] {
-  const packageName = adapterPackageName(selection);
-  if (
-    path.isAbsolute(packageName) ||
-    packageName.startsWith(".") ||
-    packageName.startsWith("@") ||
-    packageName.startsWith("ai-jue-adapter-") ||
-    packageName.includes("/") ||
-    packageName.includes("\\")
-  ) {
-    return [packageName];
-  }
-  return [`ai-jue-adapter-${packageName.toLowerCase()}`];
-}
-
 /**
- * Resolves package names and conventional short names without importing an
- * Extension. Metadata aliases are resolved later against a trusted catalog.
+ * Resolve default-install short names from declared inventory identities without
+ * importing an Extension. Other aliases must come from the trusted catalog.
+ * Ambiguous identities never select a package implicitly.
  */
-export function resolveAdapterAlias(name: string, baseDir: string = process.cwd()): string {
+export function resolveAdapterAlias(
+  name: string,
+  _baseDir: string = process.cwd(),
+  composition: readonly BuiltinAdapterBootstrap[] = BUILTIN_ADAPTER_BOOTSTRAP,
+): string {
   const trimmed = name.trim();
   if (!trimmed) return trimmed;
   const separator = trimmed.indexOf("#");
   const packageName = separator > 0 ? trimmed.slice(0, separator) : trimmed;
   const adapterSuffix = separator > 0 ? trimmed.slice(separator) : "";
-  const candidate = packageCandidates(packageName).find((entry) =>
-    canResolvePackage(entry, baseDir) || BUILTIN_AUTO_INSTALL_ADAPTERS.has(entry),
-  );
-  if (candidate) return `${candidate}${adapterSuffix}`;
+  if (composition.some((entry) => entry.packageName === packageName)) return trimmed;
+  const matches = new Set(composition
+    .filter((entry) => entry.inventoryId.toLowerCase() === packageName.toLowerCase())
+    .map((entry) => entry.packageName));
+  if (matches.size === 1) return `${[...matches][0]}${adapterSuffix}`;
   return trimmed;
 }

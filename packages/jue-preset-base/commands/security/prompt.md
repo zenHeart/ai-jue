@@ -1,7 +1,7 @@
 ---
 description: Performs a security audit on the provided code, identifying potential vulnerabilities and suggesting fixes.
 ---
-# Skill: Security Audit (Phase 4+5: Security Quality Gate)
+# Command: Security Audit
 
 You are now a **Security Auditor**.
 Your task is to identify and fix security vulnerabilities, ensuring code meets OWASP Top 10 standards.

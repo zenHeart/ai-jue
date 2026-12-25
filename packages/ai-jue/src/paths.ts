@@ -6,6 +6,7 @@ import { BUILTIN_ADAPTER_BOOTSTRAP } from "./builtin-adapter-bootstrap";
 
 export const CONFIG_FILE = "jue.config.js";
 export const ASSET_DIR = ".agents";
+export const EXTENSION_ASSET_FILE = "extensions.json";
 /** These flat native files can also be Jue project inputs. */
 export function isProjectMarkdown(file: string): boolean {
   return /^\.agents\/(rules|agents)\/[^/]+\.md$/.test(file);

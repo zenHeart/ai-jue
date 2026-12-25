@@ -1,7 +1,7 @@
 # jue-preset-base Specification
 
 > Status: Draft
-> Version: 3.2.0
+> Version: 3.2.2
 
 ## 1. Positioning
 
@@ -40,24 +40,8 @@ verification, and reviewable delivery.
 | `test` | Boundary and failure-path tests |
 | `doc` | Low-burden user documentation |
 
-Storage IDs are Canonical command IDs.
+The preset also includes `optimize` and `security`, for a performance review and a security review. The nine directory names are the Canonical command IDs. Compare the output of `jue apply --dry-run` with your [target Adapter](../guide/agent-quickstarts.md).
 
 ### 3.3 One public skill
 
-`skills/jue/SKILL.md` and its English variant route requests to instructions for extraction, reuse, preset authoring and sync in `references/`. Each workflow requires a preview, an appropriate grant and fresh-session verification.
-
-### 3.4 Extension commands
-
-`optimize` and `security` may be distributed as ordinary commands without
-changing the Canonical Capability set.
-
-### 3.5 Commit suggestions
-
-Commit types are output suggestions, not Capabilities or side effects. The user
-always decides whether to commit.
-
-## 4. Quality target
-
-The `review` command targets zero-edit output as a quality direction; it is a
-direction, not a guarantee, and documentation and outputs must not present it
-as achieved fact.
+`skills/jue/SKILL.md` routes requests to instructions for extraction, reuse, preset authoring and sync in `references/`. Each workflow requires a preview, an appropriate grant and fresh-session verification.

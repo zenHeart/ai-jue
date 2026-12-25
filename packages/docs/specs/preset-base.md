@@ -1,7 +1,7 @@
 # jue-preset-base 规范
 
 > 状态：Draft
-> 版本：3.2.0
+> 版本：3.2.2
 
 ## 1. 定位
 
@@ -38,22 +38,8 @@ Command 元数据写入 prompt frontmatter，Skill 元数据写入 `SKILL.md` fr
 | `test` | 边界与失败路径测试 |
 | `doc` | 面向用户的低负担文档 |
 
-存储 ID 就是 Canonical command ID。
+基础预设还包含性能优化命令 `optimize` 和安全检查命令 `security`。九个目录名就是 Canonical 命令 ID。通过 `jue apply --dry-run` 预览产物，再[按目标 Agent 核对](../guide/agent-quickstarts.md)。
 
 ### 3.3 一个公开技能
 
-`skills/jue/SKILL.md` 与英文版本按意图加载 `references/` 中的提取、复用、预设编写和同步步骤。每个流程都要先预览、确认范围并在新会话验证。
-
-### 3.4 扩展 Command
-
-`optimize` 和 `security` 可以作为普通 command 分发，但不改变 Canonical 类型。
-
-### 3.5 Commit 建议
-
-Commit type 只是 command 输出建议，不是 Capability 或执行副作用。是否提交始终由
-用户决定。
-
-## 4. 质量目标
-
-`review` 命令以评审零修改为质量方向；它是方向，不是保证，文档和输出不得把
-它描述为已达成事实。
+`skills/jue/SKILL.md` 按意图加载 `references/` 中的提取、复用、预设编写和同步步骤。每个流程都要先预览、确认范围并在新会话验证。

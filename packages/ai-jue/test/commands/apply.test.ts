@@ -740,6 +740,80 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
     }
   });
 
+  it("uses only the host installation policy, independently of maintainer identity", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-policy-"));
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      const neutral = "ai-jue-adapter-neutral";
+      const official = "ai-jue-adapter-codex";
+      let installed = false;
+      const spawnMock = vi.fn(() => {
+        installed = true;
+        return { status: 0 } as any;
+      });
+      const runtime = {
+        autoInstallPackages: new Set([neutral]),
+        spawnSync: spawnMock as any,
+        canResolve: (name: string) => name === neutral && installed,
+      };
+      expect(await ensureAdaptersInstalled([neutral, official], false, runtime)).toEqual([]);
+      expect(spawnMock).not.toHaveBeenCalled();
+      expect(await ensureAdaptersInstalled([neutral, official], true, runtime)).toEqual([neutral]);
+      expect(spawnMock).toHaveBeenCalledTimes(1);
+      expect(spawnMock).toHaveBeenCalledWith(
+        "npm", ["install", "-D", "--ignore-scripts", neutral], expect.any(Object),
+      );
+      spawnMock.mockClear();
+      expect(await ensureAdaptersInstalled([official], true, {
+        ...runtime, autoInstallPackages: new Set<string>(),
+      })).toEqual([]);
+      expect(spawnMock).not.toHaveBeenCalled();
+      expect(await runAdapterList([neutral], { extensions: [official] }, root, {}, runtime)).toBe(1);
+      expect(spawnMock).not.toHaveBeenCalled();
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("discovers missing Adapters from the selected host composition, including an empty one", async () => {
+    const root = createTempProject("jue-apply-composition-");
+    const previous = process.cwd();
+    const home = path.join(root, "home");
+    const neutral = "ai-jue-adapter-neutral";
+    const official = "ai-jue-adapter-claude";
+    const spawnMock = vi.fn(() => ({ status: 1 }) as any);
+    const runtime = {
+      userHome: home,
+      autoInstallPackages: new Set([neutral, official]),
+      spawnSync: spawnMock,
+      canResolve: () => false,
+      composition: [{
+        packageName: neutral, autoInstall: false, inventoryId: "neutral",
+        aliases: [], discovery: [".neutral"], inventoryDiscovery: [".neutral"], skillRoots: [],
+      }],
+    };
+    try {
+      fs.mkdirSync(home);
+      fs.mkdirSync(path.join(root, ".claude"));
+      fs.mkdirSync(path.join(root, ".neutral"));
+      fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports = {};");
+      process.chdir(root);
+      await handler({ all: true } as any, runtime);
+      expect(spawnMock).toHaveBeenCalledTimes(1);
+      expect(spawnMock).toHaveBeenCalledWith(
+        "npm", ["install", "-D", "--ignore-scripts", neutral], expect.any(Object),
+      );
+      spawnMock.mockClear();
+      await handler({ all: true } as any, { ...runtime, composition: [] });
+      expect(spawnMock).not.toHaveBeenCalled();
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("blocks real auto-install when the test guard is active", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-guard-"));
     const binDir = fs.mkdtempSync(path.join(os.tmpdir(), "jue-autoinstall-guard-bin-"));

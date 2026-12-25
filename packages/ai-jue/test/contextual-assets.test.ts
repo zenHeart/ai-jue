@@ -213,6 +213,27 @@ describe("runtime separation", () => {
 });
 
 describe("local discovery", () => {
+  it("honors a replacement inventory composition without importing adapters", () => {
+    const profiles = [{
+      inventoryId: "neutral",
+      aliases: ["neutral-client"],
+      inventoryDiscovery: [".neutral"],
+      skillRoots: [{ project: ".neutral/skills", user: ".neutral/skills" }],
+    }];
+    write(path.join(project, ".neutral/skills/fixture/SKILL.md"), "neutral");
+    write(path.join(project, ".grok/skills/excluded/SKILL.md"), "excluded");
+    write(path.join(home, ".claude/skills/excluded/SKILL.md"), "excluded");
+    const report = discoverAssets(project, home, {}, "neutral-client", false, profiles);
+    expect(report).toMatchObject({
+      active: "neutral", project: ["neutral"], user: [],
+      skills: [{ name: "fixture", locations: [".neutral/skills"] }],
+    });
+    expect(report.skills).toHaveLength(1);
+    expect(activeAgent(["neutral"], { CODEX_THREAD_ID: "1" }, undefined, profiles)).toBe("neutral");
+    expect(() => activeAgent([], {}, "grok", profiles)).toThrow("Unknown built-in Agent");
+    expect(discoverAssets(project, home, {}, undefined, false, []).skills).toEqual([]);
+  });
+
   it("applies Grok skills with attachments without copying project instructions", () => {
     write(path.join(project, "AGENTS.md"), "project instructions");
     write(path.join(project, ".agents/skills/review/SKILL.md"), "---\nname: review\ndescription: Read the attached checklist\n---\nRead references/check.md");
@@ -284,6 +305,13 @@ describe("local discovery", () => {
     expect(JSON.parse(report).compatibility).not.toContain(active);
     expect(fs.existsSync(path.join(project, "executed"))).toBe(false);
     expect(() => activeAgent([], {}, "unknown")).toThrow("Unknown built-in Agent");
+  });
+  it("recognizes inventory-only markers without opening their contents", () => {
+    write(path.join(home, ".claude.json"), "PRIVATE");
+    const report = discoverAssets(project, home, {});
+    expect(report.active).toBeUndefined();
+    expect(report.compatibility).toEqual(["claude"]);
+    expect(JSON.stringify(report)).not.toContain("PRIVATE");
   });
   it("distinguishes environment from installation and never evaluates project config", () => {
     write(path.join(project, "jue.config.js"), 'throw Error("unexpected execution")');

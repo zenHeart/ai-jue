@@ -39,7 +39,7 @@ In Grok Build ask it to use the `jue` skill. Run `grok inspect --json` locally t
 | [Compose](./presets.md) | Add a project check to our team preset. Keep its checklist. | Local instructions and shared files |
 | [Sync](./cross-device-sync.md) | Take review to my second computer. Show me what I would share first. | Private repository, revision and scope |
 
-This table starts with the most common skill workflow. The same preview, apply and read-back path covers the other capabilities:
+Choose the capability that fits the content. Preview the changes, apply them and verify the result in the target Agent.
 
 | Reuse problem | Capability to choose | Check first |
 | --- | --- | --- |
@@ -77,6 +77,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 In an existing npm project install the base preset alone. Review the plan and remove `--dry-run` to apply.
 
 ```bash
-npm install -D jue-preset-base@3.2.0
+npm install -D jue-preset-base@3.2.2
 npx jue apply --base-skills --adapter codex --dry-run
 ```

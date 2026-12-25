@@ -4,9 +4,8 @@ import { planAssetReceipts } from "./selected-skills";
 import pc from "picocolors";
 import os from "os";
 import path from "path";
-import { stripVTControlCharacters } from "node:util";
+import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import {
-  applyExecution,
   applyExecutionBatch,
   assertConfirmation,
   checkExecution,
@@ -16,6 +15,7 @@ import {
   type ArtifactResult,
   CANONICAL_CAPABILITY_TYPES,
   type CanonicalCapabilityType,
+  type ExtensionCapabilityType,
   type CanonicalDocument,
   type CapabilitySupportLevel,
   type Confirmation,
@@ -32,7 +32,6 @@ import {
   resolveArtifactKind,
   resolveApplyPluginManifest,
   resolveTargetSelection,
-  shortAdapterName,
   UnsupportedArtifactKindError,
 } from "./artifact-kind";
 import { MergedConfig } from "./config";
@@ -40,7 +39,7 @@ import { logger } from "./logger";
 import { t } from "./i18n";
 import { PROJECT_INSTRUCTIONS, RESOLVED_EXTENSION_CAPABILITIES } from "./resolver";
 import { adapterPackageName, resolveAdapterAlias } from "./adapter-discovery";
-import { loadAdapterSelection } from "./extension-loader";
+import { bindSelectedAdapterConversions, loadAdapterSelection } from "./extension-loader";
 import {
   assertAdapterSupportsScope,
   resolveApplyScope,
@@ -66,6 +65,8 @@ export interface RunCoreAdapterOptions {
   /** Skip unsupported Capability subsets instead of failing the target. */
   skipUnsupported?: boolean;
   registry?: CapabilityRegistry;
+  /** Trusted selection used for context-specific conversion binding. */
+  adapterSelection?: string;
 }
 
 const EXIT_CODE_BY_STATUS: Record<ExecutionStatus, number> = {
@@ -79,7 +80,7 @@ const EXIT_CODE_BY_STATUS: Record<ExecutionStatus, number> = {
 
 export interface CapabilityDegradationWarning {
   target: string;
-  capability: CanonicalCapabilityType;
+  capability: CanonicalCapabilityType | ExtensionCapabilityType;
   level: Exclude<CapabilitySupportLevel, "supported">;
   count: number;
 }
@@ -141,6 +142,16 @@ export function collectCapabilityWarnings(
       });
     }
   }
+  for (const [namespace, values] of Object.entries(canonical.extensions ?? {})) {
+    for (const name of Object.keys(values)) {
+      const capability: ExtensionCapabilityType = `${namespace}/${name}`;
+      if (!Object.prototype.hasOwnProperty.call(adapter.capabilities, capability)) continue;
+      const level = adapter.capabilities[capability];
+      if (level === "degraded" || level === "unsupported") {
+        warnings.push({ target: adapter.id, capability, level, count: 1 });
+      }
+    }
+  }
   return warnings;
 }
 
@@ -182,8 +193,19 @@ function withoutUnsupportedCapabilities(
   );
   if (skipped.size === 0) return canonical;
   const projected = { ...canonical };
-  for (const capability of skipped) {
-    delete projected[capability];
+  for (const capability of CANONICAL_CAPABILITY_TYPES) {
+    if (skipped.has(capability)) delete projected[capability];
+  }
+  if (canonical.extensions) {
+    const extensions = Object.fromEntries(
+      Object.entries(canonical.extensions).map(([namespace, values]) => [
+        namespace,
+        Object.fromEntries(Object.entries(values).filter(([name]) =>
+          !skipped.has(`${namespace}/${name}`))),
+      ]).filter(([, values]) => Object.keys(values).length > 0),
+    );
+    if (Object.keys(extensions).length) projected.extensions = extensions;
+    else delete projected.extensions;
   }
   return projected;
 }
@@ -349,6 +371,7 @@ export interface PreparedCoreAdapter {
   changes: ArtifactChange[];
   planReceipts?: (preview: boolean) => ReturnType<typeof planAssetReceipts>;
   capabilityWarnings: CapabilityDegradationWarning[];
+  extensionValues?: CanonicalDocument["extensions"];
   confirmContext: ConfirmContext;
 }
 
@@ -370,11 +393,10 @@ export function resolveAdapterWriteContext(
   options: RunCoreAdapterOptions,
 ): ResolvedAdapterWriteContext {
   const adapterName = adapter.id;
-  const short = shortAdapterName(adapterName);
   const configKey = adapterConfigKey(adapterName, adapter.metadata);
   const targetSelection = resolveTargetSelection(config, adapterName, adapter.metadata);
   const scope = resolveApplyScope(options.scope, targetSelection?.scope);
-  assertAdapterSupportsScope(short, adapter.supportedScopes, scope);
+  assertAdapterSupportsScope(adapterName, adapter.supportedScopes, scope);
   const artifactRoot = options.artifactRoot !== undefined
     ? path.resolve(options.artifactRoot)
     : resolveArtifactRoot(scope, outputDir, options.userHome ?? os.homedir());
@@ -386,10 +408,10 @@ export function resolveAdapterWriteContext(
   });
   if (scope === "user" && !["project", "workspace"].includes(artifactKind)) {
     throw new UnsupportedArtifactKindError(
-      short,
+      adapterName,
       artifactKind,
       ["project", "workspace"],
-      `Adapter "${short}" cannot apply artifact kind "${artifactKind}" in user scope. ` +
+      `Adapter "${adapterName}" cannot apply artifact kind "${artifactKind}" in user scope. ` +
         "User scope supports only native project/workspace artifacts.",
     );
   }
@@ -397,7 +419,7 @@ export function resolveAdapterWriteContext(
   const toolsConfig = (config as Record<string, any>)?.tools?.[configKey];
   const pluginManifest = resolveApplyPluginManifest(
     config as Record<string, unknown>,
-    short,
+    adapterName,
     artifactKind,
   );
   const artifactWriter = resolveArtifactWriter(
@@ -446,6 +468,11 @@ export async function prepareCoreAdapter(
     options,
   );
 
+  if (options.registry && options.adapterSelection) {
+    adapter = bindSelectedAdapterConversions(adapter, options.adapterSelection,
+      options.baseDir ?? process.cwd(), writeContext, options.registry, Boolean(options.frozen));
+  }
+
   logger.info(
     pc.dim(
       `adapter=${adapterName} scope=${scope} root=${artifactRoot} artifact=${artifactKind}`,
@@ -478,6 +505,8 @@ export async function prepareCoreAdapter(
   const projectedCanonical = skipUnsupported
     ? withoutUnsupportedCapabilities(canonical, capabilityWarnings)
     : canonical;
+  // A writer may consume or normalize its input in place. Keep the requested values independent.
+  const requestedExtensions = structuredClone(projectedCanonical.extensions);
   const changes = await adapter.write(projectedCanonical, skipUnsupported ? { ...writeContext, skipUnsupported } : writeContext);
   // A target may fold other capabilities into the source instructions.
   // Reject that feedback before creating receipts or applying any target.
@@ -502,8 +531,43 @@ export async function prepareCoreAdapter(
     changes,
     planReceipts,
     capabilityWarnings,
+    extensionValues: requestedExtensions,
     confirmContext: { artifactRoot, scope, artifactKind },
   };
+}
+
+/**
+ * A successful write or empty plan alone does not establish convergence for an
+ * Extension capability: a target can silently ignore a value it cannot convert.
+ * Verify only the requested entries through the existing Canonical read contract.
+ */
+async function checkExtensionReadback(prepared: PreparedCoreAdapter): Promise<boolean> {
+  const requested = Object.entries(prepared.extensionValues ?? {}).flatMap(([namespace, values]) =>
+    Object.entries(values).map(([name, value]) => ({ namespace, name, value })),
+  );
+  if (!requested.length) return true;
+
+  let mismatched: typeof requested;
+  try {
+    const observed = await prepared.adapter.read(prepared.confirmContext);
+    mismatched = requested.filter(({ namespace, name, value }) => {
+      const actual = observed.extensions?.[namespace];
+      return !actual || !Object.prototype.hasOwnProperty.call(actual, name) || !isDeepStrictEqual(actual[name], value);
+    });
+  } catch {
+    // Do not print target data or an arbitrary Extension error containing it.
+    logger.error(pc.red(t("commands.apply.core.extension_check_read_failed", {
+      target: prepared.adapterName,
+      capabilities: requested.map(({ namespace, name }) => `${namespace}/${name}`).join(", "),
+    })));
+    return false;
+  }
+  if (!mismatched.length) return true;
+  logger.error(pc.red(t("commands.apply.core.extension_check_unverified", {
+    target: prepared.adapterName,
+    capabilities: mismatched.map(({ namespace, name }) => `${namespace}/${name}`).join(", "),
+  })));
+  return false;
 }
 
 /**
@@ -522,6 +586,10 @@ export async function runPreparedCoreAdapter(
     if (migration?.backups.length)
       reportPlan(adapterName, checkExecution(migration.root, migration.backups, migration.options));
     const result = checkExecution(artifactRoot, [...changes, ...(migration?.removals ?? [])], { expectedScope: scope });
+    if (options.check && result.status === "no-change" && !(await checkExtensionReadback(prepared))) {
+      process.exitCode = 1;
+      return 1;
+    }
     reportPlan(adapterName, result);
     // A preview alone is informational. An explicit check must still report drift.
     if (!options.check) {
@@ -537,10 +605,7 @@ export async function runPreparedCoreAdapter(
     return exitCode;
   }
 
-  const result =
-    appliedResult ?? (prepared.planReceipts
-      ? executePrepared([prepared])[0]
-      : applyExecution(artifactRoot, changes, { expectedScope: scope }));
+  const result = appliedResult ?? (await executePrepared([prepared]))[0];
   reportPlan(adapterName, result, result.status === "applied" ? "applied" : "planned");
   if (result.status === "rolled-back") {
     logger.error(
@@ -581,7 +646,7 @@ function checkSharedInstructions(plans: PreparedCoreAdapter[]): void {
 
 /** Validate the same physical paths for previews, checks and writes. Keep each
  * target's original changes for its own read-only report. */
-export function executePrepared(plans: PreparedCoreAdapter[], readOnly = false): ExecutionResult[] {
+export async function executePrepared(plans: PreparedCoreAdapter[], readOnly = false): Promise<ExecutionResult[]> {
   checkSharedInstructions(plans);
   const seen = new Map<string, ArtifactChange>();
   const unique = (root: string, changes: ArtifactChange[]) => changes.filter(change => {
@@ -613,7 +678,18 @@ export function executePrepared(plans: PreparedCoreAdapter[], readOnly = false):
     }
     entries.push({ ...receipt, changes: unique(receipt.root, receipt.changes) });
   }
-  const batch = applyExecutionBatch([...backups, ...entries]);
+  const batch = await applyExecutionBatch([...backups, ...entries], async () => {
+    // Keep all snapshots, including receipt writes, until every target has
+    // demonstrated Canonical convergence. This is not native confirmation.
+    for (const plan of plans) {
+      if (!(await checkExtensionReadback(plan))) {
+        throw new Error("Extension capability readback failed");
+      }
+    }
+  });
+  if (batch.length && batch.every(result => result.status === "rolled-back")) {
+    return batch.slice(backups.length, backups.length + plans.length);
+  }
   for (const [index, backup] of backups.entries()) {
     if (!["applied", "no-change"].includes(batch[index].status))
       throw new Error("Could not back up the starter. Review " + backup.root);

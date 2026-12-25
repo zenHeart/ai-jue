@@ -41,6 +41,9 @@ const env = {
   HOME: home,
   USERPROFILE: home,
   npm_config_registry: "https://registry.npmjs.org",
+  npm_config_fetch_timeout: "20000",
+  npm_config_fetch_retry_mintimeout: "1500",
+  npm_config_fetch_retry_maxtimeout: "4000",
   npm_config_userconfig: path.join(home, ".npmrc"),
   // Offline runs need the caller's pre-populated cache. Online installs start clean.
   npm_config_cache: process.env.npm_config_offline === "true"
@@ -48,12 +51,16 @@ const env = {
     : path.join(home, ".npm"),
 };
 
+// npm can keep retrying after SIGTERM, leaving execFileSync blocked beyond its timeout.
+// Only run script-free installs in this disposable project with this deadline.
+const installOptions = { cwd: project, env, timeout: 120000, killSignal: "SIGKILL", stdio: "inherit" };
+
 function install(...dependencies) {
   execFileSync("npm", ["install", "-D", "--ignore-scripts", "--no-fund", "--no-audit", ...dependencies],
-    { cwd: project, env, timeout: 120000, stdio: "inherit" });
+    installOptions);
 }
 
-function jue(page, command, cwd = project, expected = 0) {
+function jue(page, command, cwd = project, expected = 0, diagnostic) {
   if (page) assert.ok(page.split("\n").includes("npx jue " + command), command);
   const bin = path.join(project, "node_modules/ai-jue/dist/cli.js");
   const result = spawnSync(process.execPath, [bin, ...command.split(" ")], {
@@ -61,6 +68,7 @@ function jue(page, command, cwd = project, expected = 0) {
   });
   if (result.error) throw result.error;
   assert.equal(result.status, expected, command + "\n" + result.stdout + result.stderr);
+  if (diagnostic) assert.match(result.stdout + result.stderr, diagnostic, command);
   if (command === "inspect --diagnostics") return result.stdout + result.stderr;
   return result.stdout.trim();
 }
@@ -295,6 +303,23 @@ function verifyExtension() {
   jue(null, command + " --check", root);
   jue(null, command + " --check --dry-run", root);
   assert.deepEqual(JSON.parse(read(output)), { keep: true, features: { neutral: { badge: "sample" } } });
+  // An installed external type must not be silently treated as converged by
+  // an existing Adapter that does not convert it. Check is strictly read-only.
+  configure(["neutral-extension", "ai-jue-adapter-codex"]);
+  put(path.join(root, "source/badge.txt"), "changed");
+  const beforeCheck = fs.readdirSync(root).sort();
+  const beforeOutput = read(output);
+  const beforeConfig = read(configFile);
+  for (const suffix of [" --check", " --check --dry-run"]) {
+    jue(null, "apply --adapter codex" + suffix, root, 1, /neutral\/badge/);
+    assert.deepEqual(fs.readdirSync(root).sort(), beforeCheck);
+    assert.equal(read(output), beforeOutput);
+    assert.equal(read(configFile), beforeConfig);
+    assert.equal(read(path.join(root, "source/badge.txt")), "changed");
+  }
+  configure(["neutral-extension"]);
+  put(path.join(root, "source/badge.txt"), "sample");
+  jue(null, command + " --check", root);
   const inspect = "inspect --extension neutral-extension --adapter fixture --fixtures fixtures";
   put(path.join(root, "fixtures/valid/neutral.json"), read(output));
   assert.deepEqual(JSON.parse(jue(null, inspect, root)), [{ name: "valid", ok: true }]);
@@ -368,7 +393,7 @@ async function verifyGuides() {
   }));
   put(path.join(portable, "capabilities/evidence/prompt.md"), "Keep the bundled evidence marker.");
   install(...dependencies, "../team", packExtension(), packDirectory(portable));
-  execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], {cwd: project, env, stdio: "inherit"});
+  execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], installOptions);
   for (const name of names) {
     const installed = JSON.parse(read(path.join(project, "node_modules", name, "package.json")));
     const expected = JSON.parse(read(path.join(docs, "..", name, "package.json")));

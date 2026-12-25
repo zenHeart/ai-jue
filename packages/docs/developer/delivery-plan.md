@@ -56,6 +56,8 @@ node node_modules/vitest/vitest.mjs run packages/ai-jue/test/contextual-assets.t
 
 在仓库根运行以下命令。在候选包测试的 `Candidate archives` 输出中查看本次打包的工作区。脚本在临时项目安装这些归档，再执行 `npm ci`。核对每个包都有一行 `Verified 包名@版本`。两种语言的教程必须包含相同的操作。同步测试使用本地 Git 和三个独立用户目录。第一个发布新附件，第二个保留冲突的本地编辑，第三个在获取失败后重新接收。恢复后核对两个目标目录的附件。下方参数还会验证超时恢复和读取范围。
 
+临时项目中的在线安装和 `npm ci` 各有 120 秒时限。超时会终止该步骤并使门禁失败。检查 npm registry 的连通性后，重新运行完整门禁。
+
 ```bash
 npm ci
 npm run build
@@ -66,7 +68,7 @@ node scripts/smoke-personal-sync.js --timeout --scale
 npm run docs:build
 ```
 
-先确认使用隔离测试账户。macOS 和 Linux 可加 `--native` 检查新进程的技能列表。Windows 将同步测试与系统用户目录下的清单检查分开执行。目录要求和附件读回步骤见[原生验收手册](claude-code-execution.md)。
+在已有账户运行 `node scripts/smoke-personal-sync.js --native`，单独记录原生清单结果。常规 CI 的 `--timeout --scale` 验证超时恢复和读取范围。实际模型调用还需核对附件标记，见[原生验收手册](claude-code-execution.md)。
 
 ## 正式包与三机验收
 
@@ -75,7 +77,7 @@ npm run docs:build
 Pages 与发布工作流并行启动。Pages 为发布前检查和 npm 传播合计预留约 20 分钟，发布后的独立验证等待约 10 分钟。每个版本都要出现在安装元数据中，且对应的压缩包可下载。若 Pages 等待超时，保留现有站点。核对待部署提交和安装包后，仅重跑失败的任务。
 
 1. 发布工作流完成上传后，独立任务用 `node scripts/smoke-published-guides.js` 按各工作区的 `package.json` 版本从 npm 安装。对照 `Registry packages` 清单检查每个包的 `Verified` 记录，再确认双语教程操作通过。失败时先检查包可见性与日志，重跑验证任务。另行核对摘要和来源证明。
-2. 在 macOS、Windows、Linux 的隔离账户按首页提示安装两次，换目录发现技能。Windows 分别记录原生 Shell 和受限工具的结果。
+2. 在 macOS、Windows、Linux 的隔离目录按首页提示安装两次，换目录发现技能。Windows 分别记录原生 Shell 和受限工具的结果。
 3. 从项目晋升一项技能到个人空间。仅发布获授权的资产，另一台设备接收后再收录到项目。验证同名、附件差异和本地编辑。
 4. 启用三端原生调度，发布带随机标记的新附件。只等后台接收。分别用 Codex 和 Claude Code 新会话调用，六个返回值逐字匹配。
 5. 停用并核对调度，检查未发布修改。还原入口及环境，清理本轮临时授权和测试资源，保留脱敏结果。

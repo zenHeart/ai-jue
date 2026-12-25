@@ -3,7 +3,9 @@ import type { ArtifactChange, ArtifactResult, Confirmation } from './artifact-ch
 import type { CanonicalDocument } from './canonical-document';
 import {
   assertCapabilityRegistration,
+  isExtensionCapabilityType,
   type CapabilityRegistration,
+  type ExtensionCapabilityType,
 } from './capability-registry';
 import {
   CANONICAL_CAPABILITY_TYPES,
@@ -16,7 +18,11 @@ export type CapabilitySupportLevel = 'supported' | 'degraded' | 'unsupported';
 
 export type ApplyScope = 'project' | 'user';
 
-export type CapabilitySupport = Record<CanonicalCapabilityType, CapabilitySupportLevel>;
+/** Legacy atomic support plus optional declarations for registered Extension types.
+ * An omitted Extension type is unknown, not implicitly supported or unsupported.
+ */
+export type CapabilitySupport = Record<CanonicalCapabilityType, CapabilitySupportLevel> &
+  Partial<Record<ExtensionCapabilityType, CapabilitySupportLevel>>;
 
 /**
  * Target-facing Artifact kind metadata owned by an Adapter.
@@ -36,6 +42,8 @@ export interface AdapterMetadata {
   artifacts: readonly AdapterArtifactMetadata[];
   defaultArtifact: string;
   discovery?: readonly string[];
+  /** Optional markers for read-only inventory, independent of automatic apply selection. */
+  inventoryDiscovery?: readonly string[];
   /** The project layout reads root AGENTS.md directly, including its unmanaged text. */
   readsProjectInstructions?: boolean;
   /** Relative skill roots for metadata-only inventory. Categorized roots nest one extra level. */
@@ -133,10 +141,28 @@ export interface Adapter {
   confirm(results: ArtifactResult[], context: ConfirmContext): Promise<Confirmation>;
 }
 
+/** Additive conversion for a namespaced capability on an existing Adapter.
+ * Exact versions and one scope/artifact pair are deliberate initial constraints.
+ * Conversion implementations return plans; they do not write target files.
+ */
+export interface AdapterConversion {
+  type: ExtensionCapabilityType;
+  capabilityVersion: string;
+  adapterPackage: string;
+  adapterVersion: string;
+  adapterId: string;
+  scope: ApplyScope;
+  artifactKind: string;
+  read(context: ArtifactTargetContext): Promise<unknown | undefined>;
+  write(value: unknown, context: ArtifactTargetContext): Promise<ArtifactChange[]>;
+}
+
 export interface ExtensionDefinition {
   adapters: Adapter[];
   /** Capability types contributed by this trusted Extension. */
   capabilities?: readonly CapabilityRegistration[];
+  /** Additive conversions use the same trusted Extension entry. */
+  conversions?: readonly AdapterConversion[];
 }
 
 const CAPABILITY_SUPPORT_LEVELS = new Set<CapabilitySupportLevel>(['supported', 'degraded', 'unsupported']);
@@ -154,6 +180,12 @@ function assertCapabilitySupport(value: unknown): asserts value is CapabilitySup
       throw new Error(
         `Adapter.capabilities.${capabilityType} must be one of: ${[...CAPABILITY_SUPPORT_LEVELS].join(', ')}`,
       );
+    }
+  }
+  for (const [type, level] of Object.entries(support)) {
+    if (!isExtensionCapabilityType(type)) continue;
+    if (typeof level !== 'string' || !CAPABILITY_SUPPORT_LEVELS.has(level as CapabilitySupportLevel)) {
+      throw new Error(`Adapter.capabilities.${type} must be one of: ${[...CAPABILITY_SUPPORT_LEVELS].join(', ')}`);
     }
   }
 }
@@ -315,8 +347,26 @@ export function assertExtensionDefinition(value: unknown): asserts value is Exte
       seenTypes.add(capability.type);
     }
   }
-  if (definition.adapters.length === 0 && (!Array.isArray(definition.capabilities) || definition.capabilities.length === 0)) {
-    throw new Error('Extension.adapters must be a non-empty array unless capabilities are declared');
+  if (definition.conversions !== undefined) {
+    if (!Array.isArray(definition.conversions)) throw new Error('Extension.conversions must be an array');
+    for (const conversion of definition.conversions) {
+      if (!conversion || typeof conversion !== 'object' || !isExtensionCapabilityType(conversion.type)) {
+        throw new Error('Extension conversion requires a namespaced capability type');
+      }
+      for (const field of ['capabilityVersion', 'adapterPackage', 'adapterVersion', 'adapterId', 'artifactKind']) {
+        if (typeof conversion[field] !== 'string' || !conversion[field].trim()) {
+          throw new Error('Extension conversion requires ' + field);
+        }
+      }
+      if (!APPLY_SCOPES.has(conversion.scope) || typeof conversion.read !== 'function' ||
+          typeof conversion.write !== 'function') {
+        throw new Error('Extension conversion requires scope and bidirectional read/write methods');
+      }
+    }
+  }
+  if (definition.adapters.length === 0 && (!Array.isArray(definition.capabilities) || definition.capabilities.length === 0)
+      && (!Array.isArray(definition.conversions) || definition.conversions.length === 0)) {
+    throw new Error('Extension.adapters must be a non-empty array unless capabilities are declared or conversions are declared');
   }
 }
 

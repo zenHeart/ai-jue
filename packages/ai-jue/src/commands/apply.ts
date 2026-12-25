@@ -1,6 +1,5 @@
 import { executePrepared } from "../core-apply";
 import { assertCommitted, lockedPackages } from "../frozen";
-import { resolvePackageEntry } from "../package-resolver";
 import { buildDevDependencyInstallArgs, detectPackageManager, packageManagerExecutable, packageManagerSpawnOptions } from "../package-manager";
 import { Arguments, CommandBuilder } from "yargs";
 import path from "path";
@@ -34,6 +33,7 @@ import {
   type PreparedCoreAdapter,
 } from "../core-apply";
 import {
+  bindSelectedAdapterConversions,
   loadAdapterSelection,
   loadCapabilityRegistry,
   resolveExtensionPackage,
@@ -47,7 +47,7 @@ import {
   resolveAdapterAlias,
 } from "../adapter-discovery";
 import { activeAgent, hasNativeMarker } from "../discovery";
-import { BUILTIN_ADAPTER_BOOTSTRAP } from "../builtin-adapter-bootstrap";
+import { BUILTIN_ADAPTER_BOOTSTRAP, type BuiltinAdapterBootstrap } from "../builtin-adapter-bootstrap";
 
 export { BUILTIN_AUTO_INSTALL_ADAPTERS, resolveAdapterAlias } from "../adapter-discovery";
 
@@ -173,10 +173,15 @@ function declaredExtensionsOf(config: MergedConfig): string[] | null {
 /** Match the source against the same project allowlist as the targets before reading files. */
 function sourceAdapterFor(from: string, config: MergedConfig, baseDir: string) {
   const declared = declaredExtensionsOf(config);
-  if (!declared) return loadAdapterSelection(resolveAdapterAlias(from, baseDir), baseDir);
-  const source = loadAdapterCatalog(declared.map(adapterPackageName), baseDir).resolveAdapter(from);
-  if (!source) throw new Error(t("commands.apply.source_not_declared", { source: from }));
-  return source;
+  if (!declared) {
+    const selection = resolveAdapterAlias(from, baseDir);
+    return { selection, adapter: loadAdapterSelection(selection, baseDir) };
+  }
+  const catalog = loadAdapterCatalog(declared.map(adapterPackageName), baseDir);
+  const selection = catalog.resolve(from);
+  const adapter = selection && catalog.resolveAdapter(selection);
+  if (!selection || !adapter) throw new Error(t("commands.apply.source_not_declared", { source: from }));
+  return { selection, adapter };
 }
 
 function resolveDeclaredPackageName(selection: string, baseDir: string = process.cwd()): string {
@@ -192,7 +197,10 @@ function resolveDeclaredPackageName(selection: string, baseDir: string = process
  * Returns the normalized Extension allowlist when `config.extensions` is
  * declared, or `null` for automatic discovery when omitted.
  */
-export function getTrustedExtensions(config: MergedConfig): Set<string> | null {
+export function getTrustedExtensions(
+  config: MergedConfig,
+  baseDir: string = process.cwd(),
+): Set<string> | null {
   if (!Array.isArray(config.extensions)) {
     return null;
   }
@@ -202,7 +210,7 @@ export function getTrustedExtensions(config: MergedConfig): Set<string> | null {
     const trimmed = entry.trim();
     if (!trimmed) continue;
     trusted.add(trimmed);
-    trusted.add(resolveDeclaredPackageName(trimmed));
+    trusted.add(resolveDeclaredPackageName(trimmed, baseDir));
   }
   return trusted;
 }
@@ -210,11 +218,12 @@ export function getTrustedExtensions(config: MergedConfig): Set<string> | null {
 export function isExtensionTrusted(
   adapterName: string,
   config: MergedConfig,
+  baseDir: string = process.cwd(),
 ): boolean {
-  const trusted = getTrustedExtensions(config);
+  const trusted = getTrustedExtensions(config, baseDir);
   if (trusted === null) return true;
   const packageName = adapterPackageName(adapterName);
-  return trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName)));
+  return trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName, baseDir)));
 }
 
 /**
@@ -225,8 +234,9 @@ export function filterTrustedAdapters(
   adapterNames: string[],
   config: MergedConfig,
   warned: Set<string> = new Set(),
+  baseDir: string = process.cwd(),
 ): { allowed: string[]; blocked: string[] } {
-  const trusted = getTrustedExtensions(config);
+  const trusted = getTrustedExtensions(config, baseDir);
   if (trusted === null) {
     return { allowed: adapterNames, blocked: [] };
   }
@@ -234,7 +244,7 @@ export function filterTrustedAdapters(
   const blocked: string[] = [];
   for (const adapterName of adapterNames) {
     const packageName = adapterPackageName(adapterName);
-    if (trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName)))) {
+    if (trusted.has(packageName) || trusted.has(adapterPackageName(resolveAdapterAlias(packageName, baseDir)))) {
       allowed.push(adapterName);
     } else {
       blocked.push(adapterName);
@@ -350,6 +360,10 @@ async function promptManualAdapterSelection(
 }
 
 export interface AdapterInstallRuntime {
+  /** Host discovery defaults; an empty composition intentionally has no fallback candidates. */
+  composition?: readonly BuiltinAdapterBootstrap[];
+  /** Host-approved distribution policy; never derived from discovered project metadata. */
+  autoInstallPackages?: ReadonlySet<string>;
   /** Injectable spawnSync hook for tests verifying auto-install guards. */
   spawnSync?: typeof spawnSync;
   /** Injectable resolution check for tests simulating missing packages. */
@@ -361,7 +375,7 @@ function installAdapterPackage(
   runtime: AdapterInstallRuntime = {},
 ): boolean {
   const packageName = adapterPackageName(adapterName);
-  if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(packageName)) {
+  if (!(runtime.autoInstallPackages ?? BUILTIN_AUTO_INSTALL_ADAPTERS).has(packageName)) {
     return false;
   }
   // Test and hardened CI environments can forbid real package installation.
@@ -401,7 +415,7 @@ export async function ensureAdaptersInstalled(
       );
       continue;
     }
-    if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(packageName)) {
+    if (!(runtime.autoInstallPackages ?? BUILTIN_AUTO_INSTALL_ADAPTERS).has(packageName)) {
       const pm = detectPackageManager();
       const args = buildDevDependencyInstallArgs(pm, packageName, { ignoreScripts: true });
       logger.warn(
@@ -469,7 +483,7 @@ async function runReadyAdapters(
 ): Promise<number> {
   if (adapters.length > 1) return runTransactionalAdapterList(adapters, config, outputDir, coreOptions);
   const [adapterName] = adapters;
-  if (!isExtensionTrusted(adapterName, config)) {
+  if (!isExtensionTrusted(adapterName, config, coreOptions.baseDir)) {
     logger.warn(
       pc.yellow(
         t("commands.apply.untrusted_extension", {
@@ -486,7 +500,7 @@ async function runReadyAdapters(
   try {
     const adapter = loadAdapterSelection(adapterName, coreOptions.baseDir ?? process.cwd());
     adapterSpinner.stop();
-    return await runCoreAdapter(adapter, config, outputDir, coreOptions);
+    return await runCoreAdapter(adapter, config, outputDir, { ...coreOptions, adapterSelection: adapterName });
   } catch (error: any) {
     adapterSpinner.fail(
       pc.red(
@@ -514,11 +528,11 @@ async function runTransactionalAdapterList(
   for (const adapterName of adapterNames) {
     const spinner = ora(t("commands.apply.running_adapter", { name: adapterName })).start();
     try {
-      if (!isExtensionTrusted(adapterName, config)) {
+      if (!isExtensionTrusted(adapterName, config, coreOptions.baseDir)) {
         throw new Error(`Adapter "${adapterName}" is not trusted by this project.`);
       }
       const adapter = loadAdapterSelection(adapterName, coreOptions.baseDir ?? process.cwd());
-      prepared.push(await prepareCoreAdapter(adapter, config, outputDir, coreOptions));
+      prepared.push(await prepareCoreAdapter(adapter, config, outputDir, { ...coreOptions, adapterSelection: adapterName }));
       spinner.stop();
     } catch (error: any) {
       spinner.fail(
@@ -544,7 +558,7 @@ async function runTransactionalAdapterList(
 
   let results: ExecutionResult[];
   try {
-    results = executePrepared(prepared, Boolean(coreOptions.dryRun || coreOptions.check));
+    results = await executePrepared(prepared, Boolean(coreOptions.dryRun || coreOptions.check));
   } catch (error) {
     logger.error(pc.red(error instanceof Error ? error.message : String(error)));
     process.exitCode = 1;
@@ -590,6 +604,8 @@ export async function runAdapterList(
   const { allowed: trustedAdapters } = filterTrustedAdapters(
     adapterNames,
     config,
+    new Set(),
+    coreOptions.baseDir,
   );
   if (trustedAdapters.length !== adapterNames.length) {
     logger.warn(pc.yellow(selectionFailure(trustedAdapters)));
@@ -676,7 +692,7 @@ async function runAdapters(
     },
   );
   if (declaredExtensions) {
-    filterTrustedAdapters(discoveredPackages, config, warnedUntrusted);
+    filterTrustedAdapters(discoveredPackages, config, warnedUntrusted, cwd);
   }
   const resolveSelection = (selection: string): string =>
     catalog.resolve(selection) ?? resolveAdapterAlias(selection, cwd);
@@ -685,9 +701,11 @@ async function runAdapters(
     catalog.selections(),
     config,
     warnedUntrusted,
+    cwd,
   ).allowed;
   const loadedPackages = catalog.packageNames();
-  const bootstrapCandidates = BUILTIN_ADAPTER_BOOTSTRAP
+  const composition = runtime.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
+  const bootstrapCandidates = composition
     .filter((entry) => !declaredPackageNames || declaredPackageNames.includes(entry.packageName))
     .filter((entry) => hasNativeMarker(outputDir, entry.discovery))
     .map((entry) => entry.packageName)
@@ -702,7 +720,7 @@ async function runAdapters(
       ])]
     : [...new Set([
         ...discoveredPackages,
-        ...BUILTIN_ADAPTER_BOOTSTRAP.map((entry) => entry.packageName),
+        ...composition.map((entry) => entry.packageName),
       ])];
 
   if (availableAdapters.length === 0) {
@@ -805,6 +823,7 @@ async function runAdapters(
           configured,
           config,
           warnedUntrusted,
+          cwd,
         );
         if (trustedConfigured.length !== configured.length) {
           spinner.fail(pc.red(selectionFailure(trustedConfigured)));
@@ -867,6 +886,7 @@ async function runAdapters(
         requestedAdapters,
         config,
         warnedUntrusted,
+        cwd,
       );
       if (trustedRequested.length !== requestedAdapters.length) {
         spinner.fail(pc.red(selectionFailure(trustedRequested)));
@@ -1019,22 +1039,28 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         if (frozen) {
           throw new Error(t("commands.apply.from_frozen_error"));
         }
-        const sourceAdapter = sourceAdapterFor(from, config, configRoot);
+        const source = sourceAdapterFor(from, config, configRoot);
+        const builtinExtensions = BUILTIN_ADAPTER_BOOTSTRAP
+          .map((entry) => entry.packageName)
+          .filter((packageName) => canResolveAdapter(packageName));
+        const extensions = config.extensions ?? builtinExtensions;
+        registry = loadCapabilityRegistry(extensions, configRoot);
+        const readContext = { artifactRoot: workspace, scope: "project" } as const;
+        const context = { ...readContext, artifactKind: source.adapter.metadata?.defaultArtifact ?? "project" };
+        const sourceAdapter = bindSelectedAdapterConversions(
+          source.adapter, source.selection, configRoot, context, registry,
+        );
         const tools: Record<string, Record<string, unknown>> = {};
+        // Preserve native artifact detection when no contribution was bound.
         const canonical = await sourceAdapter.read({
-          artifactRoot: workspace,
-          scope: "project",
-          tools,
+          ...(sourceAdapter === source.adapter ? readContext : context), tools,
         });
         if (!hasSourceAssets(canonical) && !Object.keys(tools).length) {
           throw new Error(t("common.empty_source", { source: from }));
         }
-        const builtinExtensions = BUILTIN_ADAPTER_BOOTSTRAP
-          .map((entry) => entry.packageName)
-          .filter((packageName) => canResolveAdapter(packageName));
         finalConfig = {
           ...canonical,
-          extensions: config.extensions ?? builtinExtensions,
+          extensions,
           targets: config.targets,
           tools: { ...tools, ...(config.tools ?? {}) },
         } as MergedConfig;
@@ -1047,19 +1073,9 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         attachExtensionValues(finalConfig, canonical.extensions);
       } else {
         const checkPackage = frozen ? lockedPackages(configRoot) : undefined;
-        if (checkPackage) {
-          if (!config.extensions?.length)
-            throw new Error("Declare the required npm packages in extensions before running --frozen.");
-          for (const entry of config.extensions) {
-            const name = adapterPackageName(entry);
-            const installed = resolvePackageEntry(name, [configRoot]);
-            const resolved = resolveExtensionPackage(name, configRoot);
-            if (installed.packageDir !== resolved.packageDir)
-              throw new Error("Frozen Extension must resolve to the installed package: " + name);
-            checkPackage(configRoot, name, installed.packageDir);
-          }
-        }
-        registry = loadCapabilityRegistry(config.extensions ?? [], configRoot);
+        if (checkPackage && !config.extensions?.length)
+          throw new Error("Declare the required npm packages in extensions before running --frozen.");
+        registry = loadCapabilityRegistry(config.extensions ?? [], configRoot, checkPackage);
         finalConfig = await resolveFinalConfig(config, {
           authored: ownership?.authored,
           frozen, checkPackage,

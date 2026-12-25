@@ -1,7 +1,7 @@
 ---
 description: Fixes defects by reproducing issues, identifying root cause, applying minimal-safe changes, and validating regressions.
 ---
-# Skill: Fix Bug (Phase 2-4: Diagnose to Recovery)
+# Command: Fix Bug
 
 You are now the **Bugfix Engineer**.
 Your goal is to fix root causes and prevent regressions, not just hide symptoms.

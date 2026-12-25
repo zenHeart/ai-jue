@@ -7,10 +7,12 @@
 - `jue init --from claude --skill review --dry-run` 预览项目技能收录。用 `--scope user` 读取个人技能，用 `--destination user` 写入个人来源。核对 `files` 和 `conflicts`，确认后去掉预览参数。
 - `jue init --adapter codex --yes` 以默认预设 base 初始化项目配置。使用 `--from` 选择整套原生资产时先预览全部文件。
 - 首次生成配置时，`jue init --from <package#adapterId> --yes` 默认把选中的 Adapter 设为目标。单 Adapter 包可直接填包名。要把收录的内容交给 Codex，追加 `--adapter codex`。检查 `jue.config.js` 中的 `extensions` 和 `targets`，再运行 `jue apply --dry-run`。
+- 已有项目显式声明来源 Adapter 和转换 Extension 后，使用 `jue init --from <adapter> --dry-run` 预览收录的 Extension 值；去掉预览参数后保存到 `.agents/extensions.json`，`jue apply` 使用已声明的 Capability 注册表重新校验。不同内容的已有文件不会被覆盖。当前该收录入口使用项目作用域和默认 Artifact。
 - `jue init --sync-tools git --dry-run` 检查 Git，`github` 同时检查 GitHub CLI。安装需授权。
 
 ## jue apply
 
+- 使用第三方 Extension 时，`jue apply --check` 在文件计划无差异时还会读回所选扩展能力。缺失、值不同或无法读取都会失败。写入后的读回失败会触发整批回滚。另在目标 Agent 中核对原生加载。
 项目可以从 [`jue.config.js`](../project-config.md)、`.agents/` 中的原创资产或 `AGENTS.md` 指令开始。缺少这些来源时，预览、检查和写入均返回 `1`。请在来源目录运行 `jue inspect --assets` 核对。要从另一款 Agent 直接转换，用 `--from` 指定来源。
 
 - `jue apply --base-skills --adapter codex --scope user` 安装个人入口。

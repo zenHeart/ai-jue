@@ -1,7 +1,8 @@
 import fs from 'fs';
+import path from 'path';
 import { isDeepStrictEqual } from 'node:util';
 import * as yaml from 'js-yaml';
-import { artifactContentBytes, type ArtifactChange } from './artifact-change';
+import { artifactContentBytes, assertArtifactChange, hashArtifactContent, type ArtifactChange } from './artifact-change';
 import {
   AI_JUE_END_TAG,
   AI_JUE_START_TAG,
@@ -130,4 +131,81 @@ export function validateArtifactOwnership(
   return change.ownership === 'managed-block'
     ? validateManagedBlock(change, currentText)
     : validateMergedKeys(absolutePath, change, currentText);
+}
+
+
+/** Combine independently planned writes only when each owns disjoint JSON
+ * top-level keys and proves the same current baseline. Validate each original
+ * plan before combining it so a wider union cannot conceal unowned edits.
+ */
+function composeJsonChanges(root: string, group: ArtifactChange[]): ArtifactChange {
+  const first = group[0];
+  const conflict = () => new Error('Conflicting contributed Artifact changes: ' + first.path);
+  if (!/\.json$/i.test(first.path) || group.some(change =>
+    change.kind === 'delete' || change.kind !== first.kind ||
+    change.ownership !== 'merged-keys' || change.target !== first.target ||
+    change.scope !== first.scope || change.beforeHash !== first.beforeHash ||
+    change.atomicState !== 'planned' || !change.ownedKeys?.length
+  )) throw conflict();
+
+  const absolute = resolvePathWithinRoot(root, first.path, { rejectSymlinks: true });
+  for (const change of group) {
+    if (validateArtifactOwnership(root, change)) throw conflict();
+  }
+  const before = fs.existsSync(absolute) ? fs.readFileSync(absolute) : null;
+  if ((before === null ? null : hashArtifactContent(before)) !== first.beforeHash) throw conflict();
+  const merged = new Map<string, unknown>();
+  const owned = new Map<string, { present: boolean; value: unknown }>();
+  try {
+    const initial: unknown = before === null ? {} : JSON.parse(readText(before, 'Existing Artifact content'));
+    if (!isPlainObject(initial)) throw conflict();
+    for (const [key, value] of Object.entries(initial)) merged.set(key, value);
+    for (const change of group) {
+      const desired: unknown = JSON.parse(readText(artifactContentBytes(change.content!), 'ArtifactChange.content'));
+      if (!isPlainObject(desired)) throw conflict();
+      for (const key of change.ownedKeys!) {
+        if (owned.has(key)) throw conflict();
+        owned.set(key, { present: Object.prototype.hasOwnProperty.call(desired, key), value: desired[key] });
+      }
+    }
+  } catch {
+    throw conflict();
+  }
+  const ownedKeys = [...owned.keys()].sort();
+  for (const key of ownedKeys) {
+    const entry = owned.get(key)!;
+    if (entry.present) merged.set(key, entry.value);
+    else merged.delete(key);
+  }
+  const value = Object.fromEntries(merged);
+  const content = JSON.stringify(value, null, 2);
+  if (!isDeepStrictEqual(value, JSON.parse(content))) throw conflict();
+  const risk = group.some(change => change.risk === 'high') ? 'high'
+    : group.some(change => change.risk === 'medium') ? 'medium' : 'low';
+  return { ...first, ownedKeys, content, afterHash: hashArtifactContent(content), risk,
+    requiresApproval: group.some(change => change.requiresApproval) };
+}
+
+/** Keep the original Adapter plan unchanged except where contributions share
+ * a physical path. The resulting plan still goes through the Core executor.
+ */
+export function composeContributedArtifactChanges(
+  root: string, base: ArtifactChange[], contributed: ArtifactChange[],
+): ArtifactChange[] {
+  if (!contributed.length) return base;
+  const all = [...base, ...contributed];
+  for (const change of all) assertArtifactChange(change);
+  const keyFor = (change: ArtifactChange) => path.resolve(root, change.path);
+  const groups = new Map<string, ArtifactChange[]>();
+  for (const change of contributed) groups.set(keyFor(change), []);
+  for (const change of all) groups.get(keyFor(change))?.push(change);
+  const emitted = new Set<string>();
+  return all.flatMap(change => {
+    const key = keyFor(change);
+    const group = groups.get(key);
+    if (!group) return [change];
+    if (emitted.has(key)) return [];
+    emitted.add(key);
+    return [group.length === 1 ? change : composeJsonChanges(root, group)];
+  });
 }

@@ -29,24 +29,15 @@ export class UnsupportedArtifactKindError extends Error {
   }
 }
 
-/** Short adapter id used in CLI / targets / tools keys. */
-export function shortAdapterName(adapterName: string): string {
-  return adapterName.startsWith("ai-jue-adapter-")
-    ? adapterName.slice("ai-jue-adapter-".length)
-    : adapterName;
-}
-
-/** Config/tools key for a package name or canonical Adapter id. */
+/** Config/tools key from declared metadata or the exact Adapter identity. */
 export function adapterConfigKey(adapterName: string, metadata?: AdapterMetadata): string {
-  return metadata?.configKey ?? shortAdapterName(adapterName);
+  return metadata?.configKey ?? adapterName;
 }
 
 function metadataKeys(adapterName: string, metadata?: AdapterMetadata): string[] {
-  const short = shortAdapterName(adapterName);
   return [...new Set([
     metadata?.configKey,
     ...(metadata?.aliases ?? []),
-    short,
     adapterName,
   ].filter((value): value is string => Boolean(value && value.trim())))];
 }
@@ -108,7 +99,6 @@ export function isTargetEnabled(
  * Order: CLI → targets.<adapter>.artifact → stable Adapter default.
  */
 export function resolveArtifactKind(input: ResolveArtifactKindInput): string {
-  const short = shortAdapterName(input.adapterName);
   const metadataArtifacts = input.metadata?.artifacts;
   // Core supplies the project default. Target aliases belong to Adapter metadata.
   const implemented = metadataArtifacts?.map(({ id }) => id) ?? ["project"];
@@ -128,7 +118,7 @@ export function resolveArtifactKind(input: ResolveArtifactKindInput): string {
     aliases?.[raw] ?? (raw === "auto" ? defaultKind : raw);
 
   if (!implemented.includes(resolved)) {
-    throw new UnsupportedArtifactKindError(short, raw, implemented);
+    throw new UnsupportedArtifactKindError(input.adapterName, raw, implemented);
   }
 
   return resolved;

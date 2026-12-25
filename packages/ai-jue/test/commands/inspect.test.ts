@@ -73,6 +73,7 @@ describe("runExtensionDiagnostics", () => {
           ],
           skillRoots: { project: ".claude/skills", user: ".claude/skills" },
           discovery: [".claude", "CLAUDE.md"],
+          inventoryDiscovery: [".claude", "CLAUDE.md", ".claude.json"],
         },
       },
     ]);

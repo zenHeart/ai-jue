@@ -1,3 +1,7 @@
+## [3.2.2] (2026-12-25)
+
+- Align the Core peer and development dependency with the 3.2.2 Extension readback contract.
+
 ## [3.2.0] (2026-12-23)
 
 - Use Core 3.2 for language-independent asset conversion and preserve full dotted IDs.
