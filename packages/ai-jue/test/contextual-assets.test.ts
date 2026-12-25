@@ -213,6 +213,27 @@ describe("runtime separation", () => {
 });
 
 describe("local discovery", () => {
+  it("honors a replacement inventory composition without importing adapters", () => {
+    const profiles = [{
+      inventoryId: "neutral",
+      aliases: ["neutral-client"],
+      inventoryDiscovery: [".neutral"],
+      skillRoots: [{ project: ".neutral/skills", user: ".neutral/skills" }],
+    }];
+    write(path.join(project, ".neutral/skills/fixture/SKILL.md"), "neutral");
+    write(path.join(project, ".grok/skills/excluded/SKILL.md"), "excluded");
+    write(path.join(home, ".claude/skills/excluded/SKILL.md"), "excluded");
+    const report = discoverAssets(project, home, {}, "neutral-client", false, profiles);
+    expect(report).toMatchObject({
+      active: "neutral", project: ["neutral"], user: [],
+      skills: [{ name: "fixture", locations: [".neutral/skills"] }],
+    });
+    expect(report.skills).toHaveLength(1);
+    expect(activeAgent(["neutral"], { CODEX_THREAD_ID: "1" }, undefined, profiles)).toBe("neutral");
+    expect(() => activeAgent([], {}, "grok", profiles)).toThrow("Unknown built-in Agent");
+    expect(discoverAssets(project, home, {}, undefined, false, []).skills).toEqual([]);
+  });
+
   it("applies Grok skills with attachments without copying project instructions", () => {
     write(path.join(project, "AGENTS.md"), "project instructions");
     write(path.join(project, ".agents/skills/review/SKILL.md"), "---\nname: review\ndescription: Read the attached checklist\n---\nRead references/check.md");
