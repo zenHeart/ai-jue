@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolvePathWithinRoot } from "ai-jue-core";
-import { BUILTIN_ADAPTER_BOOTSTRAP } from "../builtin-adapter-bootstrap";
+import { BUILTIN_ADAPTER_BOOTSTRAP, type BuiltinAdapterBootstrap } from "../builtin-adapter-bootstrap";
 import { sessionEvidence } from "./sessions";
 
 // Shared filenames alone cannot identify the running client.
@@ -11,39 +11,47 @@ export function hasNativeMarker(root: string, markers: readonly string[]): boole
   return markers.some(marker => !shared.has(marker) && fs.existsSync(path.join(root, marker)));
 }
 
-export function detectAgents(root: string) {
-  const agents = BUILTIN_ADAPTER_BOOTSTRAP.flatMap(({ inventoryId: id, inventoryDiscovery }) =>
+// Inventory metadata is intentionally non-executable. A read-only profile does
+// not grant permission to resolve, import or install an Adapter.
+type InventoryProfile = Pick<BuiltinAdapterBootstrap,
+  "inventoryId" | "aliases" | "inventoryDiscovery" | "skillRoots">;
+
+const DEFAULT_INVENTORY_PROFILES: readonly InventoryProfile[] = [
+  ...BUILTIN_ADAPTER_BOOTSTRAP,
+  { inventoryId: "grok", aliases: [], inventoryDiscovery: [".grok"],
+    skillRoots: [{ project: ".grok/skills", user: ".grok/skills" }] },
+];
+
+export function detectAgents(root: string, profiles: readonly InventoryProfile[] = DEFAULT_INVENTORY_PROFILES) {
+  return profiles.flatMap(({ inventoryId: id, inventoryDiscovery }) =>
     hasNativeMarker(root, inventoryDiscovery) ? [id] : [],
   );
-  if (fs.existsSync(path.join(root, ".grok"))) agents.push("grok");
-  return agents;
 }
 
 /** Explicit caller identity wins. An installed client in HOME is only a suggestion. */
-export function activeAgent(project: string[], env: NodeJS.ProcessEnv, explicit?: string) {
+export function activeAgent(project: string[], env: NodeJS.ProcessEnv, explicit?: string, profiles: readonly InventoryProfile[] = DEFAULT_INVENTORY_PROFILES) {
   if (explicit) {
     if (typeof explicit !== "string") throw new Error("Select one Agent with --adapter.");
     const token = explicit.trim().toLowerCase();
-    if (token === "grok") return token;
-    const matches = BUILTIN_ADAPTER_BOOTSTRAP.filter(({ inventoryId, aliases }) =>
+    const matches = profiles.filter(({ inventoryId, aliases }) =>
       inventoryId.toLowerCase() === token || aliases.some(alias => alias.toLowerCase() === token),
     );
     if (!matches.length) throw new Error("Unknown built-in Agent.");
     if (matches.length > 1) throw new Error("Ambiguous built-in Agent.");
     return matches[0].inventoryId;
   }
-  const codex = Boolean(env.CODEX_THREAD_ID || env.CODEX_CI === "1");
-  const claude = env.CLAUDECODE === "1";
+  const codex = profiles.some(profile => profile.inventoryId === "codex") && Boolean(env.CODEX_THREAD_ID || env.CODEX_CI === "1");
+  const claude = profiles.some(profile => profile.inventoryId === "claude") && env.CLAUDECODE === "1";
   if (codex || claude) return codex === claude ? undefined : codex ? "codex" : "claude";
   return project.length === 1 ? project[0] : undefined;
 }
 
 /** Inventory names without evaluating project configuration, loading Adapters or opening skill bodies. */
-export function discoverAssets(cwd: string, home: string, env: NodeJS.ProcessEnv, adapter?: string, sessions = false) {
+export function discoverAssets(cwd: string, home: string, env: NodeJS.ProcessEnv, adapter?: string, sessions = false, profiles: readonly InventoryProfile[] = DEFAULT_INVENTORY_PROFILES) {
   const atHome = path.relative(home, cwd) === "";
-  const project = atHome ? [] : detectAgents(cwd);
-  const user = detectAgents(home);
-  const active = activeAgent(project, env, adapter);
+  const project = atHome ? [] : detectAgents(cwd, profiles);
+  const user = detectAgents(home, profiles);
+  const active = activeAgent(project, env, adapter, profiles);
   const compatibility = [...new Set([...project, ...user])].filter(id => id !== active);
   const names = new Map<string, string[]>();
   let partial = false;
@@ -51,7 +59,7 @@ export function discoverAssets(cwd: string, home: string, env: NodeJS.ProcessEnv
     // Codex and Antigravity can share a physical root. A categorized layout
     // may also coexist with a flat layout, so enumerate each directory once.
     const roots = new Map<string, Set<"flat" | "category">>();
-    for (const { skillRoots } of BUILTIN_ADAPTER_BOOTSTRAP) {
+    for (const { skillRoots } of profiles) {
       for (const layout of skillRoots) {
         const dir = layout[scope];
         if (!dir) continue;
@@ -60,7 +68,6 @@ export function discoverAssets(cwd: string, home: string, env: NodeJS.ProcessEnv
         roots.set(dir, modes);
       }
     }
-    roots.set(".grok/skills", new Set(["flat"]));
     for (const [dir, modes] of roots) {
       let remaining = 1024;
       function list(relative: string, flat: boolean, categorized: boolean) {
