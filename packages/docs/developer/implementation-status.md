@@ -35,7 +35,7 @@
 
 ## 候选包设备验证
 
-2026-12-25 在 Windows、macOS 和 Linux 上各运行两次 3.2.2 清单探针。Codex 0.179.0 和 Claude Code 2.1.353 每次都找到合成用户技能，两份磁盘附件均匹配。Windows 分三批各执行八次固定输出命令。`cmd.exe` 在普通终端和 Codex 沙箱内均通过 24/24。`powershell.exe` 在普通终端通过 24/24，在 Codex 沙箱内通过 0/24，全部返回 `0xC0000142`。复现命令只启动 Shell，失败原因仍待定位。实际调用进度见 [Windows 验收](https://github.com/zenHeart/ai-jue/issues/60)与 [macOS 验收](https://github.com/zenHeart/ai-jue/issues/61)。
+2026-12-25 在 Windows、macOS 和 Linux 上各运行两次 3.2.2 清单探针。Codex 0.179.0 和 Claude Code 2.1.353 每次都找到合成用户技能，两份磁盘附件均匹配。Windows 分三批各执行八次固定输出命令。`cmd.exe` 在普通终端和 Codex 沙箱内均通过 24/24。`powershell.exe` 在普通终端通过 24/24，在 Codex 沙箱内通过 0/24，全部返回 `0xC0000142`。另各抽查一次 `pwsh.exe` 固定输出和 `node.exe --version`，两者在普通终端成功，在沙箱内均返回相同错误。复现命令未执行 Jue。依赖此沙箱启动 Node 的流程仍待验收。实际调用进度见 [Windows 验收](https://github.com/zenHeart/ai-jue/issues/60)与 [macOS 验收](https://github.com/zenHeart/ai-jue/issues/61)。
 
 VS Code 1.151.1 在隔离开发宿主加载私有扩展 0.0.15。取消设置后设备仍未绑定。绑定后首次更新到达两个目标，再次更新时发生冲突，Claude 保留本地副本，Codex 收到新版本。[项目命令验收](https://github.com/zenHeart/ai-jue/issues/64)需要受信任的工作区。
 
