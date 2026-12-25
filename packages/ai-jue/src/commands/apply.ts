@@ -652,6 +652,7 @@ async function runAdapters(
   const warnedUntrusted = new Set<string>();
   const spinner = ora(t("commands.apply.finding_adapters")).start();
   const cwd = options.baseDir ?? process.cwd();
+  const composition = runtime.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
   const discoveredPackages = options.frozen ? [] : await findAdapterPackageNames(cwd);
   const declaredExtensions = declaredExtensionsOf(config);
   const declaredPackages = declaredExtensions
@@ -672,7 +673,7 @@ async function runAdapters(
   const current = !options.all && !options.requestedAdapters.length && !configuredPackages.length
     && options.scope !== "user" ? activeAgent([], process.env) : undefined;
   const requested = current ? [current] : options.requestedAdapters;
-  const requestedPackages = requested.map((selection) => adapterPackageName(resolveAdapterAlias(selection, cwd)));
+  const requestedPackages = requested.map((selection) => adapterPackageName(resolveAdapterAlias(selection, cwd, composition)));
   const candidatePackages = declaredSelectors ?? [
     ...new Set([
       ...configuredPackages,
@@ -694,7 +695,7 @@ async function runAdapters(
     filterTrustedAdapters(discoveredPackages, config, warnedUntrusted, cwd);
   }
   const resolveSelection = (selection: string): string =>
-    catalog.resolve(selection) ?? resolveAdapterAlias(selection, cwd);
+    catalog.resolve(selection) ?? resolveAdapterAlias(selection, cwd, composition);
   const requestedAdapters = [...new Set(requested.map(resolveSelection))];
   const availableAdapters = filterTrustedAdapters(
     catalog.selections(),
@@ -703,7 +704,6 @@ async function runAdapters(
     cwd,
   ).allowed;
   const loadedPackages = catalog.packageNames();
-  const composition = runtime.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
   const bootstrapCandidates = composition
     .filter((entry) => !declaredPackageNames || declaredPackageNames.includes(entry.packageName))
     .filter((entry) => hasNativeMarker(outputDir, entry.discovery))

@@ -806,6 +806,14 @@ describe("H3 auto-install allowlist and extensions trust gating", () => {
         "npm", ["install", "-D", "--ignore-scripts", neutral], expect.any(Object),
       );
       spawnMock.mockClear();
+      await handler({ adapter: ["neutral"] } as any, runtime);
+      expect(spawnMock).toHaveBeenCalledTimes(1);
+      expect(spawnMock).toHaveBeenCalledWith(
+        "npm", ["install", "-D", "--ignore-scripts", neutral], expect.any(Object),
+      );
+      spawnMock.mockClear();
+      await handler({ adapter: ["neutral"] } as any, { ...runtime, composition: [] });
+      expect(spawnMock).not.toHaveBeenCalled();
       await handler({ all: true } as any, { ...runtime, composition: [] });
       expect(spawnMock).not.toHaveBeenCalled();
     } finally {
