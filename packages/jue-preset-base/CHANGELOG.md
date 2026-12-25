@@ -1,3 +1,8 @@
+## [3.2.2] (2026-12-25)
+
+- Label all nine command prompts consistently and document which assets ship in the preset.
+- Require CLI 3.2.2 and matching Claude Code and Codex Adapters for reproducible setup.
+
 ## [3.2.0] (2026-12-23)
 
 - Ship a single English source for each built-in asset. Review attachment differences before upgrading an existing installation.

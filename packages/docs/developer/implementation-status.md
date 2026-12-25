@@ -2,6 +2,8 @@
 
 ## Jue 3.2 {#jue-v3}
 
+3.2.2 验收基线为 `ai-jue@3.2.2` 与 `ai-jue-core@3.2.2`。核对扩展能力在空计划、值不一致和写入后读回失败时的检查及回滚结果。原生调用结果单独记录。
+
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) 规定当前发布线的资产归属和运行边界。使用独立目录和同步来源，按[项目配置](../reference/project-config.md)建立来源与授权，并保留原始数据用于回退。
 
 | 用户动作 | 实现与证据 |
@@ -13,7 +15,7 @@
 
 ## 技能改名与移除
 
-当前发布门禁使用 `ai-jue@3.2.1` 和 `ai-jue-core@3.2.0` 验证 Antigravity、Codex、Claude 的项目和用户作用域。技能改名后应用，再应用空技能集，两次 `--check` 都通过，目标均保留新旧名称。从来源移除已纳管的附件会触发冲突，目标原件保留。保护测试见 `user-scope.test.ts`。
+2026-12-23 的发布门禁使用 `ai-jue@3.2.1` 和 `ai-jue-core@3.2.0` 验证 Antigravity、Codex、Claude 的项目和用户作用域。技能改名后应用，再应用空技能集，两次 `--check` 都通过，目标均保留新旧名称。从来源移除已纳管的附件会触发冲突，目标原件保留。保护测试见 `user-scope.test.ts`。
 
 2026-12-23 使用 Agy CLI 1.6.2 时，两次插件构建都通过严格校验。复用输出目录安装后能看到新旧名称，使用新空目录安装后只有新名称。[插件清单和桌面菜单需分别核对](../agents/antigravity.md)。桌面发现仍待验证。
 
@@ -33,7 +35,9 @@
 
 ## 候选包设备验证
 
-三端候选包均通过原生调度接收更新。Codex 和 Claude Code 的六个新会话均精确返回附件标记。Windows 原生 Shell 启动存在间歇性失败。Grok Build 在 Linux 返回了标记，Windows 和 macOS 仅验证了技能发现，调用还需登录。结果仅适用于该次候选包。
+2026-12-25 在 Windows、macOS 和 Linux 上各运行两次 3.2.2 清单探针。Codex 0.179.0 和 Claude Code 2.1.353 每次都找到合成用户技能，两份磁盘附件均匹配。Windows Codex 沙箱和普通终端各分三批执行 24 次，输出均符合预期。实际调用进度见 [Windows 验收](https://github.com/zenHeart/ai-jue/issues/60)与 [macOS 验收](https://github.com/zenHeart/ai-jue/issues/61)。
+
+VS Code 1.151.1 在隔离开发宿主加载私有扩展 0.0.15。取消设置后设备仍未绑定。绑定后首次更新到达两个目标，再次更新时发生冲突，Claude 保留本地副本，Codex 收到新版本。[项目命令验收](https://github.com/zenHeart/ai-jue/issues/64)需要受信任的工作区。
 
 ## 待验收
 

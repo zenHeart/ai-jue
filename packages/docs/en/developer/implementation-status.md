@@ -2,6 +2,8 @@
 
 ## Jue 3.2 {#jue-v3}
 
+The 3.2.2 verification baseline pairs `ai-jue@3.2.2` with `ai-jue-core@3.2.2`. Test empty plans, changed values and rollback after failed Extension readback. Keep native invocation results separate.
+
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) defines the asset ownership and runtime boundaries for the current release line. Use an independent runtime and sync source, establish the [project configuration](../reference/project-config.md) and permissions, and retain original data for rollback.
 
 | Action | Implementation and evidence |
@@ -13,7 +15,7 @@
 
 ## Skill renames and removals
 
-The current release gate uses `ai-jue@3.2.1` and `ai-jue-core@3.2.0` to verify project and user scope for Antigravity, Codex and Claude. Applying a renamed skill and then an empty skill set retains both names at each scope. `--check` passes after each apply. Dropping a managed attachment from the source causes a conflict and preserves the target. See `user-scope.test.ts`.
+The 2026-12-23 release gate used `ai-jue@3.2.1` and `ai-jue-core@3.2.0` to verify project and user scope for Antigravity, Codex and Claude. Applying a renamed skill and then an empty skill set retains both names at each scope. `--check` passes after each apply. Dropping a managed attachment from the source causes a conflict and preserves the target. See `user-scope.test.ts`.
 
 On 2026-12-23, Agy CLI 1.6.2 passed strict validation for both plugin builds. Installation from the reused directory exposed both names. A new empty output directory exposed only the new name. [Check the plugin list and desktop menu separately](../agents/antigravity.md). Desktop discovery remains unverified.
 
@@ -33,7 +35,9 @@ Declare Adapters and discovery locations through the [Extension API](../referenc
 
 ## Candidate device checks
 
-The pre-release build received updates through native schedulers on all three systems. Six fresh Codex and Claude Code sessions returned the exact attachment marker. Windows shell startup was intermittent. Grok Build returned the marker on Linux. Windows and macOS verified discovery only, pending authentication. These observations apply to the candidate only.
+On 2026-12-25, the 3.2.2 inventory probe ran twice per system on Windows, macOS and Linux. Codex 0.179.0 and Claude Code 2.1.353 found the synthetic user skill on each run. Both attachments matched on disk. The Windows Codex sandbox and ordinary terminal each returned the expected output 24 times in three batches. See [Windows](https://github.com/zenHeart/ai-jue/issues/60) and [macOS](https://github.com/zenHeart/ai-jue/issues/61) for the remaining invocation checks.
+
+VS Code 1.151.1 loaded the private extension 0.0.15 in an isolated development host. Cancelling setup left the device disconnected. An update reached both targets. A subsequent conflict preserved the local Claude copy and updated Codex. [Project commands](https://github.com/zenHeart/ai-jue/issues/64) require a trusted workspace.
 
 ## Remaining checks
 
