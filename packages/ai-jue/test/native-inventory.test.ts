@@ -200,7 +200,13 @@ it.skipIf(process.platform === "win32")("requires both user fixtures and matchin
     put(reference, "test marker");
     inventory([entry], "repo");
     expect(probe().status, "wrong Codex scope").toBe(1);
-    for (const commands of [[{ ...entry, source: "project" }], [{ ...entry, description: "Other" }], [entry, entry]]) {
+    const tagged = { name: entry.name, description: "Review fixture (user)" };
+    inventory([tagged]);
+    expect(probe().status, "Claude reports user scope in the description only").toBe(0);
+    for (const commands of [
+      [{ ...entry, source: "project" }], [{ ...entry, description: "Other" }], [entry, entry],
+      [{ ...tagged, source: "project" }], [{ ...tagged, description: entry.description }], [tagged, tagged],
+    ]) {
       inventory(commands);
       expect(probe().status, JSON.stringify(commands)).toBe(1);
     }

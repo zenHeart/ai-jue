@@ -24,6 +24,8 @@ npx jue inspect --assets --adapter codex
 | Claude Code 2.1.353 | 初始化清单只列出一项。用下方附件检查确认实际来源。 |
 | Grok CLI 1.0.116 | `grok inspect --json` 中 `projectTrusted` 为 `false` 时，只列出了用户副本。检查 `skills[].source.type` 和 `skills[].source.path`。保留现有信任设置。 |
 
+2026-12-25 用 npm 的 `jue-preset-base@3.2.0` 在空项目放置 `.agents/skills/jue` 及四个引用文件。Windows 和 Linux 的 Grok CLI 1.0.116、macOS 的 1.0.117 均报告 `projectTrusted: false`，均未列出项目副本。请按来源路径核对，单凭同名条目无法确认加载了项目内容。Grok Build 2.x 的交互选择和实际调用仍[待验证](https://github.com/zenHeart/ai-jue/issues/63)。
+
 ## 验证附件
 
 1. 用[示例](./getting-started.md)的检查清单，给正文之外的附件写入独有的非敏感标记。

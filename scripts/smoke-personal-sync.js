@@ -288,18 +288,26 @@ try {
     assert.match(JSON.parse(run(b, ["inspect", "--sync"])).status, /^Current/);
   }
   if (process.argv.includes("--native")) {
-    const nativeHome = fs.realpathSync(process.env.JUE_NATIVE_HOME || process.env.HOME || process.env.USERPROFILE || os.homedir());
+    // Windows Codex resolves user skills from the OS profile, even with a redirected HOME.
+    const nativeHome = fs.realpathSync(process.platform === "win32"
+      ? os.userInfo().homedir
+      : process.env.JUE_NATIVE_HOME || os.homedir());
     const nativeName = "jue-native-smoke-" + require("node:crypto").randomUUID();
     const nativeRoots = [
       path.join(nativeHome, ".agents", "skills", nativeName),
       path.join(nativeHome, ".claude", "skills", nativeName),
     ];
-    if (nativeRoots.some(fs.existsSync)) throw Error("Native smoke fixture already exists: " + nativeName);
+    const created = [];
     try {
-      put(nativeRoots[0], "SKILL.md", doc("version one").replace("name: review", "name: " + nativeName));
-      put(nativeRoots[0], "references/check.md", "test marker");
-      put(nativeRoots[1], "SKILL.md", doc("version one").replace("name: review", "name: " + nativeName));
-      put(nativeRoots[1], "references/check.md", "test marker");
+      for (const root of nativeRoots) {
+        const parent = path.dirname(root);
+        fs.mkdirSync(parent, { recursive: true });
+        if (fs.realpathSync(parent) !== parent) throw Error("Use a native skill directory without redirects.");
+        fs.mkdirSync(root);
+        created.push(root);
+        put(root, "SKILL.md", doc("version one").replace("name: review", "name: " + nativeName));
+        put(root, "references/check.md", "test marker");
+      }
       execFileSync(
         process.execPath,
         [path.join(__dirname, "verify-personal-skill.js")],
@@ -316,7 +324,12 @@ try {
         },
       );
     } finally {
-      for (const root of nativeRoots) fs.rmSync(root, { recursive: true, force: true });
+      for (const root of created) {
+        for (const file of ["SKILL.md", "references/check.md"]) fs.rmSync(path.join(root, file), { force: true });
+        const refs = path.join(root, "references");
+        if (fs.existsSync(refs)) fs.rmdirSync(refs);
+        fs.rmdirSync(root);
+      }
     }
   }
   // Exercise the same commands as a second, configured project receiving a user skill.
@@ -575,5 +588,5 @@ try {
     "Personal sync: three homes, offline recovery, Git receive/publish, conflict resolution, restore, selective capture and disconnect passed.",
   );
 } finally {
-  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
 }

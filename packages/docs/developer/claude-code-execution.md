@@ -10,19 +10,19 @@
 
 ### 原生清单的隔离边界
 
-Windows 上先比较测试目录与系统账户的用户目录。[Codex 0.179.0 的用户技能搜索逻辑](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/ext/skills/src/host_roots.rs#L149-L166)通过 [dirs 6.0 的系统目录](https://docs.rs/dirs/6.0.0/dirs/fn.home_dir.html)查找 `.agents/skills`（2026-12-21 核对）。仅重定向 `HOME`、`USERPROFILE` 时，Node 和 Codex 可能读取不同的目录。验收脚本遇到目录不一致会在启动客户端前停止。在专用测试账户的系统用户目录中准备合成样本，再从独立空目录运行清单检查。分别记录项目发现和用户发现。
+Windows 上先比较测试目录与系统账户的用户目录。[Codex 0.179.0 的用户技能搜索逻辑](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/ext/skills/src/host_roots.rs#L149-L166)通过 [dirs 6.0 的系统目录](https://docs.rs/dirs/6.0.0/dirs/fn.home_dir.html)查找 `.agents/skills`（2026-12-21 核对）。仅重定向 `HOME`、`USERPROFILE` 时，Node 和 Codex 可能读取不同的目录。使用当前账户的系统用户目录，分别记录项目发现和用户发现。
 
-macOS 上仅在隔离测试账户中验证 Claude。初始化超时时先记录是否收到清单响应，检查本次测试进程是否已退出。系统钥匙串交互阻塞时保留未核验状态。显式指定额外目录的发现结果单独记录，用户级自动发现需在默认搜索范围内复核。
+macOS 上使用已有桌面会话和空白工作目录验证 Claude。初始化超时时先记录是否收到清单响应，检查本次测试进程是否已退出。系统钥匙串交互阻塞时保留未核验状态。显式指定额外目录的发现结果单独记录，用户级自动发现需在默认搜索范围内复核。
 
 macOS 和 Linux 上，清单脚本为每次探测创建独立进程组。无论收到有效回复还是超时，脚本都会清理该组内残留的助手进程。删除测试目录前，确认没有进程仍在使用它。若进程退出时清理操作报告权限错误，脚本会短暂等待客户端关闭，再检查进程组。只有确认进程组消失才解除清理错误。无效回复仍会导致探测失败。
 
-Windows 原生清单使用 `JUE_NATIVE_HOME`、`HOME`、`USERPROFILE` 或系统用户目录中的夹具。不要只重定向 `HOME` 和 `USERPROFILE` 后把夹具放在临时目录。先在当前用户目录准备合成样本，再从空目录用绝对路径运行 `scripts/verify-personal-skill.js`。保留常规同步测试，并在测试结束后删除本轮创建的夹具。
+运行 `node scripts/smoke-personal-sync.js --native` 时，脚本从当前用户目录创建随机命名的合成技能，检查 Codex 和 Claude 清单后清理。Windows 上会使用系统用户目录。单独运行 `scripts/verify-personal-skill.js` 时，从空目录启动，用 `JUE_NATIVE_HOME` 指定样本根目录，用 `JUE_NATIVE_SKILL_NAME` 指定样本名称。
 
 Windows 子进程需要继承 `PATH`、`SystemRoot`、`ComSpec` 和 `PATHEXT` 才能按预期查找命令。检查受限 PowerShell 时，分别验证语言模式、子命令退出码和预期输出。单独记录 Codex 原生沙箱的结果。
 
 ### 清单探针使用的固定样本
 
-在测试账户的 `.agents/skills/review/` 和 `.claude/skills/review/` 下各准备一份以下 `SKILL.md`，在两个目录的 `references/check.md` 中分别写入 `test marker`（无尾部换行）。已有同名资产时换用干净的测试环境，保留原文件。
+在样本根目录的 `.agents/skills/review/` 和 `.claude/skills/review/` 下各准备一份以下 `SKILL.md`，在两个目录的 `references/check.md` 中分别写入 `test marker`（无尾部换行）。同名时保留原件，同时更换目录名、正文中的 name 和环境变量。
 
 ```md
 ---
@@ -33,7 +33,7 @@ name: review
 version one
 ```
 
-脚本先核对两份正文与附件。存在同名的 `.claude/commands/review.md` 时停止。Codex 清单必须返回启用的用户技能、预期路径和描述。Claude Code 初始化清单必须只有一个名为 `review` 的条目，来源为 `user` 且描述与样本一致。清单验证后，按上文另用随机附件验证实际调用。
+脚本先核对两份正文与附件。存在同名的 `.claude/commands/review.md` 时停止。Codex 清单必须返回启用的用户技能、预期路径和描述。Claude Code 初始化清单必须只有一个同名条目，描述与样本一致，且来源为 `user`。当客户端省略 `source` 时，只接受与样本描述完全匹配并以 ` (user)` 结尾的条目。清单验证后，按上文另用随机附件验证实际调用。
 
 ## Claude 原生验证
 

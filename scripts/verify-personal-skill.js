@@ -26,11 +26,13 @@ function groupGone(pid) {
 }
 
 async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
-  const child = spawn(executableFor(agent), args, {
+  // Node cannot launch a .cmd shim directly. Only use a fixed Windows command line.
+  const windowsCodex = process.platform === "win32" && agent === "codex";
+  const child = spawn(windowsCodex ? "cmd.exe" : executableFor(agent),
+    windowsCodex ? ["/d", "/c", "codex.cmd app-server"] : args, {
     cwd,
     // A CLI can leave helpers holding the pipe after its own process exits.
     detached: process.platform !== "win32",
-    shell: process.platform === "win32" && agent === "codex",
     stdio: ["pipe", "pipe", "ignore"],
     env: {
       PATH: process.env.PATH,
@@ -99,6 +101,8 @@ async function verify(agent, args, initial, inspect, timeoutMs = 20000) {
 const description = "Review fixture";
 const expectedHeaders = ["description: " + description, "name: " + skillName];
 function assertFixture() {
+  if (!path.isAbsolute(home) || !/^[a-z0-9][a-z0-9._-]*$/i.test(skillName))
+    throw Error("Expected an absolute fixture root and a single skill name");
   if (fs.existsSync(path.join(home, ".claude/commands", skillName + ".md")))
     throw Error("Ambiguous Claude skill command. Preserve the existing command and choose another fixture name.");
   const root = fs.realpathSync(home);
@@ -186,11 +190,12 @@ async function main() {
         return false;
       const matches = msg.response.response?.commands?.filter((item) => item.name === skillName);
       const skill = matches?.[0];
-      if (
-        msg.response.subtype !== "success" || matches?.length !== 1 ||
-        skill.source !== "user" ||
-        (skill.description !== description && skill.description !== description + " (user)")
-      )
+      // Some clients mark scope only in the description. An explicit source always wins.
+      const tagged = skill?.description === description + " (user)";
+      const userFixture = skill?.source === undefined
+        ? tagged
+        : skill.source === "user" && (tagged || skill.description === description);
+      if (msg.response.subtype !== "success" || matches?.length !== 1 || !userFixture)
         throw Error("Claude did not uniquely identify the installed user skill");
       return true;
     },

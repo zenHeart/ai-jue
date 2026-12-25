@@ -63,7 +63,7 @@ node scripts/smoke-personal-sync.js --timeout --scale
 npm run docs:build
 ```
 
-Use an isolated test account. On macOS and Linux, add `--native` to check skill lists in fresh processes. On Windows, run sync tests and system profile inventory checks separately. See the [native runbook](claude-code-execution.md) for the required directories and attachment checks.
+Use the existing account to run `node scripts/smoke-personal-sync.js --native` and record inventory results separately. CI uses `--timeout --scale` for timeout recovery and read scope. Verify model responses against attachment markers as described in the [native runbook](claude-code-execution.md).
 
 ## Registry packages and three devices
 
@@ -72,7 +72,7 @@ Before uploading, the workflow checks local versions and npm install metadata fo
 Pages starts alongside the release workflow. It allows about 20 minutes for release checks and npm propagation combined. The separate post-publish check allows about 10 minutes. Each version must appear in install metadata and its archive must be available. If Pages times out, keep the current site live. Verify the intended commit and packages, then rerun only the failed jobs.
 
 1. After upload, a separate release job runs `node scripts/smoke-published-guides.js` to install the npm versions specified in each workspace’s `package.json`. Match each entry under `Registry packages` to a `Verified` line and check that the bilingual walkthrough passes. If it fails, check registry availability and logs before retrying the verification job. Verify digests and provenance separately.
-2. Follow the homepage prompt twice in isolated macOS, Windows and Linux accounts. Check discovery from a different directory. Record Windows native shell and restricted tools separately.
+2. Follow the homepage prompt twice in isolated directories on macOS, Windows and Linux. Check discovery from a different directory. Record Windows native shell and restricted tools separately.
 3. Promote a project skill to user scope. Publish only authorized assets. Receive on another device and capture into a project. Check name collisions, differing attachments and local edits.
 4. Enable native scheduling on all devices. Publish a new attachment with a random marker. Wait for automatic receipt. Invoke the skill in fresh Codex and Claude Code sessions and require six exact responses.
 5. Disable and verify schedules, check unpublished edits and restore the environment. Remove temporary authorizations and test resources for this run. Retain sanitized evidence.
