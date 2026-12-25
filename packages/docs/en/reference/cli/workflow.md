@@ -31,6 +31,16 @@ For `jue apply --from claude --adapter codex`, the same installed provider can a
 
 For an unchanged target with a source update, `--check` returns `3` before applying and `0` afterwards. A different provider, a local edit or an older direct conversion record with only the typed selector stops the update with `1`. A source conflict takes priority over pending updates in a batch. Preserve the files, local state and lockfile together. Rebuild in a separate empty project, compare all files and continue in the verified copy. Keep the original for rollback.
 
+### Move or restore one retained skill
+
+Specify one `--adapter`, an explicit `--scope` and either `--retire-skill ID` or `--restore-skill ID`. Use a full source and an installed Adapter. Apply all pending updates first. Retirement requires a full, nonempty skill set. When the last skill disappears, keep its copy for manual review. Preview with `--dry-run`. Repeat with `--confirm-plan` and its digest to move exactly that directory. Add `--check` to the confirmed command to inspect without writing. Pending returns `3`, already complete returns `0`, and a conflict returns `1`.
+
+Keep the signed record and `backups/retired/` under the user runtime (normally `~/.ai-jue`) together. The record for a project stays in its own runtime. A same-filesystem move preserves nested files and modes. Restore into a vacant original location. If files, ownership or the plan have changed, preserve both locations and inspect the differences before retrying. Shared roots, unknown consumers, plugins, categorized skills and personal sync require separate review. [Walk through a rename](../../guide/local-preset-development.md#retained-skills).
+
+### Shared output
+
+When two selected Adapters require different contents for a whole file or the same Markdown block, preview, check and apply stop with `1` even if one target was already current. Core mappings report unchanged paths during writing. A custom writer can call `context.keepFile?.("shared.md")` for a file it still needs. Check legacy writers that omit this evidence and shared JSON fields separately. Keep declarations grant no write permission.
+
 ## jue inspect
 
 - `jue inspect --assets` inventories local assets. Add `--sessions` after obtaining consent for local history summaries.

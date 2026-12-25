@@ -1,12 +1,17 @@
+import { dedicatedWriter, moveSkill, type SkillMove } from "./skill-move";
 import type { OwnershipOptions } from "./ownership";
 import { excludeGenerated } from "./project-git";
 import { planAssetReceipts } from "./selected-skills";
 import pc from "picocolors";
 import os from "os";
+import fs from "node:fs";
 import path from "path";
 import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import {
   applyExecutionBatch,
+  hashArtifactContent,
+  resolvePathWithinRoot,
+  withPreservedFiles,
   assertConfirmation,
   checkExecution,
   toCanonicalDocument,
@@ -49,7 +54,7 @@ import {
 export interface RunCoreAdapterOptions {
   selectedSkills?: boolean;
   frozen?: boolean;
-  ownership?: OwnershipOptions;
+  ownership?: OwnershipOptions & { move?: SkillMove };
   dryRun?: boolean;
   check?: boolean;
   /** CLI --artifact override for the current run. */
@@ -369,6 +374,8 @@ export interface PreparedCoreAdapter {
   scope: ApplyScope;
   artifactKind: string;
   changes: ArtifactChange[];
+  preserved?: ReadonlyMap<string, string>;
+  writer?: string;
   planReceipts?: (preview: boolean) => ReturnType<typeof planAssetReceipts>;
   capabilityWarnings: CapabilityDegradationWarning[];
   extensionValues?: CanonicalDocument["extensions"];
@@ -507,7 +514,19 @@ export async function prepareCoreAdapter(
     : canonical;
   // A writer may consume or normalize its input in place. Keep the requested values independent.
   const requestedExtensions = structuredClone(projectedCanonical.extensions);
-  const changes = await adapter.write(projectedCanonical, skipUnsupported ? { ...writeContext, skipUnsupported } : writeContext);
+  const preserved = new Map<string, string>();
+  const keepFile = (relative: string, bytes?: string | Buffer) => {
+    const file = resolvePathWithinRoot(artifactRoot, relative, { rejectSymlinks: true });
+    const hash = hashArtifactContent(bytes ?? fs.readFileSync(file));
+    if (preserved.has(relative) && preserved.get(relative) !== hash) conflict(relative, adapter.id, adapter.id);
+    preserved.set(relative, hash);
+  };
+  const changes = await withPreservedFiles(
+    (file, bytes) => keepFile(path.relative(artifactRoot, file), bytes),
+    () => adapter.write(projectedCanonical, {
+      ...writeContext, keepFile: relative => keepFile(relative), ...(skipUnsupported && { skipUnsupported }),
+    }),
+  );
   // A target may fold other capabilities into the source instructions.
   // Reject that feedback before creating receipts or applying any target.
   const source = Reflect.get(config, PROJECT_INSTRUCTIONS);
@@ -516,7 +535,10 @@ export async function prepareCoreAdapter(
     conflict("AGENTS.md", source.from, adapter.id);
   }
   // Delay runtime enrollment until all selected targets agree on shared output.
-  const { ownership } = options;
+  const ownership = options.ownership && {
+    ...options.ownership,
+    writer: dedicatedWriter(adapter, writeContext, options.adapterSelection, options.baseDir, config.extensions),
+  };
   const planReceipts = ownership && ((preview: boolean) => planAssetReceipts(
     adapter, projectedCanonical, writeContext, changes, ownership,
     preview, Boolean(options.selectedSkills),
@@ -529,6 +551,8 @@ export async function prepareCoreAdapter(
     scope,
     artifactKind,
     changes,
+    preserved: new Map(preserved),
+    writer: ownership?.writer,
     planReceipts,
     capabilityWarnings,
     extensionValues: requestedExtensions,
@@ -582,6 +606,7 @@ export async function runPreparedCoreAdapter(
   const { adapter, adapterName, artifactRoot, scope, artifactKind, changes, confirmContext } = prepared;
 
   if (options.dryRun || options.check) {
+    checkPreserved([prepared]);
     const migration = prepared.planReceipts?.(true);
     if (migration?.backups.length)
       reportPlan(adapterName, checkExecution(migration.root, migration.backups, migration.options));
@@ -644,10 +669,45 @@ function checkSharedInstructions(plans: PreparedCoreAdapter[]): void {
   }
 }
 
+/** An empty delta can still claim a shared output. Bind every observation to
+ * the actual host root, then recheck bytes while rollback is still possible. */
+function checkPreserved(plans: PreparedCoreAdapter[]): void {
+  const held = new Map<string, string>();
+  for (const { artifactRoot, adapter, preserved } of plans) {
+    for (const [relative, hash] of preserved ?? []) {
+      const file = resolvePathWithinRoot(artifactRoot, relative, { rejectSymlinks: true });
+      if (!fs.existsSync(file) || hashArtifactContent(fs.readFileSync(file)) !== hash)
+        throw new Error(t("commands.apply.preserved_changed", { file: relative, adapter: adapter.id }));
+      held.set(fs.realpathSync.native(file), adapter.id);
+    }
+  }
+  if (!held.size) return;
+  for (const { artifactRoot, adapter, changes } of plans) {
+    for (const change of changes) {
+      const file = resolvePathWithinRoot(artifactRoot, change.path, { rejectSymlinks: true });
+      if (!fs.existsSync(file)) continue;
+      const actual = fs.realpathSync.native(file);
+      const reader = held.get(actual);
+      if (reader) conflict(change.path, reader, adapter.id);
+      if (change.kind === "delete") {
+        for (const [child, owner] of held)
+          if (child.startsWith(actual + path.sep)) conflict(change.path, owner, adapter.id);
+      }
+    }
+  }
+}
+
 /** Validate the same physical paths for previews, checks and writes. Keep each
  * target's original changes for its own read-only report. */
 export async function executePrepared(plans: PreparedCoreAdapter[], readOnly = false): Promise<ExecutionResult[]> {
   checkSharedInstructions(plans);
+  checkPreserved(plans);
+  if (plans.length > 1) {
+    for (const plan of plans) {
+      if (!plan.preserved?.size && !plan.changes.length)
+        logger.warn(t("commands.apply.preserved_unknown", { adapter: plan.adapter.id }));
+    }
+  }
   const seen = new Map<string, ArtifactChange>();
   const unique = (root: string, changes: ArtifactChange[]) => changes.filter(change => {
     const file = path.resolve(root, change.path);
@@ -686,6 +746,7 @@ export async function executePrepared(plans: PreparedCoreAdapter[], readOnly = f
         throw new Error("Extension capability readback failed");
       }
     }
+    checkPreserved(plans);
   });
   if (batch.length && batch.every(result => result.status === "rolled-back")) {
     return batch.slice(backups.length, backups.length + plans.length);
@@ -723,5 +784,15 @@ export async function runCoreAdapter(
   options: RunCoreAdapterOptions,
 ): Promise<number> {
   const prepared = await prepareCoreAdapter(adapter, config, outputDir, options);
+  const move = options.ownership?.move;
+  if (move && options.ownership) {
+    if (!move.restore) {
+      if (prepared.changes.length || prepared.planReceipts?.(true)?.removals.length ||
+          !await checkExtensionReadback(prepared))
+        throw new Error("Apply and verify pending updates before retiring a skill.");
+      checkPreserved([prepared]);
+    }
+    return moveSkill(move, prepared, config, { ...options.ownership, writer: prepared.writer });
+  }
   return runPreparedCoreAdapter(prepared, options);
 }

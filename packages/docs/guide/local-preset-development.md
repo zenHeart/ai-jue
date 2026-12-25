@@ -59,9 +59,18 @@ npm 默认链接本地目录。改动 `../team/rules/evidence.md` 再预览，�
 npx jue apply --adapter claude --adapter codex --dry-run
 ```
 
-留意 `.claude/skills/review` 和 `.agents/skills/review`。Jue 会在写入计划之外提示同一来源留下的旧副本。比较整个目录，包括本地修改和附件。核对哪些 Agent 还在用这个目录，包括 Agy 或 Grok Build。决定保留哪份之前先保管好原件。确认旧副本可以停用后，先在发现目录之外备份，再将旧目录移出 Agent 搜索路径。保留本机状态以便恢复。要复用旧名，先还原原目录。
+先应用并核对新副本，再分别查看 `.claude/skills/review` 和 `.agents/skills/review`。检查通过时仍可能提示旧副本。共享目录要先保留，核对所有使用者，包括 Codex、Agy 和 Grok Build。
 
-按确认过的计划写入，再加 `--check` 复查，开新会话核对菜单。有保留提示时，检查仍可返回 `0`。详见[检查范围和更新权限](../reference/cli/workflow.md#copy-ownership)。
+完整来源中仍有其他技能时，可以单独移走由 3.2.4 写入专用目录、归属可核验且文件未改动的旧副本。预览时核对文件清单、作用域、提供方和本机备份位置。确认没有其他工具使用该目录后再授权。
+
+```bash
+npx jue apply --adapter claude --scope project --retire-skill review --dry-run
+npx jue apply --adapter claude --scope project --retire-skill review --confirm-plan <digest>
+npx jue apply --adapter claude --scope project --restore-skill review --dry-run
+npx jue apply --adapter claude --scope project --restore-skill review --confirm-plan <restore-digest>
+```
+
+将占位符连同尖括号替换为各自预览输出的确认码。仅在撤销时执行后两行。个人副本全程使用 `--scope user`，保留原来的来源选项。重启 Agent，核对旧名称是否消失或恢复。旧版记录或移动受阻时保留原件，在独立工作区比较。[查看检查和恢复条件](../reference/cli/workflow.md#copy-ownership)。
 
 ## 团队预设在私有仓库里，怎样交给同事？ {#private-preset}
 

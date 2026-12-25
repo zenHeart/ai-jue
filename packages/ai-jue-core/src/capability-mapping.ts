@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import fs from 'fs';
 import path from 'path';
@@ -53,6 +54,19 @@ function relativePortablePath(root: string, absolutePath: string): string {
   return path.relative(root, absolutePath).split(path.sep).join('/');
 }
 
+// A mapping can run inside a composed writer. Scope observations to this write,
+// including awaits, without changing the Adapter's existing change array.
+const preservedFiles = new AsyncLocalStorage<(file: string, bytes: string | Buffer) => void>();
+
+export function withPreservedFiles<T>(observe: (file: string, bytes: string | Buffer) => void, write: () => T): T {
+  return preservedFiles.run(observe, write);
+}
+
+function unchanged(file: string, bytes: string | Buffer | undefined): null {
+  if (bytes !== undefined) preservedFiles.getStore()?.(file, bytes);
+  return null;
+}
+
 function buildFullOwnershipTextChange(
   target: string,
   root: string,
@@ -63,7 +77,8 @@ function buildFullOwnershipTextChange(
 ): ArtifactChange | null {
   const exists = fs.existsSync(absolutePath);
   const existingContent = exists ? fs.readFileSync(absolutePath, 'utf8') : undefined;
-  if (existingContent === newContent || (existingContent !== undefined && equivalent?.(existingContent, newContent))) return null;
+  if (existingContent === newContent || (existingContent !== undefined && equivalent?.(existingContent, newContent)))
+    return unchanged(absolutePath, existingContent);
   return {
     target,
     kind: exists ? 'update' : 'create',
@@ -88,7 +103,7 @@ function buildFullOwnershipBinaryChange(
 ): ArtifactChange | null {
   const exists = fs.existsSync(absolutePath);
   const existingContent = exists ? fs.readFileSync(absolutePath) : undefined;
-  if (existingContent && existingContent.equals(newContent)) return null;
+  if (existingContent && existingContent.equals(newContent)) return unchanged(absolutePath, existingContent);
   return {
     target,
     kind: exists ? 'update' : 'create',
@@ -117,7 +132,7 @@ function buildManagedMarkdownArtifactChange(
   const finalContent = content === ''
     ? stripManagedBlocksPreservingText(existingContent ?? '')
     : computeManagedMarkdown(existingContent, content);
-  if ((existingContent ?? '').trim() === finalContent.trim()) return null;
+  if ((existingContent ?? '').trim() === finalContent.trim()) return unchanged(absolutePath, existingContent);
   return {
     target,
     kind: exists ? 'update' : 'create',

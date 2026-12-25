@@ -83,6 +83,45 @@ describe("runCoreAdapter apply scope", () => {
     };
   }
 
+  it("blocks deleting a preserved file and rechecks drift before a batch writes", async () => {
+    const root = tempRoot("jue-kept-");
+    const file = path.join(root, "notes.md");
+    fs.writeFileSync(file, "original");
+    const reader = fakeAdapter({ id: "reader", async write(_, context) {
+      context.keepFile!("notes.md");
+      return [];
+    } });
+    const remover = fakeAdapter({ id: "remover", async write() {
+      return [{ ...change("project"), target: "remover", kind: "delete", content: undefined,
+        beforeHash: hashArtifactContent("original"), afterHash: null }];
+    } });
+    const plans = await Promise.all([reader, remover].map(adapter => prepareCoreAdapter(adapter, {}, root, {})));
+    await expect(executePrepared(plans, true)).rejects.toThrow(/notes.md/);
+    await expect(executePrepared(plans.reverse())).rejects.toThrow(/notes.md/);
+    expect(fs.readFileSync(file, "utf8")).toBe("original");
+    fs.writeFileSync(file, "edited");
+    await expect(executePrepared([plans[1]])).rejects.toThrow(/notes.md/);
+    expect(fs.readFileSync(file, "utf8")).toBe("edited");
+  });
+
+  it("isolates preserved files by physical root and rejects escaped paths", async () => {
+    const project = tempRoot("jue-project-"), home = tempRoot("jue-home-");
+    fs.writeFileSync(path.join(project, "notes.md"), "original");
+    const reader = (name: string) => fakeAdapter({ async write(_, context) {
+      context.keepFile!(name);
+      return [];
+    } });
+    await expect(prepareCoreAdapter(reader("../outside"), {}, project, {})).rejects.toThrow();
+    const user = fakeAdapter({ supportedScopes: ["user"], async write() { return [change("user")]; } });
+    const plans = await Promise.all([
+      prepareCoreAdapter(reader("notes.md"), {}, project, {}),
+      prepareCoreAdapter(user, {}, project, { scope: "user", userHome: home }),
+    ]);
+    await executePrepared(plans);
+    expect(fs.readFileSync(path.join(project, "notes.md"), "utf8")).toBe("original");
+    expect(fs.readFileSync(path.join(home, "notes.md"), "utf8")).toBe("hello");
+  });
+
   it("rechecks a path-matched provider after loading its Adapter", async () => {
     const projectRoot = tempRoot("jue-path-provider-");
     const packageDir = path.join(projectRoot, "vendor", "provider");

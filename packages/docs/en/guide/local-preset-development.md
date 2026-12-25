@@ -59,9 +59,18 @@ After renaming the preset skill `review` to `review-change` or removing it, run 
 npx jue apply --adapter claude --adapter codex --dry-run
 ```
 
-Look for `.claude/skills/review` and `.agents/skills/review`. Jue lists previous copies from this source separately from planned writes. Compare the entire directory, including local edits and attachments. Check every Agent using the directory, including Agy or Grok Build. Keep the original until you confirm which copies to retain. To retire a copy, back it up outside discovery roots and move it out of the Agent's search path. Preserve the local state for recovery. Restore the original directory before reusing the old name.
+Apply and verify the replacement first. Check `.claude/skills/review` and `.agents/skills/review` separately. A successful check can still report retained copies. Keep shared directories in place until you have checked every consumer, including Codex, Agy and Grok Build.
 
-Apply the reviewed plan, repeat it with `--check` and open a fresh Agent session to verify the menu. A check can return `0` with a retained copy. [Check the scope and update permissions](../reference/cli/workflow.md#copy-ownership).
+To move one verified, unchanged copy created by 3.2.4, choose a dedicated directory such as Claude Code’s. Keep at least one skill in the full source. Preview the exact file list, scope, provider and local backup location. Confirm only after checking that no other tool uses this directory.
+
+```bash
+npx jue apply --adapter claude --scope project --retire-skill review --dry-run
+npx jue apply --adapter claude --scope project --retire-skill review --confirm-plan <digest>
+npx jue apply --adapter claude --scope project --restore-skill review --dry-run
+npx jue apply --adapter claude --scope project --restore-skill review --confirm-plan <restore-digest>
+```
+
+Replace each placeholder including angle brackets with the digest from its own preview. Run the last two commands only to undo the move. For a personal copy, use `--scope user` throughout. Keep the same source options. Restart the Agent and verify the old name disappears or returns. For older records or a blocked move, keep both copies and compare in a separate workspace. [Review checks and recovery](../reference/cli/workflow.md#copy-ownership).
 
 ## How can teammates reuse a preset from a private repository? {#private-preset}
 

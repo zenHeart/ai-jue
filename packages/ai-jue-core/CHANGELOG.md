@@ -1,3 +1,7 @@
+## [3.2.4] (2026-12-26)
+
+- Record unchanged whole-file and managed Markdown requirements during Adapter writes.
+
 ## [3.2.2] (2026-12-25)
 
 - Verify contributed conversions against the selected target and retain rollback snapshots through readback.

@@ -1,3 +1,7 @@
+## [3.2.4] (2026-12-26)
+
+- Require CLI 3.2.4 for confirmed skill retirement and shared output checks.
+
 ## [3.2.3] (2026-12-26)
 
 - Require CLI 3.2.3 for retained skill diagnostics and source checks during direct conversion.
