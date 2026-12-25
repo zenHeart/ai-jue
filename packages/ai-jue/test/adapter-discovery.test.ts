@@ -93,6 +93,36 @@ afterEach(() => {
 });
 
 describe("Adapter metadata discovery", () => {
+  it("uses the supplied distribution composition for init capture and template generation", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-init-composition-");
+    const name = writeAdapterPackage(root, {
+      name: "neutral-provider", id: "neutral", instructions: "Neutral instructions",
+    });
+    fs.mkdirSync(path.join(root, ".thirdparty"));
+    fs.mkdirSync(path.join(root, ".claude"));
+    const composition = [{
+      packageName: name, autoInstall: false, inventoryId: "neutral",
+      aliases: [], discovery: [".thirdparty"], inventoryDiscovery: [".thirdparty"], skillRoots: [],
+    }];
+    await runInitFlow({ cwd: root, yes: true, ensurePresetInstalled: false, composition });
+    const config = await loadConfig(root);
+    expect(config.extensions).toEqual([name]);
+    expect(config.targets).toEqual({ neutral: { artifact: "project" } });
+    expect(fs.readFileSync(path.join(root, "AGENTS.md"), "utf8")).toContain("Neutral instructions");
+  });
+
+  it("does not fall back to default providers for an empty init composition", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-init-empty-composition-");
+    fs.mkdirSync(path.join(root, ".claude"));
+    await runInitFlow({ cwd: root, yes: true, ensurePresetInstalled: false, composition: [] });
+    const config = await loadConfig(root);
+    expect(config.extensions).toEqual([]);
+    expect(Object.keys(config.targets ?? {})).toEqual([]);
+    expect(fs.existsSync(path.join(root, "AGENTS.md"))).toBe(false);
+  });
+
   it("resolves metadata aliases and detects native footprints", async () => {
     await initI18n("en");
     const root = tempRoot("jue-adapter-catalog-");
