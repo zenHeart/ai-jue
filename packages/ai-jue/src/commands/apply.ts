@@ -360,6 +360,8 @@ async function promptManualAdapterSelection(
 }
 
 export interface AdapterInstallRuntime {
+  /** Host-approved distribution policy; never derived from discovered project metadata. */
+  autoInstallPackages?: ReadonlySet<string>;
   /** Injectable spawnSync hook for tests verifying auto-install guards. */
   spawnSync?: typeof spawnSync;
   /** Injectable resolution check for tests simulating missing packages. */
@@ -371,7 +373,7 @@ function installAdapterPackage(
   runtime: AdapterInstallRuntime = {},
 ): boolean {
   const packageName = adapterPackageName(adapterName);
-  if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(packageName)) {
+  if (!(runtime.autoInstallPackages ?? BUILTIN_AUTO_INSTALL_ADAPTERS).has(packageName)) {
     return false;
   }
   // Test and hardened CI environments can forbid real package installation.
@@ -411,7 +413,7 @@ export async function ensureAdaptersInstalled(
       );
       continue;
     }
-    if (!BUILTIN_AUTO_INSTALL_ADAPTERS.has(packageName)) {
+    if (!(runtime.autoInstallPackages ?? BUILTIN_AUTO_INSTALL_ADAPTERS).has(packageName)) {
       const pm = detectPackageManager();
       const args = buildDevDependencyInstallArgs(pm, packageName, { ignoreScripts: true });
       logger.warn(
