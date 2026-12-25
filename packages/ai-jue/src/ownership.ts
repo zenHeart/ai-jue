@@ -12,6 +12,9 @@ interface Receipt {
   provider?: string;
   files: Fingerprints;
   skill?: boolean;
+  writer?: string;
+  retired?: boolean;
+  lastMove?: string;
 }
 
 /** A project may contain committed state. Only this user's private runtime can
@@ -78,6 +81,7 @@ export interface OwnershipOptions {
   provider?: string;
   authored?: ReadonlyMap<string, string>;
   basePreset?: boolean;
+  writer?: string;
 }
 
 /** Keep receipts per physical asset so overlapping Adapters share one baseline. */
@@ -100,11 +104,11 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     }
     return key;
   }
-  function read(dir: string): Receipt | undefined {
+  function read(dir: string, bytes?: Buffer): Receipt | undefined {
     const file = receiptPath(dir);
     if (!fs.existsSync(file)) return;
     const key = keyFor(false);
-    const { data, mac } = JSON.parse(fs.readFileSync(file, "utf8"));
+    const { data, mac } = JSON.parse(bytes?.toString("utf8") ?? fs.readFileSync(file, "utf8"));
     if (!key || typeof data !== "string" || signature(key, file, data) !== mac)
       throw new Error("Untrusted asset baseline for " + dir);
     return JSON.parse(data);
@@ -158,6 +162,7 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
   }
   function plan(dir: string, changes: ArtifactChange[], preview: boolean, expected?: Set<string>): ArtifactChange | undefined {
     const prior = read(dir);
+    if (prior?.retired) throw new Error("Restore the retired copy before applying " + dir);
     if (prior && prior.source !== options.source && (options.provider || prior.provider)) {
       const label = (value?: string) => value && /^(@[\w.-]+\/)?[\w.-]+#[\w.-]+$/.test(value)
         ? value : t("commands.apply.unknown_provider");
@@ -188,7 +193,7 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     const key = keyFor(!preview);
     if (preview || !key) return;
     const file = receiptPath(dir);
-    const data = JSON.stringify({ source: options.source, provider: options.provider, skill: Boolean(expected), files });
+    const data = JSON.stringify({ source: options.source, provider: options.provider, skill: Boolean(expected), writer: expected ? options.writer : undefined, files });
     const content = JSON.stringify({ data, mac: signature(key, file, data) });
     return {
       path: path.relative(runtime, file), scope, target: "jue", ownership: "full",
@@ -197,5 +202,29 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
       beforeHash: prior ? hashArtifactContent(fs.readFileSync(file)) : null,
     };
   }
-  return { runtime, generated, retained, plan, backups, removals };
+  /** Only an authenticated full skill written by this provider may change location. */
+  function movable(dir: string) {
+    const file = receiptPath(dir);
+    if (!fs.existsSync(file)) throw new Error(t("commands.apply.move_blocked", { dir }));
+    const original = fs.readFileSync(file);
+    const prior = read(dir, original);
+    if (!prior?.skill || !options.writer || prior.writer !== options.writer || prior.source !== options.source)
+      throw new Error(t("commands.apply.move_blocked", { dir }));
+    const digest = hashArtifactContent(original);
+    function commit(retired: boolean, lastMove: string) {
+      const key = keyFor(false);
+      if (!key) throw new Error("Missing local asset record.");
+      const data = JSON.stringify({ ...prior, retired, lastMove });
+      const tmp = file + "." + randomBytes(16).toString("hex");
+      fs.writeFileSync(tmp, JSON.stringify({ data, mac: signature(key, file, data) }), { mode: 0o600, flag: "wx" });
+      try {
+        if (!fs.readFileSync(receiptPath(dir)).equals(original)) throw new Error("Asset record changed: " + dir);
+        fs.renameSync(tmp, file);
+      } finally {
+        fs.rmSync(tmp, { force: true });
+      }
+    }
+    return { prior, digest, commit };
+  }
+  return { runtime, generated, retained, plan, backups, removals, movable };
 }

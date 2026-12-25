@@ -30,6 +30,7 @@ function validateSelectors(argv: yargs.Arguments): void {
   const single = [
     "config", "artifact", "scope", "destination", "extension", "fixtures",
     "sync-repo", "create-private", "sync-tools", "automatic", "publish",
+    "retire-skill", "restore-skill", "confirm-plan",
     "restore", "compare", "accept-remote", "revision", "trust-revision",
   ];
   for (const option of [...single, "adapter", "skill"]) {
