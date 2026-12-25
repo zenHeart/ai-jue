@@ -2,8 +2,11 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { applyChangesOrThrow } from "ai-jue-core";
+import claudeExtension from "ai-jue-adapter-claude";
+import { moveSkill } from "../src/skill-move";
+import { logger } from "../src/logger";
 import { ownership } from "../src/ownership";
 import { planFiles } from "../src/personal-sync/skills";
 
@@ -168,3 +171,165 @@ it("distinguishes command projections and shared skills from stale copies", () =
   expect(output).not.toContain("jue-command-handoff");
   expect(apply(0, "--adapter", "antigravity", "--dry-run")).toContain(".agents/skills/review");
 }, 30000);
+
+function preview(...args: string[]) {
+  const output = apply(0, ...args, "--dry-run");
+  const digest = output.match(/--confirm-plan ([a-f0-9]{64})/)?.[1];
+  expect(digest, output).toBeDefined();
+  return ["--confirm-plan", digest!];
+}
+
+it.each(["project", "user"])("moves and restores only the confirmed %s bundle", scope => {
+  const args = ["--scope", scope, "--adapter", "claude"];
+  const retire = [...args, "--retire-skill", "review.v1"];
+  const restore = [...args, "--restore-skill", "review.v1"];
+  const dir = path.join(scope === "project" ? project : home, ".claude/skills");
+  const old = path.join(dir, "review.v1");
+  const attachment = path.join(old, "references/nested/check.md");
+  put(path.join(project, "jue.config.js"), "module.exports=" + JSON.stringify({
+    extensions: [claude], skills: { "review.v1": { name: "review.v1", description: "Old name",
+      prompt: "Original", references: { "nested/check.md": "Retained bytes" } } },
+  }));
+  apply(0, ...args);
+  apply(1, ...retire, "--dry-run");
+  config([claude]);
+  apply(1, ...retire, "--dry-run");
+  config([claude], ["review.v2"]);
+  apply(1, ...retire, "--dry-run");
+  apply(0, ...args);
+  const confirm = preview(...retire);
+  expect(apply(3, ...retire, ...confirm, "--check")).toContain("references/nested/check.md");
+  apply(1, ...retire);
+  apply(1, ...retire, "--confirm-plan", "0".repeat(64));
+  apply(1, ...retire, "--skill", "review.v2", ...confirm);
+  expect(fs.readFileSync(attachment, "utf8")).toBe("Retained bytes");
+  apply(0, ...retire, ...confirm);
+  expect(fs.existsSync(old)).toBe(false);
+  expect(fs.existsSync(path.join(dir, "review.v2/SKILL.md"))).toBe(true);
+  apply(0, ...retire, ...confirm, "--check");
+  apply(0, ...args, "--check");
+  const undo = preview(...restore);
+  apply(1, ...restore, ...confirm);
+  put(attachment, "Occupied");
+  apply(1, ...restore, ...undo);
+  expect(fs.readFileSync(attachment, "utf8")).toBe("Occupied");
+  fs.rmSync(old, { recursive: true });
+  apply(0, ...restore, ...undo);
+  apply(0, ...restore, ...undo, "--check");
+  apply(1, ...retire, ...confirm);
+  expect(fs.readFileSync(attachment, "utf8")).toBe("Retained bytes");
+}, 60000);
+
+it("rejects shared roots, local changes, foreign sources and unowned directories", () => {
+  config([codex, claude], ["copy"]);
+  apply(0, "--adapter", "codex", "--adapter", "claude");
+  config([codex, claude], ["current"]);
+  apply(0, "--adapter", "codex", "--adapter", "claude");
+  const args = ["--scope", "project", "--retire-skill", "copy", "--adapter"];
+  apply(1, ...args, "codex", "--dry-run");
+  const confirmed = preview(...args, "claude");
+  const source = path.join(home, "other");
+  put(path.join(source, "jue.config.js"), fs.readFileSync(path.join(project, "jue.config.js"), "utf8"));
+  apply(1, ...args, "claude", "--config", source, ...confirmed);
+  const dir = path.join(project, ".claude/skills/copy");
+  put(path.join(dir, "extra"), "local");
+  apply(1, ...args, "claude", ...confirmed);
+  expect(fs.readFileSync(path.join(dir, "extra"), "utf8")).toBe("local");
+  put(path.join(project, ".claude/skills/personal/SKILL.md"), "Personal");
+  apply(1, "--adapter", "claude", "--scope", "project", "--retire-skill", "personal", "--dry-run");
+  expect(fs.existsSync(path.join(project, ".agents/skills/copy/SKILL.md"))).toBe(true);
+}, 30000);
+
+it("keeps an already satisfied Markdown requirement across target orders", () => {
+  put(path.join(project, "provider/package.json"), JSON.stringify({
+    name: "team-provider", version: "1.0.0", main: "index.js", peerDependencies: { "ai-jue-core": "^3.0.0" },
+  }));
+  put(path.join(project, "provider/index.js"), `
+    const {defineExtension, managedMarkdownFile, CANONICAL_CAPABILITY_TYPES} =
+      require(${JSON.stringify(path.resolve(__dirname, "../../ai-jue-core"))});
+    const file = managedMarkdownFile({filePath: root => require("node:path").join(root, "shared.md")});
+    const adapter = (id, text) => ({
+      id, metadata: {defaultArtifact:"project", artifacts:[{id:"project"}]},
+      capabilities: Object.fromEntries(CANONICAL_CAPABILITY_TYPES.map(k => [k,"supported"])),
+      read: async () => ({}),
+      write: async (_, ctx) => file.write(ctx.artifactRoot, text, id),
+      confirm: async () => ({target:id,status:"unconfirmed"})
+    });
+    exports.default = defineExtension({adapters:[adapter("team-a","first"),adapter("team-b","second"),adapter("team-c","first")]});
+  `);
+  config(["./provider"]);
+  apply(0, "--adapter", "team-a");
+  const file = path.join(project, "shared.md");
+  const initial = fs.readFileSync(file);
+  for (const [first, second] of [["team-a", "team-b"], ["team-b", "team-a"]]) {
+    for (const flags of [[], ["--dry-run"], ["--check"]]) {
+      expect(apply(1, "--adapter", first, "--adapter", second, ...flags)).toContain("shared.md");
+      expect(fs.readFileSync(file)).toEqual(initial);
+    }
+  }
+  apply(0, "--adapter", "team-a", "--adapter", "team-c", "--check");
+}, 30000);
+
+it("rejects unknown entries and revalidates the backup before restore", () => {
+  const args = ["--adapter", "claude", "--scope", "project"];
+  const retire = [...args, "--retire-skill", "first"];
+  const restore = [...args, "--restore-skill", "first"];
+  config([claude], ["first"]);
+  apply(0, ...args);
+  config([claude], ["second"]);
+  apply(0, ...args);
+  const confirm = preview(...retire);
+  const dir = path.join(project, ".claude/skills/first");
+  const extra = path.join(dir, "other");
+  fs.mkdirSync(extra);
+  apply(1, ...retire, ...confirm);
+  fs.rmdirSync(extra);
+  if (process.platform !== "win32") {
+    fs.symlinkSync(path.join(dir, "SKILL.md"), extra);
+    apply(1, ...retire, ...confirm);
+    fs.unlinkSync(extra);
+    fs.linkSync(path.join(dir, "SKILL.md"), path.join(home, "linked"));
+    apply(1, ...retire, ...confirm);
+    fs.unlinkSync(path.join(home, "linked"));
+  }
+  apply(0, ...retire, ...confirm);
+  const undo = preview(...restore);
+  const backups = path.join(home, ".ai-jue/backups/retired");
+  const file = path.join(backups, fs.readdirSync(backups)[0], "SKILL.md");
+  put(file, "Edited backup");
+  apply(1, ...restore, ...undo);
+  expect(fs.readFileSync(file, "utf8")).toBe("Edited backup");
+  expect(fs.existsSync(dir)).toBe(false);
+}, 30000);
+
+it("reverses the directory move if the signed record cannot be committed", () => {
+  const dir = ".claude/skills/previous";
+  const options = { home, source: project, writer: "verified-target" };
+  const store = ownership(project, "project", options);
+  const files = new Map([["SKILL.md", Buffer.from("Original")]]);
+  const changes = planFiles(dir, new Map(), files).map(change => ({ ...change, scope: "project" as const }));
+  const receipt = store.plan(dir, changes, false, new Set(files.keys()))!;
+  applyChangesOrThrow(project, changes);
+  applyChangesOrThrow(store.runtime, [receipt]);
+  const record = path.join(store.runtime, receipt.path);
+  const before = fs.readFileSync(record);
+  const plan = { adapter: claudeExtension.adapters[0], scope: "project" as const, artifactRoot: project };
+  const current = { skills: { current: { name: "current", description: "Retained", prompt: "Current" } } };
+  const request = { name: "previous", restore: false, preview: true, check: false };
+  const output = vi.spyOn(logger, "log").mockImplementation(() => {});
+  const rename = fs.renameSync;
+  try {
+    expect(() => moveSkill(request, plan, {}, options)).toThrow();
+    moveSkill(request, plan, current, options);
+    const confirm = String(output.mock.calls.at(-1)?.[0]).split(" ")[1];
+    vi.spyOn(fs, "renameSync").mockImplementation((from, to) => {
+      if (to === record) throw new Error("Record unavailable");
+      rename(from, to);
+    });
+    expect(() => moveSkill({ ...request, preview: false, confirm }, plan, current, options)).toThrow("Record unavailable");
+    expect(fs.readFileSync(path.join(project, dir, "SKILL.md"), "utf8")).toBe("Original");
+    expect(fs.readFileSync(record)).toEqual(before);
+  } finally {
+    vi.restoreAllMocks();
+  }
+});

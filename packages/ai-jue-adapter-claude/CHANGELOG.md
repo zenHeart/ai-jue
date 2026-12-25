@@ -1,3 +1,7 @@
+## [3.2.4] (2026-12-26)
+
+- Require Core 3.2.4 for shared output checks during joint applies.
+
 ## [3.2.2] (2026-12-25)
 
 - Declare inventory discovery markers separately from project selection. Require Core 3.2.2.

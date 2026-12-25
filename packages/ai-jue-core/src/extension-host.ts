@@ -106,6 +106,8 @@ export function mergeReadToolValues(
 }
 
 export interface WriteContext extends ArtifactTargetContext {
+  /** Request preservation of an existing whole file for this plan only. */
+  keepFile?: (relative: string) => void;
   /** The caller explicitly permits skipping capabilities outside the selected scope. */
   skipUnsupported?: boolean;
   toolsConfig?: Record<string, unknown>;

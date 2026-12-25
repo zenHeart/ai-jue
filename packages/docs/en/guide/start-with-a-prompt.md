@@ -77,6 +77,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 In an existing npm project install the base preset alone. Review the plan and remove `--dry-run` to apply.
 
 ```bash
-npm install -D jue-preset-base@3.2.3
+npm install -D jue-preset-base@3.2.4
 npx jue apply --base-skills --adapter codex --dry-run
 ```
