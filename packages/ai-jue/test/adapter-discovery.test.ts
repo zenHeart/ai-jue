@@ -667,6 +667,18 @@ describe("Adapter metadata discovery", () => {
     expect(loadAdapterCatalog([packageName], root).resolve("declared-alias")).toBe(packageName);
   });
 
+  it("resolves uninstalled default Adapter identities from a replacement composition, not package names", () => {
+    const root = tempRoot("jue-replacement-bootstrap-identity-");
+    const replacement = { ...BUILTIN_ADAPTER_BOOTSTRAP[0], packageName: "neutral-provider", inventoryId: "neutral" };
+    const composition = [replacement];
+    expect(resolveAdapterAlias("Neutral", root, composition)).toBe("neutral-provider");
+    expect(resolveAdapterAlias("neutral#second", root, composition)).toBe("neutral-provider#second");
+    expect(resolveAdapterAlias("neutral-provider", root, composition)).toBe("neutral-provider");
+    expect(resolveAdapterAlias("claude", root, composition)).toBe("claude");
+    expect(resolveAdapterAlias("neutral", root, [])).toBe("neutral");
+    expect(resolveAdapterAlias("neutral", root, [replacement, { ...replacement, packageName: "other-provider" }])).toBe("neutral");
+  });
+
   it("keeps conventional short-name resolution narrow and deterministic", () => {
     const root = tempRoot("jue-adapter-alias-narrow-");
     writeAdapterPackage(root, { name: "ai-jue-adapter-foo", id: "foo", aliases: [] });

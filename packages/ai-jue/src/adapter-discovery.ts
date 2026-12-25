@@ -9,7 +9,7 @@ import {
   resolveExtensionPackage,
 } from "./extension-loader";
 
-import { BUILTIN_ADAPTER_BOOTSTRAP } from "./builtin-adapter-bootstrap";
+import { BUILTIN_ADAPTER_BOOTSTRAP, type BuiltinAdapterBootstrap } from "./builtin-adapter-bootstrap";
 
 /** Default installation policy derives from the same generated bootstrap inventory. */
 export const BUILTIN_AUTO_INSTALL_ADAPTERS: ReadonlySet<string> = new Set(
@@ -231,35 +231,25 @@ export async function findAdapterPackageNames(cwd: string = process.cwd()): Prom
   return [...new Set(packageNames)].sort();
 }
 
-function packageCandidates(selection: string): string[] {
-  const packageName = adapterPackageName(selection);
-  if (
-    path.isAbsolute(packageName) ||
-    packageName.startsWith(".") ||
-    packageName.startsWith("@") ||
-    packageName.startsWith("ai-jue-adapter-") ||
-    packageName.includes("/") ||
-    packageName.includes("\\")
-  ) {
-    return [packageName];
-  }
-  return [`ai-jue-adapter-${packageName.toLowerCase()}`];
-}
-
 /**
- * Preserves explicit package selections and the current default-install short
- * names without importing an Extension. Other aliases must come from the
- * trusted catalog, not from the existence of a conventionally named package.
+ * Resolve default-install short names from declared inventory identities without
+ * importing an Extension. Other aliases must come from the trusted catalog.
+ * Ambiguous identities never select a package implicitly.
  */
-export function resolveAdapterAlias(name: string, _baseDir: string = process.cwd()): string {
+export function resolveAdapterAlias(
+  name: string,
+  _baseDir: string = process.cwd(),
+  composition: readonly BuiltinAdapterBootstrap[] = BUILTIN_ADAPTER_BOOTSTRAP,
+): string {
   const trimmed = name.trim();
   if (!trimmed) return trimmed;
   const separator = trimmed.indexOf("#");
   const packageName = separator > 0 ? trimmed.slice(0, separator) : trimmed;
   const adapterSuffix = separator > 0 ? trimmed.slice(separator) : "";
-  const candidate = packageCandidates(packageName).find((entry) =>
-    BUILTIN_AUTO_INSTALL_ADAPTERS.has(entry),
-  );
-  if (candidate) return `${candidate}${adapterSuffix}`;
+  if (composition.some((entry) => entry.packageName === packageName)) return trimmed;
+  const matches = new Set(composition
+    .filter((entry) => entry.inventoryId.toLowerCase() === packageName.toLowerCase())
+    .map((entry) => entry.packageName));
+  if (matches.size === 1) return `${[...matches][0]}${adapterSuffix}`;
   return trimmed;
 }
