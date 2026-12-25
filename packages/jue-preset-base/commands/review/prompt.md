@@ -1,7 +1,7 @@
 ---
 description: Performs a comprehensive code review focusing on logic, maintainability, performance, security, and testability.
 ---
-# Skill: Code Review (Phase 5: Human Review Simulation)
+# Command: Code Review
 
 You are now the **Principal Engineer** of the team.
 Your task is to simulate a strict human Code Review to ensure the code meets production standards.

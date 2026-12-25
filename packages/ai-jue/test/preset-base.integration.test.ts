@@ -16,6 +16,8 @@ const CORE_COMMANDS = [
   'review',
   'test',
   'doc',
+  'optimize',
+  'security',
 ];
 
 const ASSET_SKILLS = ['jue'];
@@ -43,9 +45,10 @@ describe('jue-preset-base integration', () => {
     const config = await resolveFinalConfig({ presets: ['base'] }, source);
 
     expect(config.context?.global).toBeTruthy();
+    expect(Object.keys(config.commands ?? {}).sort()).toEqual([...CORE_COMMANDS].sort());
     for (const command of CORE_COMMANDS) {
       expect(config.commands?.[command]).toBeDefined();
-      expect(config.commands?.[command]?.prompt).toBeTruthy();
+      expect(config.commands?.[command]?.prompt).toMatch(/^# Command: \S/m);
     }
   });
 
@@ -59,7 +62,7 @@ describe('jue-preset-base integration', () => {
     for (const ref of links) expect(skill?.references?.[ref]).toBeTruthy();
   });
 
-  it('includes the skill in the npm tarball', () => {
+  it('ships the project instructions, commands and one skill with its references', () => {
     const baseDir = path.join(process.cwd(), 'packages', 'jue-preset-base');
     const result = spawnSync(
       'npm',
@@ -70,13 +73,17 @@ describe('jue-preset-base integration', () => {
     expect(result.status, result.stderr).toBe(0);
     const [packed] = Object.values<{ files: { path: string }[] }>(JSON.parse(result.stdout));
     const paths = packed.files.map((entry: { path: string }) => entry.path);
+    expect(paths).toContain('AGENTS.md');
+    expect(paths.filter(file => file.startsWith('commands/')).sort()).toEqual(
+      CORE_COMMANDS.map(name => `commands/${name}/prompt.md`).sort(),
+    );
     expect(paths.filter((file: string) => file.startsWith('skills/')).sort()).toEqual([
       'skills/jue/SKILL.md',
       ...['extract', 'preset', 'reuse', 'sync'].map(topic => 'skills/jue/references/' + topic + '.md'),
     ]);
   });
 
-  it('writes every user-facing skill for Claude and Codex with shared Grok skills', async () => {
+  it('writes instructions and the jue skill for Claude and Codex', async () => {
     const config = await resolveFinalConfig({ presets: ['base'] }, source);
 
     await Promise.all([

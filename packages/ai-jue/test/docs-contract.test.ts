@@ -220,7 +220,8 @@ describe("documentation contract", () => {
     for (const word of meanings) expect(section(name)).toContain(word);
     for (const word of [...problems, "ESLint"]) expect(section(why)).toContain(word);
     const prefix = file === "README.md" ? "" : "en/";
-    const guideUrl = (page: string) => `https://jue.zenheart.site/${prefix}guide/${page}.html`;
+    const guideRoot = `https://jue.zenheart.site/${prefix}guide/`;
+    const guideUrl = (page: string) => `${guideRoot}${page}.html`;
     // Keep the route to each task in the example itself. Footer links alone do not exercise it.
     const examples = section(scenarios);
     for (const page of ["discover-assets", "getting-started", "migration", "user-scope-and-reuse", "presets", "local-preset-development", "cross-device-sync"]) {
@@ -242,10 +243,16 @@ describe("documentation contract", () => {
       : ["Project context", "Rules", "Commands", "Skills", "Subagents", "Hooks", "MCP", "Preset", "Adapter", "Artifact"];
     for (const capability of capabilities) expect(text, capability).toContain(capability);
 
-    const prompts = file === "README.md"
-      ? ["增加 [功能]，先给影响范围和验证方案，等我确认后再实现。", "按 [步骤] 复现，定位根因，做最小修复并补回归测试。", "按严重程度审查当前改动，每个问题给出文件、行号和证据。", "按用户请求到数据流解释主流程，标出关键入口和风险点。"]
-      : ["Add [feature]. Show the affected scope and verification plan, then wait for my confirmation.", "Reproduce [steps], find the root cause, make the smallest fix and add a regression test.", "Review the current changes by severity. Give a file, line and evidence for each finding.", "Trace the main flow from the user request through the data flow. Identify entry points and risks."];
-    for (const prompt of prompts) expect(text, prompt).toContain(prompt);
+    // Every scenario should lead to a real guide and an observable result.
+    const table = examples.split(/^### /m)[0];
+    const rows = table.split("\n").filter(line => /^\|/.test(line)).slice(2);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const [problem, request, evidence] = row.split("|").slice(1, -1).map(cell => cell.trim());
+      expect(problem).toContain("](" + guideRoot);
+      expect(request).toBeTruthy();
+      expect(evidence).toBeTruthy();
+    }
   });
 
   it("keeps the capability journey explicit in both start guides", () => {
@@ -273,7 +280,6 @@ describe("documentation contract", () => {
         basePreset: "基础预设",
         capabilityAsset: "能力资产",
         capabilityHeading: "新会话能找到需要的能力并读到来源文件吗？",
-        skillOnlyPhrase: "安装 Jue 和基础技能，并推荐",
         entryHeading: "用一个入口复用各种能力",
       },
       {
@@ -281,7 +287,6 @@ describe("documentation contract", () => {
         basePreset: "base preset",
         capabilityAsset: "capability asset",
         capabilityHeading: "Can a new session find the capability you need and read its source files?",
-        skillOnlyPhrase: "installs Jue and the starter skills, and suggests",
         entryHeading: "Reuse capabilities through one entry",
       },
     ];
@@ -291,7 +296,7 @@ describe("documentation contract", () => {
       expect(home).toContain(check.basePreset);
       expect(home).toContain(check.capabilityAsset);
       expect(home).toContain(check.capabilityHeading);
-      expect(home).not.toContain(check.skillOnlyPhrase);
+      expect(home).toMatch(/Hooks.*MCP/);
       expect(start).toContain(check.entryHeading);
     }
   });
@@ -333,10 +338,20 @@ describe("documentation contract", () => {
     for (const file of files) expect(readRepoFile(file), file).not.toMatch(stale);
     const cliVersion = JSON.parse(readRepoFile("packages", "ai-jue", "package.json")).version;
     const coreVersion = JSON.parse(readRepoFile("packages", "ai-jue-core", "package.json")).version;
-    const codexVersion = JSON.parse(readRepoFile("packages", "ai-jue-adapter-codex", "package.json")).version;
-    expect(readRepoFile("packages", "docs", "developer", "implementation-status.md")).toContain(`ai-jue@${cliVersion}`);
-    expect(readRepoFile("packages", "docs", "developer", "implementation-status.md")).toContain(`ai-jue-core@${coreVersion}`);
-    expect(readRepoFile("packages", "docs", "agents", "codex.md")).toContain(`ai-jue-adapter-codex\` ${codexVersion}`);
+    for (const prefix of ["", "en"]) {
+      const status = readRepoFile("packages", "docs", prefix, "developer", "implementation-status.md");
+      expect(status).toContain(`ai-jue@${cliVersion}`);
+      expect(status).toContain(`ai-jue-core@${coreVersion}`);
+      // The minimum version for disabling MCP servers stays fixed across patch releases.
+      const codex = readRepoFile("packages", "docs", prefix, "agents", "codex.md");
+      expect(codex).toContain("ai-jue-adapter-codex` 3.2.0");
+      expect(codex).toContain("enabled = false");
+      for (const file of ["delivery-plan", "claude-code-execution"]) {
+        const runbook = readRepoFile("packages", "docs", prefix, "developer", file + ".md");
+        expect(runbook).toContain("smoke-personal-sync.js --native");
+        expect(runbook).not.toMatch(/(?:专用|隔离)(?:测试)?账户|(?:dedicated|isolated) test account/i);
+      }
+    }
   });
 
   it("keeps asset journeys navigable and old bookmarks usable in both locales", () => {

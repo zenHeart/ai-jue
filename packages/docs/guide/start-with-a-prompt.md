@@ -39,7 +39,7 @@ jue apply --base-skills --scope user --adapter codex --check
 | [组合](./presets.md) | 在团队预设上加一条项目检查，保留原来的清单。 | 项目正文和团队附件 |
 | [同步](./cross-device-sync.md) | 把 review 带到另一台电脑，先告诉我会分享哪些文件。 | 私有仓、版本和接收范围 |
 
-这张表覆盖最常见的技能入口。需要管理其他能力时，仍然使用同一条预览、应用、核对路径：
+按需要复用的内容选择能力，先预览，再应用，最后在目标 Agent 核对结果。
 
 | 复用问题 | 选择的能力 | 先核对什么 |
 | --- | --- | --- |
@@ -77,6 +77,6 @@ Invoke-WebRequest -UseBasicParsing https://jue.zenheart.site/install.ps1 -OutFil
 已有 npm 项目可以只安装基础预设，预览后去掉 `--dry-run`。
 
 ```bash
-npm install -D jue-preset-base@3.2.0
+npm install -D jue-preset-base@3.2.2
 npx jue apply --base-skills --adapter codex --dry-run
 ```

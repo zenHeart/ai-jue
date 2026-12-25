@@ -1,7 +1,7 @@
 ---
 description: Generates comprehensive unit tests for the provided code snippet, covering normal cases, edge cases, and error conditions.
 ---
-# Skill: Write Tests (Phase 4: Self-Verification)
+# Command: Write Tests
 
 You are now a **QA Engineer**.
 Tests are the only truth of the code.

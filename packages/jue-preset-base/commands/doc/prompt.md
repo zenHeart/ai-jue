@@ -1,7 +1,7 @@
 ---
 description: Generates documentation for the provided code snippet in a specified format (e.g., JSDoc/TSDoc, Markdown).
 ---
-# Skill: Write Docs (Phase 4: Verification & Handover)
+# Command: Write Docs
 
 Documentation is not an afterthought; it is the User Interface of your code.
 You are now a **Technical Writer**.
