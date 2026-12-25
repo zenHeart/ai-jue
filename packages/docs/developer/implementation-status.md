@@ -2,7 +2,7 @@
 
 ## Jue 3.2 {#jue-v3}
 
-3.2.2 验收基线为 `ai-jue@3.2.2` 与 `ai-jue-core@3.2.2`。核对扩展能力在空计划、值不一致和写入后读回失败时的检查及回滚结果。原生调用结果单独记录。
+3.2.3 验收基线为 `ai-jue@3.2.3` 与 `ai-jue-core@3.2.2`。用 `asset-lifecycle.test.ts` 核对旧技能副本提示与直接转换的来源归属。核对扩展能力在空计划、值不一致和写入后读回失败时的检查及回滚结果。原生调用结果单独记录。
 
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) 规定当前发布线的资产归属和运行边界。使用独立目录和同步来源，按[项目配置](../reference/project-config.md)建立来源与授权，并保留原始数据用于回退。
 
@@ -15,7 +15,7 @@
 
 ## 技能改名与移除
 
-2026-12-23 的发布门禁使用 `ai-jue@3.2.1` 和 `ai-jue-core@3.2.0` 验证 Antigravity、Codex、Claude 的项目和用户作用域。技能改名后应用，再应用空技能集，两次 `--check` 都通过，目标均保留新旧名称。从来源移除已纳管的附件会触发冲突，目标原件保留。保护测试见 `user-scope.test.ts`。
+CLI 3.2.3 单独提示[保留的技能目录](../guide/local-preset-development.md#retained-skills)。`asset-lifecycle.test.ts` 覆盖别名切换、提供方更换和本地文件修改。`user-scope.test.ts` 覆盖 Antigravity 项目与用户目录。来源缺少已纳管附件时仍会阻止更新。
 
 2026-12-23 使用 Agy CLI 1.6.2 时，两次插件构建都通过严格校验。复用输出目录安装后能看到新旧名称，使用新空目录安装后只有新名称。[插件清单和桌面菜单需分别核对](../agents/antigravity.md)。桌面发现仍待验证。
 

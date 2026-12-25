@@ -1,3 +1,7 @@
+## [3.2.3] (2026-12-26)
+
+- Report retained skill copies during full apply and bind direct updates to the resolved source. Rebuild older direct conversions in a separate project for comparison.
+
 ## [3.2.2] (2026-12-25)
 
 - Check selected Extension values against the original request, including empty plans. Roll back failed batch readback. Resolve declared Adapter identities during discovery and capture.
