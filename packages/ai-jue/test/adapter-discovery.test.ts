@@ -402,6 +402,16 @@ describe("Adapter metadata discovery", () => {
     expect(snapshot).toContain('"inventoryId": "third-party-secondary"');
     expect(snapshot).toContain('".neutral"');
     expect(snapshot).not.toContain("ai-jue-adapter-claude");
+    // Discovery metadata alone must not authorize package installation.
+    expect(snapshot.match(/"autoInstall": false/g)).toHaveLength(2);
+
+    fs.writeFileSync(manifest, JSON.stringify({ adapterPackages: [replacement], autoInstallPackages: [replacement] }));
+    expect(generate().status).toBe(0);
+    expect(fs.readFileSync(output, "utf8").match(/"autoInstall": true/g)).toHaveLength(2);
+
+    fs.writeFileSync(manifest, JSON.stringify({ adapterPackages: [replacement], autoInstallPackages: ["unlisted-provider"] }));
+    expect(generate().status).not.toBe(0);
+    expect(fs.readFileSync(output, "utf8").match(/"autoInstall": true/g)).toHaveLength(2);
 
     fs.writeFileSync(manifest, JSON.stringify({ adapterPackages: [] }));
     expect(generate().status).toBe(0);
@@ -421,9 +431,11 @@ describe("Adapter metadata discovery", () => {
       ["ai-jue-adapter-antigravity", antigravityExtension],
       ["ai-jue-adapter-workbuddy", workbuddyExtension],
     ] as const;
+    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../scripts/adapter-bootstrap-composition.json"), "utf8"));
     const expected = extensions.flatMap(([packageName, extension]) =>
       extension.adapters.map((adapter) => ({
         packageName,
+        autoInstall: manifest.autoInstallPackages.includes(packageName),
         inventoryId: adapter.metadata?.configKey ?? adapter.id,
         aliases: [...new Set([adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? [])].filter(Boolean))],
         discovery: adapter.metadata?.discovery ?? [],

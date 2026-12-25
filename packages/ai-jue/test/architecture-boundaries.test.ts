@@ -291,8 +291,8 @@ describe("architecture package boundaries", () => {
   });
 
   it("bounds the installation policy and command modules", () => {
-    const adapterPackageNames = adapterRoots.map((root) => readPackageJson(root).name).sort();
-    expect([...BUILTIN_AUTO_INSTALL_ADAPTERS].sort()).toEqual(adapterPackageNames);
+    const manifest = JSON.parse(fs.readFileSync(path.resolve(packagesRoot, "../scripts/adapter-bootstrap-composition.json"), "utf8"));
+    expect([...BUILTIN_AUTO_INSTALL_ADAPTERS].sort()).toEqual([...manifest.autoInstallPackages].sort());
     expect(fs.readdirSync(path.join(cliRoot, "src/commands")).sort()).toEqual([
       "apply.ts", "extension.ts", "init.ts", "inspect.ts",
     ]);

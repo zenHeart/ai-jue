@@ -6,5 +6,13 @@
     "ai-jue-adapter-openclaw",
     "ai-jue-adapter-antigravity",
     "ai-jue-adapter-workbuddy"
+  ],
+  "autoInstallPackages": [
+    "ai-jue-adapter-claude",
+    "ai-jue-adapter-codex",
+    "ai-jue-adapter-hermes",
+    "ai-jue-adapter-openclaw",
+    "ai-jue-adapter-antigravity",
+    "ai-jue-adapter-workbuddy"
   ]
 }

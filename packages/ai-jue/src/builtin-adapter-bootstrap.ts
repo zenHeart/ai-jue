@@ -1,10 +1,11 @@
 /**
- * Generated from official Adapters for installation and read-only inventory
+ * Generated from a build composition for installation policy and read-only inventory
  * without executing project code. Keep it in sync with the built-in
  * Extension exports via adapter-discovery.test.ts.
  */
 export interface BuiltinAdapterBootstrap {
   packageName: string;
+  autoInstall: boolean;
   inventoryId: string;
   aliases: readonly string[];
   discovery: readonly string[];
@@ -15,6 +16,7 @@ export interface BuiltinAdapterBootstrap {
 export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   {
     "packageName": "ai-jue-adapter-claude",
+    "autoInstall": true,
     "inventoryId": "claude",
     "aliases": [
       "claude-code",
@@ -38,6 +40,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-codex",
+    "autoInstall": true,
     "inventoryId": "codex",
     "aliases": [
       "codex"
@@ -61,6 +64,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-hermes",
+    "autoInstall": true,
     "inventoryId": "hermes",
     "aliases": [
       "hermes"
@@ -81,6 +85,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-openclaw",
+    "autoInstall": true,
     "inventoryId": "openclaw",
     "aliases": [
       "openclaw"
@@ -100,6 +105,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-antigravity",
+    "autoInstall": true,
     "inventoryId": "antigravity",
     "aliases": [
       "antigravity",
@@ -126,6 +132,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   },
   {
     "packageName": "ai-jue-adapter-workbuddy",
+    "autoInstall": true,
     "inventoryId": "workbuddy",
     "aliases": [
       "workbuddy"

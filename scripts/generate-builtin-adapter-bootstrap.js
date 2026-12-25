@@ -8,12 +8,20 @@ const outputPath = path.resolve(process.argv[3] ?? path.join(root, 'packages/ai-
 if (process.argv.length !== 2 && process.argv.length !== 4) {
   throw new Error('Provide both a composition manifest and a separate output path, or neither.');
 }
-const { adapterPackages: packageNames } = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+const { adapterPackages: packageNames, autoInstallPackages = [] } = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 if (!Array.isArray(packageNames) || packageNames.some(name =>
   typeof name !== 'string' || !/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/.test(name)
 ) || new Set(packageNames).size !== packageNames.length) {
   throw new Error('Expected distinct Adapter package names in the build composition.');
 }
+
+// Discovery is descriptive; only an explicit distribution policy permits auto-install.
+if (!Array.isArray(autoInstallPackages) || autoInstallPackages.some(name =>
+  typeof name !== 'string' || !packageNames.includes(name)
+) || new Set(autoInstallPackages).size !== autoInstallPackages.length) {
+  throw new Error('Expected distinct auto-install package names from the build composition.');
+}
+const autoInstall = new Set(autoInstallPackages);
 
 function findPackageJson(entryPath) {
   let current = path.dirname(entryPath);
@@ -34,6 +42,7 @@ const entries = packageNames.flatMap((packageName) => {
   if (!Array.isArray(extension?.adapters)) throw new Error('Missing Adapter contributions: ' + packageName);
   return extension.adapters.map(adapter => ({
     packageName: packageJson.name,
+    autoInstall: autoInstall.has(packageJson.name),
     inventoryId: adapter.metadata?.configKey ?? adapter.id,
     aliases: [...new Set([adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? [])].filter(Boolean))],
     discovery: adapter.metadata?.discovery ?? [],
@@ -43,12 +52,13 @@ const entries = packageNames.flatMap((packageName) => {
 });
 
 const output = `/**
- * Generated from official Adapters for installation and read-only inventory
+ * Generated from a build composition for installation policy and read-only inventory
  * without executing project code. Keep it in sync with the built-in
  * Extension exports via adapter-discovery.test.ts.
  */
 export interface BuiltinAdapterBootstrap {
   packageName: string;
+  autoInstall: boolean;
   inventoryId: string;
   aliases: readonly string[];
   discovery: readonly string[];

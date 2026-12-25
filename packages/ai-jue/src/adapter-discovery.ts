@@ -11,9 +11,9 @@ import {
 
 import { BUILTIN_ADAPTER_BOOTSTRAP, type BuiltinAdapterBootstrap } from "./builtin-adapter-bootstrap";
 
-/** Default installation policy derives from the same generated bootstrap inventory. */
+/** Default installation requires explicit distribution policy, not merely discovery metadata. */
 export const BUILTIN_AUTO_INSTALL_ADAPTERS: ReadonlySet<string> = new Set(
-  BUILTIN_ADAPTER_BOOTSTRAP.map((entry) => entry.packageName),
+  BUILTIN_ADAPTER_BOOTSTRAP.filter((entry) => entry.autoInstall).map((entry) => entry.packageName),
 );
 
 export interface AdapterCatalogEntry {
