@@ -505,6 +505,8 @@ export async function prepareCoreAdapter(
   const projectedCanonical = skipUnsupported
     ? withoutUnsupportedCapabilities(canonical, capabilityWarnings)
     : canonical;
+  // A writer may consume or normalize its input in place. Keep the requested values independent.
+  const requestedExtensions = structuredClone(projectedCanonical.extensions);
   const changes = await adapter.write(projectedCanonical, skipUnsupported ? { ...writeContext, skipUnsupported } : writeContext);
   // A target may fold other capabilities into the source instructions.
   // Reject that feedback before creating receipts or applying any target.
@@ -529,7 +531,7 @@ export async function prepareCoreAdapter(
     changes,
     planReceipts,
     capabilityWarnings,
-    extensionValues: projectedCanonical.extensions,
+    extensionValues: requestedExtensions,
     confirmContext: { artifactRoot, scope, artifactKind },
   };
 }
@@ -545,9 +547,13 @@ async function checkExtensionReadback(prepared: PreparedCoreAdapter): Promise<bo
   );
   if (!requested.length) return true;
 
-  let observed: CanonicalDocument;
+  let mismatched: typeof requested;
   try {
-    observed = await prepared.adapter.read(prepared.confirmContext);
+    const observed = await prepared.adapter.read(prepared.confirmContext);
+    mismatched = requested.filter(({ namespace, name, value }) => {
+      const actual = observed.extensions?.[namespace];
+      return !actual || !Object.prototype.hasOwnProperty.call(actual, name) || !isDeepStrictEqual(actual[name], value);
+    });
   } catch {
     // Do not print target data or an arbitrary Extension error containing it.
     logger.error(pc.red(t("commands.apply.core.extension_check_read_failed", {
@@ -556,10 +562,6 @@ async function checkExtensionReadback(prepared: PreparedCoreAdapter): Promise<bo
     })));
     return false;
   }
-  const mismatched = requested.filter(({ namespace, name, value }) => {
-    const actual = observed.extensions?.[namespace];
-    return !actual || !Object.prototype.hasOwnProperty.call(actual, name) || !isDeepStrictEqual(actual[name], value);
-  });
   if (!mismatched.length) return true;
   logger.error(pc.red(t("commands.apply.core.extension_check_unverified", {
     target: prepared.adapterName,

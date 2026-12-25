@@ -12,6 +12,7 @@ Start by [finding capabilities to reuse](../../guide/start-with-a-prompt.md). Us
 
 ## jue apply
 
+- With a third-party Extension, `jue apply --check` also reads back selected Extension capabilities when the file plan is clean. Missing, different or unreadable values fail the check. Failed readback after writing triggers rollback of the batch. Verify native loading separately in the target Agent.
 For a project, start with [`jue.config.js`](../project-config.md), original assets in `.agents/` or instructions in `AGENTS.md`. If the source is empty, preview, check and apply exit with `1`. Check the source directory with `jue inspect --assets`. To copy directly from another Agent, select it with `--from`.
 
 - `jue apply --base-skills --adapter codex --scope user` installs the personal entry.

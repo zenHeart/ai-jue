@@ -428,6 +428,34 @@ describe("runCoreAdapter apply scope", () => {
     expect(fs.readdirSync(root)).toEqual(writes && expected === 0 ? ["notes.md"] : []);
   });
 
+  it.each(["mutated", "unreadable"])("fails closed for %s Extension readback", async mode => {
+    const root = tempRoot("jue-readback-");
+    const registry = new CapabilityRegistry([{
+      owner: "neutral-extension@1.0.0",
+      registration: {
+        type: "neutral/badge", version: "1.0.0",
+        schema: { parse: value => value }, load: async () => "new", merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { neutral: { badge: "new" } },
+    });
+    const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const adapter = fakeAdapter({
+      write: async doc => {
+        if (mode === "mutated") delete doc.extensions!.neutral.badge;
+        return [];
+      },
+      read: async () => {
+        if (mode === "unreadable") throw Error("private fixture details");
+        return {};
+      },
+    });
+    expect(await runCoreAdapter(adapter, config, root, { check: true, registry })).toBe(1);
+    expect(errors.mock.calls.flat().join(" ")).not.toContain("private fixture details");
+  });
+
   it("binds a separately installed trusted Extension to an unchanged Adapter in preview, apply and readback", async () => {
     const workspace = fs.realpathSync(tempRoot("jue-conversion-packages-"));
     const output = tempRoot("jue-conversion-output-");
