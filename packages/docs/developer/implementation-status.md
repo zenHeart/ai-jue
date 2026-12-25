@@ -37,10 +37,10 @@
 
 2026-12-25 在 Windows、macOS 和 Linux 上各运行两次 3.2.2 清单探针。Codex 0.179.0 和 Claude Code 2.1.353 每次都找到合成用户技能，两份磁盘附件均匹配。Windows 分三批各执行八次固定输出命令。`cmd.exe` 在普通终端和 Codex 沙箱内均通过 24/24。`powershell.exe` 在普通终端通过 24/24，在 Codex 沙箱内通过 0/24，全部返回 `0xC0000142`。另各抽查一次 `pwsh.exe` 固定输出和 `node.exe --version`，两者在普通终端成功，在沙箱内均返回相同错误。复现命令未执行 Jue。依赖此沙箱启动 Node 的流程仍待验收。实际调用进度见 [Windows 验收](https://github.com/zenHeart/ai-jue/issues/60)与 [macOS 验收](https://github.com/zenHeart/ai-jue/issues/61)。
 
-VS Code 1.151.1 在隔离开发宿主加载私有扩展 0.0.15。取消设置后设备仍未绑定。绑定后首次更新到达两个目标，再次更新时发生冲突，Claude 保留本地副本，Codex 收到新版本。[项目命令验收](https://github.com/zenHeart/ai-jue/issues/64)需要受信任的工作区。
+VS Code 1.151.1 在隔离开发宿主加载私有扩展 0.0.15。取消设置后设备仍未绑定。绑定后首次更新到达两个目标，再次更新时发生冲突，Claude 保留本地副本，Codex 收到新版本。2026-12-25 在仅信任临时样本目录的配置中，从[命令面板](https://github.com/zenHeart/ai-jue/issues/64)运行 Initialize 后，Check 返回 3，提示仍有变更待写入。Apply 后 Check 返回 0。再次 Apply 并重新打开工作区后，Check 仍返回 0。未受信任的对照工作区没有启动任务或写入文件。
 
 ## 待验收
 
-按[路线图](./roadmap.md)核验真实 macOS、Windows、Linux 调度与新会话调用。
+按[路线图](./roadmap.md)分别核对[三端定时接收与六次新会话调用](https://github.com/zenHeart/ai-jue/issues/62)和 [Grok Build 2.x 交互菜单](https://github.com/zenHeart/ai-jue/issues/63)。定时接收要比对提交和两份附件。每次调用还要核对技能调用事件、读取的附件路径及逐字结果。
 
 2026-12-23 已从 npm registry 核对 `ai-jue@3.2.1`、`ai-jue-core@3.2.0`、`jue-preset-base@3.2.0` 和六个 Adapter 的正式版本、压缩包地址及 SLSA provenance 元数据。三机调度和模型调用不由这项包发布证据代替。
