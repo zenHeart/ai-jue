@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { spawnSync } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import claudeExtension from "ai-jue-adapter-claude";
 import codexExtension from "ai-jue-adapter-codex";
@@ -376,6 +377,39 @@ describe("Adapter metadata discovery", () => {
     });
     expect((await check("TEAM")).applyReadiness?.adapterId).toBe("first");
     await expect(check("secondary")).rejects.toThrow("Select one Adapter");
+  });
+
+  it("generates a replacement bootstrap composition from an explicit build manifest", () => {
+    const root = tempRoot("jue-bootstrap-composition-");
+    const generator = path.resolve(__dirname, "../../../scripts/generate-builtin-adapter-bootstrap.js");
+    const defaultManifest = path.join(path.dirname(generator), "adapter-bootstrap-composition.json");
+    expect(JSON.parse(fs.readFileSync(defaultManifest, "utf8")).adapterPackages)
+      .toEqual([...new Set(BUILTIN_ADAPTER_BOOTSTRAP.map(entry => entry.packageName))]);
+
+    const replacement = writeAdapterPackage(root, {
+      name: "neutral-provider", id: "replacement", configKey: "custom", discovery: [".neutral"],
+      secondAdapter: true,
+    });
+    const manifest = path.join(root, "composition.json");
+    const output = path.join(root, "bootstrap.ts");
+    fs.writeFileSync(manifest, JSON.stringify({ adapterPackages: [replacement] }));
+    const generate = () => spawnSync(process.execPath, [generator, manifest, output], { encoding: "utf8" });
+    const result = generate();
+    expect(result.status, result.stderr).toBe(0);
+    const snapshot = fs.readFileSync(output, "utf8");
+    expect(snapshot).toContain('"packageName": "neutral-provider"');
+    expect(snapshot).toContain('"inventoryId": "custom"');
+    expect(snapshot).toContain('"inventoryId": "third-party-secondary"');
+    expect(snapshot).toContain('".neutral"');
+    expect(snapshot).not.toContain("ai-jue-adapter-claude");
+
+    fs.writeFileSync(manifest, JSON.stringify({ adapterPackages: [] }));
+    expect(generate().status).toBe(0);
+    expect(fs.readFileSync(output, "utf8")).toContain("[];");
+
+    fs.writeFileSync(manifest, JSON.stringify({ adapterPackages: [replacement, replacement] }));
+    expect(generate().status).not.toBe(0);
+    expect(fs.readFileSync(output, "utf8")).toContain("[];");
   });
 
   it("keeps the missing-package bootstrap snapshot in sync with Adapter metadata", () => {
