@@ -173,10 +173,15 @@ function declaredExtensionsOf(config: MergedConfig): string[] | null {
 }
 
 /** Match the source against the same project allowlist as the targets before reading files. */
-function sourceAdapterFor(from: string, config: MergedConfig, baseDir: string) {
+function sourceAdapterFor(
+  from: string,
+  config: MergedConfig,
+  baseDir: string,
+  composition: readonly BuiltinAdapterBootstrap[],
+) {
   const declared = declaredExtensionsOf(config);
   if (!declared) {
-    const selection = resolveAdapterAlias(from, baseDir);
+    const selection = resolveAdapterAlias(from, baseDir, composition);
     return { selection, ...resolveAdapterProvider(selection, baseDir) };
   }
   const catalog = loadAdapterCatalog(declared.map(adapterPackageName), baseDir);
@@ -1042,7 +1047,8 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         if (frozen) {
           throw new Error(t("commands.apply.from_frozen_error"));
         }
-        const source = sourceAdapterFor(from, config, configRoot);
+        const composition = runtime.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
+        const source = sourceAdapterFor(from, config, configRoot, composition);
         // Selectors can change spelling or resolve to a different provider between runs.
         if (ownership) {
           const { adapter, packageName, packageDir } = source;
@@ -1054,10 +1060,10 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
             provider: packageName + "#" + adapter.id,
           });
         }
-        const builtinExtensions = BUILTIN_ADAPTER_BOOTSTRAP
+        const compositionExtensions = composition
           .map((entry) => entry.packageName)
-          .filter((packageName) => canResolveAdapter(packageName));
-        const extensions = config.extensions ?? builtinExtensions;
+          .filter((packageName) => canResolveAdapter(packageName, configRoot));
+        const extensions = config.extensions ?? compositionExtensions;
         registry = loadCapabilityRegistry(extensions, configRoot);
         const readContext = { artifactRoot: workspace, scope: "project" } as const;
         const context = { ...readContext, artifactKind: source.adapter.metadata?.defaultArtifact ?? "project" };

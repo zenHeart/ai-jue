@@ -13,6 +13,8 @@ import {
   type AdapterInstallRuntime,
 } from "../../src/commands/apply";
 import type { MergedConfig } from "../../src/config";
+import { BUILTIN_ADAPTER_BOOTSTRAP } from "../../src/builtin-adapter-bootstrap";
+import * as extensionLoader from "../../src/extension-loader";
 import { initI18n } from "../../src/i18n";
 import { logger } from "../../src/logger";
 import { createTempProject } from "../helpers/temp-project";
@@ -251,6 +253,34 @@ describe("runAdapterList per-adapter isolation", () => {
       }
       expect(fs.readFileSync(path.join(root, "CLAUDE.md"), "utf8")).toContain(original.trim());
     } finally {
+      process.chdir(previous);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("uses the host composition for implicit reverse source and registry selection", async () => {
+    const root = createTempProject("jue-direct-composition-");
+    const previous = process.cwd();
+    const home = path.join(root, "home");
+    const original = "Keep the source.\n";
+    const composition = BUILTIN_ADAPTER_BOOTSTRAP
+      .filter(entry => ["openclaw", "claude"].includes(entry.inventoryId))
+      .map(entry => entry.inventoryId === "openclaw"
+        ? { ...entry, inventoryId: "neutral-source" } : entry);
+    const registry = vi.spyOn(extensionLoader, "loadCapabilityRegistry");
+    try {
+      fs.mkdirSync(home);
+      fs.writeFileSync(path.join(root, "AGENTS.md"), original);
+      fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports={};");
+      process.chdir(root);
+      const runtime = { ...noRealInstallRuntime, userHome: home, composition };
+      await handler({ from: "neutral-source", adapter: ["ai-jue-adapter-claude"] } as any, runtime);
+      expect(process.exitCode).toBe(0);
+      expect(registry.mock.calls[0]?.[0]).toEqual(composition.map(entry => entry.packageName));
+      expect(fs.readFileSync(path.join(root, "AGENTS.md"), "utf8")).toBe(original);
+      expect(fs.readFileSync(path.join(root, "CLAUDE.md"), "utf8")).toContain(original.trim());
+    } finally {
+      registry.mockRestore();
       process.chdir(previous);
       fs.rmSync(root, { recursive: true, force: true });
     }
