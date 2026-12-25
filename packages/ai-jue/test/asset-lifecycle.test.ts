@@ -314,17 +314,19 @@ it("reverses the directory move if the signed record cannot be committed", () =>
   const record = path.join(store.runtime, receipt.path);
   const before = fs.readFileSync(record);
   const plan = { adapter: claudeExtension.adapters[0], scope: "project" as const, artifactRoot: project };
+  const current = { skills: { current: { name: "current", description: "Retained", prompt: "Current" } } };
   const request = { name: "previous", restore: false, preview: true, check: false };
   const output = vi.spyOn(logger, "log").mockImplementation(() => {});
   const rename = fs.renameSync;
   try {
-    moveSkill(request, plan, {}, options);
+    expect(() => moveSkill(request, plan, {}, options)).toThrow();
+    moveSkill(request, plan, current, options);
     const confirm = String(output.mock.calls.at(-1)?.[0]).split(" ")[1];
     vi.spyOn(fs, "renameSync").mockImplementation((from, to) => {
       if (to === record) throw new Error("Record unavailable");
       rename(from, to);
     });
-    expect(() => moveSkill({ ...request, preview: false, confirm }, plan, {}, options)).toThrow("Record unavailable");
+    expect(() => moveSkill({ ...request, preview: false, confirm }, plan, current, options)).toThrow("Record unavailable");
     expect(fs.readFileSync(path.join(project, dir, "SKILL.md"), "utf8")).toBe("Original");
     expect(fs.readFileSync(record)).toEqual(before);
   } finally {
