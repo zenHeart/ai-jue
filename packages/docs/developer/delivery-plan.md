@@ -56,6 +56,8 @@ node node_modules/vitest/vitest.mjs run packages/ai-jue/test/contextual-assets.t
 
 在仓库根运行以下命令。在候选包测试的 `Candidate archives` 输出中查看本次打包的工作区。脚本在临时项目安装这些归档，再执行 `npm ci`。核对每个包都有一行 `Verified 包名@版本`。两种语言的教程必须包含相同的操作。同步测试使用本地 Git 和三个独立用户目录。第一个发布新附件，第二个保留冲突的本地编辑，第三个在获取失败后重新接收。恢复后核对两个目标目录的附件。下方参数还会验证超时恢复和读取范围。
 
+临时项目中的在线安装和 `npm ci` 各有 120 秒时限。超时会终止该步骤并使门禁失败。检查 npm registry 的连通性后，重新运行完整门禁。
+
 ```bash
 npm ci
 npm run build

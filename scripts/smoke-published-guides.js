@@ -41,6 +41,9 @@ const env = {
   HOME: home,
   USERPROFILE: home,
   npm_config_registry: "https://registry.npmjs.org",
+  npm_config_fetch_timeout: "20000",
+  npm_config_fetch_retry_mintimeout: "1500",
+  npm_config_fetch_retry_maxtimeout: "4000",
   npm_config_userconfig: path.join(home, ".npmrc"),
   // Offline runs need the caller's pre-populated cache. Online installs start clean.
   npm_config_cache: process.env.npm_config_offline === "true"
@@ -48,9 +51,13 @@ const env = {
     : path.join(home, ".npm"),
 };
 
+// npm can keep retrying after SIGTERM, leaving execFileSync blocked beyond its timeout.
+// Only run script-free installs in this disposable project with this deadline.
+const installOptions = { cwd: project, env, timeout: 120000, killSignal: "SIGKILL", stdio: "inherit" };
+
 function install(...dependencies) {
   execFileSync("npm", ["install", "-D", "--ignore-scripts", "--no-fund", "--no-audit", ...dependencies],
-    { cwd: project, env, timeout: 120000, stdio: "inherit" });
+    installOptions);
 }
 
 function jue(page, command, cwd = project, expected = 0, diagnostic) {
@@ -386,7 +393,7 @@ async function verifyGuides() {
   }));
   put(path.join(portable, "capabilities/evidence/prompt.md"), "Keep the bundled evidence marker.");
   install(...dependencies, "../team", packExtension(), packDirectory(portable));
-  execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], {cwd: project, env, stdio: "inherit"});
+  execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], installOptions);
   for (const name of names) {
     const installed = JSON.parse(read(path.join(project, "node_modules", name, "package.json")));
     const expected = JSON.parse(read(path.join(docs, "..", name, "package.json")));

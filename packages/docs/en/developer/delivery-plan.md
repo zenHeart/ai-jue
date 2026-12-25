@@ -53,6 +53,8 @@ Compare `release-note.md` with the runtime packages affected by the change. If a
 
 Run these commands at the repository root. Check the list of workspaces under `Candidate archives`. The guide test installs the archives in a temporary project and runs `npm ci`. Look for a `Verified name@version` line for each package. Both languages must contain the same steps. The sync test uses a local Git repository and three isolated homes. One publishes a new attachment, one keeps a conflicting edit and the third catches up after a failed fetch. Check the attachment in both target directories after recovery. The flags below also exercise timeout recovery and measure reads.
 
+The online install and `npm ci` in the temporary project each have a 120-second limit. A timeout stops that step and fails the gate. Check npm registry connectivity and rerun the full gate.
+
 ```bash
 npm ci
 npm run build
