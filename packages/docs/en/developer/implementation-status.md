@@ -2,7 +2,7 @@
 
 ## Jue 3.2 {#jue-v3}
 
-The 3.2.3 verification baseline pairs `ai-jue@3.2.3` with `ai-jue-core@3.2.2`. Verify retained skill copies and direct conversion ownership with `asset-lifecycle.test.ts`. Test empty plans, changed values and rollback after failed Extension readback. Keep native invocation results separate.
+The 3.2.4 verification baseline pairs `ai-jue@3.2.4` with `ai-jue-core@3.2.4`. Verify retained skill copies and direct conversion ownership with `asset-lifecycle.test.ts`. Test empty plans, changed values and rollback after failed Extension readback. Keep native invocation results separate.
 
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) defines the asset ownership and runtime boundaries for the current release line. Use an independent runtime and sync source, establish the [project configuration](../reference/project-config.md) and permissions, and retain original data for rollback.
 
@@ -14,6 +14,8 @@ The 3.2.3 verification baseline pairs `ai-jue@3.2.3` with `ai-jue-core@3.2.2`. V
 | Personal sync | `scripts/smoke-personal-sync.js` uses local Git and three isolated homes to check publication, conflicts and offline recovery. Native schedulers and Agent invocation require separate validation |
 
 ## Skill renames and removals
+
+3.2.4 adds confirmed retirement and restoration for dedicated skill directories. Joint plans check unchanged full files and Markdown blocks. See [ownership checks](../reference/cli/workflow.md#copy-ownership).
 
 CLI 3.2.3 reports [retained skill directories](../guide/local-preset-development.md#retained-skills) separately from drift. `asset-lifecycle.test.ts` covers alias changes, provider replacements and locally edited files. `user-scope.test.ts` covers Antigravity project and user directories. A missing managed attachment still blocks updates.
 

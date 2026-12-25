@@ -1,3 +1,7 @@
+## [3.2.4] (2026-12-26)
+
+- Preview, confirm and restore individual retained skills in dedicated roots. Check unchanged shared outputs before applying a batch.
+
 ## [3.2.3] (2026-12-26)
 
 - Report retained skill copies during full apply and bind direct updates to the resolved source. Rebuild older direct conversions in a separate project for comparison.

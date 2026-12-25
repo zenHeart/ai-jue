@@ -96,7 +96,7 @@ the same pipeline with minimal project-specific knowledge:
 | Preview and CI | `jue apply --dry-run`, `jue apply --check` | Review changes before writing and verify drift and confirmation in CI |
 | Contract synchronization | Governance rules and documentation contracts in `jue-preset-internal` | Keep README, Architecture, Reference, Spec, and implementation status aligned |
 
-In `ai-jue-core@3.2.2`, `ai-jue-core/testkit` removes its own temporary directories after each case, including failed assertions. The caller retains the native fixture directories. Finish inspecting generated files before `confirmNatively` returns.
+In `ai-jue-core@3.2.4`, `ai-jue-core/testkit` removes its own temporary directories after each case, including failed assertions. The caller retains the native fixture directories. Finish inspecting generated files before `confirmNatively` returns.
 
 These capabilities use the same Extension and Preset workflow. A new
 Capability should reuse an existing entry point first. Extend the public
