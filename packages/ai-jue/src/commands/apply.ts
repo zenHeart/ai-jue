@@ -1,4 +1,4 @@
-import { parseSkillMove } from "../skill-move";
+import { parseMove } from "../skill-move";
 import { executePrepared } from "../core-apply";
 import { assertCommitted, lockedPackages } from "../frozen";
 import { buildDevDependencyInstallArgs, detectPackageManager, packageManagerExecutable, packageManagerSpawnOptions } from "../package-manager";
@@ -61,7 +61,9 @@ export const builder: CommandBuilder = (yargs) => {
   return yargs
     .option("retire-skill", { type: "string", requiresArg: true, description: "Move one verified old skill to a local backup" })
     .option("restore-skill", { type: "string", requiresArg: true, description: "Restore one retired skill to its original directory" })
-    .option("confirm-plan", { type: "string", requiresArg: true, description: "Confirm the exact skill move shown by --dry-run" })
+    .option("retire-output", { type: "string", requiresArg: true, description: "Back up and remove one retained mapped output by ID" })
+    .option("restore-output", { type: "string", requiresArg: true, description: "Restore one retired mapped output by ID" })
+    .option("confirm-plan", { type: "string", requiresArg: true, description: "Confirm the exact move shown by --dry-run" })
     .option("base-skills", { type: "boolean", description: "Install just the starter skills from jue-preset-base", conflicts: ["skill", "config", "sync"] })
     .option("skill", { type: "string", array: true, requiresArg: true, description: "Apply only named skill bundles, preserving all other files", conflicts: "sync" })
     .option("sync", { type: "boolean", description: "Receive personal skills from the bound repository" })
@@ -964,7 +966,7 @@ export interface ApplyRuntime extends AdapterInstallRuntime {
 }
 
 export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
-  const move = parseSkillMove(argv);
+  const move = parseMove(argv);
   if (argv.sync) {
     const actions = ["undo", "publish", "restore", "disconnect", "automatic", "accept-remote", "compare"];
     if (actions.filter(key => argv[key]).length > 1) throw new Error("Choose one personal sync action at a time.");
@@ -1003,7 +1005,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
   const grokOnly = requestedAdapters.length === 1 && requestedAdapters[0] === "grok";
   const selection = starter || Array.isArray(argv.skill) || grokOnly;
   if (move && (selection || runtime.personalSkillsOnly || runtime.renderNames || requestedAdapters.length !== 1))
-    throw new Error("Choose one installed Adapter and the full source for a skill move.");
+    throw new Error("Choose one installed Adapter and the full source for a move.");
   if (selection && (applyOptions.all || argv.watch || from || applyOptions.artifactKind || applyOptions.skipUnsupported))
     throw new Error("Select skills separately from --all, --watch, --from, --artifact and --skip-unsupported.");
   if (selection) {

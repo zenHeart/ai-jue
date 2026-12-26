@@ -11,7 +11,8 @@ import { ownership, type OwnershipOptions } from "./ownership";
 import { userRuntime } from "./paths";
 import { equal, filesAt, hashes, safe, skillName, type Fingerprints } from "./personal-sync/skills";
 
-export interface SkillMove {
+export interface AssetMove {
+  output?: boolean;
   name: string;
   restore: boolean;
   confirm?: string;
@@ -20,15 +21,20 @@ export interface SkillMove {
 }
 
 /** A sync restore publishes history. Never route a local move into that workflow. */
-export function parseSkillMove(argv: Record<string, unknown>): SkillMove | undefined {
-  const retire = argv["retire-skill"], restore = argv["restore-skill"], confirm = argv["confirm-plan"];
-  if (retire === undefined && restore === undefined && confirm === undefined) return;
-  if ((retire === undefined) === (restore === undefined) || typeof (retire ?? restore) !== "string" ||
+export function parseMove(argv: Record<string, unknown>): AssetMove | undefined {
+  const actions = ["retire-skill", "restore-skill", "retire-output", "restore-output"].filter(k => argv[k] !== undefined);
+  const [action] = actions;
+  const confirm = argv["confirm-plan"];
+  if (!action && confirm === undefined) return;
+  const value = argv[action];
+  if (actions.length !== 1 || typeof value !== "string" ||
       !argv.scope || (confirm !== undefined && typeof confirm !== "string") ||
       ["all", "sync", "watch", "skill", "base-skills", "artifact", "skip-unsupported"].some(key => argv[key]))
-    throw new Error("Select one skill move, one Adapter and an explicit scope.");
+    throw new Error("Select one move, one Adapter and an explicit scope.");
+  const output = action.endsWith("-output");
+  if (output && !/^[a-f0-9]{16}$/.test(value)) throw new Error("Use the output ID from --dry-run.");
   return {
-    name: skillName(String(retire ?? restore)), restore: restore !== undefined,
+    name: output ? value : skillName(value), output, restore: action.startsWith("restore-"),
     confirm: confirm as string | undefined, preview: Boolean(argv["dry-run"]), check: Boolean(argv.check),
   };
 }
@@ -74,7 +80,7 @@ function verify(root: string, dir: string, expected: Fingerprints) {
 }
 
 export function moveSkill(
-  move: SkillMove,
+  move: AssetMove,
   plan: Pick<WriteContext, "artifactRoot" | "scope"> & { adapter: Adapter; preserved?: ReadonlyMap<string, string> },
   config: MergedConfig, options: OwnershipOptions,
 ): number {

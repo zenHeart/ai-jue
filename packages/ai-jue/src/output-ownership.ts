@@ -3,6 +3,8 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { checkExecution, computeMergedJsonKey, hashArtifactContent, resolvePathWithinRoot,
   type ApplyScope, type ArtifactChange } from "ai-jue-core";
+import { adapterPackageName } from "./adapter-discovery";
+import { resolveExtensionPackage } from "./extension-loader";
 import { isProjectMarkdown } from "./paths";
 import { ownership, type OwnershipOptions } from "./ownership";
 import { logger } from "./logger";
@@ -12,8 +14,12 @@ interface Output {
   file: string;
   keys: string[];
   hash: string | null;
+  changeOnly?: boolean;
 }
-interface RecordEntry extends Output {
+export interface RecordEntry extends Output {
+  writer?: string;
+  retired?: string;
+  lastMove?: string;
   source: string;
   consumers: string[];
 }
@@ -22,14 +28,18 @@ export interface OutputPlan {
   scope: ApplyScope;
   owner: OwnershipOptions;
   selected: boolean;
+  writer?: string;
   adapter: string;
   outputs: Output[];
   skills: string[];
 }
 
 const digest = (text?: string) => text === undefined ? null : hashArtifactContent(text);
-const label = ({ file, keys }: Output) => [file, ...keys].join(" / ");
+export const label = ({ file, keys }: Output) => [file, ...keys].join(" / ");
 const id = ({ file, keys }: Output) => JSON.stringify([file, ...keys]);
+
+export const ledger = "\0mapped-outputs";
+export const outputId = (item: Output) => hashArtifactContent(id(item)).slice(0, 16);
 
 export function observe(plan: OutputPlan, absolute: string, keys: string[], value?: string) {
   const file = path.relative(plan.root, absolute).split(path.sep).join("/");
@@ -40,14 +50,18 @@ export function observe(plan: OutputPlan, absolute: string, keys: string[], valu
 }
 
 /** Whitespace and property order belong to the editor. Array order belongs to the value. */
-function jsonHash(value: unknown) {
+export function jsonHash(value: unknown) {
   return digest(JSON.stringify(value, (_, v) => v && typeof v === "object" && !Array.isArray(v)
     ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v));
 }
 
 /** Include additional keys composed by the Adapter after its mapping returned.
  * Recheck the final contribution before it can be combined with another target. */
-export function completeOutputs(plan: OutputPlan, changes: ArtifactChange[]) {
+export function completeOutputs(plan: OutputPlan, changes: ArtifactChange[], selection?: string, baseDir?: string) {
+  if (selection && !plan.selected) {
+    const provider = resolveExtensionPackage(adapterPackageName(selection), baseDir);
+    plan.writer = hashArtifactContent(JSON.stringify([provider.name, fs.realpathSync(provider.packageDir), plan.adapter]));
+  }
   for (const change of changes) {
     if (change.kind === "delete" && /\.md$/i.test(change.path)) throw new Error("Review removal of " + change.path);
     if (change.ownership !== "merged-keys" || !/\.json$/i.test(change.path)) continue;
@@ -56,7 +70,11 @@ export function completeOutputs(plan: OutputPlan, changes: ArtifactChange[]) {
     const absolute = resolvePathWithinRoot(plan.root, change.path, { rejectSymlinks: true });
     const claims = plan.outputs.filter(item => item.file === change.path);
     for (const key of change.ownedKeys ?? []) {
-      if (!claims.some(item => item.keys[0] === key)) observe(plan, absolute, [key], JSON.stringify(field(desired, [key])));
+      if (!claims.some(item => item.keys[0] === key)) {
+        // A custom change alone cannot tell us whether a later no-op still needs this field.
+        observe(plan, absolute, [key], JSON.stringify(field(desired, [key])));
+        plan.outputs[plan.outputs.length - 1].changeOnly = true;
+      }
     }
     for (const item of claims) {
       if (jsonHash(field(desired, item.keys)) !== item.hash) conflict(item, [plan.adapter]);
@@ -131,7 +149,7 @@ function planScope(plans: OutputPlan[], preview: boolean) {
   const { root, scope, owner } = base;
   const source = hashArtifactContent(owner.source);
   const store = ownership(root, scope, owner);
-  const { prior = [], update } = store.snapshot<RecordEntry[]>("\0mapped-outputs");
+  const { prior = [], update } = store.snapshot<RecordEntry[]>(ledger);
   const records = new Map(prior.map(entry => [id(entry), entry]));
   const claims = new Map<string, RecordEntry>();
   const skills = new Map<string, string[]>();
@@ -143,7 +161,7 @@ function planScope(plans: OutputPlan[], preview: boolean) {
     for (const item of plan.outputs) {
       const old = claims.get(id(item));
       if (old && old.hash !== item.hash) conflict(item, [...old.consumers, plan.adapter]);
-      claims.set(id(item), { ...item, source, consumers: [...old?.consumers ?? [], plan.adapter] });
+      claims.set(id(item), { ...item, source, writer: plan.writer, consumers: [...old?.consumers ?? [], plan.adapter] });
     }
   }
   // Reject a whole-map claim that overlaps a named entry, including past grants.
@@ -156,6 +174,7 @@ function planScope(plans: OutputPlan[], preview: boolean) {
   }
   for (const [key, item] of claims) {
     const old = records.get(key);
+    if (old?.retired) conflict(old, old.consumers);
     const current = read(root, item);
     // A native self-conversion checks its own input. Leave any earlier grant
     // untouched, including its old digest, so this cannot authorize later edits.
@@ -165,12 +184,20 @@ function planScope(plans: OutputPlan[], preview: boolean) {
         (current !== item.hash && old.consumers.some(user => !item.consumers.includes(user))) : current !== null)
       conflict(item, old?.consumers ?? item.consumers);
     if (item.hash === null) conflict(item, item.consumers);
-    records.set(key, { ...item, consumers: [...new Set([...old?.consumers ?? [], ...item.consumers])].sort() });
+    if (old?.writer && old.consumers.length === 1 && item.consumers.length === 1 &&
+        old.consumers[0] === item.consumers[0] && item.writer && item.writer !== old.writer)
+      conflict(item, old.consumers);
+    records.set(key, { ...item, writer: item.writer ?? old?.writer,
+      consumers: [...new Set([...old?.consumers ?? [], ...item.consumers])].sort() });
   }
   for (const entry of prior) {
-    if (!claims.has(id(entry)) && entry.source === source &&
-        plans.some(plan => !plan.selected && entry.consumers.includes(plan.adapter)))
-      logger.warn(t("commands.apply.output_retained", { dir: label(entry), users: entry.consumers.join(", ") }));
+    const plan = plans.find(p => !p.selected && entry.consumers.includes(p.adapter));
+    if (claims.has(id(entry)) || entry.source !== source || !plan) continue;
+    const action = entry.retired ? "--restore-output" : "--retire-output";
+    const hint = !entry.changeOnly && plan.writer && plan.writer === entry.writer && entry.consumers.length === 1 && plan.outputs.length
+      ? " " + action + " " + outputId(entry) : "";
+    logger.warn(t(entry.retired ? "commands.apply.output_retired" : "commands.apply.output_retained",
+      { dir: label(entry), users: entry.consumers.join(", ") }) + hint);
   }
   const next = [...records.values()];
   return {
