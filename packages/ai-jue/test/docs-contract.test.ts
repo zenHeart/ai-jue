@@ -666,6 +666,21 @@ describe("documentation contract", () => {
     );
   });
 
+  it("keeps the proposed sandbox baseline reproducible and links real device acceptance", () => {
+    const pages = ["", "en/"].map(prefix =>
+      readRepoFile("packages/docs", prefix, "developer/rfcs/0022-sandbox-acceptance.md"));
+    const commands = (page: string) => page.replace(/\r\n/g, "\n").match(/^```sh\n([\s\S]*?)^```/m)?.[1].trim().split("\n");
+    expect(commands(pages[0])).toEqual(commands(pages[1]));
+    for (const page of pages) {
+      expect(commands(page)).toEqual(expect.arrayContaining([
+        "node scripts/smoke-published-guides.js --candidate",
+        "node scripts/smoke-personal-sync.js --timeout --scale",
+      ]));
+      for (const term of ["Proposed", "issues/58", "issues/62", "claude-code-execution.md"])
+        expect(page).toContain(term);
+    }
+  });
+
   it("keeps RFC directories symmetric and canonically named", () => {
     expect(listRfcDirectoryFiles("en")).toEqual(listRfcDirectoryFiles("zh"));
     for (const locale of ["zh", "en"] as const) {
