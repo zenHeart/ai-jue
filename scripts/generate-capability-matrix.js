@@ -6,7 +6,7 @@ const { spawnSync } = require("node:child_process");
 const { assertExtensionDefinition, CANONICAL_CAPABILITY_TYPES } = require("ai-jue-core");
 const { adapterPackages } = require("./adapter-bootstrap-composition.json");
 const handoff = require("./handoff-fixture");
-const { evidenceTable, equalityTitles, contractEvidence } = require("./matrix-evidence");
+const { evidenceTable, equalityPattern, contractEvidence } = require("./matrix-evidence");
 
 const packages = path.resolve(__dirname, "../packages");
 const docs = path.join(packages, "docs");
@@ -61,9 +61,7 @@ function verifyEqualityContracts(home, rows) {
     id, artifact, file: path.join(packages, pkg, "test/contract.test.ts"),
   })).filter(({ file }) => fs.existsSync(file));
   if (!targets.length) return new Set();
-  const escapePattern = value => value.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\function table(rows, en) {");
-  const titles = [...new Set(targets.flatMap(({ artifact }) => equalityTitles(artifact)))];
-  const pattern = "(?:" + titles.map(escapePattern).join("|") + ")$";
+  const pattern = equalityPattern(targets);
   const report = path.join(home, "matrix-contract-results.json");
   const cwd = path.dirname(packages);
   const env = { ...process.env, HOME: home, USERPROFILE: home, AI_JUE_DISABLE_AUTO_INSTALL: "1" };

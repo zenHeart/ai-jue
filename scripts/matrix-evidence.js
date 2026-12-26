@@ -22,6 +22,12 @@ function equalityTitles(artifact) {
   ];
 }
 
+function equalityPattern(targets) {
+  const escapePattern = value => value.replace(/[.*+?^$\{\}()|[\]\\]/g, character => "\\" + character);
+  const titles = [...new Set(targets.flatMap(({ artifact }) => equalityTitles(artifact)))];
+  return "(?:" + titles.map(escapePattern).join("|") + ")$";
+}
+
 function contractEvidence(report, targets) {
   assert.equal(report.success, true, "Contract run failed");
   assert.ok(Array.isArray(report.testResults));
@@ -69,4 +75,4 @@ function evidenceTable(rows, en, columns, names, verified = new Set()) {
   return [row(header), row(Array(header.length).fill("---")), ...body].join("\n");
 }
 
-module.exports = { fileEvidence, equalityTitles, contractEvidence, evidenceTable };
+module.exports = { fileEvidence, equalityTitles, equalityPattern, contractEvidence, evidenceTable };

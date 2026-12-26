@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { contractEvidence, evidenceTable } = require("./matrix-evidence");
+const { contractEvidence, evidenceTable, equalityTitles, equalityPattern } = require("./matrix-evidence");
 
 const target = { id: "neutral", artifact: "project", file: path.resolve("contract.test.ts") };
 const titles = [
@@ -43,4 +43,19 @@ test("only fresh contract results change read and round-trip columns in both loc
   assert.match(evidenceTable(rows, true, ["context"], {}, verified), /\| Fixture verified \| Observed: Instructions \| Fixture verified \| Unverified \| Unverified \| Unverified \|/);
   assert.match(evidenceTable(rows, false, ["context"], {}, verified), /\| 样本已验证 \| 已观察: 指令 \| 样本已验证 \| 未验证 \| 未验证 \| 未验证 \|/);
   assert.match(evidenceTable(rows, true, ["context"], {}), /\| Unverified \| Observed: Instructions \| Unverified \|/);
+});
+
+test('selects the exact equality titles including regex punctuation, not other operations', () => {
+  const targets = [{ artifact: 'project' }, { artifact: 'workspace' }, { artifact: 'a+b.[x]$' }];
+  const pattern = new RegExp(equalityPattern(targets));
+  for (const { artifact } of targets) {
+    for (const title of equalityTitles(artifact)) {
+      assert.ok(pattern.test('neutral adapter contract > ' + title), title);
+    }
+  }
+  for (const title of [...equalityTitles('plugin').slice(1), 'passes native confirmation for the "project" Artifact kind',
+    'a second write() with the same synthetic Canonical produces zero changes (idempotent)',
+    equalityTitles('project')[0] + ' extra', equalityTitles('a+b.[x]$')[1].replace('a+b.[x]$', 'ab.x')]) {
+    assert.equal(pattern.test('neutral adapter contract > ' + title), false, title);
+  }
 });
