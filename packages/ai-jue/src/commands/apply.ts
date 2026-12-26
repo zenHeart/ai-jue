@@ -177,10 +177,15 @@ function declaredExtensionsOf(config: MergedConfig): string[] | null {
 }
 
 /** Match the source against the same project allowlist as the targets before reading files. */
-function sourceAdapterFor(from: string, config: MergedConfig, baseDir: string) {
+function sourceAdapterFor(
+  from: string,
+  config: MergedConfig,
+  baseDir: string,
+  composition: readonly BuiltinAdapterBootstrap[],
+) {
   const declared = declaredExtensionsOf(config);
   if (!declared) {
-    const selection = resolveAdapterAlias(from, baseDir);
+    const selection = resolveAdapterAlias(from, baseDir, composition);
     return { selection, ...resolveAdapterProvider(selection, baseDir) };
   }
   const catalog = loadAdapterCatalog(declared.map(adapterPackageName), baseDir);
@@ -476,10 +481,15 @@ function parseCliArtifact(argv: Arguments): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function configuredAdapters(config: MergedConfig, catalog?: AdapterCatalog): string[] {
+function configuredAdapters(
+  config: MergedConfig,
+  catalog: AdapterCatalog | undefined,
+  baseDir: string,
+  composition: readonly BuiltinAdapterBootstrap[],
+): string[] {
   return Object.entries(config.targets ?? {})
     .filter(([, selection]) => selection?.enabled !== false)
-    .map(([name]) => catalog?.resolve(name) ?? resolveAdapterAlias(name));
+    .map(([name]) => catalog?.resolve(name) ?? resolveAdapterAlias(name, baseDir, composition));
 }
 
 async function runReadyAdapters(
@@ -656,6 +666,7 @@ async function runAdapters(
   const warnedUntrusted = new Set<string>();
   const spinner = ora(t("commands.apply.finding_adapters")).start();
   const cwd = options.baseDir ?? process.cwd();
+  const composition = runtime.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
   const discoveredPackages = options.frozen ? [] : await findAdapterPackageNames(cwd);
   const declaredExtensions = declaredExtensionsOf(config);
   const declaredPackages = declaredExtensions
@@ -670,13 +681,12 @@ async function runAdapters(
   const declaredPackageNames = declaredPackages
     ? [...new Set(declaredPackages.map((entry) => entry.packageName))]
     : null;
-  const configuredPackages = Object.entries(config.targets ?? {})
-    .filter(([, selection]) => selection?.enabled !== false)
-    .map(([name]) => adapterPackageName(resolveAdapterAlias(name, cwd)));
+  const configuredPackages = configuredAdapters(config, undefined, cwd, composition)
+    .map(adapterPackageName);
   const current = !options.all && !options.requestedAdapters.length && !configuredPackages.length
-    && options.scope !== "user" ? activeAgent([], process.env) : undefined;
+    && options.scope !== "user" ? activeAgent([], process.env, undefined, composition) : undefined;
   const requested = current ? [current] : options.requestedAdapters;
-  const requestedPackages = requested.map((selection) => adapterPackageName(resolveAdapterAlias(selection, cwd)));
+  const requestedPackages = requested.map((selection) => adapterPackageName(resolveAdapterAlias(selection, cwd, composition)));
   const candidatePackages = declaredSelectors ?? [
     ...new Set([
       ...configuredPackages,
@@ -698,7 +708,7 @@ async function runAdapters(
     filterTrustedAdapters(discoveredPackages, config, warnedUntrusted, cwd);
   }
   const resolveSelection = (selection: string): string =>
-    catalog.resolve(selection) ?? resolveAdapterAlias(selection, cwd);
+    catalog.resolve(selection) ?? resolveAdapterAlias(selection, cwd, composition);
   const requestedAdapters = [...new Set(requested.map(resolveSelection))];
   const availableAdapters = filterTrustedAdapters(
     catalog.selections(),
@@ -707,7 +717,6 @@ async function runAdapters(
     cwd,
   ).allowed;
   const loadedPackages = catalog.packageNames();
-  const composition = runtime.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
   const bootstrapCandidates = composition
     .filter((entry) => !declaredPackageNames || declaredPackageNames.includes(entry.packageName))
     .filter((entry) => hasNativeMarker(outputDir, entry.discovery))
@@ -729,7 +738,7 @@ async function runAdapters(
   if (availableAdapters.length === 0) {
     spinner.warn(pc.yellow(t("commands.apply.no_adapters")));
     if (!options.all && requestedAdapters.length === 0) {
-      const configured = configuredAdapters(config, catalog);
+      const configured = configuredAdapters(config, catalog, cwd, composition);
       if (configured.length > 0) {
         return await runAdapterList(
           configured,
@@ -820,7 +829,7 @@ async function runAdapters(
     : availableAdapters;
   if (!options.all) {
     if (requestedAdapters.length === 0) {
-      const configured = configuredAdapters(config, catalog);
+      const configured = configuredAdapters(config, catalog, cwd, composition);
       if (configured.length > 0) {
         const { allowed: trustedConfigured } = filterTrustedAdapters(
           configured,
@@ -1024,6 +1033,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
       const ownership = runtime.personalSkillsOnly ? undefined : {
         authored: new Map<string, string>(),
         home, runtimeDir: configRoot === workspace ? config.runtimeDir : undefined,
+        composition: runtime.composition,
         source: starter ? "jue-preset-base" : configRoot,
         basePreset: starter || Boolean(config.presets?.includes("base")),
       };
@@ -1045,7 +1055,8 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         if (frozen) {
           throw new Error(t("commands.apply.from_frozen_error"));
         }
-        const source = sourceAdapterFor(from, config, configRoot);
+        const composition = runtime.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
+        const source = sourceAdapterFor(from, config, configRoot, composition);
         // Selectors can change spelling or resolve to a different provider between runs.
         if (ownership) {
           const { adapter, packageName, packageDir } = source;
@@ -1057,10 +1068,10 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
             provider: packageName + "#" + adapter.id,
           });
         }
-        const builtinExtensions = BUILTIN_ADAPTER_BOOTSTRAP
+        const compositionExtensions = composition
           .map((entry) => entry.packageName)
-          .filter((packageName) => canResolveAdapter(packageName));
-        const extensions = config.extensions ?? builtinExtensions;
+          .filter((packageName) => canResolveAdapter(packageName, configRoot));
+        const extensions = config.extensions ?? compositionExtensions;
         registry = loadCapabilityRegistry(extensions, configRoot);
         const readContext = { artifactRoot: workspace, scope: "project" } as const;
         const context = { ...readContext, artifactKind: source.adapter.metadata?.defaultArtifact ?? "project" };
@@ -1095,6 +1106,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         registry = loadCapabilityRegistry(config.extensions ?? [], configRoot, checkPackage);
         finalConfig = await resolveFinalConfig(config, {
           authored: ownership?.authored,
+          composition: runtime.composition,
           frozen, checkPackage,
           selectedSkills: runtime.renderNames ? new Set(runtime.renderNames) : names ?? (grokOnly ? new Set<string>() : undefined),
           home,

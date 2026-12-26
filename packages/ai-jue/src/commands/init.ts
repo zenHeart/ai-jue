@@ -374,7 +374,7 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
   }
 }
 
-export const handler = async (argv: Arguments) => {
+export const handler = async (argv: Arguments, runtime: { composition?: readonly BuiltinAdapterBootstrap[] } = {}) => {
   if (argv["sync-tools"]) {
     const { prepareSyncTools } = await import("../personal-sync/tools");
     return prepareSyncTools(argv["sync-tools"] === "github", Boolean(argv["dry-run"]));
@@ -390,13 +390,13 @@ export const handler = async (argv: Arguments) => {
     const names = Array.isArray(argv.skill) ? argv.skill.map(String) : [];
     if (!names.length) {
       if (!argv["dry-run"]) throw new Error("Preview with --dry-run and select --skill NAME.");
-      process.stdout.write(JSON.stringify(skillNames(os.homedir(), skillDirectory(target, process.cwd()))) + "\n");
+      process.stdout.write(JSON.stringify(skillNames(os.homedir(), skillDirectory(target, process.cwd(), "user", runtime.composition))) + "\n");
       return;
     }
     const scope = argv.scope === "user" ? "user" : "project";
     const source = scope === "user" ? os.homedir() : workspaceRoot();
     const destination = argv.destination === "user" ? os.homedir() : workspaceRoot();
-    const result = await capture(source, target, names, destination, Boolean(argv["dry-run"]), process.cwd(), scope);
+    const result = await capture(source, target, names, destination, Boolean(argv["dry-run"]), process.cwd(), scope, runtime.composition);
     process.stdout.write(JSON.stringify({ destination: argv.destination ?? "project", files: result.files.map(file => file.path), conflicts: result.conflicts }) + "\n");
     return;
   }
@@ -405,5 +405,6 @@ export const handler = async (argv: Arguments) => {
     adapters: Array.isArray(argv.adapter) ? argv.adapter.map(String) : [],
     dryRun: Boolean(argv["dry-run"]),
     yes: Boolean(argv.yes),
+    composition: runtime.composition,
   });
 };

@@ -5,6 +5,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { hashArtifactContent, type ApplyScope, type ArtifactChange } from "ai-jue-core";
 import { t } from "./i18n";
 import { isProjectMarkdown, projectRuntime, userRuntime } from "./paths";
+import type { BuiltinAdapterBootstrap } from "./builtin-adapter-bootstrap";
 import { equal, filesAt, hashes, planFiles, safe, type Fingerprints } from "./personal-sync/skills";
 
 interface Receipt {
@@ -36,8 +37,9 @@ function initialized(root: string, marker: string, expected?: string): string | 
 }
 
 /** A read-only operation never enrolls a runtime or creates a signing key. */
-export function ensureUserRuntime(home = os.homedir(), create = false) {
-  const root = userRuntime(home);
+export function ensureUserRuntime(home = os.homedir(), create = false,
+  composition: readonly BuiltinAdapterBootstrap[] = []) {
+  const root = userRuntime(home, undefined, composition);
   let key = initialized(root, "device.key");
   if (!key && create) {
     fs.mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -78,6 +80,7 @@ export function readDeviceState<T>(file: string): T {
 export interface OwnershipOptions {
   home: string;
   runtimeDir?: string;
+  composition?: readonly BuiltinAdapterBootstrap[];
   source: string;
   provider?: string;
   consumers?: Map<string, string[]>;
@@ -88,11 +91,11 @@ export interface OwnershipOptions {
 
 /** Keep receipts per physical asset so overlapping Adapters share one baseline. */
 export function ownership(root: string, scope: ApplyScope, options: OwnershipOptions) {
-  const user = userRuntime(options.home);
-  const runtime = scope === "user" ? user : projectRuntime(root, options.runtimeDir, options.home);
+  const user = userRuntime(options.home, undefined, options.composition);
+  const runtime = scope === "user" ? user : projectRuntime(root, options.runtimeDir, options.home, options.composition);
   const receiptPath = (dir: string) => safe(runtime, "receipts/" + hashArtifactContent(dir) + ".json");
   function keyFor(create: boolean) {
-    const { key } = ensureUserRuntime(options.home, create);
+    const { key } = ensureUserRuntime(options.home, create, options.composition);
     if (scope === "project") {
       const file = safe(runtime, "project");
       const token = key && signature(key, file, root);

@@ -6,6 +6,7 @@ import { handler, runExtensionDiagnostics, runProjectLinkDiagnostics } from "../
 import { initI18n } from "../../src/i18n";
 import { logger } from "../../src/logger";
 import { createTempProject } from "../helpers/temp-project";
+import { BUILTIN_ADAPTER_BOOTSTRAP } from "../../src/builtin-adapter-bootstrap";
 
 const CLAUDE_ADAPTER = "ai-jue-adapter-claude";
 const OPENCLAW_ADAPTER = "ai-jue-adapter-openclaw";
@@ -262,6 +263,57 @@ describe("inspect handler configuration failures", () => {
     expect(process.exitCode).toBe(1);
     expect(errors.join("\n")).not.toContain(secret);
     expect((globalThis as { __JUE_INSPECT_CONFIG_GUARD_IMPORTED__?: unknown }).__JUE_INSPECT_CONFIG_GUARD_IMPORTED__).toBeUndefined();
+    expect(fs.readdirSync(root).sort()).toEqual([".git", "jue.config.js"]);
+  });
+});
+
+describe("inspect host composition", () => {
+  const neutral = {
+    ...BUILTIN_ADAPTER_BOOTSTRAP[0],
+    packageName: "neutral-provider",
+    inventoryId: "neutral",
+    aliases: ["neutral-alias"],
+    discovery: [".neutral"],
+    inventoryDiscovery: [".neutral"],
+    skillRoots: [{ project: ".neutral/skills", user: ".neutral/skills" }],
+  };
+
+  it("lists only the selected inventory composition, including an explicit empty composition", async () => {
+    const root = createTempProject("jue-inspect-composition-");
+    tempDirs.push(root);
+    const home = tempDir();
+    vi.spyOn(os, "homedir").mockReturnValue(home);
+    for (const [dir, name] of [[".neutral", "neutral-skill"], [".claude", "official-skill"], [".grok", "legacy-skill"]]) {
+      const skill = path.join(root, dir, "skills", name);
+      fs.mkdirSync(skill, { recursive: true });
+      fs.writeFileSync(path.join(skill, "SKILL.md"), "# Test");
+    }
+    process.chdir(root);
+    const output = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    await handler({ assets: true, adapter: "neutral-alias" } as any, { composition: [neutral] });
+    expect(JSON.parse(String(output.mock.calls.at(-1)?.[0]))).toMatchObject({
+      active: "neutral", project: ["neutral"], user: [], compatibility: [],
+      skills: [{ name: "neutral-skill", locations: [".neutral/skills"], sameName: false }],
+    });
+    output.mockClear();
+    await handler({ assets: true } as any, { composition: [] });
+    expect(JSON.parse(String(output.mock.calls.at(-1)?.[0]))).toMatchObject({
+      project: [], user: [], compatibility: [], skills: [],
+    });
+    expect(fs.existsSync(path.join(root, ".ai-jue"))).toBe(false);
+  });
+
+  it("preserves custom native paths while resolving a diagnostic config", async () => {
+    await initI18n("en");
+    const root = createTempProject("jue-inspect-composition-path-");
+    tempDirs.push(root);
+    vi.spyOn(os, "homedir").mockReturnValue(tempDir());
+    fs.writeFileSync(path.join(root, "jue.config.js"), 'module.exports = { runtimeDir: ".neutral" };\n');
+    const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
+    process.chdir(root);
+    await handler({ extension: CLAUDE_ADAPTER, diagnostics: true } as any, { composition: [neutral] });
+    expect(process.exitCode).toBe(1);
+    expect(errors.mock.calls.flat().join(" ")).toContain("Runtime directory overlaps a protected path.");
     expect(fs.readdirSync(root).sort()).toEqual([".git", "jue.config.js"]);
   });
 });

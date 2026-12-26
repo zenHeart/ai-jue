@@ -1,7 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { runInitFlow } from "../../src/commands/init";
+import { handler, runInitFlow } from "../../src/commands/init";
+import { BUILTIN_ADAPTER_BOOTSTRAP } from "../../src/builtin-adapter-bootstrap";
 import { handler as applyHandler } from "../../src/commands/apply";
 import { initI18n } from "../../src/i18n";
 import { createTempProject } from "../helpers/temp-project";
@@ -185,4 +186,22 @@ describe("jue init --from", () => {
     expect(fs.existsSync(path.join(root, "jue.config.js"))).toBe(false);
     expect(fs.existsSync(path.join(root, ".agents/skills/demo/SKILL.md"))).toBe(false);
   });
+});
+
+it("uses the selected host composition for explicit skill capture without falling back", async () => {
+  const root = tempProject();
+  process.chdir(root);
+  const original = "---\nname: demo\ndescription: Demo skill\n---\nComposition capture marker.\n";
+  write(".claude/skills/demo/SKILL.md", original);
+  const composition = BUILTIN_ADAPTER_BOOTSTRAP
+    .filter(entry => entry.inventoryId === "claude")
+    .map(entry => ({ ...entry, inventoryId: "codex" }));
+  expect(composition).toHaveLength(1);
+  const args = { from: "codex", scope: "project", skill: ["demo"] } as any;
+  await expect(handler({ ...args, "dry-run": true }, { composition })).resolves.toBeUndefined();
+  expect(fs.existsSync(".agents/skills/demo/SKILL.md")).toBe(false);
+  await handler(args, { composition });
+  expect(fs.readFileSync(".agents/skills/demo/SKILL.md", "utf8")).toContain("Composition capture marker.");
+  expect(fs.readFileSync(".claude/skills/demo/SKILL.md", "utf8")).toBe(original);
+  await expect(handler({ ...args, "dry-run": true }, { composition: [] })).rejects.toThrow();
 });
