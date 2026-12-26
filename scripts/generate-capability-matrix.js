@@ -7,6 +7,7 @@ const { assertExtensionDefinition, CANONICAL_CAPABILITY_TYPES } = require("ai-ju
 const { adapterPackages } = require("./adapter-bootstrap-composition.json");
 const handoff = require("./handoff-fixture");
 const { evidenceTable, equalityPattern, contractEvidence } = require("./matrix-evidence");
+const { lifecycleEvidence } = require("./matrix-lifecycle-evidence");
 
 const packages = path.resolve(__dirname, "../packages");
 const docs = path.join(packages, "docs");
@@ -54,25 +55,34 @@ function contract(home, pkg, adapter) {
   return { id, artifact: metadata.defaultArtifact, cells, pkg };
 }
 
+// Each report lives in this isolated run directory and is never committed.
+function runContractReport(home, files, name, selection = []) {
+  const report = path.join(home, name + ".json");
+  const cwd = path.dirname(packages);
+  const env = { ...process.env, HOME: home, USERPROFILE: home, AI_JUE_DISABLE_AUTO_INSTALL: "1" };
+  for (const key of Object.keys(env)) if (key === "VITEST" || key.startsWith("VITEST_")) delete env[key];
+  const result = spawnSync(process.execPath, [
+    path.join(cwd, "node_modules/vitest/vitest.mjs"), "run", ...files,
+    ...selection, "--reporter=json", "--outputFile", report, "--maxWorkers=1",
+  ], { cwd, env, encoding: "utf8", timeout: 60000 });
+  assert.equal(result.status, 0, name + " failed: " + (result.error?.message || result.stderr));
+  return JSON.parse(read(report));
+}
+
 // Run only the two equality contracts, not the optional native CLI confirmations.
-// A fresh report lives in the isolated run directory and is never committed.
 function verifyEqualityContracts(home, rows) {
   const targets = rows.map(({ id, artifact, pkg }) => ({
     id, artifact, file: path.join(packages, pkg, "test/contract.test.ts"),
   })).filter(({ file }) => fs.existsSync(file));
   if (!targets.length) return new Set();
-  const pattern = equalityPattern(targets);
-  const report = path.join(home, "matrix-contract-results.json");
-  const cwd = path.dirname(packages);
-  const env = { ...process.env, HOME: home, USERPROFILE: home, AI_JUE_DISABLE_AUTO_INSTALL: "1" };
-  for (const key of Object.keys(env)) if (key === "VITEST" || key.startsWith("VITEST_")) delete env[key];
   const files = [...new Set(targets.map(({ file }) => file))];
-  const result = spawnSync(process.execPath, [
-    path.join(cwd, "node_modules/vitest/vitest.mjs"), "run", ...files,
-    "--testNamePattern", pattern, "--reporter=json", "--outputFile", report, "--maxWorkers=1",
-  ], { cwd, env, encoding: "utf8", timeout: 60000 });
-  assert.equal(result.status, 0, "Matrix equality contracts failed: " + (result.error?.message || result.stderr));
-  return contractEvidence(JSON.parse(read(report)), targets);
+  return contractEvidence(runContractReport(home, files, "matrix-contract-results",
+    ["--testNamePattern", equalityPattern(targets)]), targets);
+}
+
+function verifyLifecycleContracts(home) {
+  const file = path.join(packages, "ai-jue/test/output-lifecycle.test.ts");
+  return lifecycleEvidence(runContractReport(home, [file], "matrix-lifecycle-results"), file);
 }
 
 function table(rows, en) {
@@ -97,6 +107,7 @@ try {
   });
   assert.ok(rows.length && new Set(rows.map(row => row.id)).size === rows.length);
   const verified = verifyEqualityContracts(home, rows);
+  const lifecycle = verifyLifecycleContracts(home);
   for (const locale of ["", "en"]) {
     const file = path.join(docs, locale, "agents/index.md");
     const source = read(file);
@@ -106,7 +117,7 @@ try {
     const evidenceRegion = /<!-- adapter-evidence:start -->[\s\S]*?<!-- adapter-evidence:end -->/g;
     assert.equal(source.match(evidenceRegion)?.length, 1, file);
     const complete = updated.replace(evidenceRegion, () => "<!-- adapter-evidence:start -->\n" +
-      evidenceTable(rows, Boolean(locale), columns, names, verified) + "\n<!-- adapter-evidence:end -->");
+      evidenceTable(rows, Boolean(locale), columns, names, verified, lifecycle) + "\n<!-- adapter-evidence:end -->");
     if (process.argv.includes("--write")) fs.writeFileSync(file, complete);
     else assert.ok(source === complete, "Run npm run generate:matrix for " + file);
   }

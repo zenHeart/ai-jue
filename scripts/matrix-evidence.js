@@ -48,7 +48,7 @@ function contractEvidence(report, targets) {
   return verified;
 }
 
-function evidenceTable(rows, en, columns, names, verified = new Set()) {
+function evidenceTable(rows, en, columns, names, verified = new Set(), lifecycle = new Set()) {
   const labels = en ? {
     context: "Instructions", rules: "Rules", commands: "Commands", skills: "Skills", agents: "Agents", hooks: "Hooks", mcp: "MCP",
     observed: "Observed", omitted: "Omitted", notApplicable: "Not applicable", unknown: "Unverified", fixture: "Fixture verified",
@@ -70,7 +70,8 @@ function evidenceTable(rows, en, columns, names, verified = new Set()) {
       .map(([state, values]) => labels[state] + ": " + values.join(", ")).join("<br>");
     // Read participates in both equality contracts; this is not exhaustive coverage.
     const equality = verified.has(id) ? labels.fixture : labels.unknown;
-    return row([names[id] || id, artifact, equality, write, equality, ...Array(3).fill(labels.unknown)]);
+    const outputLifecycle = lifecycle.has(id) ? labels.fixture : labels.unknown;
+    return row([names[id] || id, artifact, equality, write, equality, outputLifecycle, outputLifecycle, labels.unknown]);
   });
   return [row(header), row(Array(header.length).fill("---")), ...body].join("\n");
 }

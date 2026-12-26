@@ -232,6 +232,7 @@ it("matches both published matrices to the composed Adapters and fresh project o
 it("rejects unsupported evidence claims in both matrix locales", async () => {
   const { execFileSync } = await import("node:child_process");
   execFileSync(process.execPath, ["--test", path.resolve(__dirname, "../../../scripts/matrix-evidence.test.js"),
-    path.resolve(__dirname, "../../../scripts/matrix-contract-evidence.test.js")],
+    path.resolve(__dirname, "../../../scripts/matrix-contract-evidence.test.js"),
+    path.resolve(__dirname, "../../../scripts/matrix-lifecycle-evidence.test.js")],
     { encoding: "utf8", timeout: 5000 });
 });

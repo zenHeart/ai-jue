@@ -59,3 +59,10 @@ test('selects the exact equality titles including regex punctuation, not other o
     assert.equal(pattern.test('neutral adapter contract > ' + title), false, title);
   }
 });
+
+test("renders lifecycle fixtures without implying equality or native consumption", () => {
+  const rows = [{ id: "workbuddy", artifact: "project", cells: [{ status: "context", paths: ["AGENTS.md"] }] }];
+  const lifecycle = new Set(["workbuddy"]);
+  assert.match(evidenceTable(rows, true, ["context"], {}, new Set(), lifecycle), /\| Unverified \| Observed: Instructions \| Unverified \| Fixture verified \| Fixture verified \| Unverified \|/);
+  assert.match(evidenceTable(rows, false, ["context"], {}, new Set(), lifecycle), /\| 未验证 \| 已观察: 指令 \| 未验证 \| 样本已验证 \| 样本已验证 \| 未验证 \|/);
+});
