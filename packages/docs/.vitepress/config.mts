@@ -168,6 +168,10 @@ const zhDeveloperSidebar = [
         text: "RFC-0010 共享资产与运行时分离（实施中）",
         link: "/developer/rfcs/0010-shared-assets-and-runtime",
       },
+      {
+        text: "RFC-0012 学习预设与 Pi（提案）",
+        link: "/developer/rfcs/0012-learning-preset",
+      },
     ],
   },
 ];
@@ -347,6 +351,10 @@ const enDeveloperSidebar = [
       {
         text: "RFC-0010 Shared assets and runtime state (implementing)",
         link: "/en/developer/rfcs/0010-shared-assets-and-runtime",
+      },
+      {
+        text: "RFC-0012 Learning preset and Pi (proposed)",
+        link: "/en/developer/rfcs/0012-learning-preset",
       },
     ],
   },
