@@ -10,7 +10,7 @@ Discover the Agent capabilities you already use, compose a [team preset](https:/
 
 A skill is one kind of callable workflow asset. Project context, rules, commands, subagents, hooks and MCP connections can also be discovered, composed, adapted and verified independently. A Preset composes and versions them. An Adapter maps the same capability set to a target Agent's native artifacts.
 
-The built-in Adapters cover Claude Code, Codex, Antigravity / Agy, WorkBuddy, OpenClaw and Hermes. Grok Build uses the shared skill directory. Confirm native invocation separately using its support profile.
+The built-in Adapters cover Claude Code, Codex, Antigravity / Agy, WorkBuddy, OpenClaw and Hermes. Grok Build uses the shared skill directory. Confirm native invocation separately using its support profile. [Compare generated files by capability](https://jue.zenheart.site/en/agents/#matrix).
 
 [Try it with two sample files](#bring-a-review-checklist-to-codex) or [start with a problem you have](#common-scenarios).
 
@@ -45,6 +45,7 @@ The name **ai-jue** reflects the idea of an **AI experience filter**. Out of all
 | [One project needs an extra check](https://jue.zenheart.site/en/guide/presets.html) | Keep the team preset’s checklist and add a retry check for this project. Preview it for Codex. | Check that both the team attachment and the local instruction are present. |
 | [I need my skills on another computer](https://jue.zenheart.site/en/guide/cross-device-sync.html) | List the review files that would leave this device. Stop before publishing. | Review the list first. After an approved transfer, compare the attachment on the second device. |
 | [An old command still appears after a preset rename](https://jue.zenheart.site/en/guide/local-preset-development.html#retained-outputs) | Preview the old Claude command, its owner and its backup location. Wait for confirmation. | Check the new name in a fresh session and keep the backup for recovery. |
+| [Agy stopped using one shared skill](https://jue.zenheart.site/en/guide/local-preset-development.html#detach) | Preview removing Agy’s registration for review while keeping the Codex copy. Wait for confirmation. | Check the file is unchanged and Codex can update it from the original preset. |
 
 ### What Jue can save and adapt
 

@@ -10,7 +10,7 @@ Jue 帮你发现已有的 Agent 能力，组装成[团队预设](https://jue.zen
 
 技能是可调用的流程资产。项目上下文、规则、命令、子 Agent、Hooks 和 MCP 连接也都可以独立发现、组合、适配和验证。Preset 负责组合与版本化，Adapter 负责把同一份能力映射成目标 Agent 的原生产物。
 
-当前仓库内置 Adapter 覆盖 Claude Code、Codex、Antigravity / Agy、WorkBuddy、OpenClaw 和 Hermes。Grok Build 通过共享技能目录接入，原生调用确认按其支持画像单独核对。
+当前仓库内置 Adapter 覆盖 Claude Code、Codex、Antigravity / Agy、WorkBuddy、OpenClaw 和 Hermes。Grok Build 通过共享技能目录接入，原生调用确认按其支持画像单独核对。[按能力对照各端的生成结果](https://jue.zenheart.site/agents/#matrix)。
 
 可以[用两个示例文件试一次](#把一份审查清单交给-codex)，也可以[从你遇到的问题开始](#典型场景)。
 
@@ -45,6 +45,7 @@ Jue 帮你发现已有的 Agent 能力，组装成[团队预设](https://jue.zen
 | [团队清单少了一项项目特有的检查](https://jue.zenheart.site/guide/presets.html) | 保留团队预设里的清单，只给这个项目加一条重试检查，先预览给 Codex。 | 新会话能同时读到团队附件和项目新增的要求。 |
 | [换电脑后找不到原来的技能](https://jue.zenheart.site/guide/cross-device-sync.html) | 列出同步 review 时会离开本机的文件，先别发布。 | 先确认分享范围。授权同步后，在另一台设备核对附件。 |
 | [预设改名后菜单里还有旧命令](https://jue.zenheart.site/guide/local-preset-development.html#retained-outputs) | 预览 Claude 旧命令的归属和备份位置，等我确认再移走。 | 在新会话核对新名称，保留本机备份以便恢复。 |
+| [Agy 停用一项共享技能](https://jue.zenheart.site/guide/local-preset-development.html#detach) | 保留 Codex 的 review 副本，预览解除 Agy 对这项技能的登记，等我确认。 | 核对文件未变，再验证 Codex 可以单独从原预设更新。 |
 
 ### Jue 可以保存和适配什么
 
