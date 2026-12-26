@@ -1,0 +1,26 @@
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const { timedSpawn } = require("./matrix-timing");
+
+test("reports elapsed time without leaking command arguments or child output", () => {
+  const events = [];
+  const result = timedSpawn("fixture:apply", process.execPath,
+    ["-e", "console.log('synthetic-private-marker')"], { encoding: "utf8", timeout: 5000 },
+    line => events.push(line));
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /synthetic-private-marker/);
+  assert.equal(events.length, 1);
+  assert.match(events[0], /^\[matrix timing\] fixture:apply elapsed=\d+ms status=0$/);
+});
+
+test("preserves nonzero exits and timeout errors", () => {
+  const events = [];
+  const run = (label, code, timeout) => timedSpawn(label, process.execPath,
+    ["-e", code], { encoding: "utf8", timeout }, line => events.push(line));
+  assert.equal(run("fixture:fail", "process.exit(7)", 5000).status, 7);
+  const timedOut = run("fixture:timeout", "setInterval(() => {}, 1000)", 100);
+  assert.equal(timedOut.status, null);
+  assert.equal(timedOut.error?.code, "ETIMEDOUT");
+  assert.match(events[0], /^\[matrix timing\] fixture:fail elapsed=\d+ms status=7$/);
+  assert.match(events[1], /^\[matrix timing\] fixture:timeout elapsed=\d+ms status=ETIMEDOUT$/);
+});

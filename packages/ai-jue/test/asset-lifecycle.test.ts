@@ -2,14 +2,16 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyChangesOrThrow, hashArtifactContent } from "ai-jue-core";
+import { defineSharedConsumerSuite, sharedFixtureDigest } from "ai-jue-core/testkit";
 import claudeExtension from "ai-jue-adapter-claude";
 import { moveOutput } from "../src/output-move";
+import { sharedAssets } from "../src/shared-assets";
 import { jsonHash, ledger, outputId, type OutputPlan, type RecordEntry } from "../src/output-ownership";
 import { moveSkill } from "../src/skill-move";
 import { logger } from "../src/logger";
-import { ownership } from "../src/ownership";
+import { ownership, type Receipt } from "../src/ownership";
 import { planFiles } from "../src/personal-sync/skills";
 
 let home: string, project: string;
@@ -622,57 +624,17 @@ it.each([".claude/commands/old.md", ".mcp.json"])("rolls back %s and its signed 
   }
 });
 
-it.each(["skill", "service"])("detaches only the selected shared %s and invalidates old approvals on rejoin", kind => {
-  const skill = kind === "skill";
-  const other = skill ? "antigravity" : "workbuddy";
-  const args = ["--adapter", skill ? "codex" : "claude", "--scope", "project"];
-  const both = [...args, "--adapter", other];
-  const write = (first: string, second = "neighbor") => {
-    const entries = Object.fromEntries([["team.v1", first], ["team.v2", second]].map(([name, prompt]) =>
-      [name, skill ? { name, description: "Shared", prompt } : { command: "node", args: [prompt] }]));
-    put(path.join(project, "jue.config.js"), "module.exports=" + JSON.stringify({
-      extensions: [skill ? codex : claude, path.resolve(__dirname, "../../ai-jue-adapter-" + other)],
-      ...(skill ? { skills: entries } : { mcp: { servers: entries } }),
-    }));
-  };
-  write("original");
-  apply(0, ...both);
-  write("updated");
-  expect(apply(1, ...args)).toContain(other);
-  write("original");
-  const file = path.join(project, skill ? ".agents/skills/team.v1/SKILL.md" : ".mcp.json");
-  const before = fs.readFileSync(file, "utf8");
-  const report = apply(0, ...args, "--dry-run");
-  const line = report.split("\n").find(line => line.includes("team.v1") && line.includes("--detach-consumer"));
-  const id = line?.match(/--shared-asset ([a-f0-9]{16})/)?.[1];
-  expect(id, report).toBeTruthy();
-  const detach = [...args, "--detach-consumer", other, "--shared-asset", id!];
-  const token = preview(...detach);
-  apply(3, ...detach, ...token, "--check");
-  for (const bad of [[], ["--confirm-plan", "stale"], ["--skip-unsupported"], ["--adapter", other],
-    ["--restore-skill", "team.v1"], ["--sync"], ["--skill", "team.v1"]]) apply(1, ...detach, ...bad);
-  apply(1, ...args, "--shared-asset", id!);
-  apply(1, ...args, "--detach-consumer", args[1], "--shared-asset", id!, "--dry-run");
-  put(file, skill ? before + "edited" : JSON.stringify({ ...JSON.parse(before), sibling: "unrelated" }));
-  apply(1, ...detach, ...token);
-  put(file, before);
-  const fresh = preview(...detach);
-  apply(0, ...detach, ...fresh);
-  apply(0, ...detach, ...fresh, "--check");
-  expect(fs.readFileSync(file, "utf8")).toBe(before);
-  write("updated");
-  apply(0, ...args);
-  expect(fs.readFileSync(file, "utf8")).toContain("updated");
-  write("updated", "changed");
-  apply(1, ...args);
-  write("original");
-  apply(0, ...args);
-  apply(0, ...both);
-  apply(1, ...detach, ...fresh);
-  expect(preview(...detach)).not.toEqual(fresh);
-  write("updated");
-  apply(1, ...args);
-}, 45000);
+for (const [kind, adapter, peer, file] of [
+  ["skill", "codex", "antigravity", ".agents/skills/team.v1/SKILL.md"],
+  ["service", "claude", "workbuddy", ".mcp.json"],
+] as const) {
+  defineSharedConsumerSuite({
+    testApi: { describe, it, expect }, cli, kind, adapter, peer, file,
+    neighborFile: file.replace("team.v1", "team.v2"),
+    serviceKeys: kind === "service" ? ["mcpServers"] : undefined,
+    extensions: [adapter, peer].map(name => path.resolve(__dirname, "../../ai-jue-adapter-" + name)),
+  });
+}
 
 it("requires joint verification for legacy consumers and keeps detached services protected from retirement", () => {
   const buddy = path.resolve(__dirname, "../../ai-jue-adapter-workbuddy");
@@ -703,3 +665,78 @@ it("requires joint verification for legacy consumers and keeps detached services
   apply(1, ...args, "--retire-output", id, "--dry-run");
   expect(JSON.parse(fs.readFileSync(path.join(project, ".mcp.json"), "utf8")).mcpServers["team.v1"]).toEqual({ command: "node" });
 }, 30000);
+
+it.each(["skill", "service"] as const)("shared consumer: rolls back a failed %s detachment receipt write and retries the same confirmation", async kind => {
+  const skill = kind === "skill";
+  const remaining = skill ? "codex" : "claude";
+  const peerSelector = skill ? "antigravity" : "workbuddy";
+  const extensions = [remaining, peerSelector].map(name => path.resolve(__dirname, "../../ai-jue-adapter-" + name));
+  const entries = Object.fromEntries(["team.v1", "team.v2"].map(name =>
+    [name, skill ? { name, description: "Shared", prompt: name } : { command: "node", args: [name] }]));
+  put(path.join(project, "jue.config.js"), "module.exports=" + JSON.stringify({
+    extensions, ...(skill ? { skills: entries } : { mcp: { servers: entries } }),
+  }));
+  apply(0, "--adapter", remaining, "--adapter", peerSelector, "--scope", "project");
+
+  const owner = { home, source: project };
+  const store = ownership(project, "project", owner);
+  const dir = ".agents/skills/team.v1";
+  const file = skill ? dir + "/SKILL.md" : ".mcp.json";
+  const skillState = store.snapshot<Receipt>(dir);
+  const serviceState = store.snapshot<RecordEntry[]>(ledger);
+  const service = serviceState.prior?.find(entry => entry.file === file && entry.keys.includes("team.v1"));
+  const registration = skill ? skillState.prior : service;
+  expect(registration?.consumers).toHaveLength(2);
+  const [adapter, peer] = registration!.consumers!;
+  const writer = registration!.writers?.[adapter];
+  expect(writer).toBeTruthy();
+  const receipt = skill ? skillState.update(skillState.prior!) : serviceState.update(serviceState.prior!);
+  const record = path.join(store.runtime, receipt.path);
+  const plan: OutputPlan = { root: project, owner, scope: "project", adapter, writer,
+    selected: false, outputs: skill ? [] : [service!], skills: skill ? [dir] : [] };
+  const id = outputId(skill ? { file: dir, keys: [], hash: null } : service!);
+  const request = { detach: peer, name: id, restore: false, preview: true, check: false };
+  const log = vi.spyOn(logger, "log").mockImplementation(() => {});
+  const original = fs.readFileSync(record);
+  const output = fs.readFileSync(path.join(project, file));
+  const before = sharedFixtureDigest(home);
+  const write = fs.writeFileSync;
+  let injected = false;
+  let changed = false;
+  try {
+    expect(await sharedAssets(plan, request)).toBe(0);
+    const confirm = String(log.mock.calls.at(-1)?.[0]).match(/--confirm-plan ([a-f0-9]{64})/)?.[1];
+    expect(confirm).toBeTruthy();
+    expect(sharedFixtureDigest(home)).toBe(before);
+    const confirmed = { ...request, preview: false, confirm };
+    const fault = vi.spyOn(fs, "writeFileSync").mockImplementation((name, data, options) => {
+      write(name, data, options);
+      // Fail after a real receipt write, not before the transaction starts.
+      if (!injected && name === record) {
+        injected = true;
+        changed = !fs.readFileSync(record).equals(original);
+        throw new Error("Synthetic receipt write failure");
+      }
+    });
+    try {
+      await expect(sharedAssets(plan, confirmed)).rejects.toThrow();
+      expect(injected).toBe(true);
+      expect(changed).toBe(true);
+      expect(sharedFixtureDigest(home)).toBe(before);
+    } finally {
+      fault.mockRestore();
+    }
+    expect(await sharedAssets(plan, confirmed)).toBe(0);
+    expect(fs.readFileSync(path.join(project, file))).toEqual(output);
+    const after = skill ? store.snapshot<Receipt>(dir).prior :
+      store.snapshot<RecordEntry[]>(ledger).prior?.find(entry => outputId(entry) === id);
+    expect(after?.consumers).toEqual([adapter]);
+    expect(after?.detached?.consumer).toBe(peer);
+    const committed = sharedFixtureDigest(home);
+    expect(committed).not.toBe(before);
+    expect(await sharedAssets(plan, { ...confirmed, check: true })).toBe(0);
+    expect(sharedFixtureDigest(home)).toBe(committed);
+  } finally {
+    vi.restoreAllMocks();
+  }
+}, 45000);

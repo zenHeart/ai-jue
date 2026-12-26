@@ -24,6 +24,21 @@ Each cell pairs the Adapter declaration with the file containing that part of th
 | WorkBuddy | project | `.codebuddy/CODEBUDDY.md` | Supported<br>`.codebuddy/rules/evidence.md` | Supported<br>`.workbuddy/commands/handoff.md` | Supported<br>`.workbuddy/skills/review/references/team.md` | Supported<br>`.workbuddy/agents/verifier.md` | Degraded<br>`.workbuddy/settings.json` | Degraded<br>`.mcp.json` |
 <!-- adapter-matrix:end -->
 
+### Operation evidence
+
+Observed write evidence means a matching file after the project apply/check fixture, not a native invocation or semantic round trip. Omitted means the degraded sample produced no matching file. Not applicable refers to the unsupported write in this sample. Read and round trip are fixture-level evidence: both existing equality tests must pass in a fresh run of the corresponding Adapter contract file for the default project or workspace Artifact. This is not exhaustive capability coverage. Missing suites are unverified; failed, skipped, missing or duplicate required assertions fail generation. Retirement and restoration mark only the existing CLI project fixtures: commands, named MCP services, agents, rules and hooks for Claude Code; commands and named MCP services for WorkBuddy. These do not establish shared-asset retirement rights or native consumption. Other Adapters and native consumption remain unverified.
+
+<!-- adapter-evidence:start -->
+| Agent | Artifact | Read | Write (file) | Round trip | Retire | Restore | Native consumption |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Code | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Fixture verified | Fixture verified | Fixture verified | Unverified |
+| Codex | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks<br>Omitted: MCP | Fixture verified | Unverified | Unverified | Unverified |
+| Hermes | workspace | Fixture verified | Observed: Instructions, Skills, MCP<br>Omitted: Commands, Agents<br>Not applicable: Rules, Hooks | Fixture verified | Unverified | Unverified | Unverified |
+| OpenClaw | workspace | Fixture verified | Observed: Instructions, Skills, Hooks<br>Omitted: Rules, Commands, Agents, MCP | Fixture verified | Unverified | Unverified | Unverified |
+| Antigravity / Agy | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Fixture verified | Unverified | Unverified | Unverified |
+| WorkBuddy | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Fixture verified | Fixture verified | Fixture verified | Unverified |
+<!-- adapter-evidence:end -->
+
 [Review Codex rule and command conversion](../guide/local-preset-development.md). [WorkBuddy desktop connectors](../guide/migration.md#workbuddy) require user scope. [Grok Build](./grok.md) shares skill directories with Codex.
 
 ### How can I tell whether an Agent found the handoff preset?

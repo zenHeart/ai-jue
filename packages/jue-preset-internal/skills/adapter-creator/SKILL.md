@@ -78,8 +78,19 @@ field or one named entry as declared by the mapping. See section 9 of
 in the host. Verify changed files, shared readers and failed restores
 separately before claiming lifecycle support.
 
-For shared copies, exercise joint registration, partial update refusal,
-confirmed detachment with unchanged bytes and rejoining with a fresh plan.
+For shared copies, use `defineSharedConsumerSuite` from `ai-jue-core/testkit`
+with the built CLI and both Extension paths. For named MCP services, supply
+`serviceKeys` identifying the native JSON container; compare every other
+field, not just a sibling marker. Exercise joint registration, partial update
+refusal, confirmed detachment with unchanged bytes and rejoining with a fresh
+plan. Verify source and scope binding and last-consumer protection in an
+independent fixture; rejected operations must preserve the fixture and receipts.
+The shared suite also checks retirement refusal before and after detachment,
+including unchanged receipt and file permission bits. The CLI integration tests
+inject a one-shot failure after a real signed receipt write, compare the full
+fixture with `sharedFixtureDigest`, and retry the original confirmation.
+This proves file behavior only; verify retirement rights and native
+consumption separately.
 Run `npm run generate:matrix` after changing an Adapter declaration or
 mapping. Compare the two generated tables with the handoff fixture and
 check degraded or omitted values before committing.

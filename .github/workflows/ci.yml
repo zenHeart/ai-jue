@@ -39,7 +39,10 @@ jobs:
         outer=$(mktemp -d)
         git init -q "$outer"
         mkdir "$outer/tmp"
-        TMPDIR="$outer/tmp" npm test
+        matrix=packages/ai-jue/test/adapter-matrix.test.ts
+        # Keep the subprocess-heavy matrix out of the concurrent full-suite workers.
+        time TMPDIR="$outer/tmp" npm test -- --exclude "$matrix"
+        time TMPDIR="$outer/tmp" node node_modules/vitest/vitest.mjs run "$matrix"
         changes=$(git -C "$outer" status --porcelain --ignored -- . ':(exclude)tmp')
         test -z "$changes" || { echo "Tests changed the enclosing repository"; exit 1; }
 
@@ -48,9 +51,6 @@ jobs:
 
     - name: Scan release package contents
       run: npm run privacy-scan:release
-
-    - name: Adapter Matrix Test
-      run: npx vitest packages/ai-jue/test/adapter-matrix.test.ts
 
     - name: Smoke Apply (base/internal)
       run: npm run smoke-apply
