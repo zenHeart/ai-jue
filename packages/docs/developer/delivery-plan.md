@@ -86,4 +86,4 @@ Pages 与发布工作流并行启动。Pages 为发布前检查和 npm 传播合
 
 在 Adapter 往返和单项退役测试之外，用 `ai-jue-core/testkit` 的 `defineSharedConsumerSuite` 验证两个项目级 Adapter 共用同一技能目录或同一具名 MCP 服务。传入已构建的 CLI、两个扩展的绝对路径、Adapter 标识和目标及邻项的相对路径。固定样本为 `team.v1` 与邻项 `team.v2`。
 
-运行 `node node_modules/vitest/vitest.mjs run packages/ai-jue/test/asset-lifecycle.test.ts -t "shared consumer"`。联合登记后单方更新必须失败。预览、检查和拒绝不得改写目标。确认解除后只允许剩余方更新选中项，邻项仍受保护。重新联合登记必须使旧确认失效。此检查不证明原生加载或退役权限。
+运行 `node node_modules/vitest/vitest.mjs run packages/ai-jue/test/asset-lifecycle.test.ts -t "shared consumer"`。联合登记后单方更新必须失败。预览、检查和拒绝不得改写目标。确认解除后只允许剩余方更新选中项，邻项仍受保护。重新联合登记必须使旧确认失效。具名服务须传入其 JSON 容器的键路径 `serviceKeys`，并比较除选中项之外的完整 JSON 语义；邻项即使保留原标记，其他字段被修改也必须失败。技能邻项按文件字节比较。此检查不证明原生加载或退役权限。

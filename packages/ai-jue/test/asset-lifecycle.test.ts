@@ -630,6 +630,7 @@ for (const [kind, adapter, peer, file] of [
   defineSharedConsumerSuite({
     testApi: { describe, it, expect }, cli, kind, adapter, peer, file,
     neighborFile: file.replace("team.v1", "team.v2"),
+    serviceKeys: kind === "service" ? ["mcpServers"] : undefined,
     extensions: [adapter, peer].map(name => path.resolve(__dirname, "../../ai-jue-adapter-" + name)),
   });
 }

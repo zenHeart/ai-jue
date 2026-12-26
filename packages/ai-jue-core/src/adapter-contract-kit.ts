@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { resolvePathWithinRoot } from "./path-safety";
+import { withoutSharedEntry } from './shared-consumer-evidence';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -251,6 +252,8 @@ export function defineSharedConsumerSuite(options: {
   kind: 'skill' | 'service';
   /** Relative sibling file for skills, or the same container for services. */
   neighborFile: string;
+  /** JSON path to the named service map; required for service fixtures. */
+  serviceKeys?: readonly string[];
   file: string;
 }): void {
   const { testApi: { it, expect }, cli, adapter, peer, extensions, kind } = options;
@@ -267,9 +270,14 @@ export function defineSharedConsumerSuite(options: {
       expect(digest, output).toBeDefined();
       return ["--confirm-plan", digest!];
     }
-    const readNeighbor = () => fs.readFileSync(
-      resolvePathWithinRoot(project, options.neighborFile, { rejectSymlinks: true }), 'utf8',
-    );
+    const readNeighbor = () => {
+      const content = fs.readFileSync(
+        resolvePathWithinRoot(project, options.neighborFile, { rejectSymlinks: true }), 'utf8',
+      );
+      if (skill) return content;
+      if (!options.serviceKeys) throw new Error('Service fixtures require serviceKeys');
+      return withoutSharedEntry(content, options.serviceKeys, 'team.v1');
+    };
     const both = ["--adapter", peer];
     const write = (first: string, second = "neighbor") => {
       const entries = Object.fromEntries([["team.v1", first], ["team.v2", second]].map(([name, prompt]) =>
@@ -283,7 +291,7 @@ export function defineSharedConsumerSuite(options: {
     apply(0, ...both);
     const before = fs.readFileSync(file, "utf8");
     const neighbor = readNeighbor();
-    expect(neighbor).toContain("neighbor");
+    expect(JSON.stringify(neighbor)).toContain("neighbor");
     write("updated");
     expect(apply(1)).toContain(peer);
     expect(fs.readFileSync(file, "utf8")).toBe(before);
@@ -313,12 +321,11 @@ export function defineSharedConsumerSuite(options: {
     apply(0);
     const updated = fs.readFileSync(file, "utf8");
     expect(updated).toContain("updated");
-    expect(readNeighbor()).toContain("neighbor");
-    if (skill) expect(readNeighbor()).toBe(neighbor);
+    expect(readNeighbor()).toEqual(neighbor);
     write("updated", "changed");
     apply(1);
     expect(fs.readFileSync(file, "utf8")).toBe(updated);
-    if (skill) expect(readNeighbor()).toBe(neighbor);
+    expect(readNeighbor()).toEqual(neighbor);
     write("original");
     apply(0);
     apply(0, ...both);
@@ -326,5 +333,6 @@ export function defineSharedConsumerSuite(options: {
     expect(preview(...detach)).not.toEqual(fresh);
     write("updated");
     apply(1);
+    expect(readNeighbor()).toEqual(neighbor);
   }), 45000);
 }
