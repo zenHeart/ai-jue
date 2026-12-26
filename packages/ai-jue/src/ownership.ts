@@ -12,6 +12,7 @@ interface Receipt {
   provider?: string;
   files: Fingerprints;
   skill?: boolean;
+  consumers?: string[];
   writer?: string;
   retired?: boolean;
   lastMove?: string;
@@ -79,6 +80,7 @@ export interface OwnershipOptions {
   runtimeDir?: string;
   source: string;
   provider?: string;
+  consumers?: Map<string, string[]>;
   authored?: ReadonlyMap<string, string>;
   basePreset?: boolean;
   writer?: string;
@@ -104,7 +106,7 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     }
     return key;
   }
-  function read(dir: string, bytes?: Buffer): Receipt | undefined {
+  function read<T = Receipt>(dir: string, bytes?: Buffer): T | undefined {
     const file = receiptPath(dir);
     if (!fs.existsSync(file)) return;
     const key = keyFor(false);
@@ -112,6 +114,23 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     if (!key || typeof data !== "string" || signature(key, file, data) !== mac)
       throw new Error("Untrusted asset baseline for " + dir);
     return JSON.parse(data);
+  }
+  /** Plan signed state against the very bytes checked during authorization. */
+  function snapshot<T>(id: string) {
+    const file = receiptPath(id);
+    const bytes = fs.existsSync(file) ? fs.readFileSync(file) : undefined;
+    const prior = bytes && read<T>(id, bytes);
+    function update(value: T): ArtifactChange {
+      const data = JSON.stringify(value);
+      const content = JSON.stringify({ data, mac: signature(keyFor(true)!, file, data) });
+      return {
+        path: path.relative(runtime, file), scope, target: "jue", ownership: "full",
+        kind: bytes ? "update" : "create", content, risk: "low", requiresApproval: false,
+        atomicState: "planned", afterHash: hashArtifactContent(content),
+        beforeHash: bytes ? hashArtifactContent(bytes) : null,
+      };
+    }
+    return { prior, update };
   }
   function fingerprints(dir: string): Fingerprints {
     if (!isProjectMarkdown(dir)) return hashes(filesAt(root, dir));
@@ -130,9 +149,9 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     // Older records can include commands projected as skills without identifying their origin.
     if (!prior || prior.source !== options.source || !(prior.skill ?? !hasCommands)) return;
     try {
-      return equal(prior.files, fingerprints(dir)) ? "unchanged" : "modified";
+      return { status: equal(prior.files, fingerprints(dir)) ? "unchanged" : "modified", consumers: prior.consumers };
     } catch {
-      return "unverified";
+      return { status: "unverified", consumers: prior.consumers };
     }
   }
   const backups: ArtifactChange[] = [];
@@ -161,7 +180,7 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     for (const file of retired) delete files[file];
   }
   function plan(dir: string, changes: ArtifactChange[], preview: boolean, expected?: Set<string>): ArtifactChange | undefined {
-    const prior = read(dir);
+    const { prior, update } = snapshot<Receipt>(dir);
     if (prior?.retired) throw new Error("Restore the retired copy before applying " + dir);
     if (prior && prior.source !== options.source && (options.provider || prior.provider)) {
       const label = (value?: string) => value && /^(@[\w.-]+\/)?[\w.-]+#[\w.-]+$/.test(value)
@@ -189,18 +208,14 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     if (prior && expected && (options.source === "jue-preset-base" || options.basePreset) && dir.endsWith("/jue") && incomplete)
       archiveStarter(dir, prior.files, files, expected);
     if (!complete()) throw new Error("Skill conflict at " + dir + ". Compare the complete attachment list.");
-    if (!changes.length && !incomplete) return;
-    const key = keyFor(!preview);
-    if (preview || !key) return;
-    const file = receiptPath(dir);
-    const data = JSON.stringify({ source: options.source, provider: options.provider, skill: Boolean(expected), writer: expected ? options.writer : undefined, files });
-    const content = JSON.stringify({ data, mac: signature(key, file, data) });
-    return {
-      path: path.relative(runtime, file), scope, target: "jue", ownership: "full",
-      kind: prior ? "update" : "create", content, risk: "low", requiresApproval: false,
-      atomicState: "planned", afterHash: hashArtifactContent(content),
-      beforeHash: prior ? hashArtifactContent(fs.readFileSync(file)) : null,
-    };
+    const selected = options.consumers?.get(dir);
+    const consumers = selected ? [...new Set([...prior?.consumers ?? [], ...selected])].sort() : prior?.consumers;
+    if ((changes.length || incomplete) && prior?.consumers?.some(id => !selected?.includes(id)))
+      throw new Error(t("commands.apply.output_conflict", { dir, users: prior.consumers.join(", ") }));
+    const enroll = selected && prior && consumers!.length !== (prior.consumers?.length ?? 0);
+    if (preview || (!changes.length && !incomplete && !enroll)) return;
+    return update({ source: options.source, provider: options.provider, skill: Boolean(expected),
+      writer: !changes.length ? prior?.writer : expected ? options.writer : undefined, consumers, files });
   }
   /** Only an authenticated full skill written by this provider may change location. */
   function movable(dir: string) {
@@ -226,5 +241,5 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     }
     return { prior, digest, commit };
   }
-  return { runtime, generated, retained, plan, backups, removals, movable };
+  return { runtime, snapshot, generated, retained, plan, backups, removals, movable };
 }

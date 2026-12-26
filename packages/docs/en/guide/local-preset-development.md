@@ -61,7 +61,7 @@ npx jue apply --adapter claude --adapter codex --dry-run
 
 Apply and verify the replacement first. Check `.claude/skills/review` and `.agents/skills/review` separately. A successful check can still report retained copies. Keep shared directories in place until you have checked every consumer, including Codex, Agy and Grok Build.
 
-To move one verified, unchanged copy created by 3.2.4, choose a dedicated directory such as Claude Code’s. Keep at least one skill in the full source. Preview the exact file list, scope, provider and local backup location. Confirm only after checking that no other tool uses this directory.
+To move one verified, unchanged copy created with 3.2.4 or later, choose a dedicated directory such as Claude Code’s. Keep at least one skill in the full source. Preview the exact file list, scope, provider and local backup location. Confirm only after checking that no other tool uses this directory.
 
 ```bash
 npx jue apply --adapter claude --scope project --retire-skill review --dry-run
@@ -71,6 +71,18 @@ npx jue apply --adapter claude --scope project --restore-skill review --confirm-
 ```
 
 Replace each placeholder including angle brackets with the digest from its own preview. Run the last two commands only to undo the move. For a personal copy, use `--scope user` throughout. Keep the same source options. Restart the Agent and verify the old name disappears or returns. For older records or a blocked move, keep both copies and compare in a separate workspace. [Review checks and recovery](../reference/cli/workflow.md#copy-ownership).
+
+### How do I update a skill used by two Agents?
+
+Codex and Antigravity can read the same project copy in `.agents/skills/`. Install both Adapters and use the original project source. Preview together, apply together, then check both.
+
+```bash
+npx jue apply --adapter codex --adapter agy --dry-run
+npx jue apply --adapter codex --adapter agy
+npx jue apply --adapter codex --adapter agy --check
+```
+
+Apply once with both targets to register them, even if the copy is current. Include both on subsequent edits. A full preview reports retained copies. Check external readers such as Grok Build before moving anything. Shared copies stay in place. [Review JSON and file ownership](../reference/cli/workflow.md#copy-ownership).
 
 ## How can teammates reuse a preset from a private repository? {#private-preset}
 

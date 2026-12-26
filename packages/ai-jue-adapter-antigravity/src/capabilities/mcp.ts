@@ -26,6 +26,7 @@ function nativeServers(value: Mcp, applyScope: ApplyScope): { mcpServers: Record
 
 export function mcp(kind: AntigravityArtifactKind, scope: "project" | "user"): CapabilityMapping<Mcp> {
   const mapping = mergedJsonFile<Mcp>({
+    entryKey: "mcpServers",
     filePath: (root) => path.join(componentRoot(root, kind, scope), "mcp_config.json"),
     toCanonical: (native) => {
       const servers = native?.mcpServers;

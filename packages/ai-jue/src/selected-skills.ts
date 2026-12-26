@@ -41,9 +41,9 @@ export function planAssetReceipts(
     for (const entry of fs.existsSync(directory) ? fs.readdirSync(directory, { withFileTypes: true }) : []) {
       if (!entry.isDirectory() || !isSkillName(entry.name) || groups.has(entry.name)) continue;
       const dir = root + "/" + entry.name;
-      const status = store.retained(dir, hasCommands);
-      if (status) logger.warn(t("commands.apply.retained", {
-        adapter: adapter.id, scope: context.scope, dir, status: t("commands.apply." + status),
+      const retained = store.retained(dir, hasCommands);
+      if (retained) logger.warn(t("commands.apply.retained", {
+        adapter: retained.consumers?.join(", ") || adapter.id, scope: context.scope, dir, status: t("commands.apply." + retained.status),
       }));
     }
   }

@@ -1,3 +1,7 @@
+## [3.2.5] (2026-12-26)
+
+- Install the CLI and bundled Adapters with workspace ownership checks.
+
 ## [3.2.4] (2026-12-26)
 
 - Require CLI 3.2.4 for confirmed skill retirement and shared output checks.

@@ -1,6 +1,6 @@
 {
   "name": "ai-jue-adapter-hermes",
-  "version": "3.2.4",
+  "version": "3.2.5",
   "description": "Adapter for generating Hermes configurations.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -18,11 +18,11 @@
     "js-yaml": "^4.3.1"
   },
   "peerDependencies": {
-    "ai-jue-core": "^3.2.4"
+    "ai-jue-core": "^3.2.5"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
-    "ai-jue-core": "^3.2.4",
+    "ai-jue-core": "^3.2.5",
     "typescript": "^5.0.0"
   },
   "author": {

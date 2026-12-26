@@ -1,6 +1,6 @@
 {
   "name": "ai-jue-adapter-codex",
-  "version": "3.2.4",
+  "version": "3.2.5",
   "description": "Adapter for generating project-scoped Codex configurations.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -18,10 +18,10 @@
     "@iarna/toml": "^2.2.5"
   },
   "devDependencies": {
-    "ai-jue-core": "^3.2.4"
+    "ai-jue-core": "^3.2.5"
   },
   "peerDependencies": {
-    "ai-jue-core": "^3.2.4"
+    "ai-jue-core": "^3.2.5"
   },
   "author": "AI-Jue Team",
   "license": "MIT",

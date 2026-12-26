@@ -1,3 +1,7 @@
+## [3.2.5] (2026-12-26)
+
+- Track named MCP servers as complete definitions in workspace plans.
+
 ## [3.2.4] (2026-12-26)
 
 - Require Core 3.2.4 for shared output checks during joint applies.

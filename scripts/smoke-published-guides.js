@@ -335,6 +335,9 @@ function verifyExtension() {
   jue(null, direct + " --check", root);
   jue(null, direct, root);
   assert.equal(read(output), native);
+  // Inspecting native input must not silently refresh the configured source's grant.
+  jue(null, command, root, 1);
+  assert.equal(read(output), native);
   for (const name of ["invalid", "unknown"]) {
     const input = read(path.join(root, "fixtures", name, "neutral.json"));
     put(output, input);

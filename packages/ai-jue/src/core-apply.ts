@@ -1,3 +1,4 @@
+import { combineJson, completeOutputs, observe, planOutputs, type OutputPlan } from "./output-ownership";
 import { dedicatedWriter, moveSkill, type SkillMove } from "./skill-move";
 import type { OwnershipOptions } from "./ownership";
 import { excludeGenerated } from "./project-git";
@@ -12,6 +13,7 @@ import {
   hashArtifactContent,
   resolvePathWithinRoot,
   withPreservedFiles,
+  flatSkillItems,
   assertConfirmation,
   checkExecution,
   toCanonicalDocument,
@@ -376,6 +378,7 @@ export interface PreparedCoreAdapter {
   changes: ArtifactChange[];
   preserved?: ReadonlyMap<string, string>;
   writer?: string;
+  outputs?: OutputPlan;
   planReceipts?: (preview: boolean) => ReturnType<typeof planAssetReceipts>;
   capabilityWarnings: CapabilityDegradationWarning[];
   extensionValues?: CanonicalDocument["extensions"];
@@ -521,12 +524,25 @@ export async function prepareCoreAdapter(
     if (preserved.has(relative) && preserved.get(relative) !== hash) conflict(relative, adapter.id, adapter.id);
     preserved.set(relative, hash);
   };
+  const ownership = options.ownership && {
+    ...options.ownership,
+    writer: dedicatedWriter(adapter, writeContext, options.adapterSelection, options.baseDir, config.extensions),
+  };
+  const layout = adapter.metadata?.skillRoots;
+  const dir = !layout?.categorized && layout?.[scope];
+  const outputs: OutputPlan | undefined = ownership && ["project", "workspace"].includes(artifactKind) ? {
+    root: artifactRoot, scope, owner: ownership, adapter: adapter.id, selected: Boolean(options.selectedSkills),
+    outputs: [], skills: dir && !ownership.writer
+      ? Object.keys(flatSkillItems(projectedCanonical.skills ?? {})).map(name => dir + "/" + name) : [],
+  } : undefined;
   const changes = await withPreservedFiles(
     (file, bytes) => keepFile(path.relative(artifactRoot, file), bytes),
     () => adapter.write(projectedCanonical, {
       ...writeContext, keepFile: relative => keepFile(relative), ...(skipUnsupported && { skipUnsupported }),
     }),
+    outputs && ((file, keys, value) => observe(outputs, file, keys, value)),
   );
+  if (outputs) completeOutputs(outputs, changes);
   // A target may fold other capabilities into the source instructions.
   // Reject that feedback before creating receipts or applying any target.
   const source = Reflect.get(config, PROJECT_INSTRUCTIONS);
@@ -535,10 +551,6 @@ export async function prepareCoreAdapter(
     conflict("AGENTS.md", source.from, adapter.id);
   }
   // Delay runtime enrollment until all selected targets agree on shared output.
-  const ownership = options.ownership && {
-    ...options.ownership,
-    writer: dedicatedWriter(adapter, writeContext, options.adapterSelection, options.baseDir, config.extensions),
-  };
   const planReceipts = ownership && ((preview: boolean) => planAssetReceipts(
     adapter, projectedCanonical, writeContext, changes, ownership,
     preview, Boolean(options.selectedSkills),
@@ -552,6 +564,7 @@ export async function prepareCoreAdapter(
     artifactKind,
     changes,
     preserved: new Map(preserved),
+    outputs,
     writer: ownership?.writer,
     planReceipts,
     capabilityWarnings,
@@ -700,13 +713,30 @@ function checkPreserved(plans: PreparedCoreAdapter[]): void {
 /** Validate the same physical paths for previews, checks and writes. Keep each
  * target's original changes for its own read-only report. */
 export async function executePrepared(plans: PreparedCoreAdapter[], readOnly = false): Promise<ExecutionResult[]> {
+  const outputs = plans.flatMap(plan => plan.outputs ?? []);
   checkSharedInstructions(plans);
   checkPreserved(plans);
   if (plans.length > 1) {
     for (const plan of plans) {
-      if (!plan.preserved?.size && !plan.changes.length)
+      if (!plan.preserved?.size && !plan.changes.length && !plan.outputs?.outputs.length)
         logger.warn(t("commands.apply.preserved_unknown", { adapter: plan.adapter.id }));
     }
+  }
+  const json = new Map<string, ArtifactChange[]>();
+  for (const { changes, artifactRoot } of plans) {
+    for (const change of changes) {
+      if (change.ownership !== "merged-keys" || !/\.json$/i.test(change.path)) continue;
+      const file = path.resolve(artifactRoot, change.path);
+      json.set(file, [...json.get(file) ?? [], change]);
+    }
+  }
+  const combined = new Map<ArtifactChange, ArtifactChange>();
+  for (const [file, group] of json) {
+    const claims = outputs.flatMap(plan => plan.outputs.filter(item => path.resolve(plan.root, item.file) === file));
+    if (!claims.length || group.length < 2) continue;
+    const root = outputs.find(plan => plan.outputs.includes(claims[0]))!.root;
+    const merged = combineJson(root, group, claims);
+    for (const change of group) combined.set(change, merged);
   }
   const seen = new Map<string, ArtifactChange>();
   const unique = (root: string, changes: ArtifactChange[]) => changes.filter(change => {
@@ -723,8 +753,9 @@ export async function executePrepared(plans: PreparedCoreAdapter[], readOnly = f
     return false;
   });
   const entries = plans.map(({ artifactRoot, changes, scope }) => ({
-    root: artifactRoot, changes: unique(artifactRoot, changes), options: { expectedScope: scope },
+    root: artifactRoot, changes: unique(artifactRoot, changes.map(change => combined.get(change) ?? change)), options: { expectedScope: scope },
   }));
+  const tracked = planOutputs(outputs, readOnly);
   if (readOnly) return [];
   const receipts = plans.map(plan => plan.planReceipts?.(false));
   // Write verified backups before changing the live starter, in the same rollback batch.
@@ -738,6 +769,7 @@ export async function executePrepared(plans: PreparedCoreAdapter[], readOnly = f
     }
     entries.push({ ...receipt, changes: unique(receipt.root, receipt.changes) });
   }
+  for (const entry of tracked) if (entry.changes.length) entries.push(entry);
   const batch = await applyExecutionBatch([...backups, ...entries], async () => {
     // Keep all snapshots, including receipt writes, until every target has
     // demonstrated Canonical convergence. This is not native confirmation.
@@ -747,6 +779,7 @@ export async function executePrepared(plans: PreparedCoreAdapter[], readOnly = f
       }
     }
     checkPreserved(plans);
+    for (const entry of tracked) entry.verify();
   });
   if (batch.length && batch.every(result => result.status === "rolled-back")) {
     return batch.slice(backups.length, backups.length + plans.length);
@@ -785,6 +818,7 @@ export async function runCoreAdapter(
 ): Promise<number> {
   const prepared = await prepareCoreAdapter(adapter, config, outputDir, options);
   const move = options.ownership?.move;
+  if (prepared.outputs && (move || options.dryRun || options.check)) planOutputs([prepared.outputs], true);
   if (move && options.ownership) {
     if (!move.restore) {
       if (prepared.changes.length || prepared.planReceipts?.(true)?.removals.length ||

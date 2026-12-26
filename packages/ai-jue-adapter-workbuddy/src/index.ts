@@ -21,6 +21,7 @@ function mappings({ scope, artifactKind }: ReadContext) {
     bundleKeys: ["references", "scripts", "assets", "files"],
   });
   const mcp = mergedJsonFile<NonNullable<CanonicalDocument["mcp"]>>({
+    entryKey: "mcpServers",
     filePath: (root) => scope === "user" ? path.join(root, ".workbuddy", "mcp.json") : path.join(root, ".mcp.json"),
     toCanonical: ({ mcpServers }) => {
       if (!mcpServers) return undefined;
