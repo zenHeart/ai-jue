@@ -26,16 +26,16 @@ Each cell pairs the Adapter declaration with the file containing that part of th
 
 ### Operation evidence
 
-Observed write evidence means a matching file after the project apply/check fixture, not a native invocation or semantic round trip. Omitted means the degraded sample produced no matching file. Not applicable refers to the unsupported write in this sample. Other operation results are unverified until their own contracts supply evidence.
+Observed write evidence means a matching file after the project apply/check fixture, not a native invocation or semantic round trip. Omitted means the degraded sample produced no matching file. Not applicable refers to the unsupported write in this sample. Read and round trip are fixture-level evidence: both existing equality tests must pass in a fresh run of the corresponding Adapter contract file for the default project or workspace Artifact. This is not exhaustive capability coverage. Missing suites are unverified; failed, skipped, missing or duplicate required assertions fail generation. Retirement, restoration and native consumption remain unverified until their own contracts supply evidence.
 
 <!-- adapter-evidence:start -->
 | Agent | Artifact | Read | Write (file) | Round trip | Retire | Restore | Native consumption |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Claude Code | project | Unverified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Unverified | Unverified | Unverified | Unverified |
-| Codex | project | Unverified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks<br>Omitted: MCP | Unverified | Unverified | Unverified | Unverified |
-| Hermes | workspace | Unverified | Observed: Instructions, Skills, MCP<br>Omitted: Commands, Agents<br>Not applicable: Rules, Hooks | Unverified | Unverified | Unverified | Unverified |
-| OpenClaw | workspace | Unverified | Observed: Instructions, Skills, Hooks<br>Omitted: Rules, Commands, Agents, MCP | Unverified | Unverified | Unverified | Unverified |
-| Antigravity / Agy | project | Unverified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Unverified | Unverified | Unverified | Unverified |
+| Claude Code | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Fixture verified | Unverified | Unverified | Unverified |
+| Codex | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks<br>Omitted: MCP | Fixture verified | Unverified | Unverified | Unverified |
+| Hermes | workspace | Fixture verified | Observed: Instructions, Skills, MCP<br>Omitted: Commands, Agents<br>Not applicable: Rules, Hooks | Fixture verified | Unverified | Unverified | Unverified |
+| OpenClaw | workspace | Fixture verified | Observed: Instructions, Skills, Hooks<br>Omitted: Rules, Commands, Agents, MCP | Fixture verified | Unverified | Unverified | Unverified |
+| Antigravity / Agy | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Fixture verified | Unverified | Unverified | Unverified |
 | WorkBuddy | project | Unverified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Unverified | Unverified | Unverified | Unverified |
 <!-- adapter-evidence:end -->
 
