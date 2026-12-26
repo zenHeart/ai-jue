@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "team.v1": { "command": "node", "args": ["fixture.mjs"] }
+  }
+}

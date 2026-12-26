@@ -35,7 +35,7 @@
 | Hermes | workspace | 样本已验证 | 已观察: 指令, 技能, MCP<br>省略: 命令, 子 Agent<br>不适用: 规则, Hook | 样本已验证 | 未验证 | 未验证 | 未验证 |
 | OpenClaw | workspace | 样本已验证 | 已观察: 指令, 技能, Hook<br>省略: 规则, 命令, 子 Agent, MCP | 样本已验证 | 未验证 | 未验证 | 未验证 |
 | Antigravity / Agy | project | 样本已验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook, MCP | 样本已验证 | 未验证 | 未验证 | 未验证 |
-| WorkBuddy | project | 未验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook, MCP | 未验证 | 样本已验证 | 样本已验证 | 未验证 |
+| WorkBuddy | project | 样本已验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook, MCP | 样本已验证 | 样本已验证 | 样本已验证 | 未验证 |
 <!-- adapter-evidence:end -->
 
 [Codex 规则与命令](../guide/local-preset-development.md)会变换形式。[WorkBuddy 桌面连接器](../guide/migration.md#workbuddy)需要用户作用域。[Grok Build](./grok.md) 与 Codex 共用技能目录。

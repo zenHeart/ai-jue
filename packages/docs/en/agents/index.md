@@ -36,7 +36,7 @@ Observed write evidence means a matching file after the project apply/check fixt
 | Hermes | workspace | Fixture verified | Observed: Instructions, Skills, MCP<br>Omitted: Commands, Agents<br>Not applicable: Rules, Hooks | Fixture verified | Unverified | Unverified | Unverified |
 | OpenClaw | workspace | Fixture verified | Observed: Instructions, Skills, Hooks<br>Omitted: Rules, Commands, Agents, MCP | Fixture verified | Unverified | Unverified | Unverified |
 | Antigravity / Agy | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Fixture verified | Unverified | Unverified | Unverified |
-| WorkBuddy | project | Unverified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Unverified | Fixture verified | Fixture verified | Unverified |
+| WorkBuddy | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Fixture verified | Fixture verified | Fixture verified | Unverified |
 <!-- adapter-evidence:end -->
 
 [Review Codex rule and command conversion](../guide/local-preset-development.md). [WorkBuddy desktop connectors](../guide/migration.md#workbuddy) require user scope. [Grok Build](./grok.md) shares skill directories with Codex.

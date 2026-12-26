@@ -99,3 +99,5 @@ Pages 与发布工作流并行启动。Pages 为发布前检查和 npm 传播合
 读取与往返的报告必须来自本次真实等价性测试。用字面量匹配完整断言标题的末尾，包含括号等正则元字符；验证 project/workspace 样本均被选中，未选中的 plugin、原生确认及幂等测试不进入该报告。跳过、缺失或重复的必需结果仍使生成失败。
 
 退役与恢复证据来自本次 `output-lifecycle.test.ts` 的七个 `defineOutputLifecycleSuite` 样本。Claude Code 覆盖命令、具名 MCP 服务、子 Agent、规则和 Hook；WorkBuddy 覆盖命令与具名 MCP 服务。按精确文件和完整断言标题校验，CLI 别名映射到 Adapter ID；任一必需结果失败、跳过、缺失或重复均阻止生成。仅对这些样本标记退役与恢复，不推断其他 Adapter、共享资产退役权限或原生消费。保留既有断言与超时。
+
+WorkBuddy 复用 `defineAdapterContractSuite` 的默认 project 合同，使用独立的 Canonical 输入与只读原生样本，覆盖项目指令、带引用附件和调用限制的 Skill、具名 MCP 服务，以及二次写入零差异和未托管 MCP 邻项保留。运行 `npx vitest run packages/ai-jue-adapter-workbuddy/test/contract.test.ts`，再运行矩阵一致性检查；只有本次两条等价性断言均通过才生成读取和往返样本证据。其他能力由既有转换测试覆盖，原生消费仍未验证。
