@@ -11,6 +11,7 @@ import {
 } from "ai-jue-core";
 import { loadAdapterSelection } from "../extension-loader";
 import { resolveAdapterAlias } from "../adapter-discovery";
+import type { BuiltinAdapterBootstrap } from "../builtin-adapter-bootstrap";
 import {
   CanonicalWriteConflictError,
   writeCanonicalDocument,
@@ -19,8 +20,11 @@ import {
 export type Target = "claude" | "codex";
 
 /** Resolve the same declared layout used by inventory, without probing a dummy skill. */
-export function skillDirectory(target: Target, baseDir: string, scope: ApplyScope = "user"): string {
-  const adapter = loadAdapterSelection(resolveAdapterAlias(target, baseDir), baseDir);
+export function skillDirectory(
+  target: Target, baseDir: string, scope: ApplyScope = "user",
+  composition?: readonly BuiltinAdapterBootstrap[],
+): string {
+  const adapter = loadAdapterSelection(resolveAdapterAlias(target, baseDir, composition), baseDir);
   const layout = adapter.metadata?.skillRoots;
   const dir = layout?.[scope];
   if (!dir || layout.categorized) throw new Error("Expected a flat skill directory for " + target);
@@ -147,10 +151,11 @@ export async function capture(
   dryRun: boolean,
   adapterRoot = cwd,
   scope: ApplyScope = "user",
+  composition?: readonly BuiltinAdapterBootstrap[],
 ) {
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), "jue-capture-"));
   try {
-    const relative = skillDirectory(target, adapterRoot, scope);
+    const relative = skillDirectory(target, adapterRoot, scope, composition);
     for (const raw of names) {
       const dir = relative + "/" + skillName(raw);
       const files = filesAt(home, dir);
@@ -180,7 +185,7 @@ export async function capture(
       }
     }
     const adapter = loadAdapterSelection(
-      resolveAdapterAlias(target, adapterRoot),
+      resolveAdapterAlias(target, adapterRoot, composition),
       adapterRoot,
     );
     const doc = await adapter.read({
