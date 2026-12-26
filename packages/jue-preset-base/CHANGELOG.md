@@ -1,3 +1,7 @@
+## [3.2.6] (2026-12-26)
+
+- Guide the Agent through verified retirement and recovery of individual outputs with explicit approval.
+
 ## [3.2.5] (2026-12-26)
 
 - Install the CLI and bundled Adapters with workspace ownership checks.

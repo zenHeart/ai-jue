@@ -1,3 +1,7 @@
+## [3.2.6] (2026-12-26)
+
+- Preview, confirm and restore one retained Markdown file or mapped JSON field with a verified local backup.
+
 ## [3.2.5] (2026-12-26)
 
 - Require recorded consumers for shared updates. Retain omitted Markdown files and verify mapped JSON fields before writing.

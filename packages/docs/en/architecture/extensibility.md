@@ -96,7 +96,9 @@ the same pipeline with minimal project-specific knowledge:
 | Preview and CI | `jue apply --dry-run`, `jue apply --check` | Review changes before writing and verify drift and confirmation in CI |
 | Contract synchronization | Governance rules and documentation contracts in `jue-preset-internal` | Keep README, Architecture, Reference, Spec, and implementation status aligned |
 
-In `ai-jue-core@3.2.5`, `ai-jue-core/testkit` removes its own temporary directories after each case, including failed assertions. The caller retains the native fixture directories. Finish inspecting generated files before `confirmNatively` returns.
+In `ai-jue-core@3.2.6`, `ai-jue-core/testkit` removes its own temporary directories after each case, including failed assertions. The caller retains the native fixture directories. Finish inspecting generated files before `confirmNatively` returns.
+
+Use `defineOutputLifecycleSuite` from `ai-jue-core/testkit` with a built CLI entry, an installed Extension, two complete configurations and the native path with optional JSON keys. Compare the omitted copy, explicit retirement, restoration and unaffected neighbors in an isolated project. See `packages/ai-jue/test/output-lifecycle.test.ts`.
 
 These capabilities use the same Extension and Preset workflow. A new
 Capability should reuse an existing entry point first. Extend the public

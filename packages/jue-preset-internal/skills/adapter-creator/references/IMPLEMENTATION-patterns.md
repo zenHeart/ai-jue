@@ -165,3 +165,27 @@ Use the Claude adapter's `capabilities/layout.ts` to distinguish project and Plu
   literal MCP env value via `assertNoLiteralCredentials`. Add Adapter-specific
   failure samples (path-escaping hook commands fail; unknown hook events
   pass through and are documented).
+
+## 9. Confirmed output lifecycle
+
+Import `defineOutputLifecycleSuite` from `ai-jue-core/testkit`. Use an
+absolute path to the built CLI entry and the installed Extension directory.
+Choose the Adapter's project scope and its default workspace layout.
+
+```typescript
+defineOutputLifecycleSuite({
+  testApi: { describe, expect, it }, cli, extension, adapter,
+  initial, remaining, file, keys,
+});
+```
+
+- Keep one mapped output active in both complete sources. Remove exactly
+  one other item from `remaining`. Use a relative native path in `file`.
+- Omit `keys` for a flat file. Use one key for a whole field or two for
+  a named entry. Keep dotted names intact. Include a distinct sibling.
+- Run the suite with the installed CLI in a disposable home. It checks
+  omission, preview, missing approval, pending and completed checks,
+  retirement and restoration. See `packages/ai-jue/test/output-lifecycle.test.ts`.
+- Add CLI coverage for any new scope or ownership shape. Keep shared items
+  in place, reject drift and verify rollback of the signed record and target.
+  Confirm native disappearance and recovery separately.

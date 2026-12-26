@@ -44,6 +44,7 @@ Jue 帮你发现已有的 Agent 能力，组装成[团队预设](https://jue.zen
 | [两种 Agent 要执行同一套交接规范](https://jue.zenheart.site/guide/local-preset-development.html) | 预览团队预设在 Claude Code 和 Codex 中的规则、命令和工具连接，标出差异。 | Claude 生成独立规则文件，Codex 合入 AGENTS.md。确认哪些连接需要单独配置。 |
 | [团队清单少了一项项目特有的检查](https://jue.zenheart.site/guide/presets.html) | 保留团队预设里的清单，只给这个项目加一条重试检查，先预览给 Codex。 | 新会话能同时读到团队附件和项目新增的要求。 |
 | [换电脑后找不到原来的技能](https://jue.zenheart.site/guide/cross-device-sync.html) | 列出同步 review 时会离开本机的文件，先别发布。 | 先确认分享范围。授权同步后，在另一台设备核对附件。 |
+| [预设改名后菜单里还有旧命令](https://jue.zenheart.site/guide/local-preset-development.html#retained-outputs) | 预览 Claude 旧命令的归属和备份位置，等我确认再移走。 | 在新会话核对新名称，保留本机备份以便恢复。 |
 
 ### Jue 可以保存和适配什么
 
@@ -88,7 +89,7 @@ npx jue apply --from claude --adapter codex --check
 升级到 3.2 前，请先备份原件并停用原有同步任务。选择 Codex、Claude Code 或 Grok Build，复制下面整段。
 
 ```text
-请为当前用户安装 Jue，并为当前 Codex、Claude Code 或 Grok Build 配置 jue 入口技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 jue-preset-base 均提供 3.2.5 时继续。
+请为当前用户安装 Jue，并为当前 Codex、Claude Code 或 Grok Build 配置 jue 入口技能。先识别系统和当前 Agent，下载并检查对应脚本。仅在脚本和 jue-preset-base 均提供 3.2.6 时继续。
 macOS 或 Linux 用 https://jue.zenheart.site/install.sh，传入 codex、claude 或 grok。Windows 用 https://jue.zenheart.site/install.ps1，传入 -Agent codex、-Agent claude 或 -Agent grok。
 补齐用户级 Node.js 和 npm，将 jue 加入 PATH。保留项目文件和已有技能，同名差异先展示。核对 jue --version，确认安装器的 --base-skills 检查（--check）通过，当前 Agent 的 jue/SKILL.md 和 references/ 与所装基础预设一致。若沙箱阻止写入，只为本次安装请求授权。无法授权时，说明缺少什么，给我适合当前系统和 Agent 的终端安装命令。验证通过再继续。
 回到当前目录运行 jue inspect --assets，列出 Agent 标记和可发现能力。想复用整套配置时，先问我来源和目标，再预览项目上下文、规则、命令、技能、子 Agent、Hook 和 MCP 的去向与缺项。只想复用一项时，推荐一个候选和验证方法。没有候选就请我示范一次。读取历史、安装到其他 Agent、安装系统工具、发布或开启后台同步前先问我。

@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { resolvePathWithinRoot } from "./path-safety";
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -164,4 +166,72 @@ export function defineAdapterContractSuite(options: AdapterContractSuiteOptions)
       }
     }
   });
+}
+
+/** Use the caller's CLI and installed Extension so Core has no dependency on
+ * either. Each pair of complete fixtures omits exactly one mapped output. */
+export function defineOutputLifecycleSuite(options: {
+  testApi: AdapterContractSuiteOptions['testApi'];
+  cli: string;
+  extension: string;
+  adapter: string;
+  file: string;
+  keys?: string[];
+  initial: CanonicalDocument;
+  remaining: CanonicalDocument;
+}): void {
+  const { testApi: { it, expect }, cli, extension, adapter, file, keys = [] } = options;
+  const label = [file, ...keys].join(' / ');
+  it(`${adapter} retains, retires and restores ${label}`, withTempRoot(async temp => {
+    const home = fs.realpathSync(temp);
+    const cwd = path.join(home, 'project');
+    fs.mkdirSync(cwd);
+    const target = resolvePathWithinRoot(cwd, file, { rejectSymlinks: true });
+    const configure = (doc: CanonicalDocument) => fs.writeFileSync(path.join(cwd, 'jue.config.js'),
+      'module.exports=' + JSON.stringify({ ...doc, extensions: [extension] }));
+    function apply(code: number, ...args: string[]) {
+      const result = spawnSync(process.execPath, [cli, 'apply', '--adapter', adapter, '--scope', 'project', ...args], {
+        cwd, encoding: 'utf8', timeout: 15000, env: {
+          HOME: home, USERPROFILE: home, PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
+          AI_JUE_DISABLE_AUTO_INSTALL: '1', AI_JUE_LANG: 'en',
+        },
+      });
+      const out = result.stdout + result.stderr;
+      expect(result.status, out).toBe(code);
+      return out;
+    }
+    const read = () => fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : undefined;
+    configure(options.initial);
+    apply(0);
+    const original = read();
+    expect(original).toBeTruthy();
+    configure(options.remaining);
+    apply(0);
+    expect(read()).toBe(original);
+    const row = apply(0, '--dry-run').split('\n').find(line => line.includes(label));
+    const id = row?.match(/--retire-output ([a-f0-9]+)/)?.[1];
+    expect(id, row).toBeTruthy();
+    for (const action of ['--retire-output', '--restore-output']) {
+      const before = read();
+      const preview = apply(0, action, id!, '--dry-run');
+      const digest = preview.match(/--confirm-plan ([a-f0-9]{64})/)?.[1];
+      expect(digest, preview).toBeTruthy();
+      apply(1, action, id!);
+      const confirmed = [action, id!, '--confirm-plan', digest!];
+      apply(3, ...confirmed, '--check');
+      expect(read()).toBe(before);
+      apply(0, ...confirmed);
+      apply(0, ...confirmed, '--check');
+      if (keys.length) {
+        const expected = JSON.parse(original!);
+        const parent = keys.slice(0, -1).reduce((value, key) => value[key], expected);
+        expect(Object.prototype.hasOwnProperty.call(parent, keys[keys.length - 1])).toBe(true);
+        if (action === '--retire-output') delete parent[keys[keys.length - 1]];
+        expect(JSON.parse(read()!)).toEqual(expected);
+      } else {
+        expect(read()).toBe(action === '--retire-output' ? undefined : original);
+      }
+      apply(0, '--check');
+    }
+  }), 60000);
 }

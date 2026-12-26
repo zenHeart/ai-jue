@@ -195,6 +195,7 @@ interface Snapshot {
   existed: boolean;
   originalKind: 'missing' | 'file' | 'directory';
   originalContent: Buffer | null;
+  originalMode?: number;
   backupDirectory: string | null;
   createdParentDirectories: string[];
 }
@@ -283,6 +284,7 @@ function snapshotBeforeWrite(root: string, change: ArtifactChange): Snapshot {
     existed: true,
     originalKind: 'file',
     originalContent: fs.readFileSync(absolute),
+    originalMode: fs.statSync(absolute).mode & 0o777,
     backupDirectory: null,
     createdParentDirectories,
   };
@@ -298,7 +300,9 @@ function writeOne(root: string, change: ArtifactChange): void {
     throw new Error(`ArtifactChange for "${change.path}" is missing content`);
   }
   fs.mkdirSync(path.dirname(absolute), { recursive: true });
-  fs.writeFileSync(absolute, artifactContentBytes(change.content));
+  // Confirmed restores must not expose private bytes before their original mode is reinstated.
+  fs.writeFileSync(absolute, artifactContentBytes(change.content),
+    change.kind === 'create' && change.requiresApproval ? { mode: 0o600, flag: 'wx' } : undefined);
 }
 
 function restoreSnapshot(root: string, snapshot: Snapshot): void {
@@ -330,7 +334,7 @@ function restoreSnapshot(root: string, snapshot: Snapshot): void {
       if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error;
     }
     fs.mkdirSync(path.dirname(absolute), { recursive: true });
-    fs.writeFileSync(absolute, snapshot.originalContent!);
+    fs.writeFileSync(absolute, snapshot.originalContent!, { mode: snapshot.originalMode });
     return;
   }
   // The write that failed may never have created `absolute` — e.g. a parent
