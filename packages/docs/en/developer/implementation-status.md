@@ -2,7 +2,7 @@
 
 ## Jue 3.2 {#jue-v3}
 
-The 3.2.6 verification baseline pairs `ai-jue@3.2.6` with `ai-jue-core@3.2.6`. Verify retained skill copies and direct conversion ownership with `asset-lifecycle.test.ts`. Test empty plans, changed values and rollback after failed Extension readback. Keep native invocation results separate.
+The 3.2.7 verification baseline pairs `ai-jue@3.2.7` with `ai-jue-core@3.2.7`. Verify retained skill copies and direct conversion ownership with `asset-lifecycle.test.ts`. Test empty plans, changed values and rollback after failed Extension readback. Keep native invocation results separate.
 
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) defines the asset ownership and runtime boundaries for the current release line. Use an independent runtime and sync source, establish the [project configuration](../reference/project-config.md) and permissions, and retain original data for rollback.
 
@@ -14,6 +14,8 @@ The 3.2.6 verification baseline pairs `ai-jue@3.2.6` with `ai-jue-core@3.2.6`. V
 | Personal sync | `scripts/smoke-personal-sync.js` uses local Git and three isolated homes to check publication, conflicts and offline recovery. Native schedulers and Agent invocation require separate validation |
 
 ## Renames and recovery
+
+3.2.7 adds [per-asset deregistration](../guide/local-preset-development.md#detach) and a [support matrix](../agents/index.md#matrix) verified by `adapter-matrix.test.ts`.
 
 3.2.6 adds [confirmed retirement and recovery](../reference/cli/workflow.md#output-moves) for mapped files and JSON fields. Verify the installed CLI with `defineOutputLifecycleSuite`.
 

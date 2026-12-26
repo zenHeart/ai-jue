@@ -1,3 +1,7 @@
+## [3.2.7] (2026-12-26)
+
+- Verify the Core capability vocabulary against the project output contracts for all six bundled Adapters.
+
 ## [3.2.6] (2026-12-26)
 
 - Add an isolated CLI lifecycle suite to testkit and preserve file modes during rollback.

@@ -2,7 +2,7 @@
 
 ## Jue 3.2 {#jue-v3}
 
-3.2.6 验收基线为 `ai-jue@3.2.6` 与 `ai-jue-core@3.2.6`。用 `asset-lifecycle.test.ts` 核对旧技能副本提示与直接转换的来源归属。核对扩展能力在空计划、值不一致和写入后读回失败时的检查及回滚结果。原生调用结果单独记录。
+3.2.7 验收基线为 `ai-jue@3.2.7` 与 `ai-jue-core@3.2.7`。用 `asset-lifecycle.test.ts` 核对旧技能副本提示与直接转换的来源归属。核对扩展能力在空计划、值不一致和写入后读回失败时的检查及回滚结果。原生调用结果单独记录。
 
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) 规定当前发布线的资产归属和运行边界。使用独立目录和同步来源，按[项目配置](../reference/project-config.md)建立来源与授权，并保留原始数据用于回退。
 
@@ -14,6 +14,8 @@
 | 个人同步 | `scripts/smoke-personal-sync.js` 使用本地 Git 和三个隔离用户目录验证发布、冲突和离线恢复。实际设备调度和 Agent 调用需单独验收 |
 
 ## 资产改名与恢复
+
+3.2.7 支持[按资产解除登记](../guide/local-preset-development.md#detach)，由 `adapter-matrix.test.ts` 核对[能力支持矩阵](../agents/index.md#matrix)。
 
 3.2.6 支持映射文件与 JSON 字段的[确认退役及恢复](../reference/cli/workflow.md#output-moves)。用 `defineOutputLifecycleSuite` 验证已安装的 CLI。
 
