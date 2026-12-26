@@ -1,3 +1,7 @@
+## [3.2.5] (2026-12-26)
+
+- Require recorded consumers for shared updates. Retain omitted Markdown files and verify mapped JSON fields before writing.
+
 ## [3.2.4] (2026-12-26)
 
 - Preview, confirm and restore individual retained skills in dedicated roots. Check unchanged shared outputs before applying a batch.

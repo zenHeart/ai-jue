@@ -61,7 +61,7 @@ npx jue apply --adapter claude --adapter codex --dry-run
 
 先应用并核对新副本，再分别查看 `.claude/skills/review` 和 `.agents/skills/review`。检查通过时仍可能提示旧副本。共享目录要先保留，核对所有使用者，包括 Codex、Agy 和 Grok Build。
 
-完整来源中仍有其他技能时，可以单独移走由 3.2.4 写入专用目录、归属可核验且文件未改动的旧副本。预览时核对文件清单、作用域、提供方和本机备份位置。确认没有其他工具使用该目录后再授权。
+完整来源中仍有其他技能时，可以单独移走由 3.2.4 及后续版本写入专用目录、归属可核验且文件未改动的旧副本。预览时核对文件清单、作用域、提供方和本机备份位置。确认没有其他工具使用该目录后再授权。
 
 ```bash
 npx jue apply --adapter claude --scope project --retire-skill review --dry-run
@@ -71,6 +71,18 @@ npx jue apply --adapter claude --scope project --restore-skill review --confirm-
 ```
 
 将占位符连同尖括号替换为各自预览输出的确认码。仅在撤销时执行后两行。个人副本全程使用 `--scope user`，保留原来的来源选项。重启 Agent，核对旧名称是否消失或恢复。旧版记录或移动受阻时保留原件，在独立工作区比较。[查看检查和恢复条件](../reference/cli/workflow.md#copy-ownership)。
+
+### 两个 Agent 共用同一份技能时怎么更新？
+
+Codex 和 Antigravity 可以读取同一个项目里的 `.agents/skills/`。安装两个 Adapter 后，在原项目里修改来源，一起预览、应用和检查。
+
+```bash
+npx jue apply --adapter codex --adapter agy --dry-run
+npx jue apply --adapter codex --adapter agy
+npx jue apply --adapter codex --adapter agy --check
+```
+
+首次用两个目标共同应用，内容相同时也会登记使用者。以后更新时带上两个目标。完整预览会提示保留的旧副本。还要核对 Grok Build 等外部使用者，共享副本继续保留原位。[查看 JSON 和文件归属](../reference/cli/workflow.md#copy-ownership)。
 
 ## 团队预设在私有仓库里，怎样交给同事？ {#private-preset}
 

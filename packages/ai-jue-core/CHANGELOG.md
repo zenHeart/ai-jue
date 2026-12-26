@@ -1,3 +1,7 @@
+## [3.2.5] (2026-12-26)
+
+- Report individual JSON requirements and preserve omitted flat files in workspace apply plans.
+
 ## [3.2.4] (2026-12-26)
 
 - Record unchanged whole-file and managed Markdown requirements during Adapter writes.
