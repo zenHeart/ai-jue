@@ -2,7 +2,7 @@
 
 ## Jue 3.2 {#jue-v3}
 
-3.2.5 验收基线为 `ai-jue@3.2.5` 与 `ai-jue-core@3.2.5`。用 `asset-lifecycle.test.ts` 核对旧技能副本提示与直接转换的来源归属。核对扩展能力在空计划、值不一致和写入后读回失败时的检查及回滚结果。原生调用结果单独记录。
+3.2.6 验收基线为 `ai-jue@3.2.6` 与 `ai-jue-core@3.2.6`。用 `asset-lifecycle.test.ts` 核对旧技能副本提示与直接转换的来源归属。核对扩展能力在空计划、值不一致和写入后读回失败时的检查及回滚结果。原生调用结果单独记录。
 
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) 规定当前发布线的资产归属和运行边界。使用独立目录和同步来源，按[项目配置](../reference/project-config.md)建立来源与授权，并保留原始数据用于回退。
 
@@ -13,7 +13,9 @@
 | 冻结重建 | Git 输入、npm 声明和原生锁、归档摘要。见 `frozen.ts` 和 `capability-resolver.test.ts` |
 | 个人同步 | `scripts/smoke-personal-sync.js` 使用本地 Git 和三个隔离用户目录验证发布、冲突和离线恢复。实际设备调度和 Agent 调用需单独验收 |
 
-## 技能改名与移除
+## 资产改名与恢复
+
+3.2.6 支持映射文件与 JSON 字段的[确认退役及恢复](../reference/cli/workflow.md#output-moves)。用 `defineOutputLifecycleSuite` 验证已安装的 CLI。
 
 3.2.5 增加共享技能的使用者登记、平铺 Markdown 保留与 JSON 字段归属检查。支持专用技能目录的确认退役与恢复。联合计划检查要求保持原样的整文件及 Markdown 管理区。见[归属核验](../reference/cli/workflow.md#copy-ownership)。
 

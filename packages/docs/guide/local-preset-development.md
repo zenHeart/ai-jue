@@ -72,6 +72,26 @@ npx jue apply --adapter claude --scope project --restore-skill review --confirm-
 
 将占位符连同尖括号替换为各自预览输出的确认码。仅在撤销时执行后两行。个人副本全程使用 `--scope user`，保留原来的来源选项。重启 Agent，核对旧名称是否消失或恢复。旧版记录或移动受阻时保留原件，在独立工作区比较。[查看检查和恢复条件](../reference/cli/workflow.md#copy-ownership)。
 
+### 移走旧命令或旧 MCP 服务 {#retained-outputs}
+
+预设中的命令或 MCP 服务改名后，先完整应用来源，确认新名称可用。保留原配置、Adapter 和作用域。在预览中找到旧文件的相对路径或旧服务名，复制它旁边的输出 ID，确认其他工具也已切换。
+
+```bash
+npx jue apply --adapter claude --scope project --dry-run
+npx jue apply --adapter claude --scope project --retire-output <id> --dry-run
+npx jue apply --adapter claude --scope project --retire-output <id> --confirm-plan <digest> --check
+npx jue apply --adapter claude --scope project --retire-output <id> --confirm-plan <digest>
+```
+
+替换包括尖括号在内的占位符。带确认码的检查在待执行时返回 `3`，执行后重跑返回 `0`。重启 Claude Code，核对命令列表或 MCP 设置。例如移走 `.mcp.json` 的 `team.v1` 后，`team.v2` 与其他设置仍在。撤销时，先核对将恢复的可执行配置，保持来源仍省略该项，再获取新的确认码。
+
+```bash
+npx jue apply --adapter claude --scope project --restore-output <id> --dry-run
+npx jue apply --adapter claude --scope project --restore-output <id> --confirm-plan <restore-digest>
+```
+
+个人副本全程使用 `--scope user`。查看[可选范围、备份及冲突处理](../reference/cli/workflow.md#output-moves)。
+
 ### 两个 Agent 共用同一份技能时怎么更新？
 
 Codex 和 Antigravity 可以读取同一个项目里的 `.agents/skills/`。安装两个 Adapter 后，在原项目里修改来源，一起预览、应用和检查。

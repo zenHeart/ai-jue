@@ -69,7 +69,7 @@ function jue(page, command, cwd = project, expected = 0, diagnostic) {
   if (result.error) throw result.error;
   assert.equal(result.status, expected, command + "\n" + result.stdout + result.stderr);
   if (diagnostic) assert.match(result.stdout + result.stderr, diagnostic, command);
-  if (command === "inspect --diagnostics") return result.stdout + result.stderr;
+  if (command === "inspect --diagnostics" || command.includes("--dry-run")) return result.stdout + result.stderr;
   return result.stdout.trim();
 }
 
@@ -97,10 +97,43 @@ function packDirectory(dir) {
   return path.join(dir, pkg.filename);
 }
 
+// Execute only known commands, substituting IDs from this isolated installation.
+function verifyOutputMoves(page) {
+  const cwd = path.join(project, "retained");
+  const file = path.join(cwd, ".mcp.json");
+  const base = "apply --adapter claude --scope project";
+  const current = { "team.v2": { command: "node", args: ["new.js"] } };
+  const original = { ...current, "team.v1": { command: "node", args: ["old.js"] } };
+  for (const servers of [original, current]) {
+    put(path.join(cwd, "jue.config.js"), "module.exports=" + JSON.stringify({
+      extensions: ["ai-jue-adapter-claude"], mcp: { servers },
+    }));
+    jue(null, base, cwd);
+  }
+  const id = jue(page, base + " --dry-run", cwd).match(/--retire-output ([a-f0-9]{16})/)?.[1];
+  assert.ok(id);
+  for (const [action, marker, expected] of [["retire", "<digest>", current], ["restore", "<restore-digest>", original]]) {
+    const command = base + " --" + action + "-output " + id;
+    const example = page.replaceAll("<id>", id);
+    const digest = jue(example, command + " --dry-run", cwd).match(/--confirm-plan ([a-f0-9]{64})/)?.[1];
+    assert.ok(digest);
+    const confirmed = command + " --confirm-plan " + digest;
+    const steps = example.replaceAll(marker, digest);
+    if (action === "retire") jue(steps, confirmed + " --check", cwd, 3);
+    jue(steps, confirmed, cwd);
+    jue(null, confirmed + " --check", cwd);
+    assert.deepEqual(JSON.parse(read(file)).mcpServers, expected);
+  }
+  const kit = require(path.join(project, "node_modules/ai-jue-core/testkit"));
+  assert.equal(typeof kit.defineOutputLifecycleSuite, "function");
+  console.log("Confirmed retirement, recovery and packaged lifecycle testkit verified.");
+}
+
 // Assemble the documented files as data. No command or configuration from Markdown is executed.
 function verifyTeamPreset() {
   const example = guide("creating-a-preset");
   const local = guide("local-preset-development");
+  verifyOutputMoves(local);
   const source = path.join(tmp, "handoff", "team");
   const paths = ["package.json", "AGENTS.md", "rules/evidence.md", "commands/handoff.md",
     "skills/review/SKILL.md", "skills/review/references/team.md", "agents/verifier.md",

@@ -1,3 +1,7 @@
+## [3.2.6] (2026-12-26)
+
+- Use Core 3.2.6 for the verified output lifecycle and rollback checks.
+
 ## [3.2.5] (2026-12-26)
 
 - Track named MCP servers as complete definitions in workspace plans.

@@ -45,6 +45,14 @@ With 3.2.5, standard JSON mappings can share a file across targets. Distinct top
 
 For project and workspace outputs, Jue records the source and participating Adapters when it creates flat Markdown files and mapped JSON fields. A later edit needs the same source, unchanged output and all recorded consumers. Omitted rules, commands, agents and named services stay in place. Review retained items on a full preview. For existing files with no verified record, use a fresh target for comparison. Keep standalone plugin builds, custom writers and other formats under separate review.
 
+### Retire or restore one mapped output {#output-moves}
+
+Use the [command sequence](../../guide/local-preset-development.md#retained-outputs) with one explicit Adapter, scope and a complete source with other mapped outputs. A signed record binds the source, installed writer, scope, path and optional JSON keys. For older records, apply the original full configuration with the item present before renaming it. Keep the existing copy if that evidence is unavailable.
+
+Eligible units are one flat Markdown file (command, rule or sub-agent), one mapped JSON field (for example the entire hooks field), or one named service. Review the full unit. Multiple recorded consumers, authoring files, plugins, managed blocks and untracked writers require separate review. Omission alone keeps the copy. An edited target, occupied restore location, changed plan or invalid backup stops the operation with exit code `1`.
+
+Retirement saves just the selected content under `backups/retired/` in the user runtime. Protect this directory like the original files. Keep the signed records, backup and lockfile together after recovery. JSON formatting may change. Confirm the original provider and restart the Agent to check discovery and trust.
+
 ## jue inspect
 
 - `jue inspect --assets` inventories local assets. Add `--sessions` after obtaining consent for local history summaries.
