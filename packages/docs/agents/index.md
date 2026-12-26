@@ -8,16 +8,22 @@
 
 用[团队交接预设](../guide/creating-a-preset.md)对照项目文件。OpenClaw 与 Hermes 使用工作区输出。表中路径表示 Jue 的生成结果，客户端加载、事件触发和服务连通要分别验证。
 
-| Agent | 指令 | 规则 | 命令 | 技能 | 子 Agent | Hook | MCP |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Claude Code | `CLAUDE.md` | `.claude/rules` | `.claude/commands` | `.claude/skills` | `.claude/agents` | `.claude/settings.json` | `.mcp.json` |
-| Codex | `AGENTS.md` | `AGENTS.md` | `jue-command-handoff` | `.agents/skills` | `.codex/agents/*.toml` | `.codex/hooks.json` | — |
-| Antigravity / Agy | `AGENTS.md` | `.agents/rules` | `.agents/skills/handoff` | `.agents/skills` | `.agents/agents` | `.agents/hooks.json` | `.agents/mcp_config.json` |
-| WorkBuddy | `.codebuddy/CODEBUDDY.md` | `.codebuddy/rules` | `.workbuddy/commands` | `.workbuddy/skills` | `.workbuddy/agents` | `.workbuddy/settings.json` | `.mcp.json` |
-| OpenClaw | `AGENTS.md` | — | — | `skills` | — | `hooks/SessionStart/` | — |
-| Hermes | `MEMORY.md` | × | — | `skills/general` | — | × | [`config.yaml` · 核对服务字段](./hermes.md#mcp) |
+### 项目能力支持矩阵 {#matrix}
 
-“—”表示此例提示降级，该项没有对应写入。“×”表示整批以退出码 2 停止。Hermes 一行展示接受缺项后用 `--skip-unsupported` 预览的范围。[Codex 规则与命令](../guide/local-preset-development.md)会变换形式。[WorkBuddy 桌面连接器](../guide/migration.md#workbuddy)需要用户作用域。[Grok Build](./grok.md) 与 Codex 共用技能目录。
+每格并列 Adapter 声明和应用、检查后含有该示例内容的文件。**支持**要求存在匹配输出，**降级**可能转换或省略，**不支持**会让整批以退出码 2 停止。指令单独验证。Hermes 在接受缺项后使用 `--skip-unsupported`，并[核对服务字段](./hermes.md#mcp)。
+
+<!-- adapter-matrix:start -->
+| Agent | Artifact | 指令 | 规则 | 命令 | 技能 | 子 Agent | Hook | MCP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Code | project | `CLAUDE.md` | 支持<br>`.claude/rules/evidence.md` | 支持<br>`.claude/commands/handoff.md` | 支持<br>`.claude/skills/review/references/team.md` | 支持<br>`.claude/agents/verifier.md` | 支持<br>`.claude/settings.json` | 支持<br>`.mcp.json` |
+| Codex | project | `AGENTS.md` | 降级<br>`AGENTS.md` | 降级<br>`.agents/skills/jue-command-handoff/SKILL.md` | 支持<br>`.agents/skills/review/references/team.md` | 支持<br>`.codex/agents/verifier.toml` | 支持<br>`.codex/hooks.json` | 降级<br>省略 |
+| Hermes | workspace | `MEMORY.md` | 不支持 | 降级<br>省略 | 支持<br>`skills/general/review/references/team.md` | 降级<br>省略 | 不支持 | 支持<br>`config.yaml` |
+| OpenClaw | workspace | `AGENTS.md` | 降级<br>省略 | 降级<br>省略 | 支持<br>`skills/review/references/team.md` | 降级<br>省略 | 支持<br>`hooks/SessionStart/handler.js` | 降级<br>省略 |
+| Antigravity / Agy | project | `AGENTS.md` | 支持<br>`.agents/rules/evidence.md` | 降级<br>`.agents/skills/handoff/SKILL.md` | 支持<br>`.agents/skills/review/references/team.md` | 支持<br>`.agents/agents/verifier.md` | 支持<br>`.agents/hooks.json` | 支持<br>`.agents/mcp_config.json` |
+| WorkBuddy | project | `.codebuddy/CODEBUDDY.md` | 支持<br>`.codebuddy/rules/evidence.md` | 支持<br>`.workbuddy/commands/handoff.md` | 支持<br>`.workbuddy/skills/review/references/team.md` | 支持<br>`.workbuddy/agents/verifier.md` | 降级<br>`.workbuddy/settings.json` | 降级<br>`.mcp.json` |
+<!-- adapter-matrix:end -->
+
+[Codex 规则与命令](../guide/local-preset-development.md)会变换形式。[WorkBuddy 桌面连接器](../guide/migration.md#workbuddy)需要用户作用域。[Grok Build](./grok.md) 与 Codex 共用技能目录。
 
 ### 如何确认 Agent 读到了交接预设？
 

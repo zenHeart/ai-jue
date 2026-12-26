@@ -1,3 +1,7 @@
+## [3.2.7] (2026-12-26)
+
+- Align with Core 3.2.7 and verify project outputs against the generated support matrix.
+
 ## [3.2.6] (2026-12-26)
 
 - Use Core 3.2.6 for the verified output lifecycle and rollback checks.

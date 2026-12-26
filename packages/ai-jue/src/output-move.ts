@@ -13,7 +13,7 @@ function blocked(dir: string): never {
   throw new Error(t("commands.apply.move_blocked", { dir }));
 }
 
-function inspect(root: string, file: string) {
+export function inspectOutput(root: string, file: string) {
   const absolute = safe(root, file);
   const stat = fs.lstatSync(absolute, { throwIfNoEntry: false });
   if (!stat) return;
@@ -26,7 +26,7 @@ function inspect(root: string, file: string) {
 
 /** Refuse lossy JSON conversion (including duplicate keys and rounded numbers).
  * Dots are literal. A service is one value, never a patch to a sibling. */
-function projection(entry: RecordEntry, text?: string) {
+export function projection(entry: RecordEntry, text?: string) {
   const { keys, file } = entry;
   if (!keys.length) {
     if (!/\.md$/i.test(file)) blocked(file);
@@ -64,14 +64,14 @@ export async function moveOutput(move: AssetMove, plan: OutputPlan, preserved?: 
   const { prior = [], update } = store.snapshot<RecordEntry[]>(ledger);
   const matches = prior.filter(item => outputId(item) === move.name);
   const [entry] = matches;
-  if (matches.length !== 1 || entry.changeOnly || !writer || writer !== entry.writer || entry.source !== hash(owner.source) ||
+  if (matches.length !== 1 || entry.detached || entry.changeOnly || !writer || writer !== entry.writer || entry.source !== hash(owner.source) ||
       plan.selected || !outputs.some(item => !item.changeOnly) || outputs.some(item => outputId(item) === move.name) ||
       entry.consumers.length !== 1 || entry.consumers[0] !== adapter ||
       (scope === "project" && isWithinRoot(root, runtime))) blocked(move.name);
   const dir = label(entry);
   const { file, keys, retired } = entry;
   if ([...preserved?.keys() ?? []].some(p => p.split(path.sep).join("/") === file)) blocked(dir);
-  const before = inspect(root, file);
+  const before = inspectOutput(root, file);
   const { value, render } = projection(entry, before?.text);
   const digest = (v: unknown) => keys.length ? jsonHash(v) : hash(String(v));
   if (retired ? value !== undefined : value === undefined || digest(value) !== entry.hash) blocked(dir);
@@ -80,7 +80,7 @@ export async function moveOutput(move: AssetMove, plan: OutputPlan, preserved?: 
   const token = hash(JSON.stringify([action, root, runtime, store.runtime, scope, prior, move.name,
     before, outputs, [...preserved ?? []]]));
   const backup = "backups/retired/" + (retired ? entry.lastMove : token) + ".json";
-  const saved = inspect(runtime, backup);
+  const saved = inspectOutput(runtime, backup);
   if (retired && (!saved || hash(saved.text) !== retired)) blocked(dir);
   if (Boolean(retired) !== move.restore) {
     if (!entry.lastMove || entry.lastMove !== move.confirm) blocked(dir);
@@ -117,14 +117,14 @@ export async function moveOutput(move: AssetMove, plan: OutputPlan, preserved?: 
     fs.mkdirSync(path.dirname(safe(runtime, backup)), { recursive: true, mode: 0o700 });
     fs.writeFileSync(safe(runtime, backup), bytes, { mode: 0o600, flag: "wx" });
   }
-  if (hash(inspect(runtime, backup)?.text ?? "") !== expected ||
-      JSON.stringify(inspect(root, file)) !== JSON.stringify(before)) blocked(dir);
+  if (hash(inspectOutput(runtime, backup)?.text ?? "") !== expected ||
+      JSON.stringify(inspectOutput(root, file)) !== JSON.stringify(before)) blocked(dir);
   const batch = await applyExecutionBatch([
     { root, changes: [change], options: { expectedScope: scope, authorizedTargets: new Set([file]) } },
     { root: store.runtime, changes: [receipt], options: { expectedScope: scope } },
   ], async () => {
-    if (inspect(root, file)?.text !== content || hash(inspect(runtime, backup)?.text ?? "") !== expected ||
-        hash(inspect(store.runtime, receipt.path)?.text ?? "") !== receipt.afterHash) blocked(dir);
+    if (inspectOutput(root, file)?.text !== content || hash(inspectOutput(runtime, backup)?.text ?? "") !== expected ||
+        hash(inspectOutput(store.runtime, receipt.path)?.text ?? "") !== receipt.afterHash) blocked(dir);
     if (retired && !keys.length) fs.chmodSync(safe(root, file), data.mode);
   });
   if (batch.some(result => result.status !== "applied")) blocked(dir);

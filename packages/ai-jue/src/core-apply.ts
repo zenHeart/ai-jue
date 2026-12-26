@@ -1,4 +1,5 @@
 import { combineJson, completeOutputs, observe, planOutputs, type OutputPlan } from "./output-ownership";
+import { sharedAssets } from "./shared-assets";
 import { moveOutput } from "./output-move";
 import { dedicatedWriter, moveSkill, type AssetMove } from "./skill-move";
 import type { OwnershipOptions } from "./ownership";
@@ -629,6 +630,8 @@ export async function runPreparedCoreAdapter(
       process.exitCode = 1;
       return 1;
     }
+    if (prepared.outputs && !prepared.outputs.owner.provider && !options.check && result.status === "no-change")
+      await sharedAssets(prepared.outputs);
     reportPlan(adapterName, result);
     // A preview alone is informational. An explicit check must still report drift.
     if (!options.check) {
@@ -829,6 +832,7 @@ export async function runCoreAdapter(
     }
     if (move.output) {
       if (!prepared.outputs) throw new Error("Select a mapped workspace output.");
+      if (move.detach) return sharedAssets(prepared.outputs, move);
       return moveOutput(move, prepared.outputs, prepared.preserved);
     }
     return moveSkill(move, prepared, config, { ...options.ownership, writer: prepared.writer });

@@ -6,7 +6,7 @@ import { checkExecution, computeMergedJsonKey, hashArtifactContent, resolvePathW
 import { adapterPackageName } from "./adapter-discovery";
 import { resolveExtensionPackage } from "./extension-loader";
 import { isProjectMarkdown } from "./paths";
-import { ownership, type OwnershipOptions } from "./ownership";
+import { ownership, type OwnershipOptions, type Registration } from "./ownership";
 import { logger } from "./logger";
 import { t } from "./i18n";
 
@@ -16,7 +16,7 @@ interface Output {
   hash: string | null;
   changeOnly?: boolean;
 }
-export interface RecordEntry extends Output {
+export interface RecordEntry extends Output, Registration {
   writer?: string;
   retired?: string;
   lastMove?: string;
@@ -153,9 +153,11 @@ function planScope(plans: OutputPlan[], preview: boolean) {
   const records = new Map(prior.map(entry => [id(entry), entry]));
   const claims = new Map<string, RecordEntry>();
   const skills = new Map<string, string[]>();
+  const writers = new Map(plans.flatMap(p => p.writer ? [[p.adapter, p.writer] as const] : []));
   for (const plan of plans) {
     if (owner.source !== plan.owner.source || owner.runtimeDir !== plan.owner.runtimeDir)
       throw new Error("Expected one source, scope and workspace per batch.");
+    plan.owner.writers = writers;
     plan.owner.consumers = skills;
     for (const dir of plan.skills) skills.set(dir, [...skills.get(dir) ?? [], plan.adapter]);
     for (const item of plan.outputs) {
@@ -187,14 +189,16 @@ function planScope(plans: OutputPlan[], preview: boolean) {
     if (old?.writer && old.consumers.length === 1 && item.consumers.length === 1 &&
         old.consumers[0] === item.consumers[0] && item.writer && item.writer !== old.writer)
       conflict(item, old.consumers);
-    records.set(key, { ...item, writer: item.writer ?? old?.writer,
-      consumers: [...new Set([...old?.consumers ?? [], ...item.consumers])].sort() });
+    const consumers = [...new Set([...old?.consumers ?? [], ...item.consumers])].sort();
+    const joint = consumers.length > 1 && consumers.every(id => item.consumers.includes(id) && writers.has(id));
+    records.set(key, { ...item, writer: item.writer ?? old?.writer, consumers, detached: old?.detached,
+      writers: joint ? Object.fromEntries(consumers.map(id => [id, writers.get(id)!])) : old?.writers });
   }
   for (const entry of prior) {
     const plan = plans.find(p => !p.selected && entry.consumers.includes(p.adapter));
     if (claims.has(id(entry)) || entry.source !== source || !plan) continue;
     const action = entry.retired ? "--restore-output" : "--retire-output";
-    const hint = !entry.changeOnly && plan.writer && plan.writer === entry.writer && entry.consumers.length === 1 && plan.outputs.length
+    const hint = !entry.detached && !entry.changeOnly && plan.writer && plan.writer === entry.writer && entry.consumers.length === 1 && plan.outputs.length
       ? " " + action + " " + outputId(entry) : "";
     logger.warn(t(entry.retired ? "commands.apply.output_retired" : "commands.apply.output_retained",
       { dir: label(entry), users: entry.consumers.join(", ") }) + hint);

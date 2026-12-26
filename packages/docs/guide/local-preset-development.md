@@ -104,6 +104,19 @@ npx jue apply --adapter codex --adapter agy --check
 
 首次用两个目标共同应用，内容相同时也会登记使用者。以后更新时带上两个目标。完整预览会提示保留的旧副本。还要核对 Grok Build 等外部使用者，共享副本继续保留原位。[查看 JSON 和文件归属](../reference/cli/workflow.md#copy-ownership)。
 
+### Agy 停用一项共享技能，怎样让 Codex 继续更新？ {#detach}
+
+先确认 Agy 和其他外部读取方已停用这份副本。保留原预设，若已经修改，请先在同一项目预览上次应用的版本。升级后用原来的两个 Adapter 共同应用一次该版本，记录写入方。用**留下的** Codex 预览，核对路径并复制 `antigravity` 旁的 ID。
+
+```bash
+npx jue apply --adapter codex --scope project --dry-run
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --dry-run
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --confirm-plan <digest> --check
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --confirm-plan <digest>
+```
+
+用第二次预览的摘要替换 `<digest>`。确认前检查返回 `3`，确认后返回 `0`。仅改变本机登记，文件仍可被客户端发现。现在可以修改预设，单独用 Codex 应用。重新加入时，用两个目标共同应用当前来源并检查。若要让 WorkBuddy 停用一项共享 MCP 服务，保留 `--adapter claude`，选择 `--detach-consumer workbuddy`，按 `.mcp.json` 中完整的服务名匹配 ID。[限制和恢复](../reference/cli/workflow.md#detach)。
+
 ## 团队预设在私有仓库里，怎样交给同事？ {#private-preset}
 
 把仓库地址交给 npm，把包名交给 Jue。以这里的 `jue-preset-team` 为例，仓库根目录是上面的团队包，消费项目已有 CLI 和适配器。先确认开发机或 CI 已有仓库读取权限，将下面的依赖合并到消费项目的 `package.json`。替换组织、仓库和完整提交 SHA。凭据留在本机或 CI 的授权环境。

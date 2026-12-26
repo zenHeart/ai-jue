@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { applyChangesOrThrow, hashArtifactContent } from "ai-jue-core";
 import claudeExtension from "ai-jue-adapter-claude";
 import { moveOutput } from "../src/output-move";
-import { jsonHash, ledger, outputId, type OutputPlan } from "../src/output-ownership";
+import { jsonHash, ledger, outputId, type OutputPlan, type RecordEntry } from "../src/output-ownership";
 import { moveSkill } from "../src/skill-move";
 import { logger } from "../src/logger";
 import { ownership } from "../src/ownership";
@@ -621,3 +621,85 @@ it.each([".claude/commands/old.md", ".mcp.json"])("rolls back %s and its signed 
     vi.restoreAllMocks();
   }
 });
+
+it.each(["skill", "service"])("detaches only the selected shared %s and invalidates old approvals on rejoin", kind => {
+  const skill = kind === "skill";
+  const other = skill ? "antigravity" : "workbuddy";
+  const args = ["--adapter", skill ? "codex" : "claude", "--scope", "project"];
+  const both = [...args, "--adapter", other];
+  const write = (first: string, second = "neighbor") => {
+    const entries = Object.fromEntries([["team.v1", first], ["team.v2", second]].map(([name, prompt]) =>
+      [name, skill ? { name, description: "Shared", prompt } : { command: "node", args: [prompt] }]));
+    put(path.join(project, "jue.config.js"), "module.exports=" + JSON.stringify({
+      extensions: [skill ? codex : claude, path.resolve(__dirname, "../../ai-jue-adapter-" + other)],
+      ...(skill ? { skills: entries } : { mcp: { servers: entries } }),
+    }));
+  };
+  write("original");
+  apply(0, ...both);
+  write("updated");
+  expect(apply(1, ...args)).toContain(other);
+  write("original");
+  const file = path.join(project, skill ? ".agents/skills/team.v1/SKILL.md" : ".mcp.json");
+  const before = fs.readFileSync(file, "utf8");
+  const report = apply(0, ...args, "--dry-run");
+  const line = report.split("\n").find(line => line.includes("team.v1") && line.includes("--detach-consumer"));
+  const id = line?.match(/--shared-asset ([a-f0-9]{16})/)?.[1];
+  expect(id, report).toBeTruthy();
+  const detach = [...args, "--detach-consumer", other, "--shared-asset", id!];
+  const token = preview(...detach);
+  apply(3, ...detach, ...token, "--check");
+  for (const bad of [[], ["--confirm-plan", "stale"], ["--skip-unsupported"], ["--adapter", other],
+    ["--restore-skill", "team.v1"], ["--sync"], ["--skill", "team.v1"]]) apply(1, ...detach, ...bad);
+  apply(1, ...args, "--shared-asset", id!);
+  apply(1, ...args, "--detach-consumer", args[1], "--shared-asset", id!, "--dry-run");
+  put(file, skill ? before + "edited" : JSON.stringify({ ...JSON.parse(before), sibling: "unrelated" }));
+  apply(1, ...detach, ...token);
+  put(file, before);
+  const fresh = preview(...detach);
+  apply(0, ...detach, ...fresh);
+  apply(0, ...detach, ...fresh, "--check");
+  expect(fs.readFileSync(file, "utf8")).toBe(before);
+  write("updated");
+  apply(0, ...args);
+  expect(fs.readFileSync(file, "utf8")).toContain("updated");
+  write("updated", "changed");
+  apply(1, ...args);
+  write("original");
+  apply(0, ...args);
+  apply(0, ...both);
+  apply(1, ...detach, ...fresh);
+  expect(preview(...detach)).not.toEqual(fresh);
+  write("updated");
+  apply(1, ...args);
+}, 45000);
+
+it("requires joint verification for legacy consumers and keeps detached services protected from retirement", () => {
+  const buddy = path.resolve(__dirname, "../../ai-jue-adapter-workbuddy");
+  const args = ["--adapter", "claude", "--scope", "project"];
+  const both = [...args, "--adapter", "workbuddy"];
+  const write = (include: boolean) => put(path.join(project, "jue.config.js"), "module.exports=" + JSON.stringify({
+    extensions: [claude, buddy], mcp: { servers: { current: { command: "current" },
+      ...(include && { "team.v1": { command: "node" } }) } },
+  }));
+  write(true);
+  apply(0, ...both);
+  const store = ownership(project, "project", { home, source: project });
+  const snapshot = store.snapshot<RecordEntry[]>(ledger);
+  const legacy = snapshot.prior!.map(({ writers, ...rest }) => rest);
+  const id = outputId(legacy.find(record => record.keys.includes("team.v1"))!);
+  applyChangesOrThrow(store.runtime, [snapshot.update(legacy)]);
+  const detach = [...args, "--detach-consumer", "workbuddy", "--shared-asset", id];
+  apply(1, ...detach, "--dry-run");
+  apply(0, ...both);
+  const token = preview(...detach);
+  apply(1, ...detach.map(arg => arg === "project" ? "user" : arg), ...token);
+  const foreign = path.join(home, "foreign");
+  put(path.join(foreign, "jue.config.js"), fs.readFileSync(path.join(project, "jue.config.js"), "utf8"));
+  apply(1, ...detach, ...token, "--config", foreign);
+  apply(0, ...detach, ...token);
+  write(false);
+  expect(apply(0, ...args, "--dry-run")).not.toContain("--retire-output " + id);
+  apply(1, ...args, "--retire-output", id, "--dry-run");
+  expect(JSON.parse(fs.readFileSync(path.join(project, ".mcp.json"), "utf8")).mcpServers["team.v1"]).toEqual({ command: "node" });
+}, 30000);

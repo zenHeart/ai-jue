@@ -63,6 +63,8 @@ export const builder: CommandBuilder = (yargs) => {
     .option("restore-skill", { type: "string", requiresArg: true, description: "Restore one retired skill to its original directory" })
     .option("retire-output", { type: "string", requiresArg: true, description: "Back up and remove one retained mapped output by ID" })
     .option("restore-output", { type: "string", requiresArg: true, description: "Restore one retired mapped output by ID" })
+    .option("detach-consumer", { type: "string", requiresArg: true, description: "Unregister one departing consumer, keeping the shared copy" })
+    .option("shared-asset", { type: "string", requiresArg: true, description: "Select the shared asset ID from the remaining Adapter's preview" })
     .option("confirm-plan", { type: "string", requiresArg: true, description: "Confirm the exact move shown by --dry-run" })
     .option("base-skills", { type: "boolean", description: "Install just the starter skills from jue-preset-base", conflicts: ["skill", "config", "sync"] })
     .option("skill", { type: "string", array: true, requiresArg: true, description: "Apply only named skill bundles, preserving all other files", conflicts: "sync" })

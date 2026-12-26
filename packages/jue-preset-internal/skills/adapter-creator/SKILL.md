@@ -78,6 +78,12 @@ field or one named entry as declared by the mapping. See section 9 of
 in the host. Verify changed files, shared readers and failed restores
 separately before claiming lifecycle support.
 
+For shared copies, exercise joint registration, partial update refusal,
+confirmed detachment with unchanged bytes and rejoining with a fresh plan.
+Run `npm run generate:matrix` after changing an Adapter declaration or
+mapping. Compare the two generated tables with the handoff fixture and
+check degraded or omitted values before committing.
+
 ## 6. Confirm consumption
 
 Verify the exact generated path in the target's inventory. Invoke a named

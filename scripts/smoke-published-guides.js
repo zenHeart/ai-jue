@@ -129,18 +129,43 @@ function verifyOutputMoves(page) {
   console.log("Confirmed retirement, recovery and packaged lifecycle testkit verified.");
 }
 
+function verifyDetach(page) {
+  const cwd = path.join(project, "shared");
+  const file = path.join(cwd, ".agents/skills/review/SKILL.md");
+  const write = prompt => put(path.join(cwd, "jue.config.js"), "module.exports=" + JSON.stringify({
+    extensions: ["ai-jue-adapter-codex", "ai-jue-adapter-antigravity"],
+    skills: { review: { name: "review", description: "Review", prompt } },
+  }));
+  write("Original checklist");
+  apply(page, "apply --adapter codex --adapter agy", cwd);
+  const before = read(file);
+  const base = "apply --adapter codex --scope project";
+  const id = jue(page, base + " --dry-run", cwd).match(/--detach-consumer antigravity --shared-asset ([a-f0-9]{16})/)?.[1];
+  assert.ok(id);
+  const command = base + " --detach-consumer antigravity --shared-asset " + id;
+  const example = page.replaceAll("<id>", id);
+  const digest = jue(example, command + " --dry-run", cwd).match(/--confirm-plan ([a-f0-9]{64})/)?.[1];
+  assert.ok(digest);
+  const confirmed = command + " --confirm-plan " + digest;
+  const steps = example.replaceAll("<digest>", digest);
+  jue(steps, confirmed + " --check", cwd, 3);
+  jue(steps, confirmed, cwd);
+  jue(steps, confirmed + " --check", cwd);
+  assert.equal(read(file), before);
+  write("Revised checklist");
+  apply(null, base, cwd);
+  assert.ok(read(file).includes("Revised checklist"));
+  console.log("Verified shared registration, confirmation and remaining consumer update.");
+}
+
 // Assemble the documented files as data. No command or configuration from Markdown is executed.
 function verifyTeamPreset() {
   const example = guide("creating-a-preset");
   const local = guide("local-preset-development");
   verifyOutputMoves(local);
+  verifyDetach(local);
   const source = path.join(tmp, "handoff", "team");
-  const paths = ["package.json", "AGENTS.md", "rules/evidence.md", "commands/handoff.md",
-    "skills/review/SKILL.md", "skills/review/references/team.md", "agents/verifier.md",
-    "hooks/SessionStart/index.json", "mcp.json"];
-  const blocks = [...example.matchAll(/^\*\*`([^`]+)`\*\*\r?\n\r?\n```(?:md|json)\r?\n([\s\S]*?)^```/gm)];
-  assert.deepEqual(blocks.map(match => match[1]), paths);
-  for (const [, name, text] of blocks) put(path.join(source, name), text);
+  const paths = require("./handoff-fixture")(example, source);
   const manifest = JSON.parse(read(path.join(source, "package.json")));
   assert.deepEqual(Object.keys(manifest).sort(), ["files", "name", "private", "version"]);
   assert.equal(manifest.name, "jue-preset-team");

@@ -12,6 +12,7 @@ import { userRuntime } from "./paths";
 import { equal, filesAt, hashes, safe, skillName, type Fingerprints } from "./personal-sync/skills";
 
 export interface AssetMove {
+  detach?: string;
   output?: boolean;
   name: string;
   restore: boolean;
@@ -22,19 +23,23 @@ export interface AssetMove {
 
 /** A sync restore publishes history. Never route a local move into that workflow. */
 export function parseMove(argv: Record<string, unknown>): AssetMove | undefined {
-  const actions = ["retire-skill", "restore-skill", "retire-output", "restore-output"].filter(k => argv[k] !== undefined);
+  const actions = ["retire-skill", "restore-skill", "retire-output", "restore-output", "shared-asset"].filter(k => argv[k] !== undefined);
   const [action] = actions;
   const confirm = argv["confirm-plan"];
+  const detach = argv["detach-consumer"];
+  if ((action === "shared-asset") !== (detach !== undefined) ||
+      (detach !== undefined && (typeof detach !== "string" || !detach || argv.from)))
+    throw new Error("Pair --detach-consumer and --shared-asset with a full preset.");
   if (!action && confirm === undefined) return;
   const value = argv[action];
   if (actions.length !== 1 || typeof value !== "string" ||
       !argv.scope || (confirm !== undefined && typeof confirm !== "string") ||
       ["all", "sync", "watch", "skill", "base-skills", "artifact", "skip-unsupported"].some(key => argv[key]))
     throw new Error("Select one move, one Adapter and an explicit scope.");
-  const output = action.endsWith("-output");
+  const output = action.endsWith("-output") || action === "shared-asset";
   if (output && !/^[a-f0-9]{16}$/.test(value)) throw new Error("Use the output ID from --dry-run.");
   return {
-    name: output ? value : skillName(value), output, restore: action.startsWith("restore-"),
+    detach: detach as string | undefined, name: output ? value : skillName(value), output, restore: action.startsWith("restore-"),
     confirm: confirm as string | undefined, preview: Boolean(argv["dry-run"]), check: Boolean(argv.check),
   };
 }
@@ -64,7 +69,7 @@ function blocked(dir: string): never {
 
 /** Reject empty extra directories and hard links too. A byte-only file list
  * cannot prove these extra entries belong to the original projection. */
-function verify(root: string, dir: string, expected: Fingerprints) {
+export function verifySkill(root: string, dir: string, expected: Fingerprints) {
   const location = safe(root, dir);
   const stat = fs.lstatSync(location);
   if (!stat.isDirectory() || !expected["SKILL.md"]) blocked(dir);
@@ -103,7 +108,7 @@ export function moveSkill(
   const dest = () => safe(to.root, to.dir);
   const inspect = () => {
     if (!fs.existsSync(src()) || fs.existsSync(dest())) blocked(dir);
-    return verify(from.root, from.dir, prior.files);
+    return verifySkill(from.root, from.dir, prior.files);
   };
   const identity = inspect();
   const action = move.restore ? "--restore-skill" : "--retire-skill";
@@ -136,7 +141,7 @@ export function moveSkill(
     throw new Error("Could not move " + dir + ". Check filesystem and location (" + (error as NodeJS.ErrnoException).code + ").");
   }
   try {
-    if (verify(to.root, to.dir, prior.files) !== identity || fs.existsSync(src())) blocked(dir);
+    if (verifySkill(to.root, to.dir, prior.files) !== identity || fs.existsSync(src())) blocked(dir);
     commit(!move.restore, token);
   } catch (error) {
     if (!fs.existsSync(src()) && fs.existsSync(dest())) {
