@@ -45,6 +45,10 @@ With 3.2.5, standard JSON mappings can share a file across targets. Distinct top
 
 For project and workspace outputs, Jue records the source and participating Adapters when it creates flat Markdown files and mapped JSON fields. A later edit needs the same source, unchanged output and all recorded consumers. Omitted rules, commands, agents and named services stay in place. Review retained items on a full preview. For existing files with no verified record, use a fresh target for comparison. Keep standalone plugin builds, custom writers and other formats under separate review.
 
+### Remove one consumer registration {#detach}
+
+Follow the [shared copy example](../../guide/local-preset-development.md#detach). Specify one remaining Adapter, explicit scope and complete, current source. Pair `--detach-consumer` with `--shared-asset` for one active, signed skill directory or mapped Markdown or JSON contribution. The final consumer stays registered. Local edits, pending changes, stale confirmation or uncertain writers stop the operation with `1`. Compare the source and local copy before retrying. Previously shared items retain protection against retirement. Reapply together to register again and generate a new preview for any later change.
+
 ### Retire or restore one mapped output {#output-moves}
 
 Use the [command sequence](../../guide/local-preset-development.md#retained-outputs) with one explicit Adapter, scope and a complete source with other mapped outputs. A signed record binds the source, installed writer, scope, path and optional JSON keys. For older records, apply the original full configuration with the item present before renaming it. Keep the existing copy if that evidence is unavailable.

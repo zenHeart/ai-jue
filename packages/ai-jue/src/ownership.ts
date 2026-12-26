@@ -7,7 +7,12 @@ import { t } from "./i18n";
 import { isProjectMarkdown, projectRuntime, userRuntime } from "./paths";
 import { equal, filesAt, hashes, planFiles, safe, type Fingerprints } from "./personal-sync/skills";
 
-interface Receipt {
+export interface Registration {
+  writers?: Record<string, string>;
+  detached?: { consumer: string; token: string };
+}
+
+export interface Receipt extends Registration {
   source: string;
   provider?: string;
   files: Fingerprints;
@@ -81,6 +86,7 @@ export interface OwnershipOptions {
   source: string;
   provider?: string;
   consumers?: Map<string, string[]>;
+  writers?: Map<string, string>;
   authored?: ReadonlyMap<string, string>;
   basePreset?: boolean;
   writer?: string;
@@ -212,9 +218,12 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     const consumers = selected ? [...new Set([...prior?.consumers ?? [], ...selected])].sort() : prior?.consumers;
     if ((changes.length || incomplete) && prior?.consumers?.some(id => !selected?.includes(id)))
       throw new Error(t("commands.apply.output_conflict", { dir, users: prior.consumers.join(", ") }));
-    const enroll = selected && prior && consumers!.length !== (prior.consumers?.length ?? 0);
+    const writers = consumers && consumers.length > 1 && consumers.every(id => selected?.includes(id) && options.writers?.has(id))
+      ? Object.fromEntries(consumers.map(id => [id, options.writers!.get(id)!])) : prior?.writers;
+    const enroll = selected && prior && (consumers!.length !== (prior.consumers?.length ?? 0) ||
+      JSON.stringify(writers) !== JSON.stringify(prior.writers));
     if (preview || (!changes.length && !incomplete && !enroll)) return;
-    return update({ source: options.source, provider: options.provider, skill: Boolean(expected),
+    return update({ writers, detached: prior?.detached, source: options.source, provider: options.provider, skill: Boolean(expected),
       writer: !changes.length ? prior?.writer : expected ? options.writer : undefined, consumers, files });
   }
   /** Only an authenticated full skill written by this provider may change location. */
@@ -223,7 +232,7 @@ export function ownership(root: string, scope: ApplyScope, options: OwnershipOpt
     if (!fs.existsSync(file)) throw new Error(t("commands.apply.move_blocked", { dir }));
     const original = fs.readFileSync(file);
     const prior = read(dir, original);
-    if (!prior?.skill || !options.writer || prior.writer !== options.writer || prior.source !== options.source)
+    if (!prior?.skill || prior.detached || !options.writer || prior.writer !== options.writer || prior.source !== options.source)
       throw new Error(t("commands.apply.move_blocked", { dir }));
     const digest = hashArtifactContent(original);
     function commit(retired: boolean, lastMove: string) {

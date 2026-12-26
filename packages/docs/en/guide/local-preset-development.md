@@ -104,6 +104,19 @@ npx jue apply --adapter codex --adapter agy --check
 
 Apply once with both targets to register them, even if the copy is current. Include both on subsequent edits. A full preview reports retained copies. Check external readers such as Grok Build before moving anything. Shared copies stay in place. [Review JSON and file ownership](../reference/cli/workflow.md#copy-ownership).
 
+### Keep Codex after Agy stops using one shared skill {#detach}
+
+First confirm Agy and any external readers have stopped using that copy. Keep the original preset unchanged. If you already edited it, preview the last applied version in the same project first. On upgrade, apply that version once with both original Adapters to record the writers. Preview with the **remaining** Adapter. Match the path and copy the ID next to `antigravity`.
+
+```bash
+npx jue apply --adapter codex --scope project --dry-run
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --dry-run
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --confirm-plan <digest> --check
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --confirm-plan <digest>
+```
+
+Replace `<digest>` with the second preview's value. Check returns `3` before confirmation and `0` afterward. Only the local registration changes. Files remain discoverable. Now edit the preset and apply with Codex alone. To rejoin, apply the current source with both targets and check again. For one shared MCP service, keep `--adapter claude`, select `--detach-consumer workbuddy` and match the complete service name in `.mcp.json`. [Limits and recovery](../reference/cli/workflow.md#detach).
+
 ## How can teammates reuse a preset from a private repository? {#private-preset}
 
 Give npm the repository location and Jue the package name. Here the team repository contains `jue-preset-team` at its root. Start with the CLI and Adapters installed in the consuming project. Confirm that the workstation or CI already has read access, then merge this dependency into its `package.json`. Substitute the organization, repository and full commit SHA. Keep credentials in the local or CI environment.

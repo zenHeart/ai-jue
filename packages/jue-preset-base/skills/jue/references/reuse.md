@@ -6,3 +6,10 @@
 4. For a single skill, choose one of `codex`, `claude` or `grok` and run `jue apply --skill review --adapter codex --dry-run` with the requested names. For other targets, stop and explain the selection limits. For a personal source add `--config "$HOME"`. Add `--scope user` for personal installation. Preserve both sides on conflict and compare them. Never bypass conflicts with a whole-directory apply.
 5. After approval remove `--dry-run` and repeat with `--check`. A clean file check covers projected files only. In a fresh session verify the requested rule, command, skill attachment or subagent. Check hook execution and MCP connectivity separately with permission. Flag missing evidence. Compare attachments by relative path and content across the original, captured and target directories, including any script manifest or bundled archive beside SKILL.md. Verify interpreter availability and permissions before running scripts.
 6. For a renamed command, rule, sub-agent, hook field or MCP service, verify the replacement first. Preview the complete source with one explicit Adapter and scope. Use only a reported `--retire-output` or `--restore-output` ID with `--dry-run`. For dedicated skills use the corresponding `--retire-skill` or `--restore-skill` with the exact name. Show the physical target, affected consumers, full field or named entry and backup location. Keep shared or unverified copies. Wait for explicit approval of that plan before supplying `--confirm-plan`. Check the result with the same confirmation and `--check`. Keep backups private and verify the native inventory again.
+
+When a reader stops using one shared item, verify all external readers first.
+Preview the unchanged full source with the remaining Adapter and explicit scope.
+Copy the reported `--detach-consumer` and `--shared-asset` pair, preview again,
+then wait for approval of that exact plan. Check with `--confirm-plan` and
+`--check` before and after confirmation. The files remain discoverable.
+Apply jointly to restore registration.
