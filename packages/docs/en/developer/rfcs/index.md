@@ -31,6 +31,7 @@ Use the [architecture principles](../../architecture/principles.md) to review th
 | [RFC-0008: Extension-owned Capability Registry](0008-extension-owned-capability-registry.md) | Implemented | Namespaced Capabilities use one immutable registry and the shared Canonical DSL, schema, loader, merge, and lock pipeline |
 | [RFC-0009: Adapter Read contract](0009-adapter-read-contract.md) | Implemented | Explicit Artifact selection wins; target-private read values return through a caller-owned container |
 | [RFC-0010 · Jue 3.0 shared assets and local runtime state](0010-shared-assets-and-runtime.md) | Implementing | Per-asset authorization, scoped state, cross-device rebuilds and one clean cutover |
+| [RFC-0011 · Shared folder sync (proposed)](0011-shared-folder-sync.md) | Proposed | Review complete revisions before reusing the existing per-skill comparison and recovery path |
 
 New RFCs include context, goals/non-goals, alternatives, decision, contract,
 security, compatibility/migration, acceptance, and open questions. Accepted
