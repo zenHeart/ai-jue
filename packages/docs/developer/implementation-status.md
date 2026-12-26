@@ -2,7 +2,7 @@
 
 ## Jue 3.2 {#jue-v3}
 
-3.2.4 验收基线为 `ai-jue@3.2.4` 与 `ai-jue-core@3.2.4`。用 `asset-lifecycle.test.ts` 核对旧技能副本提示与直接转换的来源归属。核对扩展能力在空计划、值不一致和写入后读回失败时的检查及回滚结果。原生调用结果单独记录。
+3.2.5 验收基线为 `ai-jue@3.2.5` 与 `ai-jue-core@3.2.5`。用 `asset-lifecycle.test.ts` 核对旧技能副本提示与直接转换的来源归属。核对扩展能力在空计划、值不一致和写入后读回失败时的检查及回滚结果。原生调用结果单独记录。
 
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) 规定当前发布线的资产归属和运行边界。使用独立目录和同步来源，按[项目配置](../reference/project-config.md)建立来源与授权，并保留原始数据用于回退。
 
@@ -15,7 +15,7 @@
 
 ## 技能改名与移除
 
-3.2.4 支持专用技能目录的确认退役与恢复。联合计划检查要求保持原样的整文件及 Markdown 管理区。见[归属核验](../reference/cli/workflow.md#copy-ownership)。
+3.2.5 增加共享技能的使用者登记、平铺 Markdown 保留与 JSON 字段归属检查。支持专用技能目录的确认退役与恢复。联合计划检查要求保持原样的整文件及 Markdown 管理区。见[归属核验](../reference/cli/workflow.md#copy-ownership)。
 
 CLI 3.2.3 单独提示[保留的技能目录](../guide/local-preset-development.md#retained-skills)。`asset-lifecycle.test.ts` 覆盖别名切换、提供方更换和本地文件修改。`user-scope.test.ts` 覆盖 Antigravity 项目与用户目录。来源缺少已纳管附件时仍会阻止更新。
 

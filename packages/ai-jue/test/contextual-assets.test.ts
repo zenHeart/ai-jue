@@ -7,7 +7,7 @@ import { projectRuntime, userRuntime } from "../src/paths";
 import { activeAgent, discoverAssets } from "../src/discovery";
 import { applyChangesOrThrow } from "ai-jue-core";
 import { ownership } from "../src/ownership";
-import { planFiles } from "../src/personal-sync/skills";
+import { filesAt, planFiles } from "../src/personal-sync/skills";
 import { installCommand } from "../src/personal-sync/tools";
 import { mergeConfigWithLayeredContext } from "../src/merge";
 import { parseMarkdownWithFrontmatter } from "../src/capability-source/builtin-loaders";
@@ -392,10 +392,11 @@ describe("selected skill lifecycle", () => {
     write(path.join(project, "jue.config.js"), 'module.exports = { presets: ["base"] };');
     const store = ownership(root, scope, { home, source: project, basePreset: true });
     const args = ["apply", "--skill", "jue", "--adapter", "codex", "--scope", scope];
-    invoke(args);
+    // Build a legacy receipt directly. Applying today would enroll a modern consumer.
+    const legacy = filesAt(path.resolve(__dirname, "../../jue-preset-base"), "skills/jue");
     const old = new Map(["extract", "preset", "reuse", "sync"].map(name =>
       [`references/${name}.en.md`, Buffer.from("old " + name)] as const));
-    const additions = planFiles(dir, new Map(), old).map(change => ({ ...change, scope }));
+    const additions = planFiles(dir, new Map(), new Map([...legacy, ...old])).map(change => ({ ...change, scope }));
     const receipt = store.plan(dir, additions, false)!;
     applyChangesOrThrow(root, additions);
     applyChangesOrThrow(store.runtime, [receipt]);

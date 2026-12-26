@@ -333,3 +333,128 @@ it("reverses the directory move if the signed record cannot be committed", () =>
     vi.restoreAllMocks();
   }
 });
+
+it("requires every enrolled consumer before updating the same skill directory", () => {
+  const agy = path.resolve(__dirname, "../../ai-jue-adapter-antigravity");
+  const both = ["--adapter", "codex", "--adapter", "agy"];
+  const write = (prompt: string) => put(path.join(project, "jue.config.js"), "module.exports=" + JSON.stringify({
+    extensions: [codex, agy], skills: { shared: { name: "shared", description: "Shared", prompt } },
+  }));
+  write("original");
+  apply(0, "--adapter", "codex");
+  apply(0, ...both);
+  write("replacement");
+  for (const flags of [["--dry-run"], ["--check"], []])
+    expect(apply(1, "--adapter", "codex", ...flags)).toContain("antigravity");
+  expect(fs.readFileSync(path.join(project, ".agents/skills/shared/SKILL.md"), "utf8")).toContain("original");
+  apply(0, ...both);
+  apply(0, ...both, "--check");
+}, 30000);
+
+it("retains omitted commands and protects a locally edited command", () => {
+  const file = path.join(project, ".claude/commands");
+  const args = ["--adapter", "claude"];
+  put(path.join(file, "local.md"), "handwritten");
+  const write = (id: string) => put(path.join(project, "jue.config.js"), "module.exports=" +
+    JSON.stringify({ extensions: [claude], commands: { [id]: { prompt: "source" } } }));
+  write("team.v1");
+  apply(0, ...args);
+  expect(fs.readFileSync(path.join(file, "local.md"), "utf8")).toBe("handwritten");
+  write("team.v2");
+  expect(apply(0, ...args)).toContain("team.v1.md");
+  expect(fs.existsSync(path.join(file, "team.v1.md"))).toBe(true);
+  put(path.join(file, "team.v2.md"), "personal");
+  apply(1, ...args);
+  expect(fs.readFileSync(path.join(file, "team.v2.md"), "utf8")).toBe("personal");
+  write("local");
+  apply(1, ...args, "--dry-run");
+});
+
+it("owns a named MCP definition without adopting neighbors or carrying old environment entries", () => {
+  const file = path.join(project, ".mcp.json");
+  const args = ["--adapter", "claude"];
+  const write = (name: string, server: object) => put(path.join(project, "jue.config.js"), "module.exports=" +
+    JSON.stringify({ extensions: [claude], mcp: { servers: { [name]: server } } }));
+  const local = { command: "local" };
+  const data = () => JSON.parse(fs.readFileSync(file, "utf8"));
+  put(file, JSON.stringify({ mcpServers: { local }, other: 1 }));
+  write("local", local);
+  apply(0, ...args);
+  write("local", { command: "foreign" });
+  apply(1, ...args, "--check");
+  write("team.docs", { command: "first", env: { SAMPLE: "${SAMPLE}" } });
+  apply(0, ...args);
+  put(file, JSON.stringify({ ...data(), other: 2 }));
+  write("team.docs", { command: "second" });
+  apply(0, ...args);
+  expect(data()).toEqual({ mcpServers: { local, "team.docs": { command: "second" } }, other: 2 });
+  write("next", { command: "third" });
+  expect(apply(0, ...args)).toContain("team.docs");
+  const changed = data();
+  changed.mcpServers.next.command = "manual";
+  put(file, JSON.stringify(changed));
+  expect(apply(1, ...args)).not.toContain("manual");
+  expect(data()).toEqual(changed);
+}, 30000);
+
+it("combines independent JSON fields and rejects conflicting readers in both orders", () => {
+  put(path.join(project, "provider/package.json"), JSON.stringify({
+    name: "team-provider", version: "1.0.0", main: "index.js", peerDependencies: { "ai-jue-core": "^3.2.5" },
+  }));
+  put(path.join(project, "provider/index.js"), `
+    const {defineExtension,mergedJsonFile,CANONICAL_CAPABILITY_TYPES} =
+      require(${JSON.stringify(path.resolve(__dirname, "../../ai-jue-core"))});
+    const adapter = (id,key,value,mode) => ({
+      id, metadata:{defaultArtifact:"project",artifacts:[{id:"project"}]},
+      capabilities:Object.fromEntries(CANONICAL_CAPABILITY_TYPES.map(k=>[k,"supported"])),
+      read:async()=>({}),
+      write:async(_,ctx)=>mergedJsonFile({filePath:r=>require("path").join(r,"shared.json"),key,keyMode:mode})
+        .write(ctx.artifactRoot,value,id),
+      confirm:async()=>({target:id,status:"unconfirmed"})
+    });
+    exports.default=defineExtension({adapters:[
+      adapter("left","left",1),adapter("right","right",2),adapter("other","left",3),
+      adapter("entry-a","servers",{"a.b":{command:"a"}},"entries"),
+      adapter("entry-b","servers",{b:{command:"b"}},"entries")
+    ]});
+  `);
+  config(["./provider"]);
+  const file = path.join(project, "shared.json");
+  put(file, '{"local":true}');
+  const pair = ["--adapter", "left", "--adapter", "right"];
+  apply(3, ...pair, "--check");
+  expect(fs.existsSync(path.join(project, ".ai-jue"))).toBe(false);
+  apply(0, ...pair);
+  apply(0, ...pair, "--check");
+  apply(0, "--adapter", "entry-a", "--adapter", "entry-b");
+  expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual({
+    local: true, left: 1, right: 2, servers: { "a.b": { command: "a" }, b: { command: "b" } },
+  });
+  const before = fs.readFileSync(file);
+  for (const [a, b] of [["left", "other"], ["other", "left"]])
+    for (const flags of [[], ["--dry-run"], ["--check"]])
+      expect(apply(1, "--adapter", a, "--adapter", b, ...flags)).toContain("shared.json");
+  expect(fs.readFileSync(file)).toEqual(before);
+}, 30000);
+
+it("keeps project and home records independent and rejects foreign sources and tampered state", () => {
+  const args = ["--adapter", "claude", "--scope", "user"];
+  const configAt = (root: string, cmd: string) => put(path.join(root, "jue.config.js"), "module.exports=" +
+    JSON.stringify({ extensions: [claude], mcp: { servers: { library: { command: cmd } } } }));
+  const file = path.join(home, ".claude.json");
+  configAt(project, "original");
+  apply(0, ...args);
+  const original = fs.readFileSync(file);
+  const foreign = path.join(home, "another");
+  configAt(foreign, "replacement");
+  apply(1, ...args, "--config", foreign);
+  configAt(project, "updated");
+  apply(0, "--adapter", "claude", "--scope", "project");
+  expect(fs.readFileSync(file)).toEqual(original);
+  const dir = path.join(home, ".ai-jue/receipts");
+  const record = path.join(dir, fs.readdirSync(dir)[0]);
+  expect(fs.readFileSync(record, "utf8")).not.toContain("original");
+  put(record, "{}");
+  apply(1, ...args);
+  expect(fs.readFileSync(file)).toEqual(original);
+});

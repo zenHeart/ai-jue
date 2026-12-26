@@ -39,7 +39,11 @@ Keep the signed record and `backups/retired/` under the user runtime (normally `
 
 ### Shared output
 
-When two selected Adapters require different contents for a whole file or the same Markdown block, preview, check and apply stop with `1` even if one target was already current. Core mappings report unchanged paths during writing. A custom writer can call `context.keepFile?.("shared.md")` for a file it still needs. Check legacy writers that omit this evidence and shared JSON fields separately. Keep declarations grant no write permission.
+When two selected Adapters require different contents for a whole file or the same Markdown block, preview, check and apply stop with `1` even if one target was already current. Core mappings report unchanged paths during writing. A custom writer can call `context.keepFile?.("shared.md")` for a file it still needs. Review custom writers that omit these declarations separately.
+
+With 3.2.5, standard JSON mappings can share a file across targets. Distinct top-level keys can change together. Named entries such as individual MCP servers are compared as complete definitions. Dots are part of each ID. Reusing an identical local value leaves its ownership intact. To resolve a conflict, compare the named entry with the source in a separate workspace, or choose a new name. Keep unrelated settings and the original runtime records.
+
+For project and workspace outputs, Jue records the source and participating Adapters when it creates flat Markdown files and mapped JSON fields. A later edit needs the same source, unchanged output and all recorded consumers. Omitted rules, commands, agents and named services stay in place. Review retained items on a full preview. For existing files with no verified record, use a fresh target for comparison. Keep standalone plugin builds, custom writers and other formats under separate review.
 
 ## jue inspect
 
