@@ -688,6 +688,21 @@ describe("documentation contract", () => {
     }
   });
 
+  it("keeps tool installation proposed and separate from the accepted Hermes scheduling decision", () => {
+    for (const locale of ["", "en"]) {
+      const dir = ["packages", "docs", locale, "developer", "rfcs"];
+      const index = readRepoFile(...dir, "index.md").split("\n");
+      const file = "0017-skill-executables.md";
+      expect(index.find(line => line.includes(file))).toContain("| Proposed |");
+      expect(index.find(line => line.includes("0007-hermes-cron-capability.md"))).toContain("| Accepted |");
+      const proposal = readRepoFile(...dir, file);
+      expect(proposal.split("\n## ")[0]).toContain("Proposed");
+      for (const link of ["issues/42", "pull/43", "0008-extension-owned-capability-registry.md", "0010-shared-assets-and-runtime.md"]) {
+        expect(proposal).toContain(link + ")");
+      }
+    }
+  });
+
   it("lists exactly the RFC files present in both locale indexes", () => {
     const chineseIndex = readRepoFile("packages", "docs", "developer", "rfcs", "index.md");
     const englishIndex = readRepoFile("packages", "docs", "en", "developer", "rfcs", "index.md");
