@@ -157,7 +157,10 @@ function planScope(plans: OutputPlan[], preview: boolean) {
   for (const [key, item] of claims) {
     const old = records.get(key);
     const current = read(root, item);
-    if (current === item.hash && !old) continue;
+    // A native self-conversion checks its own input. Leave any earlier grant
+    // untouched, including its old digest, so this cannot authorize later edits.
+    const self = item.consumers.length === 1 && owner.provider?.endsWith("#" + item.consumers[0]);
+    if (current === item.hash && (!old || self)) continue;
     if (old ? old.source !== source || current !== old.hash ||
         (current !== item.hash && old.consumers.some(user => !item.consumers.includes(user))) : current !== null)
       conflict(item, old?.consumers ?? item.consumers);

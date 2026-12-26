@@ -36,7 +36,7 @@ Open a fresh session. Ask review for its project check and the line from its tea
 
 In a separate empty project with `package.json`, try Claude Code. Review the preview before writing.
 
-**Upgrading an existing project?** `jue init` preserves an existing `jue.config.js`. Back it up and review `agents: {}` and `mcp: { servers: {} }` before applying. If you meant to leave these sections alone, remove the empty entries and check what the presets supply. An explicit empty agent list can schedule deletion of Claude Code subagents. Run the preview again and check the paths, including any command replacements from the base preset.
+**Upgrading an existing project?** Back up `jue.config.js` and review the combined preset and project values. A project apply keeps omitted Claude Code subagents and commands. Check retained copies in the preview. When a name conflicts with local content, compare both versions in a separate workspace. [Review ownership](../reference/cli/workflow.md#copy-ownership).
 
 In the file list, `+ create` adds a file, `~ update` changes it and `- delete` removes it.
 
