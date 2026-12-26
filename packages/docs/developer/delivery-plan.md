@@ -101,3 +101,7 @@ Pages 与发布工作流并行启动。Pages 为发布前检查和 npm 传播合
 退役与恢复证据来自本次 `output-lifecycle.test.ts` 的七个 `defineOutputLifecycleSuite` 样本。Claude Code 覆盖命令、具名 MCP 服务、子 Agent、规则和 Hook；WorkBuddy 覆盖命令与具名 MCP 服务。按精确文件和完整断言标题校验，CLI 别名映射到 Adapter ID；任一必需结果失败、跳过、缺失或重复均阻止生成。仅对这些样本标记退役与恢复，不推断其他 Adapter、共享资产退役权限或原生消费。保留既有断言与超时。
 
 WorkBuddy 复用 `defineAdapterContractSuite` 的默认 project 合同，使用独立的 Canonical 输入与只读原生样本，覆盖项目指令、带引用附件和调用限制的 Skill、具名 MCP 服务，以及二次写入零差异和未托管 MCP 邻项保留。运行 `npx vitest run packages/ai-jue-adapter-workbuddy/test/contract.test.ts`，再运行矩阵一致性检查；只有本次两条等价性断言均通过才生成读取和往返样本证据。其他能力由既有转换测试覆盖，原生消费仍未验证。
+
+## CI 子进程与并发验证
+
+Linux CI 在同一个隔离 TMPDIR 内先执行除 `adapter-matrix.test.ts` 外的完整测试，再单独运行该文件（包含真实矩阵重新生成与双语漂移断言），并在两次运行后核对外层 Git 工作树。两个分区都必须成功，保留所有既有断言和超时；本地 `npm test` 仍覆盖全部文件。单独记录两个分区的耗时，避免把同一矩阵重复运行计为额外覆盖。基线 2026-12-27、候选 `9f397e5`：并发矩阵 44.472 秒，独立矩阵 31.925 秒；这只证明观测耗时和重复执行，不证明历史超时根因。用后续 CI 核对总文件数、用例数、跳过项、外层目录保护和两分区实际耗时；失败不得重试掩盖或放宽预算。
