@@ -56,14 +56,22 @@ function relativePortablePath(root: string, absolutePath: string): string {
 
 // A mapping can run inside a composed writer. Scope observations to this write,
 // including awaits, without changing the Adapter's existing change array.
-const preservedFiles = new AsyncLocalStorage<(file: string, bytes: string | Buffer) => void>();
+type OutputObserver = (file: string, keys: string[], expected: string | undefined) => void;
+const preservedFiles = new AsyncLocalStorage<{
+  keep: (file: string, bytes: string | Buffer) => void;
+  output?: OutputObserver;
+}>();
 
-export function withPreservedFiles<T>(observe: (file: string, bytes: string | Buffer) => void, write: () => T): T {
-  return preservedFiles.run(observe, write);
+/** Workspace hosts observe requested fields even when no Artifact change is necessary.
+ * Standalone builders keep their explicit directory replacement semantics. */
+export function withPreservedFiles<T>(
+  keep: (file: string, bytes: string | Buffer) => void, write: () => T, output?: OutputObserver,
+): T {
+  return preservedFiles.run({ keep, output }, write);
 }
 
 function unchanged(file: string, bytes: string | Buffer | undefined): null {
-  if (bytes !== undefined) preservedFiles.getStore()?.(file, bytes);
+  if (bytes !== undefined) preservedFiles.getStore()?.keep(file, bytes);
   return null;
 }
 
@@ -180,7 +188,17 @@ function buildMergedJsonArtifactChange(
   const finalContent = replaceKey !== undefined
     ? computeMergedJsonKey(existingParsed === undefined ? {} : existingParsed, replaceKey, content, keyMode)
     : computeMergedJson(existingParsed, content);
-  if (keyMode === 'entries' && isDeepStrictEqual(existingParsed, finalContent)) return null;
+  const observe = preservedFiles.getStore()?.output;
+  if (observe) {
+    if (replaceKey !== undefined && keyMode === 'entries') {
+      for (const [name, value] of Object.entries(content as Record<string, unknown>))
+        observe(absolutePath, [replaceKey, name], JSON.stringify(value));
+    } else {
+      for (const key of replaceKey === undefined ? Object.keys(content as object) : [replaceKey])
+        observe(absolutePath, [key], JSON.stringify((finalContent as Record<string, unknown>)[key]));
+    }
+  }
+  if ((observe || keyMode === 'entries') && isDeepStrictEqual(existingParsed, finalContent)) return null;
   const finalRaw = JSON.stringify(finalContent, null, 2);
   if (existingRaw !== undefined && existingRaw.trim() === finalRaw.trim()) return null;
   return {
@@ -306,7 +324,7 @@ export function flatMarkdownDirectory(options: {
       for (const name of declaredNames) {
         assertCapabilityItemName(name);
       }
-      for (const name of Object.keys(this.read(root) ?? {})) {
+      for (const name of preservedFiles.getStore()?.output ? [] : Object.keys(this.read(root) ?? {})) {
         if (declaredNames.has(name)) continue;
         // `read()` only returns direct `.md` children. Filesystem names such
         // as `.md` are safe to remove even though they are invalid Canonical
@@ -332,7 +350,9 @@ export function flatMarkdownDirectory(options: {
           : rest;
         const body = String(content ?? prompt ?? '').trim();
         const rendered = renderFrontmatterFile(nativeAttributes, body);
-        const change = buildFullOwnershipTextChange(target, root, path.join(dirPath, `${name}.md`), rendered, scope);
+        const file = path.join(dirPath, `${name}.md`);
+        preservedFiles.getStore()?.output?.(file, [], rendered);
+        const change = buildFullOwnershipTextChange(target, root, file, rendered, scope);
         if (change) changes.push(change);
       }
       return changes;
@@ -492,6 +512,8 @@ export function mergedJsonFile<T>(options: {
   key?: string;
   /** Shared maps may own individual entries rather than the entire key. */
   keyMode?: 'replace' | 'entries';
+  /** Native envelope whose named values are complete units during workspace updates. */
+  entryKey?: string;
   toCanonical?: (native: any) => T | undefined;
   toNative?: (canonical: T) => any;
 }): CapabilityMapping<T> {
@@ -507,6 +529,13 @@ export function mergedJsonFile<T>(options: {
     write(root, value, target, scope = 'project') {
       const filePath = options.filePath(root);
       const native = options.toNative ? options.toNative(value) : value;
+      if (options.entryKey && native !== undefined && preservedFiles.getStore()?.output) {
+        const key = options.entryKey;
+        if (!native || Object.keys(native).length !== 1 || !Object.prototype.hasOwnProperty.call(native, key))
+          throw new Error('Expected one named map in the native JSON envelope');
+        const change = buildMergedJsonArtifactChange(target, root, filePath, native[key], scope, key, 'entries');
+        return change ? [change] : [];
+      }
       if (options.key) {
         if (native === undefined && !fs.existsSync(filePath)) return [];
         const change = buildMergedJsonArtifactChange(
