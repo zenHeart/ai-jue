@@ -69,3 +69,24 @@ test('detects changes to a fixture without exposing its contents', () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test.skipIf(process.platform === 'win32')('detects permission changes without exposing content', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jue-mode-'));
+  try {
+    const dir = path.join(root, 'runtime');
+    const file = path.join(dir, 'receipt.json');
+    fs.mkdirSync(dir, { mode: 0o700 });
+    fs.writeFileSync(file, 'synthetic', { mode: 0o600 });
+    const before = sharedFixtureDigest(root);
+    fs.chmodSync(file, 0o644);
+    assert.notEqual(sharedFixtureDigest(root), before);
+    fs.chmodSync(file, 0o600);
+    assert.equal(sharedFixtureDigest(root), before);
+    fs.chmodSync(dir, 0o755);
+    assert.notEqual(sharedFixtureDigest(root), before);
+    fs.chmodSync(dir, 0o700);
+    assert.equal(sharedFixtureDigest(root), before);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

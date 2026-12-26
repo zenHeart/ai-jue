@@ -280,8 +280,8 @@ function sharedConsumerFixture(options: SharedConsumerSuiteOptions, temp: string
     return withoutSharedEntry(content, options.serviceKeys, 'team.v1');
   };
   const both = ["--adapter", peer];
-  const write = (first: string, second = "neighbor") => {
-    const entries = Object.fromEntries([["team.v1", first], ["team.v2", second]].map(([name, prompt]) =>
+  const write = (first: string | undefined, second = "neighbor") => {
+    const entries = Object.fromEntries([["team.v1", first], ["team.v2", second]].filter(([, prompt]) => prompt !== undefined).map(([name, prompt]) =>
       [name, skill ? { name, description: "Shared", prompt } : { command: "node", args: [prompt] }]));
     fs.writeFileSync(path.join(project, "jue.config.js"), "module.exports=" + JSON.stringify({
       extensions,
@@ -374,5 +374,22 @@ export function defineSharedConsumerSuite(options: SharedConsumerSuiteOptions): 
     expect(sharedFixtureDigest(home)).toBe(after);
     apply(0, ...detach, ...token, '--check');
     expect(sharedFixtureDigest(home)).toBe(after);
+  }), 45000);
+  it(`shared consumer: ${adapter} cannot retire a shared or detached ${kind} (${peer})`, withTempRoot(async temp => {
+    const { home, apply, skill, preview, both, write, findDetach } = sharedConsumerFixture(options, temp);
+    write("original");
+    apply(0, ...both);
+    const { id, detach } = findDetach();
+    const retire = skill ? ["--retire-skill", "team.v1"] : ["--retire-output", id];
+    const assertBlocked = () => {
+      write(undefined);
+      const before = sharedFixtureDigest(home);
+      apply(1, ...retire, "--dry-run");
+      expect(sharedFixtureDigest(home)).toBe(before);
+    };
+    assertBlocked();
+    write("original");
+    apply(0, ...detach, ...preview(...detach));
+    assertBlocked();
   }), 45000);
 }

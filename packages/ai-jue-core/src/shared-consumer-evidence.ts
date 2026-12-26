@@ -28,12 +28,13 @@ export function sharedFixtureDigest(root: string): string {
     for (const entry of entries) {
       const absolute = path.join(directory, entry.name);
       const relative = path.relative(root, absolute).split(path.sep).join('/');
+      const mode = fs.lstatSync(absolute).mode & 0o777;
       if (entry.isDirectory()) {
-        digest.update(JSON.stringify(['directory', relative]));
+        digest.update(JSON.stringify(['directory', relative, mode]));
         visit(absolute);
       } else if (entry.isFile()) {
         const bytes = createHash('sha256').update(fs.readFileSync(absolute)).digest('hex');
-        digest.update(JSON.stringify(['file', relative, bytes]));
+        digest.update(JSON.stringify(['file', relative, mode, bytes]));
       } else {
         throw new Error('Unexpected entry in the shared consumer fixture');
       }
