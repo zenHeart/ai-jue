@@ -1,8 +1,7 @@
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyChangesOrThrow, hashArtifactContent } from "ai-jue-core";
 import { defineSharedConsumerSuite, sharedFixtureDigest } from "ai-jue-core/testkit";
 import claudeExtension from "ai-jue-adapter-claude";
@@ -13,6 +12,9 @@ import { moveSkill } from "../src/skill-move";
 import { logger } from "../src/logger";
 import { ownership, type Receipt } from "../src/ownership";
 import { planFiles } from "../src/personal-sync/skills";
+
+const { createSpawnTimingSummary } = require("../../../scripts/matrix-timing");
+const childTiming = createSpawnTimingSummary();
 
 let home: string, project: string;
 const cli = path.resolve(__dirname, "../dist/cli.js");
@@ -30,9 +32,11 @@ beforeEach(() => {
   fs.mkdirSync(project);
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
+afterAll(() => childTiming.report("asset-lifecycle"));
 
 function apply(code: number, ...args: string[]) {
-  const result = spawnSync(process.execPath, [cli, "apply", ...args], {
+  const phase = args.includes("--dry-run") ? "preview" : args.includes("--check") ? "check" : "apply";
+  const result = childTiming.run(phase, process.execPath, [cli, "apply", ...args], {
     cwd: project, encoding: "utf8", timeout: 15000,
     env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, HOME: home, USERPROFILE: home,
       AI_JUE_DISABLE_AUTO_INSTALL: "1", AI_JUE_LANG: "en" },
