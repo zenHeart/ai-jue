@@ -666,6 +666,21 @@ describe("documentation contract", () => {
     );
   });
 
+  it("keeps the scheduled task proposal in Developer navigation with matching examples", () => {
+    const sidebar = readRepoFile("packages/docs/.vitepress/config.mts");
+    const slug = "developer/rfcs/0018-scheduled-tasks";
+    const samples = ["zh", "en"].map(lang => {
+      const prefix = lang === "en" ? "en/" : "";
+      expect(sidebarLinksForVariable(sidebar, lang + "DeveloperSidebar")).toContain("/" + prefix + slug);
+      const page = readRepoFile("packages/docs", prefix, slug + ".md");
+      expect(page).toContain("0007-hermes-cron-capability.md");
+      expect(page).toContain("team/scheduled-task");
+      return page.match(/^```[\s\S]*?^```$/gm);
+    });
+    expect(samples[0]).toHaveLength(2);
+    expect(samples[1]).toEqual(samples[0]);
+  });
+
   it("keeps RFC directories symmetric and canonically named", () => {
     expect(listRfcDirectoryFiles("en")).toEqual(listRfcDirectoryFiles("zh"));
     for (const locale of ["zh", "en"] as const) {
