@@ -78,3 +78,9 @@ Pages starts alongside the release workflow. It allows about 20 minutes for rele
 3. Promote a project skill to user scope. Publish only authorized assets. Receive on another device and capture into a project. Check name collisions, differing attachments and local edits.
 4. Enable native scheduling on all devices. Publish a new attachment with a random marker. Wait for automatic receipt. Invoke the skill in fresh Codex and Claude Code sessions and require six exact responses.
 5. Disable and verify schedules, check unpublished edits and restore the environment. Remove temporary authorizations and test resources for this run. Retain sanitized evidence.
+
+## Shared consumer file checks
+
+Alongside Adapter round trips and single-output retirement, use `defineSharedConsumerSuite` from `ai-jue-core/testkit` for two project Adapters sharing a skill directory or a named MCP service. Supply the built CLI, absolute paths to both extensions, Adapter IDs and relative paths for the target and neighbor. The fixtures use `team.v1` and its neighbor `team.v2`.
+
+Run `node node_modules/vitest/vitest.mjs run packages/ai-jue/test/asset-lifecycle.test.ts -t "shared consumer"`. After joint enrollment, unilateral updates must fail. Preview, check and rejection must leave the target unchanged. Confirming detachment allows the remaining Adapter to update only the selected item. The neighbor stays protected. Rejoining must invalidate the old approval. This checks neither native consumption nor retirement rights.

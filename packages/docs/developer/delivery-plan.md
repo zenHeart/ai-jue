@@ -81,3 +81,9 @@ Pages 与发布工作流并行启动。Pages 为发布前检查和 npm 传播合
 3. 从项目晋升一项技能到个人空间。仅发布获授权的资产，另一台设备接收后再收录到项目。验证同名、附件差异和本地编辑。
 4. 启用三端原生调度，发布带随机标记的新附件。只等后台接收。分别用 Codex 和 Claude Code 新会话调用，六个返回值逐字匹配。
 5. 停用并核对调度，检查未发布修改。还原入口及环境，清理本轮临时授权和测试资源，保留脱敏结果。
+
+## 共享消费者的文件验证
+
+在 Adapter 往返和单项退役测试之外，用 `ai-jue-core/testkit` 的 `defineSharedConsumerSuite` 验证两个项目级 Adapter 共用同一技能目录或同一具名 MCP 服务。传入已构建的 CLI、两个扩展的绝对路径、Adapter 标识和目标及邻项的相对路径。固定样本为 `team.v1` 与邻项 `team.v2`。
+
+运行 `node node_modules/vitest/vitest.mjs run packages/ai-jue/test/asset-lifecycle.test.ts -t "shared consumer"`。联合登记后单方更新必须失败。预览、检查和拒绝不得改写目标。确认解除后只允许剩余方更新选中项，邻项仍受保护。重新联合登记必须使旧确认失效。此检查不证明原生加载或退役权限。

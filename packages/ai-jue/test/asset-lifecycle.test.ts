@@ -2,8 +2,9 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyChangesOrThrow, hashArtifactContent } from "ai-jue-core";
+import { defineSharedConsumerSuite } from "ai-jue-core/testkit";
 import claudeExtension from "ai-jue-adapter-claude";
 import { moveOutput } from "../src/output-move";
 import { jsonHash, ledger, outputId, type OutputPlan, type RecordEntry } from "../src/output-ownership";
@@ -622,57 +623,16 @@ it.each([".claude/commands/old.md", ".mcp.json"])("rolls back %s and its signed 
   }
 });
 
-it.each(["skill", "service"])("detaches only the selected shared %s and invalidates old approvals on rejoin", kind => {
-  const skill = kind === "skill";
-  const other = skill ? "antigravity" : "workbuddy";
-  const args = ["--adapter", skill ? "codex" : "claude", "--scope", "project"];
-  const both = [...args, "--adapter", other];
-  const write = (first: string, second = "neighbor") => {
-    const entries = Object.fromEntries([["team.v1", first], ["team.v2", second]].map(([name, prompt]) =>
-      [name, skill ? { name, description: "Shared", prompt } : { command: "node", args: [prompt] }]));
-    put(path.join(project, "jue.config.js"), "module.exports=" + JSON.stringify({
-      extensions: [skill ? codex : claude, path.resolve(__dirname, "../../ai-jue-adapter-" + other)],
-      ...(skill ? { skills: entries } : { mcp: { servers: entries } }),
-    }));
-  };
-  write("original");
-  apply(0, ...both);
-  write("updated");
-  expect(apply(1, ...args)).toContain(other);
-  write("original");
-  const file = path.join(project, skill ? ".agents/skills/team.v1/SKILL.md" : ".mcp.json");
-  const before = fs.readFileSync(file, "utf8");
-  const report = apply(0, ...args, "--dry-run");
-  const line = report.split("\n").find(line => line.includes("team.v1") && line.includes("--detach-consumer"));
-  const id = line?.match(/--shared-asset ([a-f0-9]{16})/)?.[1];
-  expect(id, report).toBeTruthy();
-  const detach = [...args, "--detach-consumer", other, "--shared-asset", id!];
-  const token = preview(...detach);
-  apply(3, ...detach, ...token, "--check");
-  for (const bad of [[], ["--confirm-plan", "stale"], ["--skip-unsupported"], ["--adapter", other],
-    ["--restore-skill", "team.v1"], ["--sync"], ["--skill", "team.v1"]]) apply(1, ...detach, ...bad);
-  apply(1, ...args, "--shared-asset", id!);
-  apply(1, ...args, "--detach-consumer", args[1], "--shared-asset", id!, "--dry-run");
-  put(file, skill ? before + "edited" : JSON.stringify({ ...JSON.parse(before), sibling: "unrelated" }));
-  apply(1, ...detach, ...token);
-  put(file, before);
-  const fresh = preview(...detach);
-  apply(0, ...detach, ...fresh);
-  apply(0, ...detach, ...fresh, "--check");
-  expect(fs.readFileSync(file, "utf8")).toBe(before);
-  write("updated");
-  apply(0, ...args);
-  expect(fs.readFileSync(file, "utf8")).toContain("updated");
-  write("updated", "changed");
-  apply(1, ...args);
-  write("original");
-  apply(0, ...args);
-  apply(0, ...both);
-  apply(1, ...detach, ...fresh);
-  expect(preview(...detach)).not.toEqual(fresh);
-  write("updated");
-  apply(1, ...args);
-}, 45000);
+for (const [kind, adapter, peer, file] of [
+  ["skill", "codex", "antigravity", ".agents/skills/team.v1/SKILL.md"],
+  ["service", "claude", "workbuddy", ".mcp.json"],
+] as const) {
+  defineSharedConsumerSuite({
+    testApi: { describe, it, expect }, cli, kind, adapter, peer, file,
+    neighborFile: file.replace("team.v1", "team.v2"),
+    extensions: [adapter, peer].map(name => path.resolve(__dirname, "../../ai-jue-adapter-" + name)),
+  });
+}
 
 it("requires joint verification for legacy consumers and keeps detached services protected from retirement", () => {
   const buddy = path.resolve(__dirname, "../../ai-jue-adapter-workbuddy");

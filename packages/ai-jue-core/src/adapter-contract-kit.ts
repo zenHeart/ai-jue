@@ -168,6 +168,20 @@ export function defineAdapterContractSuite(options: AdapterContractSuiteOptions)
   });
 }
 
+function projectApply(cli: string, adapter: string, home: string, cwd: string, expect: ExpectStatic) {
+  return function apply(code: number, ...args: string[]) {
+    const result = spawnSync(process.execPath, [cli, 'apply', '--adapter', adapter, '--scope', 'project', ...args], {
+      cwd, encoding: 'utf8', timeout: 15000, env: {
+        HOME: home, USERPROFILE: home, PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
+        AI_JUE_DISABLE_AUTO_INSTALL: '1', AI_JUE_LANG: 'en',
+      },
+    });
+    const out = result.stdout + result.stderr;
+    expect(result.status, out).toBe(code);
+    return out;
+  };
+}
+
 /** Use the caller's CLI and installed Extension so Core has no dependency on
  * either. Each pair of complete fixtures omits exactly one mapped output. */
 export function defineOutputLifecycleSuite(options: {
@@ -189,17 +203,7 @@ export function defineOutputLifecycleSuite(options: {
     const target = resolvePathWithinRoot(cwd, file, { rejectSymlinks: true });
     const configure = (doc: CanonicalDocument) => fs.writeFileSync(path.join(cwd, 'jue.config.js'),
       'module.exports=' + JSON.stringify({ ...doc, extensions: [extension] }));
-    function apply(code: number, ...args: string[]) {
-      const result = spawnSync(process.execPath, [cli, 'apply', '--adapter', adapter, '--scope', 'project', ...args], {
-        cwd, encoding: 'utf8', timeout: 15000, env: {
-          HOME: home, USERPROFILE: home, PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
-          AI_JUE_DISABLE_AUTO_INSTALL: '1', AI_JUE_LANG: 'en',
-        },
-      });
-      const out = result.stdout + result.stderr;
-      expect(result.status, out).toBe(code);
-      return out;
-    }
+    const apply = projectApply(cli, adapter, home, cwd, expect);
     const read = () => fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : undefined;
     configure(options.initial);
     apply(0);
@@ -234,4 +238,93 @@ export function defineOutputLifecycleSuite(options: {
       apply(0, '--check');
     }
   }), 60000);
+}
+
+/** Project-level file evidence for two Adapters mapping team.v1 and team.v2
+ * to the same targets. Supply absolute CLI and Extension paths. */
+export function defineSharedConsumerSuite(options: {
+  testApi: AdapterContractSuiteOptions['testApi'];
+  cli: string;
+  extensions: readonly string[];
+  adapter: string;
+  peer: string;
+  kind: 'skill' | 'service';
+  /** Relative sibling file for skills, or the same container for services. */
+  neighborFile: string;
+  file: string;
+}): void {
+  const { testApi: { it, expect }, cli, adapter, peer, extensions, kind } = options;
+  it(`shared consumer: ${adapter} detaches only the selected shared ${kind} and invalidates old approvals on rejoin (${peer})`, withTempRoot(async temp => {
+    const home = fs.realpathSync(temp);
+    const project = path.join(home, 'project');
+    fs.mkdirSync(project);
+    const file = resolvePathWithinRoot(project, options.file, { rejectSymlinks: true });
+    const apply = projectApply(cli, adapter, home, project, expect);
+    const skill = kind === 'skill';
+    function preview(...args: string[]) {
+      const output = apply(0, ...args, "--dry-run");
+      const digest = output.match(/--confirm-plan ([a-f0-9]{64})/)?.[1];
+      expect(digest, output).toBeDefined();
+      return ["--confirm-plan", digest!];
+    }
+    const readNeighbor = () => fs.readFileSync(
+      resolvePathWithinRoot(project, options.neighborFile, { rejectSymlinks: true }), 'utf8',
+    );
+    const both = ["--adapter", peer];
+    const write = (first: string, second = "neighbor") => {
+      const entries = Object.fromEntries([["team.v1", first], ["team.v2", second]].map(([name, prompt]) =>
+        [name, skill ? { name, description: "Shared", prompt } : { command: "node", args: [prompt] }]));
+      fs.writeFileSync(path.join(project, "jue.config.js"), "module.exports=" + JSON.stringify({
+        extensions,
+        ...(skill ? { skills: entries } : { mcp: { servers: entries } }),
+      }));
+    };
+    write("original");
+    apply(0, ...both);
+    const before = fs.readFileSync(file, "utf8");
+    const neighbor = readNeighbor();
+    expect(neighbor).toContain("neighbor");
+    write("updated");
+    expect(apply(1)).toContain(peer);
+    expect(fs.readFileSync(file, "utf8")).toBe(before);
+    write("original");
+    const report = apply(0, "--dry-run");
+    const line = report.split("\n").find(line => line.includes("team.v1") && line.includes("--detach-consumer"));
+    const id = line?.match(/--shared-asset ([a-f0-9]{16})/)?.[1];
+    expect(id, report).toBeTruthy();
+    const detach = ["--detach-consumer", peer, "--shared-asset", id!];
+    const token = preview(...detach);
+    apply(3, ...detach, ...token, "--check");
+    for (const bad of [[], ["--confirm-plan", "stale"], ["--skip-unsupported"], ["--adapter", peer],
+      ["--restore-skill", "team.v1"], ["--sync"], ["--skill", "team.v1"]]) apply(1, ...detach, ...bad);
+    apply(1, "--shared-asset", id!);
+    apply(1, "--detach-consumer", adapter, "--shared-asset", id!, "--dry-run");
+    expect(fs.readFileSync(file, "utf8")).toBe(before);
+    const edited = skill ? before + "edited" : JSON.stringify({ ...JSON.parse(before), sibling: "unrelated" });
+    fs.writeFileSync(file, edited);
+    apply(1, ...detach, ...token);
+    expect(fs.readFileSync(file, "utf8")).toBe(edited);
+    fs.writeFileSync(file, before);
+    const fresh = preview(...detach);
+    apply(0, ...detach, ...fresh);
+    apply(0, ...detach, ...fresh, "--check");
+    expect(fs.readFileSync(file, "utf8")).toBe(before);
+    write("updated");
+    apply(0);
+    const updated = fs.readFileSync(file, "utf8");
+    expect(updated).toContain("updated");
+    expect(readNeighbor()).toContain("neighbor");
+    if (skill) expect(readNeighbor()).toBe(neighbor);
+    write("updated", "changed");
+    apply(1);
+    expect(fs.readFileSync(file, "utf8")).toBe(updated);
+    if (skill) expect(readNeighbor()).toBe(neighbor);
+    write("original");
+    apply(0);
+    apply(0, ...both);
+    apply(1, ...detach, ...fresh);
+    expect(preview(...detach)).not.toEqual(fresh);
+    write("updated");
+    apply(1);
+  }), 45000);
 }
