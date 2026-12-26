@@ -83,7 +83,7 @@ function verifyEqualityContracts(home, rows) {
 
 function verifyLifecycleContracts(home) {
   const file = path.join(packages, "ai-jue/test/output-lifecycle.test.ts");
-  return lifecycleEvidence(runContractReport(home, [file], "matrix-lifecycle-results"), file);
+  return lifecycleEvidence(runContractReport(home, [file], "matrix-lifecycle-results"), file, console.log);
 }
 
 function table(rows, en) {

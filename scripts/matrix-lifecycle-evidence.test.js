@@ -24,3 +24,13 @@ test("rejects missing, duplicate, skipped, failed and wrong-file lifecycle evide
     const r = report(); mutate(r); assert.throws(() => lifecycleEvidence(r, file));
   }
 });
+test("reports the complete lifecycle file coverage without exposing test titles", () => {
+  const r = report();
+  r.testResults[0].assertionResults.push({ title: "future case", status: "passed" }, { title: "optional case", status: "skipped" });
+  const lines = [];
+  lifecycleEvidence(r, file, line => lines.push(line));
+  assert.deepEqual(lines, ["[matrix lifecycle coverage] files=1 passed=8 skipped=1"]);
+  r.testResults[0].assertionResults.push({ title: "unexpected failure", status: "failed" });
+  assert.throws(() => lifecycleEvidence(r, file, line => lines.push(line)));
+  assert.equal(lines.length, 1);
+});

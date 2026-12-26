@@ -11,7 +11,7 @@ const fixtures = [
     ".mcp.json / mcpServers / team.v1"] },
 ];
 
-function lifecycleEvidence(report, file) {
+function lifecycleEvidence(report, file, reportCoverage = () => {}) {
   assert.equal(report.success, true, "Lifecycle contract run failed");
   const suites = report.testResults.filter(result => path.resolve(result.name) === path.resolve(file));
   assert.equal(suites.length, 1, "Expected one lifecycle contract file");
@@ -26,6 +26,12 @@ function lifecycleEvidence(report, file) {
     }
     verified.add(id);
   }
+  // This full-file run can replace the duplicate top-level CI execution.
+  const results = suites[0].assertionResults;
+  const passed = results.filter(result => result.status === "passed").length;
+  const skipped = results.filter(result => ["skipped", "pending", "todo"].includes(result.status)).length;
+  assert.equal(passed + skipped, results.length, "Unexpected lifecycle test outcome");
+  reportCoverage(`[matrix lifecycle coverage] files=1 passed=${passed} skipped=${skipped}`);
   return verified;
 }
 

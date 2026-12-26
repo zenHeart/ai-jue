@@ -40,8 +40,10 @@ jobs:
         git init -q "$outer"
         mkdir "$outer/tmp"
         matrix=packages/ai-jue/test/adapter-matrix.test.ts
-        # Keep the subprocess-heavy matrix out of the concurrent full-suite workers.
-        time TMPDIR="$outer/tmp" npm test -- --exclude "$matrix"
+        lifecycle=packages/ai-jue/test/output-lifecycle.test.ts
+        # The matrix runs the complete lifecycle file in a fresh nested report.
+        # Exclude both here to avoid duplicate heavy CLI work; local npm test is unchanged.
+        time TMPDIR="$outer/tmp" npm test -- --exclude "$matrix" --exclude "$lifecycle"
         time TMPDIR="$outer/tmp" node node_modules/vitest/vitest.mjs run "$matrix"
         changes=$(git -C "$outer" status --porcelain --ignored -- . ':(exclude)tmp')
         test -z "$changes" || { echo "Tests changed the enclosing repository"; exit 1; }
