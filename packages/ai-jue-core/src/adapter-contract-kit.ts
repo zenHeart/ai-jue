@@ -393,3 +393,6 @@ export function defineSharedConsumerSuite(options: SharedConsumerSuiteOptions): 
     assertBlocked();
   }), 45000);
 }
+
+/** Compare synthetic fixture state without exposing its contents in test diagnostics. */
+export { sharedFixtureDigest };
