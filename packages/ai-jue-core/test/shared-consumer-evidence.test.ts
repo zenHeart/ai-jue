@@ -1,6 +1,9 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { withoutSharedEntry } from '../src/shared-consumer-evidence';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { sharedFixtureDigest, withoutSharedEntry } from '../src/shared-consumer-evidence';
 
 const keys = ['config', 'servers'];
 const input = {
@@ -39,4 +42,30 @@ test('rejects missing selected entry or malformed container', () => {
   delete missing.config.servers['team.v1'];
   assert.throws(() => snapshot(missing), /Missing selected entry/);
   assert.throws(() => withoutSharedEntry('{"config":[]}', keys, 'team.v1'), /Expected a JSON object/);
+});
+
+test('detects changes to a fixture without exposing its contents', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jue-evidence-'));
+  try {
+    const dir = path.join(root, 'runtime');
+    const file = path.join(dir, 'receipt.json');
+    fs.mkdirSync(dir);
+    fs.writeFileSync(file, 'initial');
+    const before = sharedFixtureDigest(root);
+    assert.match(before, /^[a-f0-9]{64}$/);
+    assert.equal(sharedFixtureDigest(root), before);
+    fs.writeFileSync(file, 'modified');
+    assert.notEqual(sharedFixtureDigest(root), before);
+    fs.writeFileSync(file, 'initial');
+    assert.equal(sharedFixtureDigest(root), before);
+    const extra = path.join(root, 'extra');
+    fs.mkdirSync(extra);
+    assert.notEqual(sharedFixtureDigest(root), before);
+    fs.rmdirSync(extra);
+    assert.equal(sharedFixtureDigest(root), before);
+    fs.renameSync(file, path.join(dir, 'different.json'));
+    assert.notEqual(sharedFixtureDigest(root), before);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
