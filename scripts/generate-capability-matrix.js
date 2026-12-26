@@ -6,6 +6,7 @@ const { spawnSync } = require("node:child_process");
 const { assertExtensionDefinition, CANONICAL_CAPABILITY_TYPES } = require("ai-jue-core");
 const { adapterPackages } = require("./adapter-bootstrap-composition.json");
 const handoff = require("./handoff-fixture");
+const { evidenceTable } = require("./matrix-evidence");
 
 const packages = path.resolve(__dirname, "../packages");
 const docs = path.join(packages, "docs");
@@ -80,8 +81,12 @@ try {
     const region = /<!-- adapter-matrix:start -->[\s\S]*?<!-- adapter-matrix:end -->/g;
     assert.equal(source.match(region)?.length, 1, file);
     const updated = source.replace(region, () => "<!-- adapter-matrix:start -->\n" + table(rows, locale) + "\n<!-- adapter-matrix:end -->");
-    if (process.argv.includes("--write")) fs.writeFileSync(file, updated);
-    else assert.ok(source === updated, "Run npm run generate:matrix for " + file);
+    const evidenceRegion = /<!-- adapter-evidence:start -->[\s\S]*?<!-- adapter-evidence:end -->/g;
+    assert.equal(source.match(evidenceRegion)?.length, 1, file);
+    const complete = updated.replace(evidenceRegion, () => "<!-- adapter-evidence:start -->\n" +
+      evidenceTable(rows, Boolean(locale), columns, names) + "\n<!-- adapter-evidence:end -->");
+    if (process.argv.includes("--write")) fs.writeFileSync(file, complete);
+    else assert.ok(source === complete, "Run npm run generate:matrix for " + file);
   }
 } finally {
   fs.rmSync(home, { recursive: true, force: true });

@@ -24,6 +24,21 @@ Each cell pairs the Adapter declaration with the file containing that part of th
 | WorkBuddy | project | `.codebuddy/CODEBUDDY.md` | Supported<br>`.codebuddy/rules/evidence.md` | Supported<br>`.workbuddy/commands/handoff.md` | Supported<br>`.workbuddy/skills/review/references/team.md` | Supported<br>`.workbuddy/agents/verifier.md` | Degraded<br>`.workbuddy/settings.json` | Degraded<br>`.mcp.json` |
 <!-- adapter-matrix:end -->
 
+### Operation evidence
+
+Observed write evidence means a matching file after the project apply/check fixture, not a native invocation or semantic round trip. Omitted means the degraded sample produced no matching file. Not applicable refers to the unsupported write in this sample. Other operation results are unverified until their own contracts supply evidence.
+
+<!-- adapter-evidence:start -->
+| Agent | Artifact | Read | Write (file) | Round trip | Retire | Restore | Native consumption |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Code | project | Unverified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Unverified | Unverified | Unverified | Unverified |
+| Codex | project | Unverified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks<br>Omitted: MCP | Unverified | Unverified | Unverified | Unverified |
+| Hermes | workspace | Unverified | Observed: Instructions, Skills, MCP<br>Omitted: Commands, Agents<br>Not applicable: Rules, Hooks | Unverified | Unverified | Unverified | Unverified |
+| OpenClaw | workspace | Unverified | Observed: Instructions, Skills, Hooks<br>Omitted: Rules, Commands, Agents, MCP | Unverified | Unverified | Unverified | Unverified |
+| Antigravity / Agy | project | Unverified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Unverified | Unverified | Unverified | Unverified |
+| WorkBuddy | project | Unverified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Unverified | Unverified | Unverified | Unverified |
+<!-- adapter-evidence:end -->
+
 [Review Codex rule and command conversion](../guide/local-preset-development.md). [WorkBuddy desktop connectors](../guide/migration.md#workbuddy) require user scope. [Grok Build](./grok.md) shares skill directories with Codex.
 
 ### How can I tell whether an Agent found the handoff preset?

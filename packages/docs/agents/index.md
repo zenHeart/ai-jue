@@ -23,6 +23,21 @@
 | WorkBuddy | project | `.codebuddy/CODEBUDDY.md` | 支持<br>`.codebuddy/rules/evidence.md` | 支持<br>`.workbuddy/commands/handoff.md` | 支持<br>`.workbuddy/skills/review/references/team.md` | 支持<br>`.workbuddy/agents/verifier.md` | 降级<br>`.workbuddy/settings.json` | 降级<br>`.mcp.json` |
 <!-- adapter-matrix:end -->
 
+### 操作证据
+
+写入已观察仅表示项目应用和检查后出现匹配文件，不代表原生调用或语义往返。省略表示降级样本未产生匹配文件。不适用仅指本样本中不支持的写入。其他操作在接入各自合同证据前标为未验证。
+
+<!-- adapter-evidence:start -->
+| Agent | Artifact | 读取 | 写入（文件） | 往返 | 退役 | 恢复 | 原生消费 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Code | project | 未验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook, MCP | 未验证 | 未验证 | 未验证 | 未验证 |
+| Codex | project | 未验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook<br>省略: MCP | 未验证 | 未验证 | 未验证 | 未验证 |
+| Hermes | workspace | 未验证 | 已观察: 指令, 技能, MCP<br>省略: 命令, 子 Agent<br>不适用: 规则, Hook | 未验证 | 未验证 | 未验证 | 未验证 |
+| OpenClaw | workspace | 未验证 | 已观察: 指令, 技能, Hook<br>省略: 规则, 命令, 子 Agent, MCP | 未验证 | 未验证 | 未验证 | 未验证 |
+| Antigravity / Agy | project | 未验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook, MCP | 未验证 | 未验证 | 未验证 | 未验证 |
+| WorkBuddy | project | 未验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook, MCP | 未验证 | 未验证 | 未验证 | 未验证 |
+<!-- adapter-evidence:end -->
+
 [Codex 规则与命令](../guide/local-preset-development.md)会变换形式。[WorkBuddy 桌面连接器](../guide/migration.md#workbuddy)需要用户作用域。[Grok Build](./grok.md) 与 Codex 共用技能目录。
 
 ### 如何确认 Agent 读到了交接预设？

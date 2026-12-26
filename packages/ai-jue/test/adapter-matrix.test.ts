@@ -228,3 +228,9 @@ it("matches both published matrices to the composed Adapters and fresh project o
   execFileSync(process.execPath, [path.resolve(__dirname, "../../../scripts/generate-capability-matrix.js")],
     { encoding: "utf8", timeout: 90000 });
 }, 95000);
+
+it("rejects unsupported evidence claims in both matrix locales", async () => {
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, ["--test", path.resolve(__dirname, "../../../scripts/matrix-evidence.test.js")],
+    { encoding: "utf8", timeout: 5000 });
+});
