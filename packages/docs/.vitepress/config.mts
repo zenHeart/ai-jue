@@ -168,6 +168,10 @@ const zhDeveloperSidebar = [
         text: "RFC-0010 共享资产与运行时分离（实施中）",
         link: "/developer/rfcs/0010-shared-assets-and-runtime",
       },
+      {
+        text: "RFC-0021 私有预设和单项能力的来源（提议）",
+        link: "/developer/rfcs/0021-private-package-sources",
+      },
     ],
   },
 ];
@@ -347,6 +351,10 @@ const enDeveloperSidebar = [
       {
         text: "RFC-0010 Shared assets and runtime state (implementing)",
         link: "/en/developer/rfcs/0010-shared-assets-and-runtime",
+      },
+      {
+        text: "RFC-0021 Private packages and individual capabilities (proposed)",
+        link: "/en/developer/rfcs/0021-private-package-sources",
       },
     ],
   },
