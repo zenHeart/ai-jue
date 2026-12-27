@@ -66,6 +66,10 @@ jobs:
     - name: Security Audit
       run: npm audit --audit-level=high --omit=dev
 
+    - name: Full release gate for release candidates
+      if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
+      run: npm run release-gate
+
   personal-sync:
     strategy:
       matrix:
