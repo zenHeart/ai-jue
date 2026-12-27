@@ -29,6 +29,8 @@ const presets = guide("presets");
 const personal = guide("user-scope-and-reuse");
 const config = guide("configuration-guide");
 const candidate = process.argv.includes("--candidate");
+const upgradeFrom = process.argv.find(arg => arg.startsWith("--upgrade-from="))?.slice("--upgrade-from=".length);
+if (upgradeFrom !== undefined) assert.ok(candidate && upgradeFrom, "Upgrade requires a candidate and baseline version.");
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "jue-guides-")));
 const home = path.join(tmp, "home");
 const project = path.join(tmp, "project");
@@ -416,6 +418,70 @@ function verifyExtension() {
   console.log("External Extension apply, read-back and schema checks passed.");
 }
 
+// Verify a real registry baseline before installing candidate archives into the same project.
+function verifyUpgrade(names, archives, from) {
+  assert.match(from, /^\d+\.\d+\.\d+$/);
+  const cwd = path.join(tmp, "upgrade");
+  const upgradeHome = path.join(tmp, "upgrade-home");
+  const upgradeEnv = {
+    ...env, HOME: upgradeHome, USERPROFILE: upgradeHome,
+    npm_config_userconfig: path.join(upgradeHome, ".npmrc"),
+    npm_config_logs_dir: path.join(upgradeHome, "logs"),
+    npm_config_cache: path.join(upgradeHome, ".npm"),
+    npm_config_offline: "false",
+  };
+  const options = { ...installOptions, cwd, env: upgradeEnv };
+  put(path.join(cwd, "package.json"), '{"private":true}');
+  fs.mkdirSync(upgradeHome);
+  const versionOf = name => JSON.parse(read(path.join(cwd, "node_modules", name, "package.json"))).version;
+  for (const name of names) {
+    const metadata = JSON.parse(execFileSync("npm", ["view", name, "dist-tags", "versions", "--json"],
+      { ...options, stdio: "pipe", encoding: "utf8" }));
+    const version = JSON.parse(read(path.join(docs, "..", name, "package.json"))).version;
+    assert.equal(metadata["dist-tags"].latest, from, name + " registry baseline");
+    assert.ok(Array.isArray(metadata.versions) && metadata.versions.includes(from), name + " baseline missing");
+    assert.ok(!metadata.versions.includes(version), name + " candidate already published; reconcile instead");
+    console.log("Registry preflight", name + "@" + from, "candidate absent");
+  }
+  const npmInstall = dependencies => execFileSync("npm", [
+    "install", "-D", "--save-exact", "--ignore-scripts", "--no-fund", "--no-audit", ...dependencies,
+  ], options);
+  const cli = (...args) => execFileSync(process.execPath, [
+    path.join(cwd, "node_modules/ai-jue/dist/cli.js"), ...args,
+  ], { ...options, timeout: 30000, stdio: "pipe" });
+  npmInstall(names.map(name => name + "@" + from));
+  for (const name of names) assert.equal(versionOf(name), from, name);
+  put(path.join(cwd, "jue.config.js"), "module.exports=" + JSON.stringify({
+    extensions: ["ai-jue-adapter-claude"],
+    skills: { review: { prompt: "Return the synthetic upgrade marker." } },
+    mcp: { servers: { review: { command: "node", args: ["review.js"] } } },
+  }));
+  const neighbor = ".claude/skills/keep/SKILL.md";
+  const managed = ".claude/skills/review/SKILL.md";
+  const mcp = ".mcp.json";
+  put(path.join(cwd, neighbor), "---\nname: keep\ndescription: Unmanaged marker\n---\nKeep this file.\n");
+  put(path.join(cwd, mcp), '{"mcpServers":{"keep":{"command":"node","args":["keep.js"]}}}');
+  const apply = ["apply", "--adapter", "claude"];
+  cli(...apply);
+  cli(...apply, "--check");
+  const snapshots = new Map([neighbor, managed, mcp].map(file => [file, read(path.join(cwd, file))]));
+  npmInstall(archives);
+  execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], options);
+  for (const name of names) {
+    const expected = JSON.parse(read(path.join(docs, "..", name, "package.json"))).version;
+    assert.equal(versionOf(name), expected, name);
+    console.log("Verified upgrade", name + "@" + from, "->", expected);
+  }
+  cli(...apply, "--check");
+  cli(...apply);
+  cli(...apply, "--check");
+  for (const [file, before] of snapshots) assert.equal(read(path.join(cwd, file)), before, file);
+  const kit = require(path.join(cwd, "node_modules/ai-jue-core/testkit"));
+  assert.equal(typeof kit.defineSharedConsumerSuite, "function");
+  assert.equal(typeof kit.defineOutputLifecycleSuite, "function");
+  console.log("Upgrade preserved managed Skill, unmanaged neighbor and named MCP services.");
+}
+
 async function verifyGuides() {
   fs.mkdirSync(home);
   const compose = path.join(tmp, "compose");
@@ -435,6 +501,7 @@ async function verifyGuides() {
     return path.join(tmp, pkg.filename);
   });
   console.log(candidate ? "Candidate archives" : "Registry packages", names);
+  if (upgradeFrom) verifyUpgrade(names, dependencies, upgradeFrom);
   for (const cwd of [project, capture, compose, local, other]) put(path.join(cwd, "package.json"), '{"private":true}');
   const team = path.join(tmp, "team/skills/review");
   put(path.join(tmp, "team/package.json"), '{"name":"jue-preset-team","private":true,"version":"1.0.0"}');

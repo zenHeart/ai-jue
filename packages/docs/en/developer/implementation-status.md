@@ -2,7 +2,7 @@
 
 ## Jue 3.2 {#jue-v3}
 
-The 3.2.7 verification baseline pairs `ai-jue@3.2.7` with `ai-jue-core@3.2.7`. Verify retained skill copies and direct conversion ownership with `asset-lifecycle.test.ts`. Test empty plans, changed values and rollback after failed Extension readback. Keep native invocation results separate.
+The 3.2.8 candidate verification targets `ai-jue@3.2.8` and `ai-jue-core@3.2.8`; 3.2.7 is the historical upgrade baseline. Verify publication evidence separately. Verify retained skill copies and direct conversion ownership with `asset-lifecycle.test.ts`. Test empty plans, changed values and rollback after failed Extension readback. Keep native invocation results separate.
 
 [RFC-0010](./rfcs/0010-shared-assets-and-runtime.md) defines the asset ownership and runtime boundaries for the current release line. Use an independent runtime and sync source, establish the [project configuration](../reference/project-config.md) and permissions, and retain original data for rollback.
 
