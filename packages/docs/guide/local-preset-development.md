@@ -72,6 +72,26 @@ npx jue apply --adapter claude --scope project --restore-skill review --confirm-
 
 将占位符连同尖括号替换为各自预览输出的确认码。仅在撤销时执行后两行。个人副本全程使用 `--scope user`，保留原来的来源选项。重启 Agent，核对旧名称是否消失或恢复。旧版记录或移动受阻时保留原件，在独立工作区比较。[查看检查和恢复条件](../reference/cli/workflow.md#copy-ownership)。
 
+### 移走旧命令或旧 MCP 服务 {#retained-outputs}
+
+预设中的命令或 MCP 服务改名后，先完整应用来源，确认新名称可用。保留原配置、Adapter 和作用域。在预览中找到旧文件的相对路径或旧服务名，复制它旁边的输出 ID，确认其他工具也已切换。
+
+```bash
+npx jue apply --adapter claude --scope project --dry-run
+npx jue apply --adapter claude --scope project --retire-output <id> --dry-run
+npx jue apply --adapter claude --scope project --retire-output <id> --confirm-plan <digest> --check
+npx jue apply --adapter claude --scope project --retire-output <id> --confirm-plan <digest>
+```
+
+替换包括尖括号在内的占位符。带确认码的检查在待执行时返回 `3`，执行后重跑返回 `0`。重启 Claude Code，核对命令列表或 MCP 设置。例如移走 `.mcp.json` 的 `team.v1` 后，`team.v2` 与其他设置仍在。撤销时，先核对将恢复的可执行配置，保持来源仍省略该项，再获取新的确认码。
+
+```bash
+npx jue apply --adapter claude --scope project --restore-output <id> --dry-run
+npx jue apply --adapter claude --scope project --restore-output <id> --confirm-plan <restore-digest>
+```
+
+个人副本全程使用 `--scope user`。查看[可选范围、备份及冲突处理](../reference/cli/workflow.md#output-moves)。
+
 ### 两个 Agent 共用同一份技能时怎么更新？
 
 Codex 和 Antigravity 可以读取同一个项目里的 `.agents/skills/`。安装两个 Adapter 后，在原项目里修改来源，一起预览、应用和检查。
@@ -83,6 +103,19 @@ npx jue apply --adapter codex --adapter agy --check
 ```
 
 首次用两个目标共同应用，内容相同时也会登记使用者。以后更新时带上两个目标。完整预览会提示保留的旧副本。还要核对 Grok Build 等外部使用者，共享副本继续保留原位。[查看 JSON 和文件归属](../reference/cli/workflow.md#copy-ownership)。
+
+### Agy 停用一项共享技能，怎样让 Codex 继续更新？ {#detach}
+
+先确认 Agy 和其他外部读取方已停用这份副本。保留原预设，若已经修改，请先在同一项目预览上次应用的版本。升级后用原来的两个 Adapter 共同应用一次该版本，记录写入方。用**留下的** Codex 预览，核对路径并复制 `antigravity` 旁的 ID。
+
+```bash
+npx jue apply --adapter codex --scope project --dry-run
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --dry-run
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --confirm-plan <digest> --check
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --confirm-plan <digest>
+```
+
+用第二次预览的摘要替换 `<digest>`。确认前检查返回 `3`，确认后返回 `0`。仅改变本机登记，文件仍可被客户端发现。现在可以修改预设，单独用 Codex 应用。重新加入时，用两个目标共同应用当前来源并检查。若要让 WorkBuddy 停用一项共享 MCP 服务，保留 `--adapter claude`，选择 `--detach-consumer workbuddy`，按 `.mcp.json` 中完整的服务名匹配 ID。[限制和恢复](../reference/cli/workflow.md#detach)。
 
 ## 团队预设在私有仓库里，怎样交给同事？ {#private-preset}
 

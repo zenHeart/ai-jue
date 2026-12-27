@@ -1,5 +1,7 @@
 import { combineJson, completeOutputs, observe, planOutputs, type OutputPlan } from "./output-ownership";
-import { dedicatedWriter, moveSkill, type SkillMove } from "./skill-move";
+import { sharedAssets } from "./shared-assets";
+import { moveOutput } from "./output-move";
+import { dedicatedWriter, moveSkill, type AssetMove } from "./skill-move";
 import type { OwnershipOptions } from "./ownership";
 import { excludeGenerated } from "./project-git";
 import { planAssetReceipts } from "./selected-skills";
@@ -56,7 +58,7 @@ import {
 export interface RunCoreAdapterOptions {
   selectedSkills?: boolean;
   frozen?: boolean;
-  ownership?: OwnershipOptions & { move?: SkillMove };
+  ownership?: OwnershipOptions & { move?: AssetMove };
   dryRun?: boolean;
   check?: boolean;
   /** CLI --artifact override for the current run. */
@@ -542,7 +544,7 @@ export async function prepareCoreAdapter(
     }),
     outputs && ((file, keys, value) => observe(outputs, file, keys, value)),
   );
-  if (outputs) completeOutputs(outputs, changes);
+  if (outputs) completeOutputs(outputs, changes, options.adapterSelection, options.baseDir);
   // A target may fold other capabilities into the source instructions.
   // Reject that feedback before creating receipts or applying any target.
   const source = Reflect.get(config, PROJECT_INSTRUCTIONS);
@@ -628,6 +630,8 @@ export async function runPreparedCoreAdapter(
       process.exitCode = 1;
       return 1;
     }
+    if (prepared.outputs && !prepared.outputs.owner.provider && !options.check && result.status === "no-change")
+      await sharedAssets(prepared.outputs);
     reportPlan(adapterName, result);
     // A preview alone is informational. An explicit check must still report drift.
     if (!options.check) {
@@ -820,11 +824,16 @@ export async function runCoreAdapter(
   const move = options.ownership?.move;
   if (prepared.outputs && (move || options.dryRun || options.check)) planOutputs([prepared.outputs], true);
   if (move && options.ownership) {
-    if (!move.restore) {
+    if (!move.restore || move.output) {
       if (prepared.changes.length || prepared.planReceipts?.(true)?.removals.length ||
           !await checkExtensionReadback(prepared))
-        throw new Error("Apply and verify pending updates before retiring a skill.");
+        throw new Error("Apply and verify pending updates before moving an asset.");
       checkPreserved([prepared]);
+    }
+    if (move.output) {
+      if (!prepared.outputs) throw new Error("Select a mapped workspace output.");
+      if (move.detach) return sharedAssets(prepared.outputs, move);
+      return moveOutput(move, prepared.outputs, prepared.preserved);
     }
     return moveSkill(move, prepared, config, { ...options.ownership, writer: prepared.writer });
   }

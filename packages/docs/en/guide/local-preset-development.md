@@ -72,6 +72,26 @@ npx jue apply --adapter claude --scope project --restore-skill review --confirm-
 
 Replace each placeholder including angle brackets with the digest from its own preview. Run the last two commands only to undo the move. For a personal copy, use `--scope user` throughout. Keep the same source options. Restart the Agent and verify the old name disappears or returns. For older records or a blocked move, keep both copies and compare in a separate workspace. [Review checks and recovery](../reference/cli/workflow.md#copy-ownership).
 
+### Remove one old command or MCP service {#retained-outputs}
+
+After renaming a command or MCP service in the preset, apply the full source and verify the replacement first. Keep the same configuration, Adapter and scope. In the preview, find the old relative path or service name and copy its output ID. Check for other readers before continuing.
+
+```bash
+npx jue apply --adapter claude --scope project --dry-run
+npx jue apply --adapter claude --scope project --retire-output <id> --dry-run
+npx jue apply --adapter claude --scope project --retire-output <id> --confirm-plan <digest> --check
+npx jue apply --adapter claude --scope project --retire-output <id> --confirm-plan <digest>
+```
+
+Replace the placeholders including angle brackets. A confirmed check returns `3` while pending and `0` after execution. Restart Claude Code and check its command list or MCP settings. For example, removing `team.v1` in `.mcp.json` keeps `team.v2` and unrelated settings. Review executable definitions before restoring. To undo, leave the entry absent from the source and request a fresh confirmation.
+
+```bash
+npx jue apply --adapter claude --scope project --restore-output <id> --dry-run
+npx jue apply --adapter claude --scope project --restore-output <id> --confirm-plan <restore-digest>
+```
+
+For personal outputs use `--scope user` throughout. See [eligibility, backups and conflicts](../reference/cli/workflow.md#output-moves).
+
 ### How do I update a skill used by two Agents?
 
 Codex and Antigravity can read the same project copy in `.agents/skills/`. Install both Adapters and use the original project source. Preview together, apply together, then check both.
@@ -83,6 +103,19 @@ npx jue apply --adapter codex --adapter agy --check
 ```
 
 Apply once with both targets to register them, even if the copy is current. Include both on subsequent edits. A full preview reports retained copies. Check external readers such as Grok Build before moving anything. Shared copies stay in place. [Review JSON and file ownership](../reference/cli/workflow.md#copy-ownership).
+
+### Keep Codex after Agy stops using one shared skill {#detach}
+
+First confirm Agy and any external readers have stopped using that copy. Keep the original preset unchanged. If you already edited it, preview the last applied version in the same project first. On upgrade, apply that version once with both original Adapters to record the writers. Preview with the **remaining** Adapter. Match the path and copy the ID next to `antigravity`.
+
+```bash
+npx jue apply --adapter codex --scope project --dry-run
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --dry-run
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --confirm-plan <digest> --check
+npx jue apply --adapter codex --scope project --detach-consumer antigravity --shared-asset <id> --confirm-plan <digest>
+```
+
+Replace `<digest>` with the second preview's value. Check returns `3` before confirmation and `0` afterward. Only the local registration changes. Files remain discoverable. Now edit the preset and apply with Codex alone. To rejoin, apply the current source with both targets and check again. For one shared MCP service, keep `--adapter claude`, select `--detach-consumer workbuddy` and match the complete service name in `.mcp.json`. [Limits and recovery](../reference/cli/workflow.md#detach).
 
 ## How can teammates reuse a preset from a private repository? {#private-preset}
 

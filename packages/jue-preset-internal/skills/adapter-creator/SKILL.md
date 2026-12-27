@@ -3,7 +3,7 @@ name: adapter-creator
 description: Creates or optimizes ai-jue Agent Adapters (Native ⇄ Canonical DSL). Use when user asks to "create adapter for [agent]", "add support for [agent]", or "optimize/update [agent] adapter".
 compatibility: Works in ai-jue monorepo with TypeScript/npm workspaces.
 metadata:
-  version: 6.3.1
+  version: 6.4.0
   tags: [adapter, capability-mapping, native-verification, equivalence-contracts, agentic-workflow, shared-contract-tests]
 ---
 
@@ -69,6 +69,20 @@ directions, preserved user content, invalid inputs, rollback and a stable
 second apply. For a degraded capability assert its actual native content.
 Run `jue apply --dry-run`, apply, then `jue apply --check`. Change just one
 source asset at a time. Require drift detection, reapply and check again.
+
+For a flat Markdown file or mapped JSON key, register
+`defineOutputLifecycleSuite` from `ai-jue-core/testkit` with the built CLI.
+Use two full fixtures differing by one omitted output. Check the whole
+field or one named entry as declared by the mapping. See section 9 of
+`references/IMPLEMENTATION-patterns.md`. Keep removal, backup and recovery
+in the host. Verify changed files, shared readers and failed restores
+separately before claiming lifecycle support.
+
+For shared copies, exercise joint registration, partial update refusal,
+confirmed detachment with unchanged bytes and rejoining with a fresh plan.
+Run `npm run generate:matrix` after changing an Adapter declaration or
+mapping. Compare the two generated tables with the handoff fixture and
+check degraded or omitted values before committing.
 
 ## 6. Confirm consumption
 

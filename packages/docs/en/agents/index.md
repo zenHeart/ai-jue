@@ -9,16 +9,22 @@ protocols.
 
 Use the [team handoff preset](../guide/creating-a-preset.md) to compare project files. OpenClaw and Hermes use workspace output. Paths show what Jue generates. Verify native discovery, event execution and service connections separately.
 
-| Agent | Instructions | Rule | Command | Skill | Subagent | Hook | MCP |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Claude Code | `CLAUDE.md` | `.claude/rules` | `.claude/commands` | `.claude/skills` | `.claude/agents` | `.claude/settings.json` | `.mcp.json` |
-| Codex | `AGENTS.md` | `AGENTS.md` | `jue-command-handoff` | `.agents/skills` | `.codex/agents/*.toml` | `.codex/hooks.json` | — |
-| Antigravity / Agy | `AGENTS.md` | `.agents/rules` | `.agents/skills/handoff` | `.agents/skills` | `.agents/agents` | `.agents/hooks.json` | `.agents/mcp_config.json` |
-| WorkBuddy | `.codebuddy/CODEBUDDY.md` | `.codebuddy/rules` | `.workbuddy/commands` | `.workbuddy/skills` | `.workbuddy/agents` | `.workbuddy/settings.json` | `.mcp.json` |
-| OpenClaw | `AGENTS.md` | — | — | `skills` | — | `hooks/SessionStart/` | — |
-| Hermes | `MEMORY.md` | × | — | `skills/general` | — | × | [`config.yaml` · check server key](./hermes.md#mcp) |
+### Project support matrix {#matrix}
 
-A dash means this example reports a conversion warning and writes no corresponding setting. A cross stops the batch with exit 2. On Hermes, preview with `--skip-unsupported` only after accepting the omissions. [Review Codex rule and command conversion](../guide/local-preset-development.md). [WorkBuddy desktop connectors](../guide/migration.md#workbuddy) require user scope. [Grok Build](./grok.md) shares skill directories with Codex.
+Each cell pairs the Adapter declaration with the file containing that part of the example after apply and check. **Supported** requires a matching output. **Degraded** can transform or omit a value. **Unsupported** stops the batch with exit 2. Instructions are checked separately. For Hermes, accept the omissions before using `--skip-unsupported` and [check the service key](./hermes.md#mcp).
+
+<!-- adapter-matrix:start -->
+| Agent | Artifact | Instructions | Rules | Commands | Skills | Agents | Hooks | MCP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Code | project | `CLAUDE.md` | Supported<br>`.claude/rules/evidence.md` | Supported<br>`.claude/commands/handoff.md` | Supported<br>`.claude/skills/review/references/team.md` | Supported<br>`.claude/agents/verifier.md` | Supported<br>`.claude/settings.json` | Supported<br>`.mcp.json` |
+| Codex | project | `AGENTS.md` | Degraded<br>`AGENTS.md` | Degraded<br>`.agents/skills/jue-command-handoff/SKILL.md` | Supported<br>`.agents/skills/review/references/team.md` | Supported<br>`.codex/agents/verifier.toml` | Supported<br>`.codex/hooks.json` | Degraded<br>omitted |
+| Hermes | workspace | `MEMORY.md` | Unsupported | Degraded<br>omitted | Supported<br>`skills/general/review/references/team.md` | Degraded<br>omitted | Unsupported | Supported<br>`config.yaml` |
+| OpenClaw | workspace | `AGENTS.md` | Degraded<br>omitted | Degraded<br>omitted | Supported<br>`skills/review/references/team.md` | Degraded<br>omitted | Supported<br>`hooks/SessionStart/handler.js` | Degraded<br>omitted |
+| Antigravity / Agy | project | `AGENTS.md` | Supported<br>`.agents/rules/evidence.md` | Degraded<br>`.agents/skills/handoff/SKILL.md` | Supported<br>`.agents/skills/review/references/team.md` | Supported<br>`.agents/agents/verifier.md` | Supported<br>`.agents/hooks.json` | Supported<br>`.agents/mcp_config.json` |
+| WorkBuddy | project | `.codebuddy/CODEBUDDY.md` | Supported<br>`.codebuddy/rules/evidence.md` | Supported<br>`.workbuddy/commands/handoff.md` | Supported<br>`.workbuddy/skills/review/references/team.md` | Supported<br>`.workbuddy/agents/verifier.md` | Degraded<br>`.workbuddy/settings.json` | Degraded<br>`.mcp.json` |
+<!-- adapter-matrix:end -->
+
+[Review Codex rule and command conversion](../guide/local-preset-development.md). [WorkBuddy desktop connectors](../guide/migration.md#workbuddy) require user scope. [Grok Build](./grok.md) shares skill directories with Codex.
 
 ### How can I tell whether an Agent found the handoff preset?
 

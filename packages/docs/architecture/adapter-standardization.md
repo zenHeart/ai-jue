@@ -126,3 +126,5 @@ project-native 配置与 Plugin）；`artifactKind` 这类选择器是 Adapter �
   只在有真实验收标准时才做。
 - 判断标准：新增的 Artifact kind 或字段，能不能直接对应到 Delivery Plan
   某个任务的完成证据？不能，就先不做。
+
+用 `npm run generate:matrix` 从已组装的 Adapter 声明和项目输出契约刷新双语[支持矩阵](../agents/index.md#matrix)。客户端真实加载需单独验证。

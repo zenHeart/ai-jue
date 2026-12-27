@@ -129,3 +129,5 @@ this, so we should support it":
 - The test: can a proposed new Artifact kind or field be pointed at a
   specific Delivery Plan task's completion evidence? If not, it doesn't get
   built yet.
+
+Run `npm run generate:matrix` to refresh both [support tables](../agents/index.md#matrix) from the composed Adapter declarations and project output contracts. Verify actual client loading separately.
