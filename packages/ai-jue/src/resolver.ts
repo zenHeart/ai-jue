@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { ownership } from './ownership';
+import type { BuiltinAdapterBootstrap } from './builtin-adapter-bootstrap';
 import { ConfigSchema, MergedConfig } from './config';
 import {
   resolvePreset,
@@ -34,6 +35,7 @@ export interface ResolveFinalConfigOptions extends CapabilitySourceOptions {
   configRoot?: string;
   home?: string;
   authored?: Map<string, string>;
+  composition?: readonly BuiltinAdapterBootstrap[];
 }
 
 /**
@@ -44,11 +46,11 @@ export async function resolveFinalConfig(
   userConfig: MergedConfig,
   sourceOptions: ResolveFinalConfigOptions = {},
 ): Promise<MergedConfig> {
-  const { configRoot = process.cwd(), authored, ...options } = sourceOptions;
+  const { configRoot = process.cwd(), authored, composition, ...options } = sourceOptions;
   const capabilitySourceOptions = { baseDir: configRoot, ...options };
   const home = userHome(options.home);
   const store = ownership(configRoot, path.relative(configRoot, home) ? 'project' : 'user', {
-    home, runtimeDir: userConfig.runtimeDir, source: configRoot,
+    home, runtimeDir: userConfig.runtimeDir, source: configRoot, composition,
   });
   if (options.frozen && [CONFIG_FILE, ASSET_DIR, 'AGENTS.md', '.git'].some(file => fs.existsSync(path.join(configRoot, file)))) {
     assertProjectInputs(configRoot, dir => store.generated(dir, true));

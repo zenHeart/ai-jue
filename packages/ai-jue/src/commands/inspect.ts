@@ -14,6 +14,7 @@ import type {
   LinkPatternFinding,
 } from "ai-jue-core";
 import { adapterIdentityMatches } from "../adapter-discovery";
+import type { BuiltinAdapterBootstrap } from "../builtin-adapter-bootstrap";
 import { logger } from "../logger";
 import { t } from "../i18n";
 import { loadConfig, MergedConfig, toCanonicalDocument } from "../config";
@@ -203,11 +204,11 @@ export const builder: CommandBuilder = (yargs) =>
       }),
     });
 
-export const handler = async (argv: Arguments) => {
+export const handler = async (argv: Arguments, runtime: { composition?: readonly BuiltinAdapterBootstrap[] } = {}) => {
   if (argv.assets) {
     if (argv.diagnostics) throw new Error("Use --assets separately from --diagnostics.");
     const { discoverAssets } = await import("../discovery");
-    const result = discoverAssets(workspaceRoot(), os.homedir(), process.env, argv.adapter as string | undefined, Boolean(argv.sessions));
+    const result = discoverAssets(workspaceRoot(), os.homedir(), process.env, argv.adapter as string | undefined, Boolean(argv.sessions), runtime.composition);
     process.stdout.write(JSON.stringify(result) + "\n");
     return;
   }
@@ -261,6 +262,7 @@ export const handler = async (argv: Arguments) => {
     const registry = loadCapabilityRegistry(userConfig.extensions ?? [], configRoot);
     const finalConfig = await resolveFinalConfig(userConfig, {
       readOnly: true,
+      composition: runtime.composition,
       configRoot,
       baseDir: configRoot,
       registry,

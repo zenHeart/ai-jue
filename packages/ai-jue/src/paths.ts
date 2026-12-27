@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isWithinRoot, resolvePathWithinRoot } from "ai-jue-core";
-import { BUILTIN_ADAPTER_BOOTSTRAP } from "./builtin-adapter-bootstrap";
+import { BUILTIN_ADAPTER_BOOTSTRAP, type BuiltinAdapterBootstrap } from "./builtin-adapter-bootstrap";
 
 export const CONFIG_FILE = "jue.config.js";
 export const ASSET_DIR = ".agents";
@@ -42,9 +42,12 @@ function overlaps(a: string, b: string): boolean {
 }
 
 /** Resolve existing ancestors too. Reject aliases to managed inputs before any creation or cleanup. */
-function validateRuntime(root: string, runtime: string, scope: "project" | "user"): string {
+function validateRuntime(root: string, runtime: string, scope: "project" | "user",
+  composition: readonly BuiltinAdapterBootstrap[]): string {
   const reserved = new Set([".git", ".grok", ASSET_DIR, "AGENTS.md", CONFIG_FILE, "node_modules"]);
-  for (const { discovery, skillRoots } of BUILTIN_ADAPTER_BOOTSTRAP) {
+  // Retain historical native-path protection even when an Adapter is disabled.
+  // Additional host profiles can reserve paths, never remove baseline protection.
+  for (const { discovery, skillRoots } of [...BUILTIN_ADAPTER_BOOTSTRAP, ...composition]) {
     for (const marker of discovery) reserved.add(marker.split("/")[0]);
     for (const layout of skillRoots) {
       const relative = layout[scope];
@@ -57,7 +60,8 @@ function validateRuntime(root: string, runtime: string, scope: "project" | "user
   return runtime;
 }
 
-export function userRuntime(home = os.homedir(), override = process.env.JUE_HOME): string {
+export function userRuntime(home = os.homedir(), override = process.env.JUE_HOME,
+  composition: readonly BuiltinAdapterBootstrap[] = []): string {
   const file = override ?? path.join(home, DEFAULT_RUNTIME);
   if (!path.isAbsolute(file) || /[\0\r\n"]/.test(file)) throw new Error("JUE_HOME requires an absolute directory.");
   let absolute = path.resolve(file);
@@ -68,11 +72,12 @@ export function userRuntime(home = os.homedir(), override = process.env.JUE_HOME
     absolute = path.resolve(home, path.relative(loginHome, absolute));
   const root = isWithinRoot(home, absolute) ? home : path.parse(absolute).root;
   const runtime = resolvePathWithinRoot(root, path.relative(root, absolute), { rejectSymlinks: true });
-  return validateRuntime(home, runtime, "user");
+  return validateRuntime(home, runtime, "user", composition);
 }
 
-export function projectRuntime(root: string, relative = DEFAULT_RUNTIME, home = os.homedir()): string {
+export function projectRuntime(root: string, relative = DEFAULT_RUNTIME, home = os.homedir(),
+  composition: readonly BuiltinAdapterBootstrap[] = []): string {
   const runtime = resolvePathWithinRoot(root, relative, { rejectSymlinks: true });
-  if (overlaps(runtime, userRuntime(home))) throw new Error("Project and user runtime directories overlap.");
-  return validateRuntime(root, runtime, "project");
+  if (overlaps(runtime, userRuntime(home, undefined, composition))) throw new Error("Project and user runtime directories overlap.");
+  return validateRuntime(root, runtime, "project", composition);
 }
