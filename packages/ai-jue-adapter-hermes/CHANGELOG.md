@@ -1,3 +1,7 @@
+## [3.2.8] (2026-12-27)
+
+- Align with the 3.2.8 Core peer contract; retain existing Adapter behavior.
+
 ## [3.2.7] (2026-12-26)
 
 - Align with Core 3.2.7 and verify project outputs against the generated support matrix.

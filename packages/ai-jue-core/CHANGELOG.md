@@ -1,3 +1,7 @@
+## [3.2.8] (2026-12-27)
+
+- Expose reusable shared-consumer file contracts for Skill and named MCP service registration, detachment, rollback and stale confirmation.
+
 ## [3.2.7] (2026-12-26)
 
 - Verify the Core capability vocabulary against the project output contracts for all six bundled Adapters.

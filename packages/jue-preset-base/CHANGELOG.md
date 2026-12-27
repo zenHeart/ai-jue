@@ -1,3 +1,7 @@
+## [3.2.8] (2026-12-27)
+
+- Align the candidate CLI and Adapter dependencies with the coordinated 3.2.8 contract release.
+
 ## [3.2.7] (2026-12-26)
 
 - Guide users through reviewing shared readers, confirming one registration change and rejoining.

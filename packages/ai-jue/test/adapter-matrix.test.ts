@@ -225,6 +225,16 @@ describe('adapter contract matrix', () => {
 
 it("matches both published matrices to the composed Adapters and fresh project outputs", async () => {
   const { execFileSync } = await import("node:child_process");
-  execFileSync(process.execPath, [path.resolve(__dirname, "../../../scripts/generate-capability-matrix.js")],
+  const timings = execFileSync(process.execPath, [path.resolve(__dirname, "../../../scripts/generate-capability-matrix.js")],
     { encoding: "utf8", timeout: 90000 });
+  process.stdout.write(timings);
 }, 95000);
+
+it("rejects unsupported evidence claims in both matrix locales", async () => {
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, ["--test", path.resolve(__dirname, "../../../scripts/matrix-evidence.test.js"),
+    path.resolve(__dirname, "../../../scripts/matrix-contract-evidence.test.js"),
+    path.resolve(__dirname, "../../../scripts/matrix-lifecycle-evidence.test.js"),
+    path.resolve(__dirname, "../../../scripts/matrix-timing.test.js")],
+    { encoding: "utf8", timeout: 5000 });
+});

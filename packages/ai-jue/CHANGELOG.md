@@ -1,3 +1,7 @@
+## [3.2.8] (2026-12-27)
+
+- Verify shared-consumer lifecycle and rollback with reusable contracts; generate capability matrix evidence from fresh tests.
+
 ## [3.2.7] (2026-12-26)
 
 - Preview and confirm removal of one consumer registration while preserving shared files and other readers.

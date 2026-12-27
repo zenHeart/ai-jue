@@ -1,3 +1,7 @@
+## [3.2.8] (2026-12-27)
+
+- Use the shared Adapter equality contract for project fixtures, including named MCP neighbors and skill attachments.
+
 ## [3.2.7] (2026-12-26)
 
 - Align with Core 3.2.7 and verify project outputs against the generated support matrix.
