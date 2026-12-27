@@ -12,6 +12,8 @@ jobs:
     
     steps:
     - uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
 
     - name: Check for tracked files excluded by repository rules
       run: |
@@ -61,7 +63,12 @@ jobs:
       run: node scripts/smoke-personal-sync.js
 
     - name: Verify bilingual guides against candidate archives
-      run: node scripts/smoke-published-guides.js --candidate
+      run: |
+        if [ "$GITHUB_HEAD_REF" = 'release/3.2.8' ]; then
+          node scripts/smoke-published-guides.js --candidate --upgrade-from=3.2.7
+        else
+          node scripts/smoke-published-guides.js --candidate
+        fi
 
     - name: Security Audit
       run: npm audit --audit-level=high --omit=dev
@@ -69,6 +76,21 @@ jobs:
     - name: Full release gate for release candidates
       if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
       run: npm run release-gate
+
+    - name: Verify independent composition with PR 155
+      if: github.event_name == 'pull_request' && github.head_ref == 'release/3.2.8'
+      run: |
+        vnext=b733b887e9fbc84ebdbf0e66045772462c681188
+        git fetch --no-tags origin "$vnext"
+        outer=$(mktemp -d)
+        trap 'rm -rf "$outer"' EXIT
+        git clone -q --shared --no-checkout "$GITHUB_WORKSPACE" "$outer/combined"
+        git -C "$outer/combined" checkout -q --detach "$GITHUB_SHA"
+        git -C "$outer/combined" -c user.name=CI -c user.email=ci@example.invalid merge --no-commit --no-ff "$vnext"
+        echo "Combination candidate=$GITHUB_SHA vnext=$vnext"
+        cd "$outer/combined"
+        npm ci
+        npm test
 
   personal-sync:
     strategy:
