@@ -707,6 +707,15 @@ describe("documentation contract", () => {
     }
   });
 
+  it("keeps proposed skill selection distinct from sync authorization in both locales", () => {
+    for (const locale of ["", "en"]) {
+      const proposal = readRepoFile("packages/docs", locale, "developer/rfcs/0015-selected-skill-targets.md");
+      for (const term of ["Proposed", "issues/30", "issues/44", "--skill review", "--base-skills", "metadata.skillRoots", "--sync", "unconfirmed"]) {
+        expect(proposal).toContain(term);
+      }
+    }
+  });
+
   it("reads sidebar bindings only from the default defineConfig", () => {
     const config = `export default withMermaid(defineConfig({
       locales: {
