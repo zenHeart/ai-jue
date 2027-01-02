@@ -154,8 +154,13 @@ export function collectCapabilityWarnings(
   for (const [namespace, values] of Object.entries(canonical.extensions ?? {})) {
     for (const name of Object.keys(values)) {
       const capability: ExtensionCapabilityType = `${namespace}/${name}`;
-      if (!Object.prototype.hasOwnProperty.call(adapter.capabilities, capability)) continue;
-      const level = adapter.capabilities[capability];
+      // Extension-owned values are target-private until an Adapter or a
+      // version-bound conversion explicitly claims them. Passing an unknown
+      // value through would let a writer silently consume a Workflow or other
+      // business capability without declaring ownership or confirmation.
+      const level = Object.prototype.hasOwnProperty.call(adapter.capabilities, capability)
+        ? adapter.capabilities[capability]
+        : "unsupported";
       if (level === "degraded" || level === "unsupported") {
         warnings.push({ target: adapter.id, capability, level, count: 1 });
       }

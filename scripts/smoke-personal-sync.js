@@ -221,7 +221,7 @@ try {
     assert.match(run(home, [
       "init", "--sync-repo", remote, "--adapter", "claude",
       "--adapter", "codex", "--adapter", "jue-smoke-unknown-adapter",
-    ], false), /Unknown selected Adapter: jue-smoke-unknown-adapter|Cannot find module 'jue-smoke-unknown-adapter'/);
+    ], false), /Unknown selected Adapter: jue-smoke-unknown-adapter/);
     assert.ok(!fs.existsSync(path.join(home, ".ai-jue/sync/device.json")));
     run(home, [
       "init", "--sync-repo", remote, "--adapter", "claude", "--adapter", "codex",

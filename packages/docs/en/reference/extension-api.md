@@ -66,6 +66,13 @@ merge functions. A Capability-only Extension may use an empty `adapters` array.
 An Extension with neither Adapters nor Capabilities fails validation.
 `adapter.id` is process-wide unique. Conflicts fail.
 
+A Workflow provider can register a namespaced Capability such as
+`workflow/<name>`, which a Preset composes through `ai.capabilities`. Core validates,
+recursively merges, and stores the value in `CanonicalDocument.extensions`; it does
+not execute scheduling. A value that is absent from an Adapter's `capabilities` and
+from version-bound conversions blocks before write planning as `unsupported`. See
+[RFC-0011](../developer/rfcs/0011-workflow-capability-boundary.md).
+
 To replace an implementation, keep just one provider of that ID in `extensions`,
 or explicitly order the providers there: the later provider wins and the Host
 reports both origins. For project configuration, `jue apply --adapter <id>`

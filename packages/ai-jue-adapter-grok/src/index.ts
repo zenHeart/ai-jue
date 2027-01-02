@@ -18,7 +18,7 @@ const mappings = {
 function assertProjectArtifact(context: Parameters<Adapter["read"]>[0]): void {
   const kind = scopedArtifactKind(context, "project");
   if (kind !== undefined && kind !== "project") {
-    throw new Error("Grok supports the project Artifact only.");
+    throw new Error("Grok supports only the shared project Artifact.");
   }
 }
 
@@ -29,6 +29,7 @@ const adapter: Adapter = {
     configKey: "grok",
     artifacts: [{ id: "project", aliases: ["workspace", "auto"] }],
     defaultArtifact: "project",
+    readsProjectInstructions: false,
     writesProjectInstructions: false,
     discovery: [".grok"],
     skillRoots: { project: ".agents/skills", user: ".agents/skills" },

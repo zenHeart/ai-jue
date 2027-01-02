@@ -73,11 +73,11 @@ it("prepares main before calling GitHub even when Git lacks init -b", async () =
   expect(branch).toBe("refs/heads/main");
 });
 
-it("fails before npm or GitHub when an explicitly selected Adapter is unavailable", async () => {
+it("rejects an explicitly empty Host before npm or GitHub", async () => {
   execute.mockReturnValue("");
   install.mockReturnValue({ status: 0 });
   await expect(createRepository("example/skills", ["codex"], undefined, [], __dirname, []))
-    .rejects.toThrow(/Cannot find module|Unknown selected Adapter/);
+    .rejects.toThrow("Unknown selected Adapter");
   expect(install).not.toHaveBeenCalled();
   expect(execute).not.toHaveBeenCalled();
 });

@@ -114,6 +114,21 @@ record. Ownership conflicts block by default. Deletion, network access,
 dependency installation, process execution, and user-level writes are shown
 and approved separately.
 
+## Workflow Capability boundary
+
+Workflow scheduling descriptions enter through the existing Extension-owned Capability
+Registry. A Workflow Extension owns the namespaced Capability schema, loader, and merge,
+while a Preset composes it through `ai.capabilities`. Core validates, merges, and stores
+the value under `CanonicalDocument.extensions`. It does not implement queues, timers,
+device routing, or business state.
+
+When an Adapter has not declared a namespaced Capability, Core treats it as `unsupported`
+before planning so a business scheduling value cannot silently enter a target Artifact.
+Only an Adapter capability declaration or a version-bound conversion may receive it.
+Workflow execution evidence comes from the external Workflow runtime. Adapter
+`confirm()` confirms target-native reading or parsing only. See
+[RFC-0011](../developer/rfcs/0011-workflow-capability-boundary.md) for the decision.
+
 Prefer the target's official parser or CLI, then a real target read path. File
 existence alone does not prove Agent recognition. Missing confirmation returns
 `unconfirmed`, never success.

@@ -457,7 +457,11 @@ describe("runCoreAdapter apply scope", () => {
       value: { neutral: { badge: "new" } },
     });
     const read = vi.fn(async () => ({ extensions: observed }));
-    const adapter = fakeAdapter({ read, write: async () => writes ? [change("project")] : [] });
+    const adapter = fakeAdapter({
+      capabilities: { ...fakeAdapter().capabilities, "neutral/badge": "supported" },
+      read,
+      write: async () => writes ? [change("project")] : [],
+    });
     const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
     const result = await runCoreAdapter(adapter, config, root, { check, registry });
 
@@ -482,6 +486,7 @@ describe("runCoreAdapter apply scope", () => {
     });
     const errors = vi.spyOn(logger, "error").mockImplementation(() => {});
     const adapter = fakeAdapter({
+      capabilities: { ...fakeAdapter().capabilities, "neutral/badge": "supported" },
       write: async doc => {
         if (mode === "mutated") delete doc.extensions!.neutral.badge;
         return [];
@@ -619,6 +624,59 @@ describe("runCoreAdapter apply scope", () => {
     expect(fs.readdirSync(root)).toEqual([]);
   });
 
+  it("fails closed for an Extension Capability with no Adapter ownership", async () => {
+    const root = tempRoot("jue-workflow-capability-ownership-");
+    const registry = new CapabilityRegistry([{
+      owner: "workflow-extension@1.0.0",
+      registration: {
+        type: "workflow/dispatch", version: "1.0.0",
+        schema: { parse: value => value },
+        load: async () => ({ id: "nightly" }),
+        merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { workflow: { dispatch: { id: "nightly" } } },
+    });
+    const write = vi.fn(async () => []);
+    const adapter = fakeAdapter({ write });
+
+    await expect(prepareCoreAdapter(adapter, config, root, { registry }))
+      .rejects.toMatchObject({ exitCode: 2 });
+    expect(write).not.toHaveBeenCalled();
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
+  it("drops an unowned Extension Capability only when skipUnsupported is explicit", async () => {
+    const root = tempRoot("jue-workflow-capability-skip-");
+    const registry = new CapabilityRegistry([{
+      owner: "workflow-extension@1.0.0",
+      registration: {
+        type: "workflow/dispatch", version: "1.0.0",
+        schema: { parse: value => value },
+        load: async () => ({ id: "nightly" }),
+        merge: (_, right) => right,
+      },
+    }]);
+    const config = {} as MergedConfig;
+    Object.defineProperty(config, RESOLVED_EXTENSION_CAPABILITIES, {
+      value: { workflow: { dispatch: { id: "nightly" } } },
+    });
+    const write = vi.fn(async () => []);
+    const adapter = fakeAdapter({ write });
+
+    const prepared = await prepareCoreAdapter(adapter, config, root, { registry, skipUnsupported: true });
+    expect(write).toHaveBeenCalledWith(
+      expect.not.objectContaining({ extensions: expect.anything() }),
+      expect.anything(),
+    );
+    expect(prepared.extensionValues).toBeUndefined();
+    expect(prepared.capabilityWarnings).toContainEqual({
+      target: "fake", capability: "workflow/dispatch", level: "unsupported", count: 1,
+    });
+  });
+
   it("projects only explicitly skipped Extension types and preserves the others", async () => {
     const root = tempRoot("jue-extension-skip-");
     const registry = new CapabilityRegistry((["neutral/badge", "neutral/label"] as const).map(type => ({
@@ -636,7 +694,11 @@ describe("runCoreAdapter apply scope", () => {
     });
     const write = vi.fn(async () => []);
     const adapter = fakeAdapter({ write });
-    adapter.capabilities = { ...adapter.capabilities, "neutral/badge": "unsupported" };
+    adapter.capabilities = {
+      ...adapter.capabilities,
+      "neutral/badge": "unsupported",
+      "neutral/label": "supported",
+    };
     const prepared = await prepareCoreAdapter(adapter, config, root, { registry, skipUnsupported: true });
     expect(write).toHaveBeenCalledWith(expect.objectContaining({ extensions: { neutral: { label: "keep" } } }), expect.anything());
     expect(prepared.extensionValues).toEqual({ neutral: { label: "keep" } });
@@ -661,10 +723,12 @@ describe("runCoreAdapter apply scope", () => {
       value: { neutral: { badge: "new" } },
     });
     const good = fakeAdapter({
+      capabilities: { ...fakeAdapter().capabilities, "neutral/badge": "supported" },
       read: async () => ({ extensions: { neutral: { badge: "new" } } }),
       write: async () => [change("project")],
     });
     const bad = fakeAdapter({
+      capabilities: { ...fakeAdapter().capabilities, "neutral/badge": "supported" },
       read: async () => ({}),
       write: async () => [change("project")],
     });

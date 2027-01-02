@@ -7,7 +7,10 @@ function adapter(id, filename) {
   const mapping = mergedJsonFile({ filePath: root => path.join(root, filename), key: "features" });
   return {
     id, metadata: { artifacts: [{ id: "project" }], defaultArtifact: "project" },
-    capabilities: Object.fromEntries(CANONICAL_CAPABILITY_TYPES.map(type => [type, "unsupported"])),
+    capabilities: {
+      ...Object.fromEntries(CANONICAL_CAPABILITY_TYPES.map(type => [type, "unsupported"])),
+      "neutral/badge": "supported",
+    },
     read: async ({ artifactRoot }) => ({ extensions: mapping.read(artifactRoot) }),
     write: async (doc, { artifactRoot }) => mapping.write(artifactRoot, doc.extensions, id),
     confirm: async () => ({target: id, status: "unconfirmed"}),

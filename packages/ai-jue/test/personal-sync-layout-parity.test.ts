@@ -72,8 +72,8 @@ describe("Personal Sync host composition parity", () => {
     expect(() => directory("project-only")).toThrow("Adapter does not support user scope: project-only");
     expect(() => directory("categorized")).toThrow("Expected a flat skill directory");
   });
-  it("allows an explicit installed package with an empty Host composition", () => {
-    expect(directory("jue-layout-fixture-neutral", [])).toBe(".neutral/skills");
+  it("does not implicitly select a fixture from an explicit empty composition", () => {
+    expect(() => directory("neutral", [])).toThrow();
   });
   it("preserves a selected identity with a distinct physical root", () => {
     expect(directory(targetName("grok", root, composition))).toBe(directory("grok"));
@@ -141,10 +141,10 @@ describe("init user inventory uses the selected host", () => {
     expect(await inventory("neutral")).toEqual(["neutral-only"]);
     expect(await inventory("jue-layout-fixture-neutral")).toEqual(["neutral-only"]);
   });
-  it("resolves explicitly selected packages without falling back to defaults", async () => {
+  it("rejects unselected packages and empty host composition", async () => {
     const onlyCodex = composition.filter(entry => entry.inventoryId === "codex");
-    await expect(inventory("jue-layout-fixture-neutral", onlyCodex)).resolves.toEqual(["neutral-only"]);
-    await expect(inventory("jue-layout-fixture-codex", [])).resolves.toEqual(["codex-only"]);
+    await expect(inventory("jue-layout-fixture-neutral", onlyCodex)).rejects.toThrow();
+    await expect(inventory("codex", [])).rejects.toThrow();
   });
 });
 
@@ -178,10 +178,9 @@ describe("selected capture uses the selected host", () => {
   it("captures from a third-party package selector", async () => {
     expect(await preview("jue-layout-fixture-neutral")).toEqual({ destination: "user", files: [".agents/skills/chosen/SKILL.md"], conflicts: [] });
   });
-  it("resolves an explicit package and empty composition", async () => {
-    await expect(preview("jue-layout-fixture-neutral", composition.filter(entry => entry.inventoryId === "codex")))
-      .resolves.toEqual({ destination: "user", files: [".agents/skills/chosen/SKILL.md"], conflicts: [] });
-    await expect(preview("jue-layout-fixture-grok", [])).resolves.toEqual({ destination: "user", files: [".agents/skills/chosen/SKILL.md"], conflicts: [] });
+  it("rejects an unselected package and explicit empty composition", async () => {
+    await expect(preview("jue-layout-fixture-neutral", composition.filter(entry => entry.inventoryId === "codex"))).rejects.toThrow();
+    await expect(preview("grok", [])).rejects.toThrow();
   });
 });
 
@@ -217,11 +216,11 @@ describe("exact capture selection", () => {
 });
 
 describe("sync directory selection boundary", () => {
-  it("resolves an installed external package omitted from the selected composition", () => {
-    expect(directory("jue-layout-fixture-neutral", composition.filter(entry => entry.inventoryId === "codex"))).toBe(".neutral/skills");
+  it("rejects an installed external package omitted from the selected composition", () => {
+    expect(() => directory("jue-layout-fixture-neutral", composition.filter(entry => entry.inventoryId === "codex"))).toThrow("Unknown selected Adapter");
   });
-  it("resolves an explicit package selector with an empty composition", () => {
-    expect(directory("jue-layout-fixture-neutral", [])).toBe(".neutral/skills");
+  it("rejects an explicit package selector with an empty composition", () => {
+    expect(() => directory("jue-layout-fixture-neutral", [])).toThrow("Unknown selected Adapter");
   });
   it("resolves a selected external package without rewriting its declared layout", () => {
     expect(directory("jue-layout-fixture-neutral")).toBe(".neutral/skills");
@@ -278,7 +277,7 @@ describe("bind host preflight", () => {
           _: [], $0: "jue", adapter: ["codex"],
           "sync-repo": path.join(root, "absent-repository"),
         }, { composition: selected === "empty" ? [] : composition.filter(entry => entry.inventoryId === "neutral") }))
-          .rejects.toThrow(/Cannot find module|Unknown selected Adapter/);
+          .rejects.toThrow("Unknown selected Adapter");
         expect(fs.existsSync(runtime)).toBe(false);
       } finally {
         cwd.mockRestore();
@@ -304,10 +303,9 @@ describe("repository manifest from selected Host", () => {
     expect(Object.keys(result.config.targets)).toEqual(["jue-layout-fixture-codex", "jue-layout-fixture-same-root"]);
     expect(Object.keys(result.dependencies)).toEqual(["jue-layout-fixture-codex", "jue-layout-fixture-same-root"]);
   });
-  it("keeps an explicitly selected Adapter when the Host composition is empty", async () => {
+  it("rejects an Adapter omitted from the explicit Host", async () => {
     const { preparePersonalRepositoryConfig } = await import("../src/personal-sync/create-repository");
-    const result = preparePersonalRepositoryConfig(["jue-layout-fixture-neutral"], root, []);
-    expect(result.dependencies).toEqual({ "jue-layout-fixture-neutral": "1.0.0" });
+    expect(() => preparePersonalRepositoryConfig(["neutral"], root, [])).toThrow();
   });
 });
 
