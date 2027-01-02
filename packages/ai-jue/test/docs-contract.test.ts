@@ -673,6 +673,15 @@ describe("documentation contract", () => {
     }
   });
 
+  it("keeps the proposed skill removal decision separate from current behavior", () => {
+    for (const locale of ["", "en"]) {
+      const proposal = readRepoFile("packages/docs", locale, "developer/rfcs/0016-managed-skill-retirement.md");
+      for (const term of ["Proposed", "issues/30", "issues/31", "0010-shared-assets-and-runtime.md", "--sync", "--dry-run", "--check"]) {
+        expect(proposal).toContain(term);
+      }
+    }
+  });
+
   it("keeps Developer pages paired across locales", () => {
     for (const file of [
       "index.md",
