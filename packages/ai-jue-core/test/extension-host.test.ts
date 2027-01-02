@@ -76,6 +76,25 @@ describe('assertAdapter', () => {
     }))).not.toThrow();
   });
 
+  it('validates additional inventory-only roots independently of projection', () => {
+    const metadata = {
+      defaultArtifact: 'project',
+      artifacts: [{ id: 'project' }],
+      skillRoots: { project: '.neutral/skills' },
+    };
+    expect(() => assertAdapter(neutralAdapter({
+      metadata: { ...metadata, inventorySkillRoots: [{ project: '.private/skills' }] },
+    }))).not.toThrow();
+    for (const invalid of ['../outside', '/absolute', 'C:\\outside']) {
+      expect(() => assertAdapter(neutralAdapter({
+        metadata: { ...metadata, inventorySkillRoots: [{ project: invalid }] },
+      }))).toThrow();
+    }
+    expect(() => assertAdapter(neutralAdapter({
+      metadata: { ...metadata, inventorySkillRoots: {} as any },
+    }))).toThrow('inventorySkillRoots must be an array');
+  });
+
   it('rejects metadata whose default Artifact is undeclared', () => {
     expect(() => assertAdapter(neutralAdapter({
       metadata: {
@@ -268,6 +287,30 @@ describe('additive Adapter conversions', () => {
       .toThrow('cannot replace');
     const adapter = bind({}, neutralAdapter({ read: async () => ({ extensions: { neutral: { badge: 'native' } } }) }));
     await expect(adapter.read(context)).rejects.toThrow('overlaps existing Adapter read');
+  });
+
+  it('selects exact Adapter package versions and pins the chosen handlers for the run', async () => {
+    const calls: string[] = [];
+    const v1: AdapterConversion = { ...conversion,
+      read: async () => 'v1', write: async () => { calls.push('v1'); return []; } };
+    const v2: AdapterConversion = { ...conversion, adapterVersion: '2.0.0',
+      read: async () => 'v2', write: async () => { calls.push('v2'); return []; } };
+    const entries = [{ owner: 'first', conversion: v1 }, { owner: 'second', conversion: v2 }];
+    const select = (version: string) =>
+      bindAdapterConversions(neutralAdapter(), { ...target, version }, context, entries, registry);
+    const first = select('1.0.0');
+    const second = select('2.0.0');
+    expect(select('3.0.0').capabilities['neutral/badge']).toBe('unsupported');
+    expect(await first.read(context)).toEqual({ extensions: { neutral: { badge: 'v1' } } });
+    v2.adapterVersion = '3.0.0';
+    v2.capabilityVersion = '2.0.0';
+    v2.read = async () => 'replacement';
+    v2.write = async () => { calls.push('replacement'); return []; };
+    expect(await second.read(context)).toEqual({ extensions: { neutral: { badge: 'v2' } } });
+    const doc = { extensions: { neutral: { badge: 'value' } } };
+    await first.write(doc, context);
+    await second.write(doc, context);
+    expect(calls).toEqual(['v1', 'v2']);
   });
 
   it('refuses a different target context before calling a conversion', async () => {

@@ -59,9 +59,18 @@ export class CapabilityRegistry {
           `Capability type "${key}" is registered by both ${previous} and ${owner}`,
         );
       }
+      // Capture the admitted metadata and callable slots, not the Extension's
+      // mutable declaration. Bind receivers to preserve schema/handler semantics.
+      const snapshot = Object.freeze({
+        type: key,
+        version: registration.version,
+        schema: Object.freeze({ parse: registration.schema.parse.bind(registration.schema) }),
+        load: registration.load.bind(registration),
+        merge: registration.merge.bind(registration),
+      });
       map.set(key, {
-        registration,
-        identity: { type: key, version: registration.version, owner },
+        registration: snapshot,
+        identity: Object.freeze({ type: key, version: snapshot.version, owner }),
       });
     }
     this.registrations = map;

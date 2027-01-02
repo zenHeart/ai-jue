@@ -1,6 +1,13 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
+// Preserve strict legacy evidence unless the Adapter explicitly declines projection.
+function instructionStatus(metadata) {
+  const value = metadata.writesProjectInstructions;
+  assert.ok(value === undefined || typeof value === "boolean");
+  return value === false ? "unsupported" : "context";
+}
+
 // Only call this with paths observed after a successful apply/check contract.
 function fileEvidence({ status, paths }) {
   assert.ok(Array.isArray(paths));
@@ -76,4 +83,4 @@ function evidenceTable(rows, en, columns, names, verified = new Set(), lifecycle
   return [row(header), row(Array(header.length).fill("---")), ...body].join("\n");
 }
 
-module.exports = { fileEvidence, equalityTitles, equalityPattern, contractEvidence, evidenceTable };
+module.exports = { instructionStatus, fileEvidence, equalityTitles, equalityPattern, contractEvidence, evidenceTable };

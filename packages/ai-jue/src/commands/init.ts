@@ -42,6 +42,7 @@ export const builder: CommandBuilder = (yargs) => yargs
   .option("sync-tools", { type: "string", choices: ["git", "github"], conflicts: ["create-private", "sync-repo", "scope", "adapter", "from", "skill"], description: "Prepare missing Git or Git and GitHub CLI with the local package manager" })
   .option("create-private", { type: "string", requiresArg: true, conflicts: "sync-repo", description: "Create and bind a private GitHub OWNER/NAME" })
   .option("sync-repo", { type: "string", requiresArg: true, description: "Bind this device to a personal asset repository" })
+  .option("trust-revision", { type: "string", requiresArg: true, implies: "sync-repo", description: "Enroll Adapters from this exact reviewed repository commit" })
   .option("scope", { description: "Read existing skills from the project or user home", choices: ["project", "user"] as const, type: "string" })
   .option("skill", { type: "string", array: true, requiresArg: true, description: "Select an existing skill (repeatable)" })
   .option("destination", { type: "string", choices: ["project", "user"], implies: "skill", conflicts: ["sync-repo", "create-private"], description: "Save selected skills in the project (default) or personal library" })
@@ -216,8 +217,12 @@ function resolveTemplateOptions(
     const extensions = availablePackages.includes(source.packageName) ? availablePackages : [source.packageName];
     return { extensions, targets };
   }
-  const selections = [...new Set(explicit.length ? explicit : availablePackages)];
-  const extensions = [...new Set(selections.map(adapterPackageName))];
+  // A distribution may make an Adapter available without recommending it for a new project.
+  // Explicit selection and source capture remain independent of this recommendation.
+  const recommended = composition.filter(entry => entry.defaultTarget !== false)
+    .map(entry => entry.packageName).filter(packageName => availablePackages.includes(packageName));
+  const selections = [...new Set(explicit.length ? explicit : recommended)];
+  const extensions = [...new Set((explicit.length ? explicit : availablePackages).map(adapterPackageName))];
   for (const selection of selections) {
     try {
       addTarget(loadAdapterSelection(selection, cwd));
@@ -249,7 +254,9 @@ export async function runInitFlow(options: InitFlowOptions = {}): Promise<void> 
   let source: InitSource | undefined;
   let selection: string | undefined;
   if (declared && options.from?.trim()) {
-    const catalog = loadAdapterCatalog(declared.map(adapterPackageName), cwd);
+    const catalog = loadAdapterCatalog(declared.map(adapterPackageName), cwd, {
+      onConflict: message => logger.warn(message),
+    });
     selection = catalog.resolve(options.from.trim());
     const adapter = selection && catalog.resolveAdapter(selection);
     if (selection && adapter) source = { packageName: adapterPackageName(selection), adapter };
@@ -382,17 +389,20 @@ export const handler = async (argv: Arguments, runtime: { composition?: readonly
   if (argv["sync-repo"] || argv["create-private"]) {
     if ((argv.from && !argv["create-private"]) || argv["dry-run"]) throw new Error("Binding requires an explicit repository and targets.");
     const { bind } = await import("../personal-sync");
-    return bind(argv);
+    return bind(argv, runtime.composition);
   }
   if (argv.scope === "user" || argv.skill) {
-    const { capture, skillDirectory, skillNames, targetName } = await import("../personal-sync/skills");
-    const target = targetName(String(argv.from ?? ""));
+    const { capture, selectedPersonalSyncSource, skillNames } = await import("../personal-sync/skills");
     const names = Array.isArray(argv.skill) ? argv.skill.map(String) : [];
     if (!names.length) {
       if (!argv["dry-run"]) throw new Error("Preview with --dry-run and select --skill NAME.");
-      process.stdout.write(JSON.stringify(skillNames(os.homedir(), skillDirectory(target, process.cwd(), "user", runtime.composition))) + "\n");
+      const { directory } = selectedPersonalSyncSource(
+        String(argv.from ?? ""), process.cwd(), "user", runtime.composition,
+      );
+      process.stdout.write(JSON.stringify(skillNames(os.homedir(), directory)) + "\n");
       return;
     }
+    const target = String(argv.from ?? "");
     const scope = argv.scope === "user" ? "user" : "project";
     const source = scope === "user" ? os.homedir() : workspaceRoot();
     const destination = argv.destination === "user" ? os.homedir() : workspaceRoot();

@@ -4,11 +4,12 @@ import { spawnSync } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import claudeExtension from "ai-jue-adapter-claude";
 import codexExtension from "ai-jue-adapter-codex";
+import grokExtension from "ai-jue-adapter-grok";
 import hermesExtension from "ai-jue-adapter-hermes";
 import openclawExtension from "ai-jue-adapter-openclaw";
 import antigravityExtension from "ai-jue-adapter-antigravity";
 import workbuddyExtension from "ai-jue-adapter-workbuddy";
-import { loadAdapterCatalog, resolveAdapterAlias } from "../src/adapter-discovery";
+import { AdapterCatalog, loadAdapterCatalog, resolveAdapterAlias } from "../src/adapter-discovery";
 import { BUILTIN_ADAPTER_BOOTSTRAP } from "../src/builtin-adapter-bootstrap";
 import { handler, getTrustedExtensions, isExtensionTrusted, filterTrustedAdapters } from "../src/commands/apply";
 import { runExtensionDiagnostics } from "../src/commands/inspect";
@@ -37,6 +38,7 @@ function writeAdapterPackage(
     configKey?: string;
     secondAdapter?: boolean;
     secondAdapterId?: string;
+    commands?: "supported" | "unsupported";
   } = {},
 ): string {
   const name = options.name ?? "ai-jue-adapter-thirdparty";
@@ -53,7 +55,7 @@ function writeAdapterPackage(
   );
   const capabilities = {
     rules: "supported",
-    commands: "supported",
+    commands: options.commands ?? "supported",
     skills: "supported",
     agents: "supported",
     hooks: "supported",
@@ -110,6 +112,26 @@ describe("Adapter metadata discovery", () => {
     expect(config.extensions).toEqual([name]);
     expect(config.targets).toEqual({ neutral: { artifact: "project" } });
     expect(fs.readFileSync(path.join(root, "AGENTS.md"), "utf8")).toContain("Neutral instructions");
+  });
+
+  it("keeps an available partial Adapter out of default targets but allows explicit selection", async () => {
+    await initI18n("en");
+    const root = tempRoot("jue-init-default-targets-");
+    const full = writeAdapterPackage(root, { name: "full-provider", id: "full" });
+    const partial = writeAdapterPackage(root, { name: "partial-provider", id: "partial", commands: "unsupported" });
+    const entry = (name: string, id: string, defaultTarget: boolean) => ({
+      packageName: name, autoInstall: false, defaultTarget, inventoryId: id,
+      aliases: [], discovery: [], inventoryDiscovery: [], skillRoots: [],
+    });
+    const composition = [entry(full, "full", true), entry(partial, "partial", false)];
+    await runInitFlow({ cwd: root, yes: true, ensurePresetInstalled: false, composition });
+    const config = await loadConfig(root);
+    expect(config.extensions).toEqual([full, partial]);
+    expect(config.targets).toEqual({ full: { artifact: "project" } });
+    const explicitRoot = tempRoot("jue-init-explicit-target-");
+    writeAdapterPackage(explicitRoot, { name: partial, id: "partial", commands: "unsupported" });
+    await runInitFlow({ cwd: explicitRoot, yes: true, ensurePresetInstalled: false, composition, adapters: [partial] });
+    expect((await loadConfig(explicitRoot)).targets).toEqual({ partial: { artifact: "project" } });
   });
 
   it("does not fall back to default providers for an empty init composition", async () => {
@@ -282,12 +304,180 @@ describe("Adapter metadata discovery", () => {
     },
   );
 
+  it("binds a re-exported Adapter object to the winning package, never the shadowed package", () => {
+    const shared = codexExtension.adapters[0];
+    const first = { packageName: "provider-a", packageDir: "/a", selectors: ["provider-a"], adapters: [shared] };
+    const second = { packageName: "provider-b", packageDir: "/b", selectors: ["provider-b"], adapters: [shared] };
+    const warn = vi.fn();
+    const catalog = new AdapterCatalog([first, second], warn);
+    expect(catalog.selections()).toEqual(["provider-b"]);
+    expect(catalog.resolve(shared.id)).toBe("provider-b");
+    expect(catalog.canonicalSelection(shared.id)).toBe("provider-b");
+    expect(catalog.resolveAdapter(shared.id)).toBe(shared);
+    expect(catalog.resolveEntry(shared.id)).toBe(second);
+    expect(catalog.resolveEntry(shared.id)?.packageDir).toBe("/b");
+    expect(() => catalog.resolve("provider-a")).toThrow(/shadowed/);
+    expect(() => catalog.resolve("provider-a#" + shared.id)).toThrow(/shadowed/);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects shadowed aliases and same-package duplicate IDs without fallback", () => {
+    const root = tempRoot("jue-adapter-shadowed-alias-");
+    const first = writeAdapterPackage(root, { name: "first-provider", id: "codex", aliases: ["loser-only"] });
+    const second = writeAdapterPackage(root, { name: "second-provider", id: "CODEX", aliases: ["winner-only"] });
+    const warn = vi.fn();
+    const catalog = loadAdapterCatalog([first, second], root, { onConflict: warn });
+    expect(catalog.resolve("codex")).toBe(second);
+    expect(catalog.resolve("winner-only")).toBe(second);
+    expect(() => catalog.resolve("loser-only")).toThrow(/shadowed/);
+    expect(() => catalog.resolve(first)).toThrow(/shadowed/);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const duplicate = writeAdapterPackage(root, { name: "duplicate-provider", id: "same", secondAdapter: true, secondAdapterId: "SAME" });
+    expect(() => loadAdapterCatalog([duplicate], root, { onConflict: warn })).toThrow(/Duplicate Adapter ID/);
+  });
+
+  it("reports ordered Adapter conflicts on actual CLI stderr, not stdout", () => {
+    const root = tempRoot("jue-adapter-collision-cli-");
+    const first = writeAdapterPackage(root, { name: "first-provider", id: "codex", instructions: "first provider instructions" });
+    const second = writeAdapterPackage(root, { name: "second-provider", id: "codex", instructions: "second provider instructions" });
+    fs.writeFileSync(path.join(root, "jue.config.js"),
+      "module.exports = " + JSON.stringify({ extensions: [first, second, "ai-jue-adapter-claude"] }));
+    const cli = path.resolve(__dirname, "..", "dist", "cli.js");
+    const home = path.join(root, "isolated-home");
+    fs.mkdirSync(home);
+    const run = (from: string) => spawnSync(process.execPath, [cli, "apply", "--from", from, "--adapter", "claude", "--scope", "project"], {
+      cwd: root, encoding: "utf8", timeout: 15000,
+      env: { ...process.env, HOME: home, USERPROFILE: home, AI_JUE_LANG: "en" },
+    });
+    const result = run("codex");
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).toMatch(/adapter conflict:.*codex.*second-provider.*first-provider/i);
+    expect(result.stdout).not.toMatch(/adapter conflict/i);
+    const target = path.join(root, "CLAUDE.md");
+    const original = fs.readFileSync(target, "utf8");
+    expect(original).toContain("second provider instructions");
+    const denied = run(first);
+    expect(denied.error).toBeUndefined();
+    expect(denied.status).not.toBe(0);
+    expect(denied.stderr).toMatch(/shadowed/);
+    expect(fs.readFileSync(target, "utf8")).toBe(original);
+  });
+
+  it("keeps selected-skill preview read-only and rejects the shadowed provider in the built CLI", () => {
+    const root = tempRoot("jue-selected-skill-collision-");
+    const first = writeAdapterPackage(root, { name: "first-provider", id: claudeExtension.adapters[0].id, aliases: ["loser-only"] });
+    // Use a valid third-party wrapper around the public Adapter, not a metadata-only stub.
+    fs.writeFileSync(path.join(root, "node_modules", first, "index.js"),
+      'const adapter = require(' + JSON.stringify(path.resolve(__dirname, "..", "..", "ai-jue-adapter-claude", "dist", "index.js")) +
+      ').default.adapters[0]; ' +
+      'module.exports.default = { adapters: [{ ...adapter, metadata: { ...adapter.metadata, aliases: ["loser-only"] } }] };');
+    const home = path.join(root, "isolated-home");
+    const source = path.join(root, ".agents", "skills", "review", "SKILL.md");
+    const target = path.join(root, ".claude", "skills", "review", "SKILL.md");
+    const original = "---\nname: review\ndescription: Review fixture\n---\nReview marker.\n";
+    fs.mkdirSync(home);
+    fs.mkdirSync(path.dirname(source), { recursive: true });
+    fs.writeFileSync(source, original);
+    fs.writeFileSync(path.join(root, "jue.config.js"),
+      "module.exports = " + JSON.stringify({ extensions: [first, "ai-jue-adapter-claude"] }));
+    const cli = path.resolve(__dirname, "..", "dist", "cli.js");
+    const run = (adapter: string, extra: string[] = []) => spawnSync(process.execPath,
+      [cli, "apply", "--skill", "review", "--adapter", adapter, "--scope", "project", ...extra], {
+        cwd: root, encoding: "utf8", timeout: 15000,
+        env: { ...process.env, HOME: home, USERPROFILE: home, AI_JUE_LANG: "en" },
+      });
+    const preview = run("claude", ["--dry-run"]);
+    expect(preview.error).toBeUndefined();
+    expect(preview.status, preview.stderr).toBe(0);
+    expect(preview.stderr).toMatch(/adapter conflict:.*claude.*ai-jue-adapter-claude.*first-provider/i);
+    expect(preview.stdout).not.toMatch(/adapter conflict/i);
+    expect(fs.existsSync(target)).toBe(false);
+    expect(fs.readFileSync(source, "utf8")).toBe(original);
+    const applied = run("claude");
+    expect(applied.error).toBeUndefined();
+    expect(applied.status, applied.stderr).toBe(0);
+    const before = fs.readFileSync(target, "utf8");
+    expect(before).toContain("Review marker.");
+    for (const selection of [first, "loser-only"]) {
+      const denied = run(selection);
+      expect(denied.error).toBeUndefined();
+      expect(denied.status).not.toBe(0);
+      expect(denied.stderr).toMatch(/shadowed/);
+      expect(fs.readFileSync(target, "utf8")).toBe(before);
+      expect(fs.readFileSync(source, "utf8")).toBe(original);
+    }
+    // Reverse the declared order: a third-party provider must be able to shadow the official one.
+    fs.writeFileSync(path.join(root, "jue.config.js"),
+      "module.exports = " + JSON.stringify({ extensions: ["ai-jue-adapter-claude", first] }));
+    const reverse = run(claudeExtension.adapters[0].id, ["--dry-run"]);
+    expect(reverse.error).toBeUndefined();
+    expect(reverse.status, reverse.stderr).toBe(0);
+    expect(reverse.stderr).toMatch(/adapter conflict:.*claude.*first-provider.*ai-jue-adapter-claude/i);
+    const deniedOfficial = run("ai-jue-adapter-claude");
+    expect(deniedOfficial.error).toBeUndefined();
+    expect(deniedOfficial.status).not.toBe(0);
+    expect(deniedOfficial.stderr).toMatch(/shadowed/);
+    expect(fs.readFileSync(target, "utf8")).toBe(before);
+    expect(fs.readFileSync(source, "utf8")).toBe(original);
+  });
+
+  it("rejects ambiguous aliases across different IDs even in an ordered composition", () => {
+    const root = tempRoot("jue-adapter-alias-ambiguity-");
+    const first = writeAdapterPackage(root, { name: "first-provider", id: "first", aliases: ["shared"] });
+    const second = writeAdapterPackage(root, { name: "second-provider", id: "second", aliases: ["shared"] });
+    const warn = vi.fn();
+    const catalog = loadAdapterCatalog([first, second], root, { onConflict: warn });
+    expect(() => catalog.resolve("shared")).toThrow(/ambiguous/);
+    expect(catalog.resolve("first")).toBe(first);
+    expect(catalog.resolve("second")).toBe(second);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("rejects duplicate IDs even when package load failures would be skipped", () => {
     const root = tempRoot("jue-adapter-conflict-");
     const first = writeAdapterPackage(root, { name: "first-provider", id: "codex" });
     const second = writeAdapterPackage(root, { name: "second-provider", id: "codex" });
     expect(() => loadAdapterCatalog([first, second], root, { onError: vi.fn() }))
       .toThrow(/codex.*first-provider.*second-provider/);
+  });
+
+  it.each([
+    { providers: ["first-provider", "second-provider"], winner: "second-provider" },
+    { providers: ["second-provider", "first-provider"], winner: "first-provider" },
+    { providers: ["first-provider"], winner: "first-provider" },
+  ])("uses ordered explicit source composition and reports both origins only on conflict: $providers", async ({ providers, winner }) => {
+    await initI18n("en");
+    const root = tempRoot("jue-adapter-ordered-collision-");
+    for (const name of providers) {
+      writeAdapterPackage(root, { name, id: "codex", instructions: "Instructions from " + name });
+    }
+    fs.writeFileSync(path.join(root, "jue.config.js"),
+      "module.exports = " + JSON.stringify({ extensions: [...providers, "ai-jue-adapter-claude"] }));
+    const stderr = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const stdout = vi.spyOn(console, "log").mockImplementation(() => {});
+    const originalCwd = process.cwd();
+    process.chdir(root);
+    try {
+      await handler({ from: "codex", adapter: ["claude"] } as any, {
+        spawnSync: () => { throw new Error("Unexpected Adapter installation"); },
+      });
+      expect(process.exitCode).toBe(0);
+      expect(fs.readFileSync(path.join(root, "CLAUDE.md"), "utf8")).toContain("Instructions from " + winner);
+      const warnings = stderr.mock.calls.map(args => args.join(" "));
+      const messages = warnings.filter(message => /adapter conflict/i.test(message));
+      if (providers.length === 2) {
+        expect(messages.length).toBeGreaterThan(0);
+        expect(messages.join(" ")).toContain("codex");
+        expect(messages.join(" ")).toContain(providers[0]);
+        expect(messages.join(" ")).toContain(providers[1]);
+      } else {
+        expect(messages).toEqual([]);
+      }
+      expect(stdout.mock.calls.map(args => args.join(" ")).join("\n")).not.toMatch(/adapter conflict/i);
+    } finally {
+      process.chdir(originalCwd);
+    }
   });
 
   it.each([
@@ -443,6 +633,13 @@ describe("Adapter metadata discovery", () => {
     expect(generate().status).not.toBe(0);
     expect(fs.readFileSync(output, "utf8").match(/"autoInstall": true/g)).toHaveLength(2);
 
+    fs.writeFileSync(manifest, JSON.stringify({ adapterPackages: [replacement], defaultTargetPackages: [] }));
+    expect(generate().status).toBe(0);
+    expect(fs.readFileSync(output, "utf8").match(/"defaultTarget": false/g)).toHaveLength(2);
+    fs.writeFileSync(manifest, JSON.stringify({ adapterPackages: [replacement], defaultTargetPackages: ["unlisted-provider"] }));
+    expect(generate().status).not.toBe(0);
+    expect(fs.readFileSync(output, "utf8").match(/"defaultTarget": false/g)).toHaveLength(2);
+
     fs.writeFileSync(manifest, JSON.stringify({ adapterPackages: [] }));
     expect(generate().status).toBe(0);
     expect(fs.readFileSync(output, "utf8")).toContain("[];");
@@ -456,6 +653,7 @@ describe("Adapter metadata discovery", () => {
     const extensions = [
       ["ai-jue-adapter-claude", claudeExtension],
       ["ai-jue-adapter-codex", codexExtension],
+      ["ai-jue-adapter-grok", grokExtension],
       ["ai-jue-adapter-hermes", hermesExtension],
       ["ai-jue-adapter-openclaw", openclawExtension],
       ["ai-jue-adapter-antigravity", antigravityExtension],
@@ -466,11 +664,13 @@ describe("Adapter metadata discovery", () => {
       extension.adapters.map((adapter) => ({
         packageName,
         autoInstall: manifest.autoInstallPackages.includes(packageName),
+        defaultTarget: (manifest.defaultTargetPackages ?? manifest.adapterPackages).includes(packageName),
         inventoryId: adapter.metadata?.configKey ?? adapter.id,
         aliases: [...new Set([adapter.id, adapter.metadata?.configKey, ...(adapter.metadata?.aliases ?? [])].filter(Boolean))],
         discovery: adapter.metadata?.discovery ?? [],
         inventoryDiscovery: adapter.metadata?.inventoryDiscovery ?? adapter.metadata?.discovery ?? [],
         skillRoots: adapter.metadata?.skillRoots ? [adapter.metadata.skillRoots] : [],
+        ...(adapter.metadata?.inventorySkillRoots?.length ? { inventorySkillRoots: adapter.metadata.inventorySkillRoots } : {}),
       })),
     );
     expect(BUILTIN_ADAPTER_BOOTSTRAP).toEqual(expected);

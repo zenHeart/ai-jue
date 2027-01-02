@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { fileEvidence, evidenceTable } = require("./matrix-evidence");
+const { fileEvidence, instructionStatus, evidenceTable } = require("./matrix-evidence");
 
 test("requires observed output for supported capabilities and instructions", () => {
   assert.throws(() => fileEvidence({ status: "supported", paths: [] }));
@@ -28,4 +28,14 @@ test("renders file observations separately from untested operations in both loca
   assert.match(en, /\| neutral \| project \| Unverified \| Observed: Instructions<br>Omitted: Commands<br>Not applicable: Rules \| Unverified \| Unverified \| Unverified \| Unverified \|/);
   assert.match(zh, /\| neutral \| project \| 未验证 \| 已观察: 指令<br>省略: 命令<br>不适用: 规则 \| 未验证 \| 未验证 \| 未验证 \| 未验证 \|/);
   assert.throws(() => evidenceTable(rows, true, ["context"], {}));
+});
+
+test("instruction projection is strict by default and explicit non-support requires no output", () => {
+  assert.equal(instructionStatus({}), "context");
+  assert.equal(instructionStatus({ writesProjectInstructions: true }), "context");
+  assert.equal(instructionStatus({ writesProjectInstructions: false }), "unsupported");
+  assert.throws(() => instructionStatus({ writesProjectInstructions: "false" }));
+  assert.throws(() => fileEvidence({ status: instructionStatus({}), paths: [] }));
+  assert.throws(() => fileEvidence({ status: instructionStatus({ writesProjectInstructions: false }), paths: ["unexpected.md"] }));
+  assert.equal(fileEvidence({ status: instructionStatus({ writesProjectInstructions: false }), paths: [] }), "notApplicable");
 });

@@ -3,8 +3,10 @@ import path from "path";
 import * as glob from "glob";
 import { hasNativeMarker } from "./discovery";
 import type { Adapter } from "ai-jue-core";
+import type { lockedPackages } from "./frozen";
 import {
   assertExtensionPackageCompatible,
+  assertFrozenExtension,
   loadExtensionGuarded,
   resolveExtensionPackage,
 } from "./extension-loader";
@@ -24,7 +26,10 @@ export interface AdapterCatalogEntry {
 }
 
 export interface AdapterCatalogLoadOptions {
+  checkPackage?: ReturnType<typeof lockedPackages>;
   onError?: (packageName: string, error: unknown) => void;
+  /** Only an explicitly ordered composition may opt into last-wins diagnostics. */
+  onConflict?: (message: string) => void;
 }
 
 function selectionFor(packageName: string, adapter: Adapter, adapterCount: number): string {
@@ -65,16 +70,37 @@ function adapterMatches(adapter: Adapter, packageName: string, token: string): b
 }
 
 export class AdapterCatalog {
-  constructor(readonly entries: AdapterCatalogEntry[]) {
-    // Conflicts involve two loaded packages, so a per-package error handler cannot skip them.
-    const owners = new Map<string, string>();
-    for (const { packageName, adapters } of entries) {
-      for (const { id } of adapters) {
+  private readonly owners = new Map<string, AdapterCatalogEntry>();
+
+  constructor(readonly entries: AdapterCatalogEntry[], onConflict?: (message: string) => void) {
+    // A package's own duplicate IDs are malformed registrations, even in an ordered composition.
+    for (const entry of entries) {
+      const { packageName, adapters } = entry;
+      const registered = new Set<string>();
+      for (const adapter of adapters) {
+        const { id } = adapter;
         const key = id.toLowerCase();
-        const owner = owners.get(key);
-        if (owner) throw new Error(`Duplicate Adapter ID "${id}" in "${owner}" and "${packageName}"`);
-        owners.set(key, packageName);
+        if (registered.has(key)) throw new Error(`Duplicate Adapter ID "${id}" in "${packageName}"`);
+        registered.add(key);
+        const owner = this.owners.get(key);
+        if (owner) {
+          if (!onConflict || owner.packageName === packageName) {
+            throw new Error(`Duplicate Adapter ID "${id}" in "${owner.packageName}" and "${packageName}"`);
+          }
+          onConflict(`adapter conflict: "${id}" from "${packageName}" overrides "${owner.packageName}"`);
+        }
+        this.owners.set(key, entry);
       }
+    }
+  }
+
+  private isActive(entry: AdapterCatalogEntry, adapter: Adapter): boolean {
+    return this.owners.get(adapter.id.toLowerCase()) === entry;
+  }
+
+  private assertActive(entry: AdapterCatalogEntry, adapter: Adapter, selection: string): void {
+    if (!this.isActive(entry, adapter)) {
+      throw new Error(`Adapter selection "${selection}" is shadowed by explicit composition`);
     }
   }
 
@@ -84,7 +110,7 @@ export class AdapterCatalog {
 
   selections(): string[] {
     return this.entries.flatMap((entry) =>
-      entry.adapters.map((adapter) =>
+      entry.adapters.filter(adapter => this.isActive(entry, adapter)).map((adapter) =>
         selectionFor(preferredSelector(entry), adapter, entry.adapters.length),
       ),
     );
@@ -100,7 +126,10 @@ export class AdapterCatalog {
     if (exactEntry) {
       const selector = preferredSelector(exactEntry);
       if (!adapterId) {
-        if (exactEntry.adapters.length === 1) return selector;
+        if (exactEntry.adapters.length === 1) {
+          this.assertActive(exactEntry, exactEntry.adapters[0], trimmed);
+          return selector;
+        }
         if (exactEntry.adapters.length === 0) return undefined;
         throw new Error(
           `Extension "${packageName}" contains multiple Adapters; select one with package#adapterId`,
@@ -109,20 +138,23 @@ export class AdapterCatalog {
       const adapter = exactEntry.adapters.find((candidate) =>
         adapterIdentityMatches(candidate, adapterId),
       );
-      return adapter ? selectionFor(selector, adapter, exactEntry.adapters.length) : undefined;
+      if (!adapter) return undefined;
+      this.assertActive(exactEntry, adapter, trimmed);
+      return selectionFor(selector, adapter, exactEntry.adapters.length);
     }
 
     if (adapterId) return undefined;
-    const matches = this.entries.flatMap((entry) =>
+    const candidates = this.entries.flatMap((entry) =>
       entry.adapters
         .filter((adapter) =>
           adapterMatches(adapter, entry.packageName, trimmed) ||
           entry.selectors.some((selector) => selector.toLowerCase() === trimmed.toLowerCase()),
         )
-        .map((adapter) =>
-          selectionFor(preferredSelector(entry), adapter, entry.adapters.length),
-        ),
+        .map(adapter => ({ entry, adapter })),
     );
+    const matches = candidates.filter(({ entry, adapter }) => this.isActive(entry, adapter))
+      .map(({ entry, adapter }) => selectionFor(preferredSelector(entry), adapter, entry.adapters.length));
+    if (matches.length === 0 && candidates.length) this.assertActive(candidates[0].entry, candidates[0].adapter, trimmed);
     if (matches.length > 1) {
       throw new Error(`Adapter selection "${trimmed}" is ambiguous: ${matches.join(", ")}`);
     }
@@ -140,17 +172,23 @@ export class AdapterCatalog {
     return entry.adapters.find((adapter) => adapter.id === adapterId);
   }
 
+  /** Ownership follows the selected package, not the identity of a re-exported object. */
+  resolveEntry(selection: string): AdapterCatalogEntry | undefined {
+    const adapter = this.resolveAdapter(selection);
+    return adapter ? this.owners.get(adapter.id.toLowerCase()) : undefined;
+  }
+
   canonicalSelection(selection: string): string | undefined {
     const adapter = this.resolveAdapter(selection);
     if (!adapter) return undefined;
-    const entry = this.entries.find((candidate) => candidate.adapters.includes(adapter));
+    const entry = this.owners.get(adapter.id.toLowerCase());
     return entry ? selectionFor(entry.packageName, adapter, entry.adapters.length) : undefined;
   }
 
   detect(cwd: string): string[] {
     return this.entries.flatMap((entry) =>
       entry.adapters
-        .filter((adapter) => hasNativeMarker(cwd, adapter.metadata?.discovery ?? []))
+        .filter((adapter) => this.isActive(entry, adapter) && hasNativeMarker(cwd, adapter.metadata?.discovery ?? []))
         .map((adapter) =>
           selectionFor(preferredSelector(entry), adapter, entry.adapters.length),
         ),
@@ -177,9 +215,10 @@ export function loadAdapterCatalog(
     try {
       resolved = resolveExtensionPackage(packageName, baseDir);
       assertExtensionPackageCompatible(resolved);
+      if (options.checkPackage) assertFrozenExtension(packageName, baseDir, resolved, options.checkPackage);
       directory = fs.realpathSync(resolved.packageDir);
     } catch (error) {
-      if (!options.onError) throw error;
+      if (options.checkPackage || !options.onError) throw error;
       options.onError(packageName, error);
       continue;
     }
@@ -203,11 +242,11 @@ export function loadAdapterCatalog(
         adapters: definition.adapters,
       });
     } catch (error) {
-      if (!options.onError) throw error;
+      if (options.checkPackage || !options.onError) throw error;
       for (const selector of selectors) options.onError(selector, error);
     }
   }
-  return new AdapterCatalog(entries);
+  return new AdapterCatalog(entries, options.onConflict);
 }
 
 export async function findAdapterPackageNames(cwd: string = process.cwd()): Promise<string[]> {

@@ -17,6 +17,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | project | `CLAUDE.md` | 支持<br>`.claude/rules/evidence.md` | 支持<br>`.claude/commands/handoff.md` | 支持<br>`.claude/skills/review/references/team.md` | 支持<br>`.claude/agents/verifier.md` | 支持<br>`.claude/settings.json` | 支持<br>`.mcp.json` |
 | Codex | project | `AGENTS.md` | 降级<br>`AGENTS.md` | 降级<br>`.agents/skills/jue-command-handoff/SKILL.md` | 支持<br>`.agents/skills/review/references/team.md` | 支持<br>`.codex/agents/verifier.toml` | 支持<br>`.codex/hooks.json` | 降级<br>省略 |
+| grok | project | 不支持 | 不支持 | 不支持 | 支持<br>`.agents/skills/review/references/team.md` | 不支持 | 不支持 | 不支持 |
 | Hermes | workspace | `MEMORY.md` | 不支持 | 降级<br>省略 | 支持<br>`skills/general/review/references/team.md` | 降级<br>省略 | 不支持 | 支持<br>`config.yaml` |
 | OpenClaw | workspace | `AGENTS.md` | 降级<br>省略 | 降级<br>省略 | 支持<br>`skills/review/references/team.md` | 降级<br>省略 | 支持<br>`hooks/SessionStart/handler.js` | 降级<br>省略 |
 | Antigravity / Agy | project | `AGENTS.md` | 支持<br>`.agents/rules/evidence.md` | 降级<br>`.agents/skills/handoff/SKILL.md` | 支持<br>`.agents/skills/review/references/team.md` | 支持<br>`.agents/agents/verifier.md` | 支持<br>`.agents/hooks.json` | 支持<br>`.agents/mcp_config.json` |
@@ -32,6 +33,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | project | 样本已验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook, MCP | 样本已验证 | 样本已验证 | 样本已验证 | 未验证 |
 | Codex | project | 样本已验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook<br>省略: MCP | 样本已验证 | 未验证 | 未验证 | 未验证 |
+| grok | project | 样本已验证 | 已观察: 技能<br>不适用: 指令, 规则, 命令, 子 Agent, Hook, MCP | 样本已验证 | 未验证 | 未验证 | 未验证 |
 | Hermes | workspace | 样本已验证 | 已观察: 指令, 技能, MCP<br>省略: 命令, 子 Agent<br>不适用: 规则, Hook | 样本已验证 | 未验证 | 未验证 | 未验证 |
 | OpenClaw | workspace | 样本已验证 | 已观察: 指令, 技能, Hook<br>省略: 规则, 命令, 子 Agent, MCP | 样本已验证 | 未验证 | 未验证 | 未验证 |
 | Antigravity / Agy | project | 样本已验证 | 已观察: 指令, 规则, 命令, 技能, 子 Agent, Hook, MCP | 样本已验证 | 未验证 | 未验证 | 未验证 |

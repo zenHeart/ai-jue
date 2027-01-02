@@ -66,10 +66,17 @@ merge functions. A Capability-only Extension may use an empty `adapters` array.
 An Extension with neither Adapters nor Capabilities fails validation.
 `adapter.id` is process-wide unique. Conflicts fail.
 
-To replace an implementation, keep just one provider of that ID in `extensions`.
-For project configuration, `jue apply --adapter <id>` matches the declared Adapters
-before trying conventional package names. Duplicate IDs or an explicitly selected
-package outside the allowlist stop the whole batch before any target files change.
+To replace an implementation, keep just one provider of that ID in `extensions`,
+or explicitly order the providers there: the later provider wins and the Host
+reports both origins. For project configuration, `jue apply --adapter <id>`
+matches the selected Adapters before trying conventional package names. An
+explicit selection of a shadowed provider or a package outside the allowlist
+fails before target writes; ambiguous aliases and duplicate IDs within one
+package are errors. The packed consumer smoke installs the official Codex package
+alongside a third-party provider of the same ID, verifies the selected
+provider's distinctive Artifact, reverses the explicit order, and checks
+shadowed selections and an empty allowlist. It also verifies the replacement
+after removing the official package from the disposable installation.
 
 For `jue apply --from <source> --adapter <target>`, list both packages in `extensions` when you use an allowlist. Select the source by ID, alias or `package#adapterId`. Jue resolves packages relative to the configuration and reads native files from the workspace. It validates namespaced values from `read()` against the registered schemas before passing them to the target. An undeclared source, an unknown capability or an invalid value stops the conversion before writing.
 
@@ -227,3 +234,22 @@ carry redacted `evidence`.
 
 Errors include stable `code`, stage, Adapter ID, actionable `remediation`, and
 redacted details. Extensions never swallow errors or only log them.
+
+Every Extension package, including a local directory, must declare a nonempty package name and a valid concrete semantic version. Missing or malformed identity is rejected before any selected Extension entry executes; directory names and placeholder versions are not registration identities.
+
+An Extension entry must be a real file inside its declared package. Reject entries outside the package root (including symbolic links) and directory entries before executing any selected Extension entry. This check is not dependency-graph isolation or installed archive integrity verification.
+
+A bare npm package name resolves through Node’s installed-package search order, never an implicit same-named project directory. The resolved manifest name must match the selected npm name. Use an explicit relative path (for example ./vendor/extension) or an absolute path for a local directory. Reject a mismatched identity before executing an entry.
+
+For a reproducible external consumer check, build the CLI and Core, then run
+`node scripts/smoke-packed-extension.js` from the repository root. This opt-in
+smoke test installs fresh Host and Extension archives in an isolated project
+using the public npm registry for dependencies. Verify both native-file
+conversion directions, committed package-lock replay via `npm ci --offline`,
+and rejection of a mismatched installed Extension version without changing
+the target. This is file-level evidence, not real Agent confirmation or
+verification of arbitrary installed package bytes.
+
+### Conversion version selection
+
+Contributed conversions match the selected Adapter's actual package name, exact package version, Adapter ID, scope and Artifact. Independent implementations may support different Adapter package versions for the same Capability; an unknown version must not imply compatibility. The Capability registration version must match exactly. Once bound, the selected identity and read/write handler references remain fixed for the run even if the original declaration is modified. This does not freeze internal handler state or establish target Agent version detection.

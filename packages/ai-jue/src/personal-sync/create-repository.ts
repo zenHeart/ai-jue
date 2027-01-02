@@ -6,17 +6,37 @@ import {
   packageManagerExecutable,
   packageManagerSpawnOptions,
 } from "../package-manager";
-import { resolvePackageEntry } from "../package-resolver";
+import { readPackageManifest } from "../package-resolver";
 import { ASSET_DIR, CONFIG_FILE } from "../paths";
 import { git, stagePublication } from "./git";
-import { capture, type Target } from "./skills";
+import { capture, selectedPersonalSyncSource, type Target } from "./skills";
+import { personalRepositoryConfig } from "./repository-config";
+import type { BuiltinAdapterBootstrap } from "../builtin-adapter-bootstrap";
+
+/** Prepare manifest data before any repository creation. */
+export function preparePersonalRepositoryConfig(
+  targets: readonly string[],
+  baseDir: string,
+  composition?: readonly BuiltinAdapterBootstrap[],
+) {
+  return personalRepositoryConfig(targets.map(target => {
+    const { selection, packageName, packageDir } = selectedPersonalSyncSource(target, baseDir, "user", composition);
+    // Read the manifest of the selected installation, never resolve the alias again.
+    const manifest = readPackageManifest(path.join(packageDir, "package.json"));
+    if (manifest.name !== packageName || typeof manifest.version !== "string" || !manifest.version)
+      throw new Error("Missing selected Extension identity: " + packageName);
+    return { selection, packageName, version: manifest.version };
+  }));
+}
 
 /** Build and validate the initial asset commit locally before asking GitHub to create the private repository. */
 export async function createRepository(
   slug: string,
   targets: Target[],
-  from: Target | undefined,
+  from: string | undefined,
   names: string[],
+  adapterRoot = __dirname,
+  composition?: readonly BuiltinAdapterBootstrap[],
 ): Promise<string> {
   if (!/^[a-zA-Z0-9][\w-]*\/[a-zA-Z0-9][\w.-]*$/.test(slug))
     throw new Error("Expected GitHub OWNER/NAME.");
@@ -30,31 +50,16 @@ export async function createRepository(
       JSON.stringify(value, null, 2) + "\n",
     );
   try {
-    const dependencies: Record<string, string> = {};
-    for (const target of targets) {
-      const name = "ai-jue-adapter-" + target;
-      dependencies[name] = String(
-        resolvePackageEntry(name, [__dirname]).manifest.version,
-      );
-    }
+    const { dependencies, config } = preparePersonalRepositoryConfig(targets, adapterRoot, composition);
     write("package.json", {
       name: "personal-ai-assets",
       version: "1.0.0",
       private: true,
       dependencies,
     });
-    const config = {
-      extensions: targets.map((target) => "ai-jue-adapter-" + target),
-      targets: Object.fromEntries(
-        targets.map((target) => [
-          target,
-          { artifact: "project", scope: "user" },
-        ]),
-      ),
-    };
     fs.writeFileSync(path.join(root, CONFIG_FILE), "module.exports = " + JSON.stringify(config, null, 2) + ";\n");
     fs.writeFileSync(path.join(root, ".gitignore"), "node_modules/\n/.ai-jue/\n");
-    if (from) await capture(os.homedir(), from, names, root, false);
+    if (from) await capture(os.homedir(), from, names, root, false, adapterRoot, "user", composition);
     const install = spawnSync(
       packageManagerExecutable("npm"),
       [

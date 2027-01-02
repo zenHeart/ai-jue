@@ -18,6 +18,7 @@ Each cell pairs the Adapter declaration with the file containing that part of th
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | project | `CLAUDE.md` | Supported<br>`.claude/rules/evidence.md` | Supported<br>`.claude/commands/handoff.md` | Supported<br>`.claude/skills/review/references/team.md` | Supported<br>`.claude/agents/verifier.md` | Supported<br>`.claude/settings.json` | Supported<br>`.mcp.json` |
 | Codex | project | `AGENTS.md` | Degraded<br>`AGENTS.md` | Degraded<br>`.agents/skills/jue-command-handoff/SKILL.md` | Supported<br>`.agents/skills/review/references/team.md` | Supported<br>`.codex/agents/verifier.toml` | Supported<br>`.codex/hooks.json` | Degraded<br>omitted |
+| grok | project | Unsupported | Unsupported | Unsupported | Supported<br>`.agents/skills/review/references/team.md` | Unsupported | Unsupported | Unsupported |
 | Hermes | workspace | `MEMORY.md` | Unsupported | Degraded<br>omitted | Supported<br>`skills/general/review/references/team.md` | Degraded<br>omitted | Unsupported | Supported<br>`config.yaml` |
 | OpenClaw | workspace | `AGENTS.md` | Degraded<br>omitted | Degraded<br>omitted | Supported<br>`skills/review/references/team.md` | Degraded<br>omitted | Supported<br>`hooks/SessionStart/handler.js` | Degraded<br>omitted |
 | Antigravity / Agy | project | `AGENTS.md` | Supported<br>`.agents/rules/evidence.md` | Degraded<br>`.agents/skills/handoff/SKILL.md` | Supported<br>`.agents/skills/review/references/team.md` | Supported<br>`.agents/agents/verifier.md` | Supported<br>`.agents/hooks.json` | Supported<br>`.agents/mcp_config.json` |
@@ -33,6 +34,7 @@ Observed write evidence means a matching file after the project apply/check fixt
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Fixture verified | Fixture verified | Fixture verified | Unverified |
 | Codex | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks<br>Omitted: MCP | Fixture verified | Unverified | Unverified | Unverified |
+| grok | project | Fixture verified | Observed: Skills<br>Not applicable: Instructions, Rules, Commands, Agents, Hooks, MCP | Fixture verified | Unverified | Unverified | Unverified |
 | Hermes | workspace | Fixture verified | Observed: Instructions, Skills, MCP<br>Omitted: Commands, Agents<br>Not applicable: Rules, Hooks | Fixture verified | Unverified | Unverified | Unverified |
 | OpenClaw | workspace | Fixture verified | Observed: Instructions, Skills, Hooks<br>Omitted: Rules, Commands, Agents, MCP | Fixture verified | Unverified | Unverified | Unverified |
 | Antigravity / Agy | project | Fixture verified | Observed: Instructions, Rules, Commands, Skills, Agents, Hooks, MCP | Fixture verified | Unverified | Unverified | Unverified |

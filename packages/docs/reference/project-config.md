@@ -22,6 +22,8 @@ module.exports = {
 - `runtimeDir` 指定项目内相对路径，默认 `.ai-jue`。`JUE_HOME` 指定个人绝对路径，默认 `~/.ai-jue`。请选择分离的空目录，排除在 Git 和发布包之外。
 - 原创技能维护在 `.agents/skills/<id>/`。生成副本依靠本机记录识别。已有文件等价时保留原归属。本机修改需先比较。
 
+无显式目标且未选中来源时，`init` 依据发行组合的默认目标列表生成 `targets`，可用 Adapter 仍保留在 `extensions`。默认推荐并不证明任意预设兼容。使用 `--adapter` 显式选择其他目标，不支持的资产仍按原有规则报错。
+
 [Preset](preset-manifest.md) · [Capability](../specs/capability-source.md) · [CLI](cli/workflow.md)
 
 ## 项目中的 Git 排除

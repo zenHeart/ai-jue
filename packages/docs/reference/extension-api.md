@@ -61,9 +61,12 @@ Extension 自身的名称、版本、入口和兼容版本直接取 npm `package
 Capability 的 Extension 可以使用空的 `adapters` 数组；没有 Adapter 和 Capability
 的定义直接失败。`adapter.id` 在进程内必须唯一；冲突直接失败。
 
-替换某个目标的实现时，在 `extensions` 中只保留一个提供该 ID 的包。项目配置执行
-`jue apply --adapter <id>` 时，先从声明的包中匹配 ID，再尝试按约定解析包名。
-若多个包声明相同 ID，或显式选择的目标中有包未获准使用，整批停止，目标文件保持原样。
+替换某个目标的实现时，在 `extensions` 中只保留一个提供该 ID 的包，或显式排列提供方：
+后者胜出，Host 报告双方来源。项目配置执行 `jue apply --adapter <id>` 时，先从选定
+的 Adapter 匹配 ID，再尝试按约定解析包名。显式选择被覆盖或未获准的包时，在目标写入前
+失败；歧义别名与同包重复 ID 直接报错。独立打包消费者冒烟测试同时安装官方 Codex 包与
+提供相同 ID 的第三方包，核对选定提供方的独有 Artifact、反转声明顺序、拒绝被覆盖的
+提供方与显式空授权列表，并验证从隔离安装中移除官方包后替代实现仍可工作。
 
 执行 `jue apply --from <source> --adapter <target>` 时，若设置了 `extensions`，请同时声明来源包和目标包。来源可按 ID、别名或 `package#adapterId` 选择。Jue 从配置目录解析包，从工作区读取原生文件。来源 `read()` 返回的命名空间能力值经已注册的 Schema 校验后交给目标。来源未获准、能力未注册或值无效时，转换在写入前停止。
 
@@ -214,3 +217,19 @@ interface Confirmation {
 
 Extension 抛出的错误必须包含稳定 `code`、阶段、Adapter ID、可执行
 `remediation` 和脱敏 details。禁止吞错或只写日志。
+
+每个 Extension 包（包括本地目录）必须声明非空包名与合法的具体语义版本。身份缺失或格式错误时，在执行任何所选 Extension 入口前拒绝；目录名和占位版本不能作为登记身份。
+
+Extension 的入口必须是该声明包内的真实文件。拒绝越过包根目录的入口（含符号链接）及目录入口；在执行任何所选 Extension 入口前完成此校验。此校验不代表整个依赖图的隔离或安装包完整性验证。
+
+裸 npm 包名只按 Node 的包解析顺序定位已安装的 Extension，不从同名项目目录隐式加载。解析得到的 manifest 包名必须与所选 npm 包名一致；本地目录须使用显式相对路径（例如 ./vendor/extension）或绝对路径。名称不一致在执行入口前拒绝。
+
+可复现的外部消费者验收：先构建 CLI 和 Core，在仓库根目录运行
+`node scripts/smoke-packed-extension.js`。该按需冒烟测试在隔离项目内全新安装
+Host 与 Extension 归档，使用公开 npm Registry 获取依赖。验证两个原生文件转换方向、
+已提交 package-lock 经 `npm ci --offline` 重放，以及实际安装的 Extension 版本
+不匹配时拒绝且目标不变。这是文件级证据，不代表真实 Agent 确认或任意安装包字节完整性验证。
+
+### 转换版本选择
+
+贡献转换仅匹配选定 Adapter 的实际包名、具体包版本、Adapter ID、作用域和 Artifact；同一 Capability 可为不同 Adapter 包版本提供独立实现，未知版本不得推断兼容。Capability registration 版本必须精确一致。绑定后，本轮使用登记时选定的身份和读写处理函数引用；后续更改原始声明不得替换它们。这不冻结扩展函数内部状态，也不代表已经探测目标 Agent 的版本。

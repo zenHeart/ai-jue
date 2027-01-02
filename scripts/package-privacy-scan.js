@@ -106,15 +106,24 @@ function scanPackage(packageDir, packManifest) {
 
 function main() {
   const releaseNotePath = path.join(REPO_ROOT, "release-note.md");
-  const items = parseReleaseItems(fs.readFileSync(releaseNotePath, "utf8"));
-  if (items.length === 0) throw new Error("release-note.md contains no publish items");
+  const releaseItems = parseReleaseItems(fs.readFileSync(releaseNotePath, "utf8"));
+  const candidate = process.argv.includes("--candidate");
+  const mode = candidate ? "Candidate" : "Release";
+  const items = candidate
+    ? [...new Set([...releaseItems.map(item => item.name),
+        ...require("./adapter-bootstrap-composition.json").adapterPackages])].map(name => ({ name }))
+    : releaseItems;
+  if (releaseItems.length === 0) throw new Error("release-note.md contains no publish items");
 
   const packages = loadPackageMap();
   const findings = [];
   for (const item of items) {
     const found = packages.get(item.name);
-    if (!found) throw new Error(`release package not found: ${item.name}`);
-    if (found.manifest.version !== item.version) {
+    if (!found) throw new Error(`${mode.toLowerCase()} package not found: ${item.name}`);
+    if (candidate && (found.manifest.private || !found.manifest.version)) {
+      throw new Error(`invalid candidate package: ${item.name}`);
+    }
+    if (!candidate && found.manifest.version !== item.version) {
       throw new Error(
         `release version mismatch for ${item.name}: note=${item.version}, package=${found.manifest.version}`,
       );
@@ -127,7 +136,7 @@ function main() {
   }
 
   if (findings.length > 0) {
-    process.stderr.write("Release package privacy scan failed:\n");
+    process.stderr.write(`${mode} package privacy scan failed:\n`);
     for (const finding of findings) {
       process.stderr.write(
         `  ${finding.package}/${finding.file}:${finding.line} [${finding.rule}]\n`,
@@ -136,7 +145,7 @@ function main() {
     process.exit(1);
   }
 
-  process.stdout.write(`Release package privacy scan passed (${items.length} packages).\n`);
+  process.stdout.write(`${mode} package privacy scan passed (${items.length} packages).\n`);
 }
 
 if (require.main === module) main();

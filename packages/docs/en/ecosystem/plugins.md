@@ -12,6 +12,7 @@ The middle column lists npm packages used by Jue. The last column shows what eac
 | --- | --- | --- |
 | [Claude Code](../agents/claude-code.md) | `ai-jue-adapter-claude` | `plugin` · `.claude-plugin/plugin.json` |
 | [Codex](../agents/codex.md) | `ai-jue-adapter-codex` | `plugin` · `.codex-plugin/plugin.json` |
+| [Grok Build](../agents/grok.md) | `ai-jue-adapter-grok` | `project` · `.agents/skills` (skills and attachments only; native consumption unverified) |
 | [Antigravity / Agy](../agents/antigravity.md) | `ai-jue-adapter-antigravity` | `plugin` · `plugin.json` |
 | [Hermes](../agents/hermes.md) | `ai-jue-adapter-hermes` | `skill-plugin` · `plugin.yaml` |
 | [OpenClaw](../agents/openclaw.md) | `ai-jue-adapter-openclaw` | `compatible-bundle` |

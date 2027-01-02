@@ -1,0 +1,40 @@
+{
+  "name": "ai-jue-adapter-grok",
+  "version": "3.2.8",
+  "description": "Adapter for Grok Build shared skills.",
+  "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "ai-jue-core": "^3.2.8"
+  },
+  "peerDependencies": {
+    "ai-jue-core": "^3.2.8"
+  },
+  "author": "AI-Jue Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zenHeart/ai-jue.git",
+    "directory": "packages/ai-jue-adapter-grok"
+  },
+  "bugs": {
+    "url": "https://github.com/zenHeart/ai-jue/issues"
+  },
+  "homepage": "https://github.com/zenHeart/ai-jue/tree/main/packages/ai-jue-adapter-grok#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "types": "dist/index.d.ts"
+}

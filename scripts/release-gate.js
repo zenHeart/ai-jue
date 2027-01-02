@@ -26,7 +26,9 @@ function main() {
   run("node", ["scripts/smoke-apply.js"]);
   run("node", ["scripts/smoke-published-guides.js", "--candidate"]);
   run("node", ["scripts/smoke-personal-sync.js", "--scale"]);
+  run("node", ["--test", "scripts/consumer-package-list.test.js", "scripts/package-privacy-scan.test.js"]);
   run("npm", ["run", "privacy-scan:release"]);
+  run("node", ["scripts/package-privacy-scan.js", "--candidate"]);
   run("npm", ["audit", "--audit-level=high", "--omit=dev"]);
 
   assertFile(path.resolve(__dirname, "../release-note.md"), "Missing release-note.md");

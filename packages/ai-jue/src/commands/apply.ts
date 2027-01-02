@@ -186,17 +186,18 @@ function sourceAdapterFor(
   config: MergedConfig,
   baseDir: string,
   composition: readonly BuiltinAdapterBootstrap[],
+  onConflict: (message: string) => void,
 ) {
   const declared = declaredExtensionsOf(config);
   if (!declared) {
     const selection = resolveAdapterAlias(from, baseDir, composition);
     return { selection, ...resolveAdapterProvider(selection, baseDir) };
   }
-  const catalog = loadAdapterCatalog(declared.map(adapterPackageName), baseDir);
+  const catalog = loadAdapterCatalog(declared.map(adapterPackageName), baseDir, { onConflict });
   const selection = catalog.resolve(from);
   const adapter = selection && catalog.resolveAdapter(selection);
   if (!selection || !adapter) throw new Error(t("commands.apply.source_not_declared", { source: from }));
-  const { packageName, packageDir } = catalog.entries.find(entry => entry.adapters.includes(adapter))!;
+  const { packageName, packageDir } = catalog.resolveEntry(selection)!;
   return { selection, adapter, packageName, packageDir };
 }
 
@@ -653,6 +654,7 @@ async function runAdapters(
   options: RunCoreAdapterOptions & { frozen: boolean; all: boolean; requestedAdapters: string[] },
   runtime: AdapterInstallRuntime = {},
   registry?: CapabilityRegistry,
+  onConflict?: (message: string) => void,
 ): Promise<number> {
   const coreOptions: RunCoreAdapterOptions = {
     ownership: options.ownership,
@@ -703,6 +705,7 @@ async function runAdapters(
     candidatePackages.filter((packageName) => resolveCheck(packageName)),
     cwd,
     {
+      onConflict: declaredExtensions ? onConflict : undefined,
       onError: (packageName) => {
         logger.warn(pc.yellow(`Could not load Adapter package "${packageName}"`));
       },
@@ -1012,23 +1015,27 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
   };
 
   const starter = Boolean(argv["base-skills"]);
-  // Grok reads shared skills natively. Never project Codex settings into a Grok project.
-  const grokOnly = requestedAdapters.length === 1 && requestedAdapters[0] === "grok";
-  const selection = starter || Array.isArray(argv.skill) || grokOnly;
+  const selection = starter || Array.isArray(argv.skill);
   if (move && (selection || runtime.personalSkillsOnly || runtime.renderNames || requestedAdapters.length !== 1))
     throw new Error("Choose one installed Adapter and the full source for a move.");
   if (selection && (applyOptions.all || argv.watch || from || applyOptions.artifactKind || applyOptions.skipUnsupported))
     throw new Error("Select skills separately from --all, --watch, --from, --artifact and --skip-unsupported.");
   if (selection) {
-    const { targetName } = await import("../personal-sync/skills");
-    const targets = new Set(requestedAdapters.map(name => targetName(name.replace(/^ai-jue-adapter-/, ""))));
-    if (targets.size !== 1) throw new Error("Select one skill Adapter.");
-    applyOptions.requestedAdapters = [...targets].map(name => resolveAdapterAlias(name));
+    const targets = new Set(requestedAdapters.map(name => resolveAdapterAlias(name, configRoot, runtime.composition)));
+    if (!targets.size) throw new Error("Select at least one skill Adapter.");
+    // runAdapterList performs the declared Extension and scope checks.
+    applyOptions.requestedAdapters = [...targets];
   }
 
   const runApply = async (): Promise<number> => {
     logger.info(pc.bold(pc.blue(t("commands.apply.running"))));
     const readOnly = Boolean(move) || applyOptions.dryRun || applyOptions.check;
+    const reportedConflicts = new Set<string>();
+    const onConflict = (message: string) => {
+      if (reportedConflicts.has(message)) return;
+      reportedConflicts.add(message);
+      logger.warn(message);
+    };
     try {
       const frozen = applyOptions.frozen;
       if (frozen && fs.existsSync(path.join(configRoot, CONFIG_FILE)))
@@ -1060,7 +1067,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           throw new Error(t("commands.apply.from_frozen_error"));
         }
         const composition = runtime.composition ?? BUILTIN_ADAPTER_BOOTSTRAP;
-        const source = sourceAdapterFor(from, config, configRoot, composition);
+        const source = sourceAdapterFor(from, config, configRoot, composition, onConflict);
         // Selectors can change spelling or resolve to a different provider between runs.
         if (ownership) {
           const { adapter, packageName, packageDir } = source;
@@ -1112,7 +1119,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           authored: ownership?.authored,
           composition: runtime.composition,
           frozen, checkPackage,
-          selectedSkills: runtime.renderNames ? new Set(runtime.renderNames) : names ?? (grokOnly ? new Set<string>() : undefined),
+          selectedSkills: runtime.renderNames ? new Set(runtime.renderNames) : names,
           home,
           readOnly,
           configRoot,
@@ -1126,8 +1133,13 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         }
       }
       if (selection) {
-        const [target] = applyOptions.requestedAdapters;
-        if (!filterEnabledAdapters([target], finalConfig).length) throw new Error("Selected Adapter is disabled.");
+        const declared = declaredExtensionsOf(finalConfig);
+        const catalog = declared && loadAdapterCatalog(declared.map(adapterPackageName), configRoot, { onConflict });
+        const targets = catalog
+          ? [...new Set(requestedAdapters.map(name => catalog.resolve(name) ?? resolveAdapterAlias(name, configRoot, runtime.composition)))]
+          : applyOptions.requestedAdapters;
+        if (filterEnabledAdapters(targets, finalConfig, catalog || undefined).length !== targets.length)
+          throw new Error("Selected Adapter is disabled.");
         const skills: NonNullable<MergedConfig["skills"]> = {};
         for (const name of names ?? Object.keys(finalConfig.skills ?? {})) {
           const skill = finalConfig.skills?.[name];
@@ -1135,7 +1147,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
           skills[name] = skill;
         }
         if (!Object.keys(skills).length) throw new Error("No skills selected.");
-        return await runAdapterList([target], { skills, extensions: finalConfig.extensions }, workspace, {
+        return await runAdapterList(targets, { skills, extensions: finalConfig.extensions }, workspace, {
           ...applyOptions, ownership, baseDir: starter ? __dirname : configRoot, scope: applyOptions.scope ?? "project",
           artifactKind: "project", selectedSkills: true,
         }, { ...runtime, canResolve: runtime.canResolve ?? (name => canResolveAdapter(name, starter ? __dirname : configRoot)) });
@@ -1159,6 +1171,7 @@ export const handler = async (argv: Arguments, runtime: ApplyRuntime = {}) => {
         { ...applyOptions, dryRun: Boolean(move) || applyOptions.dryRun, ownership: ownership && { ...ownership, move } },
         runtime,
         registry,
+        onConflict,
       );
       process.exitCode = exitCode;
 

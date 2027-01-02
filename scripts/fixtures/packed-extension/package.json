@@ -1,0 +1,1 @@
+{"name":"@fixture/packed-extension","version":"1.0.0","exports":{".":"./index.cjs"},"peerDependencies":{"ai-jue-core":"^3.0.0"}}

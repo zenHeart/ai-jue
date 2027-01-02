@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createRepository } from "../src/personal-sync/create-repository";
@@ -70,4 +71,60 @@ it("prepares main before calling GitHub even when Git lacks init -b", async () =
   });
   await createRepository("example/skills", ["codex"], undefined, []);
   expect(branch).toBe("refs/heads/main");
+});
+
+it("rejects an explicitly empty Host before npm or GitHub", async () => {
+  execute.mockReturnValue("");
+  install.mockReturnValue({ status: 0 });
+  await expect(createRepository("example/skills", ["codex"], undefined, [], __dirname, []))
+    .rejects.toThrow("Unknown selected Adapter");
+  expect(install).not.toHaveBeenCalled();
+  expect(execute).not.toHaveBeenCalled();
+});
+
+it("captures only the selected source using the same Host as the manifest", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-create-source-fixture-"));
+  const home = path.join(root, "home");
+  const homedir = vi.spyOn(os, "homedir").mockReturnValue(home);
+  try {
+    const composition = ["codex", "grok"].map(id => {
+      const packageName = "jue-create-fixture-" + id;
+      const packageDir = path.join(root, "node_modules", packageName);
+      const user = "." + id + "-fixture/skills";
+      const skill = path.join(home, user, "review");
+      fs.mkdirSync(packageDir, { recursive: true });
+      fs.mkdirSync(skill, { recursive: true });
+      fs.writeFileSync(path.join(skill, "SKILL.md"), "---\nname: review\ndescription: Neutral fixture\n---\n" + id + "-source-marker\n");
+      fs.writeFileSync(path.join(packageDir, "package.json"), JSON.stringify({
+        name: packageName, version: "1.0.0", main: "index.cjs",
+        peerDependencies: { "ai-jue-core": "^3.0.0" },
+      }));
+      fs.writeFileSync(path.join(packageDir, "index.cjs"), `module.exports.default = { adapters: [{
+        id: ${JSON.stringify(id)},
+        capabilities: { rules: "unsupported", commands: "unsupported", skills: "supported", agents: "unsupported", hooks: "unsupported", mcp: "unsupported" },
+        supportedScopes: ["user"],
+        metadata: { artifacts: [{ id: "project" }], defaultArtifact: "project", skillRoots: { user: ${JSON.stringify(user)} } },
+        read: async ({ artifactRoot }) => ({ skills: { review: { content: require("node:fs").readFileSync(require("node:path").join(artifactRoot, ${JSON.stringify(user)}, "review", "SKILL.md"), "utf8") } } }),
+        write: async () => [],
+        confirm: async () => ({ target: ${JSON.stringify(id)}, status: "unconfirmed" }),
+      }] };`);
+      return { packageName, inventoryId: id, autoInstall: false, aliases: [id], discovery: [], inventoryDiscovery: [], skillRoots: [{ user }] };
+    });
+    execute.mockReturnValue("");
+    install.mockImplementation((_bin, _args, { cwd }) => {
+      const manifest = JSON.parse(fs.readFileSync(path.join(cwd, "package.json"), "utf8"));
+      expect(manifest.dependencies).toEqual({ "jue-create-fixture-codex": "1.0.0" });
+      const content = fs.readFileSync(path.join(cwd, ".agents", "skills", "review", "SKILL.md"), "utf8");
+      expect(content).toContain("grok-source-marker");
+      expect(content).not.toContain("codex-source-marker");
+      return { status: 0 };
+    });
+    await expect(createRepository("example/skills", ["codex"], "grok", ["review"], root, composition))
+      .resolves.toBe("https://github.com/example/skills.git");
+    expect(install).toHaveBeenCalledOnce();
+    expect(execute).toHaveBeenCalledWith("gh", expect.arrayContaining(["--private"]), expect.anything());
+  } finally {
+    homedir.mockRestore();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

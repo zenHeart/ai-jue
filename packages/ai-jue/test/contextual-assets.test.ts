@@ -251,6 +251,30 @@ describe("local discovery", () => {
     expect(discoverAssets(project, home, {}, undefined, false, []).skills).toEqual([]);
   });
 
+  it("applies selected base skills to distinct declared Adapters in one batch", () => {
+    const args = ["apply", "--base-skills", "--adapter", "claude", "--adapter", "codex", "--scope", "user"];
+    const claude = path.join(home, ".claude/skills/jue/SKILL.md");
+    const codex = path.join(home, ".agents/skills/jue/SKILL.md");
+    invoke([...args, "--dry-run"]);
+    expect(fs.existsSync(claude)).toBe(false);
+    expect(fs.existsSync(codex)).toBe(false);
+    invoke(args);
+    expect(fs.readFileSync(claude, "utf8")).toContain("name: jue");
+    expect(fs.readFileSync(codex, "utf8")).toContain("name: jue");
+    const before = [fs.statSync(claude).mtimeMs, fs.statSync(codex).mtimeMs];
+    invoke([...args, "--check"]);
+    expect([fs.statSync(claude).mtimeMs, fs.statSync(codex).mtimeMs]).toEqual(before);
+    expect(fs.existsSync(path.join(home, "AGENTS.md"))).toBe(false);
+  }, 30000);
+
+  it("rejects a missing selected Adapter without projecting another target", () => {
+    const args = ["apply", "--base-skills", "--adapter", "claude", "--adapter", "missing-test-adapter", "--scope", "user"];
+    invoke([...args, "--dry-run"], 1);
+    invoke(args, 1);
+    expect(fs.existsSync(path.join(home, ".claude/skills/jue/SKILL.md"))).toBe(false);
+    expect(fs.existsSync(path.join(home, ".agents"))).toBe(false);
+  });
+
   it("applies Grok skills with attachments without copying project instructions", () => {
     write(path.join(project, "AGENTS.md"), "project instructions");
     write(path.join(project, ".agents/skills/review/SKILL.md"), "---\nname: review\ndescription: Read the attached checklist\n---\nRead references/check.md");

@@ -4,13 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync, spawnSync } from "node:child_process";
+import { assertCommitted } from "../frozen";
 import { createRepository } from "./create-repository";
 import { setTimeout as delay } from "node:timers/promises";
 import { randomUUID } from "node:crypto";
 import type { Arguments } from "yargs";
 import {
   parseFrontmatter,
-  type ArtifactChange,
 } from "ai-jue-core";
 import {
   packageManagerExecutable,
@@ -22,18 +22,24 @@ import {
   equivalentSkills,
   filesAt,
   hashes,
-  planFiles,
+  parseBoundSkillKey,
+  selectedBoundSkillKey,
   safe,
   skillName,
-  skillNames,
-  skillDirectory,
+  verifyFrozenRenderCatalog,
+  parseFrozenRenderReport,
+  type FrozenRenderReport,
+  selectedPersonalSyncSource,
   targetName,
   type Fingerprints,
   type Target,
 } from "./skills";
 import { transact, recover, undo } from "./transaction";
+import { planPersonalSyncReceive } from "./receive-plan";
 import { git, stagePublication, transfer } from "./git";
 import { schedule } from "./schedule";
+import type { AdapterCatalog } from "../adapter-discovery";
+import type { BuiltinAdapterBootstrap } from "../builtin-adapter-bootstrap";
 
 interface Binding {
   schema: 3;
@@ -129,11 +135,93 @@ async function exclusive(action: () => Promise<void>): Promise<void> {
     fs.rmdirSync(lock);
   }
 }
-export async function bind(argv: Arguments): Promise<void> {
+function resolveSyncSource(source: string): { source: string; trackedBranch?: string } {
+  let trackedBranch: string | undefined;
+  if (
+    path.isAbsolute(source) &&
+    git(source, "rev-parse", "--is-bare-repository") === "false"
+  ) {
+    const branch = git(source, "symbolic-ref", "--short", "HEAD");
+    const remote = git(
+      source,
+      "config",
+      "--get",
+      "branch." + branch + ".remote",
+    );
+    trackedBranch = git(
+      source,
+      "config",
+      "--get",
+      "branch." + branch + ".merge",
+    ).replace(/^refs\/heads\//, "");
+    const url = git(source, "remote", "get-url", remote);
+    source = sourceLocation(
+      url.startsWith(".") ? path.resolve(source, url) : url,
+    );
+  }
+  return { source, trackedBranch };
+}
+
+/** Resolve reviewed repository declarations in a throwaway checkout and HOME.
+ * An approval is for enrollment only, not permission to receive assets. */
+async function reviewedEnrollment(
+  source: string, trackedBranch: string | undefined, revision: string, requested: string[],
+): Promise<{ targets: string[]; branch: string }> {
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "jue-enrollment-"));
+  const repo = path.join(temporary, "repo");
+  const home = path.join(temporary, "home");
+  try {
+    fs.mkdirSync(home, { mode: 0o700 });
+    await transfer(temporary, "clone", ["--config", "core.autocrlf=false", "--no-checkout", "--", source, repo]);
+    const branch = trackedBranch ?? git(repo, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").replace(/^origin\//, "");
+    const head = git(repo, "rev-parse", "--verify", "refs/remotes/origin/" + branch + "^{commit}");
+    if (head !== revision) throw new Error("Remote revision changed. Preview again.");
+    git(repo, "checkout", "--detach", revision);
+    const env = { ...process.env, HOME: home, USERPROFILE: home, JUE_HOME: path.join(home, ".ai-jue"), AI_JUE_DISABLE_AUTO_INSTALL: "1" };
+    // The exact reviewed commit must own the manifest, lock and config before npm runs.
+    for (const name of [CONFIG_FILE, "package.json", "package-lock.json"])
+      assertCommitted(repo, path.join(repo, name));
+    installDependencies(repo, env);
+    const result = spawnSync(process.execPath, [path.join(__dirname, "render.js"), "--enroll", ...requested], {
+      cwd: repo, env, encoding: "utf8", timeout: 120_000, windowsHide: true,
+      killSignal: "SIGKILL", stdio: ["ignore", "pipe", "pipe"],
+    });
+    if (result.status !== 0) throw new Error("Reviewed Adapter enrollment failed. Check declared Extensions and locked dependencies.");
+    const lines = result.stdout.split(/\r?\n/).filter(line => line.startsWith("JUE_ENROLLMENT="));
+    if (lines.length !== 1) throw new Error("Missing or ambiguous Adapter enrollment report.");
+    const selections: unknown = JSON.parse(lines[0].slice("JUE_ENROLLMENT=".length));
+    if (!Array.isArray(selections) || selections.length !== requested.length ||
+        !selections.every(value => typeof value === "string" && /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:#[a-zA-Z0-9][a-zA-Z0-9._-]*)?$/.test(value)))
+      throw new Error("Invalid Adapter enrollment report.");
+    return { targets: [...new Set(selections as string[])], branch };
+  } finally {
+    fs.rmSync(temporary, { recursive: true, force: true });
+  }
+}
+export async function bind(argv: Arguments, composition?: readonly BuiltinAdapterBootstrap[]): Promise<void> {
+  const requested = list(argv.adapter);
+  if (!requested.length) throw new Error("Select at least one --adapter.");
+  const adapterRoot = process.cwd();
+  // Resolve and validate every selected identity before allocating device state.
+  const approval = argv["trust-revision"];
+  let targets: string[];
+  let reviewed: ReturnType<typeof resolveSyncSource> | undefined;
+  if (approval !== undefined) {
+    if (!argv["sync-repo"] || argv["create-private"] || composition !== undefined ||
+        typeof approval !== "string" || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(approval))
+      throw new Error("Reviewed enrollment requires --sync-repo and an exact commit with the normal CLI.");
+    if (fs.existsSync(statePath())) throw new Error("A repository is bound. Disconnect it first.");
+    reviewed = resolveSyncSource(sourceLocation(String(argv["sync-repo"])));
+    const enrollment = await reviewedEnrollment(reviewed.source, reviewed.trackedBranch, approval, requested);
+    targets = enrollment.targets;
+    reviewed.trackedBranch = enrollment.branch;
+  } else {
+    targets = [...new Set(requested.map(target => targetName(target, adapterRoot, composition)))];
+  }
+  if (argv.from)
+    selectedPersonalSyncSource(String(argv.from), adapterRoot, "user", composition);
   ensureUserRuntime(os.homedir(), true);
   await exclusive(async () => {
-    const targets = [...new Set(list(argv.adapter).map(targetName))];
-    if (!targets.length) throw new Error("Select at least one --adapter.");
     if (fs.existsSync(statePath()))
       throw new Error("A repository is bound. Disconnect it first.");
     const selected = list(argv.skill).map(skillName);
@@ -141,33 +229,16 @@ export async function bind(argv: Arguments): Promise<void> {
       ? await createRepository(
           String(argv["create-private"]),
           targets,
-          argv.from ? targetName(String(argv.from)) : undefined,
+          // The capture source is not a persisted target or a physical-root alias.
+          argv.from ? String(argv.from) : undefined,
           selected,
+          adapterRoot,
+          composition,
         )
-      : sourceLocation(String(argv["sync-repo"]));
-    let trackedBranch: string | undefined;
-    if (
-      path.isAbsolute(source) &&
-      git(source, "rev-parse", "--is-bare-repository") === "false"
-    ) {
-      const branch = git(source, "symbolic-ref", "--short", "HEAD");
-      const remote = git(
-        source,
-        "config",
-        "--get",
-        "branch." + branch + ".remote",
-      );
-      trackedBranch = git(
-        source,
-        "config",
-        "--get",
-        "branch." + branch + ".merge",
-      ).replace(/^refs\/heads\//, "");
-      const url = git(source, "remote", "get-url", remote);
-      source = sourceLocation(
-        url.startsWith(".") ? path.resolve(source, url) : url,
-      );
-    }
+      : reviewed?.source ?? sourceLocation(String(argv["sync-repo"]));
+    const resolved = reviewed ?? resolveSyncSource(source);
+    source = resolved.source;
+    const trackedBranch = resolved.trackedBranch;
     const dir = fs.mkdtempSync(path.join(data(), "clone-"));
     try {
       await transfer(data(), "clone", [
@@ -184,12 +255,13 @@ export async function bind(argv: Arguments): Promise<void> {
           /^origin\//,
           "",
         );
-      git(
+      const revision = git(
         dir,
         "rev-parse",
         "--verify",
         "refs/remotes/origin/" + branch + "^{commit}",
       );
+      if (approval !== undefined && approval !== revision) throw new Error("Remote revision changed. Preview again.");
       fs.renameSync(dir, cache());
       save({
         schema: 3, home: os.homedir(), runtime: userRuntime(),
@@ -224,12 +296,12 @@ export function inspectSync(
   if (!diagnostics) return state;
   const pending = Object.entries(state.base)
     .filter(([key, baseline]) => {
-      const [target, name] = key.split("/");
+      const { target, name } = parseBoundSkillKey(key, state.targets);
       const directory = state.directories?.[target];
       return (
         directory &&
         !equal(
-          hashes(filesAt(os.homedir(), directory + "/" + skillName(name))),
+          hashes(filesAt(os.homedir(), directory + "/" + name)),
           baseline,
         )
       );
@@ -352,14 +424,14 @@ function checkout(version: string): void {
     }
   }
 }
-function installDependencies(root: string) {
+function installDependencies(root: string, env: NodeJS.ProcessEnv = process.env) {
   const result = spawnSync(packageManagerExecutable("npm"),
     ["ci", "--ignore-scripts", "--no-audit", "--no-fund"],
-    { ...packageManagerSpawnOptions(root), timeout: 180_000, windowsHide: true, stdio: "ignore" });
+    { ...packageManagerSpawnOptions(root, env), timeout: 180_000, windowsHide: true, stdio: "ignore" });
   if (result.status !== 0) throw new Error("Locked dependency installation failed.");
 }
 /** Materialize into an empty home. Only enrolled skill files can enter the real user transaction. */
-function render(state: Binding, home: string, repo = cache(), names = state.selected): void {
+function render(state: Binding, home: string, repo = cache(), names = state.selected): FrozenRenderReport {
   const result = spawnSync(
     process.execPath,
     [path.join(__dirname, "render.js"), state.targets.join(","), ...names],
@@ -385,6 +457,7 @@ function render(state: Binding, home: string, repo = cache(), names = state.sele
         (result.status ?? "spawn") +
         "). Check the asset configuration, lock and installed Adapters.",
     );
+  return parseFrozenRenderReport(result.stdout, state.targets);
 }
 async function receive(
   state: Binding,
@@ -392,62 +465,24 @@ async function receive(
   argv: Arguments,
   version: string,
   generator: string,
+  directories: Record<string, string>,
   affected?: Set<string>,
 ): Promise<void> {
-  const changes: ArtifactChange[] = [],
-    pending: string[] = [],
-    conflicts: string[] = [];
   if (argv["accept-remote"] && argv["trust-revision"] !== version)
     throw new Error(
       "Compare the remote skill, then select its exact --trust-revision " +
         version,
     );
-  const accept = String(argv["accept-remote"] ?? "").replace(/^grok\//, "codex/");
-  let matched = false;
-  const next: Binding["base"] = { ...state.base };
-  const directories: Record<string, string> = {};
-  for (const target of state.targets) {
-    const relative = skillDirectory(target, cache());
-    directories[target] = relative;
-    const names = affected ?? new Set([
-      ...skillNames(stage, relative),
-      ...Object.keys(state.base)
-        .filter((key) => key.startsWith(target + "/"))
-        .map((key) => key.slice(target.length + 1)),
-    ]);
-    for (const name of names) {
-      if (state.selected.length && !state.selected.includes(name)) continue;
-      const key = target + "/" + skillName(name),
-        dir = relative + "/" + name;
-      const local = filesAt(os.homedir(), dir),
-        remote = filesAt(stage, dir);
-      const original = state.base[key] ?? {},
-        current = hashes(local),
-        desired = hashes(remote);
-      const accepted = accept === key;
-      if (accepted) matched = true;
-      // Accepting a remote version never authorizes deleting a local skill.
-      if (!remote.size) {
-        if (accepted) throw new Error("Remote skill is absent. Local copy preserved.");
-        delete next[key];
-        continue;
-      }
-      if (equivalentSkills(local, remote)) {
-        if (accepted || state.base[key]) next[key] = current;
-        continue;
-      }
-      if (!accepted && !equal(current, original)) {
-        if (equal(desired, original)) pending.push(key);
-        else conflicts.push(key);
-        continue;
-      }
-      changes.push(...planFiles(dir, local, remote));
-      next[key] = desired;
-    }
-  }
+  const acceptSelection = argv["accept-remote"]
+    ? selectedBoundSkillKey(String(argv["accept-remote"]), state.targets, state.selected)
+    : undefined;
+  const accept = acceptSelection ? acceptSelection.target + "/" + acceptSelection.name : "";
+  const { physicalChanges, pending, conflicts, next, matched } = planPersonalSyncReceive(
+    os.homedir(), stage, state.targets, state.selected, directories, state.base, accept, affected,
+  );
   const report = {
     version,
-    files: changes.map((c) => ({ path: c.path, action: c.kind })),
+    files: physicalChanges.map((c) => ({ path: c.path, action: c.kind })),
     pending,
     conflicts,
     native: "unconfirmed",
@@ -469,7 +504,7 @@ async function receive(
         ? "Local changes: " + pending.join(", ")
         : CURRENT,
   };
-  transact(data(), state, updated, changes, save);
+  transact(data(), state, updated, physicalChanges, save);
   if (pending.length) process.exitCode = 3;
   if (conflicts.length) {
     process.stderr.write("Conflict: " + conflicts.join(", ") + ". Compare both versions before accepting or publishing.\n");
@@ -548,7 +583,7 @@ async function syncLocked(argv: Arguments, job?: string): Promise<void> {
     const generator = JSON.stringify([require("../../package.json").version, process.versions.node,
       state.targets, state.selected]);
     const incremental = touched && generator === state.generator && !argv.publish && !argv.restore && !argv.compare && !argv["accept-remote"];
-    const affected = incremental ? new Set([...touched, ...(state.retry ?? []).map(key => key.split("/")[1])]) : undefined;
+    const affected = incremental ? new Set([...touched, ...(state.retry ?? []).map(key => parseBoundSkillKey(key, state.targets).name)]) : undefined;
     if (affected && state.selected.length) {
       const selected = new Set(state.selected);
       for (const name of affected) if (!selected.has(name)) affected.delete(name);
@@ -566,22 +601,18 @@ async function syncLocked(argv: Arguments, job?: string): Promise<void> {
       fs.mkdirSync(stage, { mode: 0o700 });
     }
     try {
-      render(state, stage, cache(), affected?.size ? [...affected] : state.selected);
+      const report = render(state, stage, cache(), affected?.size ? [...affected] : state.selected);
+      const catalog = verifyFrozenRenderCatalog(cache(), state.targets, report);
+      const directories = report.directories;
       if (argv.publish || argv.restore) {
-        await publish(state, version, argv, stage);
+        await publish(state, version, argv, stage, report, catalog);
         return;
       }
       if (argv.compare) {
-        const [adapter, name, extra] = String(argv.compare).split("/");
-        const target = targetName(adapter);
-        if (
-          extra !== undefined ||
-          !state.targets.includes(target) ||
-          (state.selected.length && !state.selected.includes(name))
-        )
-          throw new Error("Select a bound TARGET/NAME.");
-        const dir =
-          (skillDirectory(target, cache())) + "/" + skillName(name);
+        const { target, name } = selectedBoundSkillKey(
+          String(argv.compare), state.targets, state.selected,
+        );
+        const dir = directories[target] + "/" + name;
         const local = filesAt(os.homedir(), dir),
           remote = filesAt(stage, dir);
         const pairs = [...new Set([...local.keys(), ...remote.keys()])]
@@ -600,7 +631,7 @@ async function syncLocked(argv: Arguments, job?: string): Promise<void> {
         process.stdout.write(JSON.stringify({ version, pairs }) + "\n");
         return;
       }
-      await receive(state, stage, argv, version, generator, affected);
+      await receive(state, stage, argv, version, generator, directories, affected);
     } finally {
       if (!argv.compare) fs.rmSync(stage, { recursive: true, force: true });
     }
@@ -619,19 +650,16 @@ async function publish(
   head: string,
   argv: Arguments,
   stage: string,
+  report: FrozenRenderReport,
+  catalog: AdapterCatalog,
 ): Promise<void> {
-  const parts = String(argv.publish ?? argv.restore).split("/");
-  if (parts.length !== 2) throw new Error("Select TARGET/NAME.");
-  const target = targetName(parts[0]),
-    name = skillName(parts[1]);
+  const directories = report.directories;
+  const { target, name } = selectedBoundSkillKey(
+    String(argv.publish ?? argv.restore), state.targets, state.selected,
+  );
   const key = target + "/" + name;
-  if (
-    !state.targets.includes(target) ||
-    (state.selected.length && !state.selected.includes(name))
-  )
-    throw new Error("Skill is outside device selection.");
   if (state.version !== head && argv["trust-revision"] !== head) {
-    const relative = (skillDirectory(target, cache())) + "/" + name;
+    const relative = directories[target] + "/" + name;
     const remote = hashes(filesAt(stage, relative));
     if (!equal(remote, state.base[key] ?? {})) {
       throw new Error(
@@ -678,7 +706,7 @@ async function publish(
     } else {
       const local = filesAt(
         os.homedir(),
-        (skillDirectory(target, cache())) + "/" + name,
+        directories[target] + "/" + name,
       );
       if (
         !local.has("SKILL.md") &&
@@ -694,7 +722,7 @@ async function publish(
         );
       fs.rmSync(source, { recursive: true, force: true });
       if (local.has("SKILL.md"))
-        await capture(os.homedir(), target, [name], tmp, false, cache());
+        await capture(os.homedir(), target, [name], tmp, false, cache(), "user", undefined, catalog);
       stagePublication(tmp, dir);
     }
     if (!git(tmp, "diff", "--cached", "--name-only")) {
@@ -709,7 +737,7 @@ async function publish(
       if (fs.existsSync(path.join(tmp, "package-lock.json"))) installDependencies(tmp);
       render(state, preview, tmp);
       if (!argv.restore) {
-        const relative = (skillDirectory(target, cache())) + "/" + name;
+        const relative = directories[target] + "/" + name;
         const expected = filesAt(os.homedir(), relative),
           actual = filesAt(preview, relative);
         if (!equivalentSkills(expected, actual))
