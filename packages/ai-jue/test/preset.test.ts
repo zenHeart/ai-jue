@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { loadAssetsFromDir, loadPreset } from '../src/preset';
+import { loadAssetsFromDir, loadPreset, resolvePreset } from '../src/preset';
+import { CapabilityRegistry } from 'ai-jue-core';
 
 function makeTempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'ai-jue-preset-test-'));
@@ -375,6 +376,47 @@ Create adapter docs first, then implementation.`,
       );
     } finally {
       process.chdir(originalCwd);
+    }
+  });
+});
+
+describe('Extension Capability composition', () => {
+  it('composes a namespaced Workflow Capability through nested Presets', async () => {
+    const root = makeTempDir();
+    const base = path.join(root, 'node_modules', 'jue-preset-workflow-base');
+    const team = path.join(root, 'node_modules', 'jue-preset-workflow-team');
+    try {
+      for (const [dir, id] of [[base, 'base'], [team, 'team']] as const) {
+        fs.mkdirSync(path.join(dir, 'capability'), { recursive: true });
+        fs.writeFileSync(path.join(dir, 'capability', 'data.json'), JSON.stringify({ id, trigger: 'schedule' }));
+        fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
+          name: path.basename(dir),
+          version: '1.0.0',
+          ai: {
+            ...(dir === team ? { presets: ['workflow-base'] } : {}),
+            capabilities: {
+              dispatch: { source: 'file:./capability', type: 'workflow/dispatch' },
+            },
+          },
+        }));
+      }
+      const registry = new CapabilityRegistry([{
+        owner: 'workflow-extension@1.0.0',
+        registration: {
+          type: 'workflow/dispatch',
+          version: '1.0.0',
+          schema: { parse: value => value },
+          load: async ({ sourceDir }) => JSON.parse(fs.readFileSync(path.join(sourceDir, 'data.json'), 'utf8')),
+          merge: (_, right) => right,
+        },
+      }]);
+
+      const resolved = await resolvePreset('workflow-team', { baseDir: root, registry });
+      expect(resolved.extensions).toEqual({
+        workflow: { dispatch: { id: 'team', trigger: 'schedule' } },
+      });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
     }
   });
 });

@@ -103,6 +103,18 @@ normalize(read(write(read(Native)))) = normalize(read(Native))
 所有权记录允许的区域；遇到用户修改或其他 Adapter 所有权时默认阻塞。删除、
 联网、安装依赖、执行进程和用户级写入必须单独展示并授权。
 
+## Workflow Capability 边界
+
+Workflow 调度描述通过现有 Extension-owned Capability Registry 接入。Workflow Extension
+负责 namespaced Capability 的 schema、loader 和 merge，Preset 通过 `ai.capabilities`
+组合它们。Core 只校验、合并并保存 `CanonicalDocument.extensions`，不实现队列、定时器、
+设备路由或业务状态。
+
+Adapter 未明确声明某个 namespaced Capability 时，Core 在规划前按 `unsupported` 处理，
+避免业务调度值被静默写入目标 Artifact。只有 Adapter 能力声明或版本绑定 conversion
+可以接收该值。Workflow 执行证据仍由外部 Workflow 运行时提供，Adapter `confirm()` 只
+确认目标原生读取或解析结果。详细决策见 [RFC-0011](../developer/rfcs/0011-workflow-capability-boundary.md)。
+
 ## 确认
 
 优先使用目标官方解析器或 CLI，其次使用目标真实读取路径。仅检查文件存在不能

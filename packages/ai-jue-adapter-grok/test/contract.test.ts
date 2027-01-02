@@ -31,11 +31,20 @@ defineAdapterContractSuite({
   }],
 });
 describe("Grok provider", () => {
-  it("plans shared skills in user scope without claiming other capabilities", async () => {
+  it("declares the 3.2.8 shared-skill boundary without claiming other capabilities", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-grok-contract-"));
     try {
       const ctx = { artifactRoot: root, scope: "user" as const };
       expect(adapter.id).toBe("grok");
+      expect(adapter.metadata).toMatchObject({
+        artifacts: [{ id: "project", aliases: ["workspace", "auto"] }],
+        defaultArtifact: "project",
+        readsProjectInstructions: false,
+        writesProjectInstructions: false,
+        skillRoots: { project: ".agents/skills", user: ".agents/skills" },
+        inventorySkillRoots: [{ project: ".grok/skills", user: ".grok/skills" }],
+      });
+      expect(adapter.supportedScopes).toEqual(["project", "user"]);
       expect(adapter.capabilities).toEqual({
         skills: "supported", rules: "unsupported", commands: "unsupported",
         agents: "unsupported", hooks: "unsupported", mcp: "unsupported",
@@ -48,6 +57,18 @@ describe("Grok provider", () => {
       expect(await adapter.read(ctx)).toEqual(syntheticCanonical);
       expect(await adapter.write(syntheticCanonical, ctx)).toEqual([]);
       expect(await adapter.confirm([], ctx)).toMatchObject({ target: "grok", status: "unconfirmed" });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a non-project Artifact before planning or writing", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "jue-grok-artifact-"));
+    try {
+      await expect(adapter.write(syntheticCanonical, {
+        artifactRoot: root, scope: "project", artifactKind: "plugin",
+      })).rejects.toThrow("shared project Artifact");
+      expect(fs.readdirSync(root)).toEqual([]);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

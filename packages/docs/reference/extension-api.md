@@ -61,6 +61,12 @@ Extension 自身的名称、版本、入口和兼容版本直接取 npm `package
 Capability 的 Extension 可以使用空的 `adapters` 数组；没有 Adapter 和 Capability
 的定义直接失败。`adapter.id` 在进程内必须唯一；冲突直接失败。
 
+Workflow 提供方可以注册 `workflow/<name>` 这样的 namespaced Capability，让 Preset
+通过 `ai.capabilities` 组合调度描述。Core 只负责 schema 校验、递归合并和
+`CanonicalDocument.extensions` 保存，不执行调度。未在 Adapter `capabilities` 或
+版本绑定 conversion 中声明的值会在写入规划前按 `unsupported` 阻塞。见
+[RFC-0011](../developer/rfcs/0011-workflow-capability-boundary.md)。
+
 替换某个目标的实现时，在 `extensions` 中只保留一个提供该 ID 的包，或显式排列提供方：
 后者胜出，Host 报告双方来源。项目配置执行 `jue apply --adapter <id>` 时，先从选定
 的 Adapter 匹配 ID，再尝试按约定解析包名。显式选择被覆盖或未获准的包时，在目标写入前

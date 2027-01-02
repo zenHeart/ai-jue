@@ -123,6 +123,8 @@ export function selectedPersonalSyncSource(
 ) {
   const selection = resolveAdapterAlias(target, baseDir, composition);
   const packageName = adapterPackageName(selection);
+  if (!composition.some(entry => entry.packageName === packageName))
+    throw new Error("Unknown selected Adapter: " + selection);
   const catalog = loadAdapterCatalog([packageName], baseDir);
   const resolved = resolvePersonalSyncTarget(catalog, selection, scope);
   const adapter = catalog.resolveAdapter(resolved.selection);
