@@ -384,6 +384,7 @@ export default withMermaid(
             { text: "生态", link: "/ecosystem/presets" },
             { text: "架构", link: "/architecture/" },
             { text: "参考", link: "/reference/" },
+            { text: "版本", link: "/releases/" },
             { text: "开发者", link: "/developer/" },
           ],
           sidebar: {
@@ -409,6 +410,7 @@ export default withMermaid(
             { text: "Ecosystem", link: "/en/ecosystem/presets" },
             { text: "Architecture", link: "/en/architecture/" },
             { text: "Reference", link: "/en/reference/" },
+            { text: "Releases", link: "/en/releases/" },
             { text: "Developer", link: "/en/developer/" },
           ],
           sidebar: {

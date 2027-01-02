@@ -378,3 +378,132 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+.release-log {
+  display: grid;
+  gap: 22px;
+  margin: 38px 0 96px;
+}
+
+.release-card {
+  padding: clamp(22px, 3vw, 36px);
+  background: var(--jue-panel);
+  border: 1px solid var(--jue-line);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
+}
+
+.release-card__header {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.release-card__header h2 {
+  margin: 8px 0 0;
+  border: 0;
+  padding: 0;
+  font-size: clamp(28px, 4vw, 44px);
+  letter-spacing: -0.045em;
+}
+
+.release-card__eyebrow {
+  margin: 0;
+  color: var(--vp-c-brand-1);
+  font: 700 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.release-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  color: #111411;
+  background: var(--vp-c-brand-1);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.release-status[data-status="partial"] {
+  color: #4e3500;
+  background: #f4c35d;
+}
+
+.release-card__summary {
+  margin: 22px 0 0;
+  color: var(--jue-muted);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.release-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 26px 0 0;
+}
+
+.release-facts > div {
+  padding: 14px 16px;
+  border: 1px solid var(--jue-line);
+  border-radius: 10px;
+}
+
+.release-facts dt {
+  color: var(--jue-muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.release-facts dd {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.release-check {
+  color: var(--vp-c-brand-1);
+  font-weight: 800;
+}
+
+.release-packages,
+.release-evidence {
+  margin-top: 18px;
+  border-top: 1px solid var(--jue-line);
+}
+
+.release-packages summary,
+.release-evidence summary {
+  padding: 14px 0 0;
+  cursor: pointer;
+  color: var(--vp-c-brand-1);
+  font-weight: 700;
+}
+
+.release-packages ul,
+.release-evidence ul {
+  margin: 12px 0 0;
+  padding-left: 20px;
+}
+
+.release-packages li,
+.release-evidence li {
+  margin: 6px 0;
+}
+
+@media (max-width: 640px) {
+  .release-card__header {
+    display: block;
+  }
+
+  .release-status {
+    margin-top: 16px;
+  }
+
+  .release-facts {
+    grid-template-columns: 1fr;
+  }
+}
