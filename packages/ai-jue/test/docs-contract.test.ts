@@ -736,6 +736,15 @@ describe("documentation contract", () => {
     )).toBe(false);
   });
 
+  it("distinguishes MCP ownership proposals and native confirmation", () => {
+    for (const locale of ["", "en"]) {
+      const proposal = readRepoFile("packages/docs", locale, "developer/rfcs/0013-mcp-ownership.md");
+      for (const term of ["Proposed", "issues/22", "mcp.servers", "unconfirmed", "WorkBuddy", "tools/list", "$schema", "session/new"]) {
+        expect(proposal).toContain(term);
+      }
+    }
+  });
+
   it("registers every RFC page in both VitePress sidebars", () => {
     const sidebar = readRepoFile(
       "packages",
