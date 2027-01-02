@@ -666,6 +666,15 @@ describe("documentation contract", () => {
     );
   });
 
+  it("keeps private source authorization proposed and separate from installed package reuse", () => {
+    for (const prefix of ["", "en/"]) {
+      const page = readRepoFile("packages/docs", prefix, "developer/rfcs/0021-private-package-sources.md");
+      for (const term of ["Proposed", "0010-shared-assets-and-runtime.md", "npm:jue-preset-team@1.0.0",
+        "Missing npm integrity", "--frozen", "github:", "404", "issues/118", "issues/119"])
+        expect(page).toContain(term);
+    }
+  });
+
   it("keeps RFC directories symmetric and canonically named", () => {
     expect(listRfcDirectoryFiles("en")).toEqual(listRfcDirectoryFiles("zh"));
     for (const locale of ["zh", "en"] as const) {
