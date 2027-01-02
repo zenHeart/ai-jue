@@ -31,6 +31,7 @@ Use the [architecture principles](../../architecture/principles.md) to review th
 | [RFC-0008: Extension-owned Capability Registry](0008-extension-owned-capability-registry.md) | Implemented | Namespaced Capabilities use one immutable registry and the shared Canonical DSL, schema, loader, merge, and lock pipeline |
 | [RFC-0009: Adapter Read contract](0009-adapter-read-contract.md) | Implemented | Explicit Artifact selection wins; target-private read values return through a caller-owned container |
 | [RFC-0010 · Jue 3.0 shared assets and local runtime state](0010-shared-assets-and-runtime.md) | Implementing | Per-asset authorization, scoped state, cross-device rebuilds and one clean cutover |
+| [RFC-0022 · Which checks can run in a Linux sandbox?](0022-sandbox-acceptance.md) | Proposed | Compare CI costs and retain real scheduling and model checks |
 
 New RFCs include context, goals/non-goals, alternatives, decision, contract,
 security, compatibility/migration, acceptance, and open questions. Accepted
