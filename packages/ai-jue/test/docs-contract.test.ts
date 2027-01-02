@@ -707,6 +707,15 @@ describe("documentation contract", () => {
     }
   });
 
+  it("keeps proposed Extension conversions separate from native confirmation", () => {
+    for (const locale of ["", "en"]) {
+      const proposal = readRepoFile("packages/docs", locale, "developer/rfcs/0014-extension-mapping.md");
+      for (const term of ["Proposed", "issues/44", "neutral/badge", "--skip-unsupported", "unconfirmed"]) {
+        expect(proposal).toContain(term);
+      }
+    }
+  });
+
   it("reads sidebar bindings only from the default defineConfig", () => {
     const config = `export default withMermaid(defineConfig({
       locales: {
