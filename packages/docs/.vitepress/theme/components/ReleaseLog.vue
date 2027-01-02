@@ -13,6 +13,9 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+const registryVerified = (release: { verification?: { registryVerified?: boolean } }) =>
+  release.verification?.registryVerified === true;
+
 function statusLabel(status: string) {
   if (props.locale === "en") {
     return status === "published" ? "Published" : status === "partial" ? "Partial" : "Verifying";
@@ -37,7 +40,12 @@ function statusLabel(status: string) {
       <dl class="release-facts">
         <div>
           <dt>npm</dt>
-          <dd><span class="release-check">✓</span> {{ locale === "en" ? "Published and Registry-verified" : "已发布并完成 Registry 校验" }}</dd>
+          <dd>
+            <span class="release-check">{{ registryVerified(release) ? "✓" : "!" }}</span>
+            {{ registryVerified(release)
+              ? (locale === "en" ? "Published and Registry-verified" : "已发布并完成 Registry 校验")
+              : (locale === "en" ? "Published, Registry verification pending" : "已发布，Registry 校验待完成") }}
+          </dd>
         </div>
         <div>
           <dt>{{ locale === "en" ? "Site" : "站点" }}</dt>
