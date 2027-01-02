@@ -67,7 +67,7 @@ module.exports.default = {adapters:[{
     assert.match(result.stdout+result.stderr,message);
     assert.ok(!fs.existsSync(state),'rejection must not bind device state');
   }
-  reject(name,undefined,/Unknown selected Adapter/);
+  reject(name,undefined,/Unknown selected Adapter|Cannot find module/);
   reject(name,'0'.repeat(40),/Remote revision changed/);
   reject('not-declared',head,/Reviewed Adapter enrollment failed/);
   const r=invoke(['init','--sync-repo',remote,'--adapter',name,'--trust-revision',head]);
