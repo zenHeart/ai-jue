@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import os from "node:os";
+import { isDeepStrictEqual } from "node:util";
 import { readDeviceState, writeDeviceState } from "../ownership";
 import { hashArtifactContent, type ArtifactChange } from "ai-jue-core";
 import { installFiles, safe } from "./skills";
@@ -45,6 +46,24 @@ function pendingChanges(changes: ArtifactChange[]): ArtifactChange[] {
     return true;
   });
 }
+/** Do not let multiple Adapter plans for one path create an ambiguous journal.
+ * Compare the complete change, including preimage and authorization metadata;
+ * identical output bytes alone do not establish equivalent plans. */
+export function normalizePersonalSyncChanges(home: string, changes: readonly ArtifactChange[]): ArtifactChange[] {
+  const byPath = new Map<string, ArtifactChange>();
+  for (const change of changes) {
+    const file = safe(home, change.path);
+    const previous = byPath.get(file);
+    if (previous) {
+      if (!isDeepStrictEqual(previous, change))
+        throw new Error("Conflicting personal sync plans: " + change.path);
+      continue;
+    }
+    byPath.set(file, change);
+  }
+  return [...byPath.values()];
+}
+
 /** Persist both preimages and the next baseline before writing. Retrying a killed receive can finish a mixed before/after state. */
 export function transact<T>(
   dir: string,
@@ -53,6 +72,7 @@ export function transact<T>(
   changes: ArtifactChange[],
   save: (s: T) => void,
 ): void {
+  changes = normalizePersonalSyncChanges(os.homedir(), changes);
   if (!changes.length) {
     save(after);
     return;

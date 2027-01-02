@@ -90,6 +90,80 @@ describe('loadCapabilityRegistry', () => {
     ]);
   });
 
+  it.each([
+    ['name', undefined, 'invalid-package-name'],
+    ['name', ' ', 'invalid-package-name'],
+    ['version', undefined, 'invalid-package-version'],
+    ['version', '^1.0.0', 'invalid-package-version'],
+  ])('rejects invalid package identity %s=%s before any entry executes', (field, value, code) => {
+    const first = tempDir();
+    const second = tempDir();
+    writeExtensionPackage(first, { entryContent: 'throw new Error("entry executed before identity validation");' });
+    writeExtensionPackage(second, { entryContent });
+    const manifestPath = path.join(second, 'package.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    manifest[field] = value;
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+    const resolved = resolveExtensionPackage(second);
+    expect(resolved.issues).toEqual([expect.objectContaining({ code })]);
+    expect(() => loadCapabilityRegistry([first, second])).toThrow(/Extension package.json must declare/);
+  });
+
+  it.each(['outside', 'linked', 'directory'])('rejects an invalid package entry (%s) before any selected entry executes', (kind) => {
+    const first = tempDir();
+    const root = tempDir();
+    const outside = tempDir();
+    writeExtensionPackage(first, { entryContent: 'throw new Error("entry executed before entry validation");' });
+    writeExtensionPackage(root, { entryContent });
+    fs.writeFileSync(path.join(outside, 'entry.js'), entryContent);
+    const manifestPath = path.join(root, 'package.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    if (kind === 'outside') {
+      manifest.main = path.relative(root, path.join(outside, 'entry.js'));
+    } else if (kind === 'linked') {
+      fs.symlinkSync(outside, path.join(root, 'linked'), 'junction');
+      manifest.main = 'linked/entry.js';
+    } else {
+      fs.mkdirSync(path.join(root, 'directory'));
+      fs.writeFileSync(path.join(root, 'directory', 'index.js'), entryContent);
+      manifest.main = 'directory';
+    }
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+    expect(resolveExtensionPackage(root).issues).toEqual([expect.objectContaining({ code: 'invalid-entry' })]);
+    expect(() => loadCapabilityRegistry([first, root])).toThrow(/Extension entry must be a file inside its declared package/);
+  });
+
+  it('resolves a bare npm selection from the installed package instead of a same-named project directory', () => {
+    const root = tempDir();
+    const name = 'jue-extension-neutral';
+    const installed = path.join(root, 'node_modules', name);
+    const local = path.join(root, name);
+    fs.mkdirSync(installed, { recursive: true });
+    fs.mkdirSync(local);
+    writeExtensionPackage(installed, { entryContent });
+    writeExtensionPackage(local, { entryContent: 'throw new Error("implicit local entry executed");' });
+    expect(fs.realpathSync(resolveExtensionPackage(name, root).packageDir)).toBe(fs.realpathSync(installed));
+    expect(loadCapabilityRegistry([name], root).identities()).toEqual([
+      { type: 'team/badge', version: '1.0.0', owner: 'jue-extension-neutral@1.0.0' },
+    ]);
+    expect(fs.realpathSync(resolveExtensionPackage('./' + name, root).packageDir)).toBe(fs.realpathSync(local));
+  });
+
+  it('rejects a mismatched installed manifest identity before any selected entry executes', () => {
+    const root = tempDir();
+    const name = '@fixture/selected-provider';
+    const installed = path.join(root, 'node_modules', name);
+    const first = tempDir();
+    fs.mkdirSync(installed, { recursive: true });
+    writeExtensionPackage(first, { entryContent: 'throw new Error("entry executed before identity validation");' });
+    writeExtensionPackage(installed, { entryContent });
+    expect(resolveExtensionPackage(name, root).issues).toEqual([
+      expect.objectContaining({ code: 'package-name-mismatch' }),
+    ]);
+    expect(() => loadCapabilityRegistry([first, name], root)).toThrow(/Extension package name mismatch/);
+    expect(resolveExtensionPackage(installed, root).compatible).toBe(true);
+  });
+
   it('rejects conflicting types from distinct copies even at the same name and version', () => {
     const first = tempDir();
     const second = tempDir();

@@ -9,7 +9,8 @@ import {
 import path from 'path';
 import fs from 'fs';
 import { normalizeConfig } from './normalize';
-import { layeredInstructions, mergeConfigWithLayeredContext } from './merge';
+import { layeredInstructions, mergeConfigWithLayeredContext, mergeOrderedSkillLayer } from './merge';
+import { normalizePresetPackageName } from './preset-name';
 import { assertNoLiteralCredentials, CanonicalDocumentSchema, hashArtifactContent, resolvePathWithinRoot, stripManagedBlock, stripManagedBlocksPreservingText, toCanonicalDocument } from 'ai-jue-core';
 import { assertProjectInputs } from './frozen';
 import { isProjectMarkdown, ASSET_DIR, CONFIG_FILE, EXTENSION_ASSET_FILE, userHome } from './paths';
@@ -58,12 +59,13 @@ export async function resolveFinalConfig(
   let finalConfig: MergedConfig = {};
   let extensionValues: Record<string, Record<string, unknown>> | undefined;
 
+  const skillOwners = new Map<string, string>();
   for (const presetName of userConfig.presets ?? []) {
     const preset = await resolvePreset(
       presetName,
       capabilitySourceOptions,
     );
-    finalConfig = mergeConfigWithLayeredContext(finalConfig, preset.config);
+    finalConfig = mergeOrderedSkillLayer(finalConfig, preset.config, normalizePresetPackageName(presetName), skillOwners, preset.skillOrigins);
     extensionValues = mergeCapabilityExtensions(
       extensionValues,
       preset.extensions,
@@ -76,9 +78,8 @@ export async function resolveFinalConfig(
     configRoot,
     capabilitySourceOptions,
   );
-  finalConfig = mergeConfigWithLayeredContext(
-    finalConfig,
-    rootCapabilities.config,
+  finalConfig = mergeOrderedSkillLayer(
+    finalConfig, rootCapabilities.config, 'project (capability references)', skillOwners,
   );
   extensionValues = mergeCapabilityExtensions(
     extensionValues,

@@ -6,7 +6,7 @@ const { timedSpawn } = require("./matrix-timing");
 const { assertExtensionDefinition, CANONICAL_CAPABILITY_TYPES } = require("ai-jue-core");
 const { adapterPackages } = require("./adapter-bootstrap-composition.json");
 const handoff = require("./handoff-fixture");
-const { evidenceTable, equalityPattern, contractEvidence } = require("./matrix-evidence");
+const { evidenceTable, equalityPattern, contractEvidence, instructionStatus } = require("./matrix-evidence");
 const { lifecycleEvidence } = require("./matrix-lifecycle-evidence");
 
 const packages = path.resolve(__dirname, "../packages");
@@ -47,7 +47,7 @@ function contract(home, pkg, adapter) {
     .map(e => path.relative(cwd, path.join(e.parentPath, e.name)).split(path.sep).join("/"))
     .filter(file => !file.startsWith(".ai-jue/") && file !== "jue.config.js").sort();
   const cells = columns.map(key => {
-    const status = key === "context" ? "context" : capabilities[key];
+    const status = key === "context" ? instructionStatus(metadata) : capabilities[key];
     const paths = files.filter(file => read(path.join(cwd, file)).includes(markers[key]));
     assert.ok(["context", "supported", "degraded", "unsupported"].includes(status), id + "/" + key);
     if (status !== "degraded") assert.equal(paths.length > 0, status !== "unsupported", id + "/" + key);
@@ -65,7 +65,7 @@ function runContractReport(home, files, name, selection = []) {
   const result = timedSpawn(name, process.execPath, [
     path.join(cwd, "node_modules/vitest/vitest.mjs"), "run", ...files,
     ...selection, "--reporter=json", "--outputFile", report, "--maxWorkers=1",
-  ], { cwd, env, encoding: "utf8", timeout: 60000 });
+  ], { cwd, env, encoding: "utf8", timeout: 120000 });
   assert.equal(result.status, 0, name + " failed: " + (result.error?.message || result.stderr));
   return JSON.parse(read(report));
 }

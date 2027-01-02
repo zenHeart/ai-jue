@@ -7,7 +7,7 @@ import { CapabilityRegistry } from '../src/capability-registry';
 import { hashArtifactContent, type ArtifactChange } from '../src/artifact-change';
 import { composeContributedArtifactChanges } from '../src/artifact-ownership';
 import { applyExecutionBatch, checkExecution } from '../src/core-executor';
-import type { Adapter, AdapterConversion } from '../src/extension-host';
+import type { Adapter, AdapterConversion, ArtifactTargetContext } from '../src/extension-host';
 
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach(root => fs.rmSync(root, { recursive: true, force: true })));
@@ -52,7 +52,7 @@ function fixture(overlap = false, existing = true) {
   });
   const bound = bindAdapterConversions(adapter, target, context, entries, registry);
   const doc = { extensions: { neutral: { first: 'one', second: 'two' } } };
-  return { root, file, context, bound, doc };
+  return { root, file, context, bound, doc, adapter, target, entries, registry };
 }
 
 describe('shared JSON Artifact from independent conversions', () => {
@@ -121,5 +121,79 @@ describe('shared JSON plan ownership contract', () => {
     fs.writeFileSync(file, '{"user":"newer","first":"old"}');
     expect(() => composeContributedArtifactChanges(root, [a], [b])).toThrow(/conflict/i);
     expect(fs.readFileSync(file, 'utf8')).toBe('{"user":"newer","first":"old"}');
+  });
+});
+
+describe('bound conversion target context', () => {
+  it.each([
+    { artifactRoot: '/other-root' },
+    { scope: 'user' },
+    { artifactKind: 'plugin' },
+  ])('rejects a changed binding context before any callback: %j', async drift => {
+    const { context, doc, adapter, target, entries, registry } = fixture();
+    let calls = 0;
+    const base: Adapter = {
+      ...adapter,
+      read: async () => { calls++; return {}; },
+      write: async () => { calls++; return []; },
+      confirm: async () => { calls++; return { target: adapter.id, status: 'unconfirmed' }; },
+    };
+    const bound = bindAdapterConversions(base, target, context, entries, registry);
+    Object.assign(context, drift);
+    await expect(bound.read(context)).rejects.toThrow('Conversion context mismatch');
+    await expect(bound.write(doc, context)).rejects.toThrow('Conversion context mismatch');
+    await expect(bound.confirm([], context)).rejects.toThrow('Conversion context mismatch');
+    expect(calls).toBe(0);
+  });
+
+  it.each(['read', 'write', 'confirm'] as const)('pins %s across an asynchronous caller mutation', async method => {
+    const { context, doc, adapter, target, entries, registry, file } = fixture();
+    const selected = { ...context };
+    const tools: Record<string, Record<string, unknown>> = {};
+    const actual = { ...context, tools };
+    let entered!: () => void;
+    let release!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const observations: unknown[] = [];
+    const observe = async (ctx: ArtifactTargetContext) => {
+      entered();
+      await gate;
+      observations.push({ artifactRoot: ctx.artifactRoot, scope: ctx.scope, artifactKind: ctx.artifactKind });
+    };
+    const base: Adapter = {
+      ...adapter,
+      read: async ctx => {
+        await observe(ctx);
+        if (ctx.tools) ctx.tools[adapter.id] = { retained: true };
+        return {};
+      },
+      write: async (_, ctx) => { await observe(ctx); return []; },
+      confirm: async (_, ctx) => { await observe(ctx); return { target: adapter.id, status: 'unconfirmed' }; },
+    };
+    const wrapped = entries.map(entry => ({
+      ...entry, conversion: {
+        ...entry.conversion,
+        read: async (ctx: Parameters<AdapterConversion['read']>[0]) => {
+          observations.push({ ...ctx });
+          return entry.conversion.read(ctx);
+        },
+        write: async (value: unknown, ctx: Parameters<AdapterConversion['write']>[1]) => {
+          observations.push({ ...ctx });
+          return entry.conversion.write(value, ctx);
+        },
+      },
+    }));
+    const bound = bindAdapterConversions(base, target, context, wrapped, registry);
+    const pending = method === 'read' ? bound.read(actual) :
+      method === 'write' ? bound.write(doc, actual) : bound.confirm([], actual);
+    await started;
+    Object.assign(context, { artifactRoot: '/other-binding', scope: 'user', artifactKind: 'plugin' });
+    Object.assign(actual, { artifactRoot: '/other-call', scope: 'user', artifactKind: 'plugin' });
+    release();
+    await pending;
+    expect(observations).toEqual(Array(method === 'confirm' ? 1 : 3).fill(selected));
+    if (method === 'read') expect(tools[adapter.id]).toEqual({ retained: true });
+    expect(fs.readFileSync(file, 'utf8')).toBe('{"user":"keep","first":"old"}');
   });
 });

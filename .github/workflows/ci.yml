@@ -53,8 +53,11 @@ jobs:
     - name: Tracked-file privacy scan
       run: npm run test:security-scan && npm run security-scan:tracked
 
-    - name: Scan release package contents
-      run: npm run privacy-scan:release
+    - name: Verify package coverage and scan release and candidate contents
+      run: |
+        node --test scripts/consumer-package-list.test.js scripts/package-privacy-scan.test.js
+        npm run privacy-scan:release
+        node scripts/package-privacy-scan.js --candidate
 
     - name: Smoke Apply (base/internal)
       run: npm run smoke-apply

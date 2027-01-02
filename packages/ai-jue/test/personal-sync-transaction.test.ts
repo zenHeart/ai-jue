@@ -2,9 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ensureUserRuntime } from "../src/ownership";
-import { planFiles } from "../src/personal-sync/skills";
-import { recover, transact, undo } from "../src/personal-sync/transaction";
+import { ensureUserRuntime, readDeviceState } from "../src/ownership";
+import { planFiles, safe } from "../src/personal-sync/skills";
+import { recover, transact, undo, normalizePersonalSyncChanges } from "../src/personal-sync/transaction";
 
 let home: string;
 let dir: string;
@@ -80,4 +80,39 @@ it("rejects modified or repurposed recovery records before applying files", () =
   expect(() => recover(dir, save)).toThrow("Untrusted device state");
   expect(fs.existsSync(path.join(home, "skills/other"))).toBe(false);
   expect(save).not.toHaveBeenCalled();
+});
+
+it("records one physical change for identical plans and undoes it once", () => {
+  const changes = planFiles("skills/shared", new Map(), new Map([["SKILL.md", Buffer.from("same")]]));
+  const before = { job: undefined, version: "old" };
+  const after = { job: undefined, version: "new" };
+  const save = vi.fn();
+  transact(dir, before, after, [...changes, ...changes], save);
+  const receipt = readDeviceState<{ forward: unknown[]; reverse: unknown[] }>(safe(dir, "backup.json"));
+  expect(receipt.forward).toHaveLength(1);
+  expect(receipt.reverse).toHaveLength(1);
+  expect(fs.readFileSync(path.join(home, "skills/shared/SKILL.md"), "utf8")).toBe("same");
+  undo(dir, after, save);
+  expect(fs.existsSync(path.join(home, "skills/shared/SKILL.md"))).toBe(false);
+});
+
+it("rejects non-equivalent plans for one physical file before journaling or writing neighbors", () => {
+  const make = (value: string) => planFiles("skills/shared", new Map(), new Map([["SKILL.md", Buffer.from(value)]]));
+  const neighbor = planFiles("skills/neighbor", new Map(), new Map([["SKILL.md", Buffer.from("neighbor")]]));
+  const save = vi.fn();
+  let failure: unknown;
+  try { transact(dir, {}, {}, [...neighbor, ...make("first"), ...make("second")], save); } catch (error) { failure = error; }
+  expect(fs.existsSync(path.join(home, "skills/shared/SKILL.md"))).toBe(false);
+  expect(fs.existsSync(path.join(home, "skills/neighbor/SKILL.md"))).toBe(false);
+  expect(fs.existsSync(path.join(dir, "pending.json"))).toBe(false);
+  expect(fs.existsSync(path.join(dir, "backup.json"))).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+  expect(String(failure)).toMatch(/Conflicting personal sync plans/);
+});
+
+it("does not merge equal bytes with different approval metadata", () => {
+  const [change] = planFiles("skills/shared", new Map(), new Map([["SKILL.md", Buffer.from("same")]]));
+  expect(() => normalizePersonalSyncChanges(home, [change, { ...change, requiresApproval: true }]))
+    .toThrow(/Conflicting personal sync plans/);
+  expect(fs.existsSync(path.join(home, "skills/shared/SKILL.md"))).toBe(false);
 });

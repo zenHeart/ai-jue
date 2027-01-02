@@ -46,8 +46,12 @@ export interface AdapterMetadata {
   inventoryDiscovery?: readonly string[];
   /** The project layout reads root AGENTS.md directly, including its unmanaged text. */
   readsProjectInstructions?: boolean;
+  /** Whether the default project Artifact projects Canonical instructions. False explicitly opts out. */
+  writesProjectInstructions?: boolean;
   /** Relative skill roots for metadata-only inventory. Categorized roots nest one extra level. */
   skillRoots?: Partial<Record<ApplyScope, string>> & { categorized?: boolean };
+  /** Additional read-only inventory roots; never used for projection. */
+  inventorySkillRoots?: readonly NonNullable<AdapterMetadata["skillRoots"]>[];
 }
 
 export interface ArtifactTargetContext {
@@ -227,8 +231,12 @@ function assertAdapterMetadata(value: unknown): asserts value is AdapterMetadata
   assertNonEmptyStringArray(metadata.discovery, 'discovery');
   if (metadata.readsProjectInstructions !== undefined && typeof metadata.readsProjectInstructions !== 'boolean')
     throw new Error('Adapter.metadata.readsProjectInstructions must be boolean');
-  if (metadata.skillRoots !== undefined) {
-    const roots = metadata.skillRoots;
+  if (metadata.writesProjectInstructions !== undefined && typeof metadata.writesProjectInstructions !== 'boolean')
+    throw new Error('Adapter.metadata.writesProjectInstructions must be boolean');
+  if (metadata.inventorySkillRoots !== undefined && !Array.isArray(metadata.inventorySkillRoots))
+    throw new Error('Adapter.metadata.inventorySkillRoots must be an array');
+  const inventoryRoots = (metadata.inventorySkillRoots ?? []) as unknown[];
+  for (const roots of [...(metadata.skillRoots === undefined ? [] : [metadata.skillRoots]), ...inventoryRoots]) {
     if (!roots || typeof roots !== 'object' || Array.isArray(roots)) {
       throw new Error('Adapter.metadata.skillRoots must be an object');
     }

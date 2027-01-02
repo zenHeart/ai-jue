@@ -171,12 +171,19 @@ export function defineAdapterContractSuite(options: AdapterContractSuiteOptions)
 
 function projectApply(cli: string, adapter: string, home: string, cwd: string, expect: ExpectStatic, scope: ApplyScope = 'project') {
   return function apply(code: number, ...args: string[]) {
+    const profile = process.env.AI_JUE_PROFILE_LIFECYCLE === '1';
+    const start = profile ? performance.now() : 0;
     const result = spawnSync(process.execPath, [cli, 'apply', '--adapter', adapter, '--scope', scope, ...args], {
       cwd, encoding: 'utf8', timeout: 15000, env: {
         HOME: home, USERPROFILE: home, PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
         AI_JUE_DISABLE_AUTO_INSTALL: '1', AI_JUE_LANG: 'en',
       },
     });
+    if (profile) {
+      const phase = args.filter(arg => ['--retire-output', '--restore-output', '--dry-run', '--check'].includes(arg)).join('+') || 'apply';
+      const status = result.error && 'code' in result.error ? result.error.code : result.status ?? 'no-exit';
+      console.log(`LIFECYCLE_TIMING adapter=${adapter} phase=${phase} ms=${Math.round(performance.now() - start)} status=${status}`);
+    }
     const out = result.stdout + result.stderr;
     expect(result.status, out).toBe(code);
     return out;

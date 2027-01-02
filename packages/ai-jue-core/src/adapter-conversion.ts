@@ -19,12 +19,16 @@ export function bindAdapterConversions(
   entries: readonly OwnedAdapterConversion[],
   registry: CapabilityRegistry,
 ): Adapter {
+  // Pin the selected target, not the caller-owned mutable context object.
+  const selected = {
+    artifactRoot: context.artifactRoot, scope: context.scope, artifactKind: context.artifactKind,
+  };
   const matching = new Map<string, OwnedAdapterConversion>();
   const unavailable = new Set<string>();
   for (const entry of entries) {
     const c = entry.conversion;
     if (c.adapterPackage !== target.name || c.adapterId !== adapter.id) continue;
-    if (c.adapterVersion !== target.version || c.scope !== context.scope || c.artifactKind !== context.artifactKind) {
+    if (c.adapterVersion !== target.version || c.scope !== selected.scope || c.artifactKind !== selected.artifactKind) {
       unavailable.add(c.type);
       continue;
     }
@@ -36,7 +40,13 @@ export function bindAdapterConversions(
     if (adapter.capabilities[c.type] === 'supported' || adapter.capabilities[c.type] === 'degraded') {
       throw new Error('Conversion cannot replace an existing Adapter implementation: ' + c.type);
     }
-    matching.set(c.type, entry);
+    // Pin the admitted version-specific implementation for the whole binding.
+    // A provider may retain its declaration; replacing its callable slots later
+    // must not change the handlers that passed the version and scope checks.
+    const snapshot: AdapterConversion = Object.freeze({
+      ...c, read: c.read.bind(c), write: c.write.bind(c),
+    });
+    matching.set(c.type, { owner: entry.owner, conversion: snapshot });
   }
   if (!matching.size && !unavailable.size) return adapter;
   const capabilities = { ...adapter.capabilities };
@@ -46,18 +56,19 @@ export function bindAdapterConversions(
     }
   }
   for (const { conversion } of matching.values()) capabilities[conversion.type] = 'supported';
-  const assertContext = (actual: ArtifactTargetContext) => {
-    if (actual.scope !== context.scope || actual.artifactRoot !== context.artifactRoot ||
-        actual.artifactKind !== context.artifactKind) throw new Error('Conversion context mismatch');
+  const operationContext = <T extends ArtifactTargetContext>(actual: T): T => {
+    if (actual.scope !== selected.scope || actual.artifactRoot !== selected.artifactRoot ||
+        actual.artifactKind !== selected.artifactKind) throw new Error('Conversion context mismatch');
+    // Preserve operation-specific options and the caller's read outbox, while
+    // keeping target fields independent of caller mutations across awaits.
+    return { ...actual, ...selected };
   };
-  // Only the selected target context is passed to contribution functions.
-  const conversionContext = () => ({
-    artifactRoot: context.artifactRoot, scope: context.scope, artifactKind: context.artifactKind,
-  });
+  // Each contribution receives an independent target-only snapshot.
+  const conversionContext = () => ({ ...selected });
   return {
     ...adapter, capabilities,
     async write(document, actual) {
-      assertContext(actual);
+      const pinned = operationContext(actual);
       const extensions = Object.fromEntries(Object.entries(document.extensions ?? {}).map(
         ([namespace, values]) => [namespace, { ...values }],
       ));
@@ -72,22 +83,22 @@ export function bindAdapterConversions(
       const remaining: CanonicalDocument = { ...document };
       if (Object.keys(extensions).length) remaining.extensions = extensions;
       else delete remaining.extensions;
-      const changes = [...await adapter.write(remaining, actual)];
+      const changes = [...await adapter.write(remaining, pinned)];
       const contributed: ArtifactChange[] = [];
       for (const { entry, value } of requested) {
         const plan = await entry.conversion.write(value, conversionContext());
         for (const change of plan) {
-          if (change.target !== adapter.id || change.scope !== context.scope) {
+          if (change.target !== adapter.id || change.scope !== selected.scope) {
             throw new Error('Conversion plan target or scope mismatch: ' + entry.owner);
           }
           contributed.push(change);
         }
       }
-      return composeContributedArtifactChanges(context.artifactRoot, changes, contributed);
+      return composeContributedArtifactChanges(selected.artifactRoot, changes, contributed);
     },
     async read(actual) {
-      assertContext(actual);
-      const observed = await adapter.read(actual);
+      const pinned = operationContext(actual);
+      const observed = await adapter.read(pinned);
       const extensions = Object.fromEntries(Object.entries(observed.extensions ?? {}).map(
         ([namespace, values]) => [namespace, { ...values }],
       ));
@@ -109,8 +120,8 @@ export function bindAdapterConversions(
     },
     // A Canonical readback is not an additional native confirmation.
     async confirm(results, actual) {
-      assertContext(actual);
-      const base = await adapter.confirm(results, actual);
+      const pinned = operationContext(actual);
+      const base = await adapter.confirm(results, pinned);
       // The base Adapter has no proof that it natively consumed contributed capabilities.
       return matching.size && base.status === 'confirmed'
         ? { target: base.target, status: 'unconfirmed' }

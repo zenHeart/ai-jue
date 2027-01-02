@@ -5,6 +5,7 @@ import path from 'path';
 import zlib from 'zlib';
 import { execFileSync } from 'child_process';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CapabilityRegistry } from 'ai-jue-core';
 import { loadCapabilityRefs, capabilityCacheDestination } from '../src/capability-source';
 
 function sri(bytes: Buffer, algorithm: 'sha256' | 'sha384' | 'sha512' = 'sha256'): string {
@@ -95,6 +96,23 @@ afterEach(() => {
 });
 
 describe('Capability Source', () => {
+  it.each([undefined, new CapabilityRegistry()])(
+    'rejects an unregistered namespaced type before resolving any selected source (registry=%s)',
+    async (registry) => {
+      const root = tempDir();
+      const cacheDir = path.join(root, 'cache');
+      const mockFetch = vi.fn(async () => { throw new Error('unexpected source fetch'); });
+      const refs = {
+        a: { source: 'github:example/neutral-repo', ref: 'a'.repeat(40), type: 'skill' },
+        z: { source: 'github:example/neutral-repo', ref: 'a'.repeat(40), type: 'team/badge' },
+      };
+      await expect(loadCapabilityRefs(refs, root, { cacheDir, fetch: mockFetch, registry }))
+        .rejects.toThrow(/trusted Extension/);
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(fs.existsSync(cacheDir)).toBe(false);
+    },
+  );
+
   it('loads a file: Agent Skill with nested UTF-8 and binary resources', async () => {
     const root = tempDir();
     const skillDir = path.join(root, 'capabilities', 'neutral-skill');

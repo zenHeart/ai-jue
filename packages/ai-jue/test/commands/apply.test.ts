@@ -258,6 +258,45 @@ describe("runAdapterList per-adapter isolation", () => {
     }
   });
 
+  it("resolves selected skills through host composition without installing or writing in preview", async () => {
+    const root = createTempProject("jue-selected-skill-composition-");
+    const previous = process.cwd();
+    const home = path.join(root, "home");
+    const skill = path.join(root, ".agents", "skills", "review", "SKILL.md");
+    const original = "---\nname: review\ndescription: Review fixture\n---\nReview marker.\n";
+    const neutral = "neutral-adapter";
+    const composition = BUILTIN_ADAPTER_BOOTSTRAP
+      .filter(entry => entry.inventoryId === "claude")
+      .map(entry => ({ ...entry, packageName: neutral }));
+    expect(composition).toHaveLength(1);
+    const canResolve = vi.fn(() => false);
+    const spawnSync = vi.fn(() => { throw new Error("Unexpected install in preview"); });
+    const runtime = { userHome: home, canResolve, spawnSync, composition };
+    const args = { adapter: ["claude"], skill: ["review"], "dry-run": true } as any;
+    try {
+      fs.mkdirSync(home);
+      fs.mkdirSync(path.dirname(skill), { recursive: true });
+      fs.writeFileSync(skill, original);
+      fs.writeFileSync(path.join(root, "jue.config.js"), "module.exports = {};");
+      process.chdir(root);
+      await handler(args, runtime);
+      expect(canResolve).toHaveBeenCalledWith(neutral);
+      expect(canResolve).not.toHaveBeenCalledWith("ai-jue-adapter-claude");
+      canResolve.mockClear();
+      process.exitCode = 0;
+      await handler(args, { ...runtime, composition: [] });
+      expect(canResolve).toHaveBeenCalledWith("claude");
+      expect(canResolve).not.toHaveBeenCalledWith("ai-jue-adapter-claude");
+      expect(spawnSync).not.toHaveBeenCalled();
+      expect(fs.readFileSync(skill, "utf8")).toBe(original);
+      expect(fs.existsSync(path.join(root, ".claude"))).toBe(false);
+      expect(fs.existsSync(path.join(root, ".ai-jue"))).toBe(false);
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("uses the host composition for implicit reverse source and registry selection", async () => {
     const root = createTempProject("jue-direct-composition-");
     const previous = process.cwd();

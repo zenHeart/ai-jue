@@ -51,6 +51,8 @@ node node_modules/vitest/vitest.mjs run packages/ai-jue/test/contextual-assets.t
 
 Compare `release-note.md` with the runtime packages affected by the change. If a fix requires both the CLI and Claude adapter, check both release versions, minimum versions in the base preset, editor extension pins and the lockfile. Verify the original text in the target with candidate archives and again with registry packages.
 
+The candidate archive list is the deduplicated union of the existing Adapter composition and the historical public package set. Registry verification and the 3.2.7 upgrade baseline retain the historical set. Newly introduced packages must be verified after archive installation, not represented as historical versions.
+
 Run these commands at the repository root. Check the list of workspaces under `Candidate archives`. The guide test installs the archives in a temporary project and runs `npm ci`. Look for a `Verified name@version` line for each package. Both languages must contain the same steps. The sync test uses a local Git repository and three isolated homes. One publishes a new attachment, one keeps a conflicting edit and the third catches up after a failed fetch. Check the attachment in both target directories after recovery. The flags below also exercise timeout recovery and measure reads.
 
 The online install and `npm ci` in the temporary project each have a 120-second limit. A timeout stops that step and fails the gate. Check npm registry connectivity and rerun the full gate.
@@ -118,3 +120,129 @@ For candidate `43c6338`, CI #431 passed on macOS and Windows; the Linux ordinary
 On release-branch CI, verify the nine packages' 3.2.7 registry baseline and absence of the candidate versions. Install 3.2.7, generate a Skill and named MCP service in an isolated project, then install the nine candidate archives into that same project and run npm ci. Verify exact versions, unchanged managed files, unmanaged neighbor and MCP container bytes, and packaged testkit exports. This is separate from the fresh-project walkthrough. Registry failures, existing candidate versions or upgrade assertion failures block merging; reconcile already published packages instead of publishing twice.
 
 Use a disposable independent Git clone in CI to combine the current PR candidate with pinned #155 commit b733b887e9fbc84ebdbf0e66045772462c681188, without committing or pushing; run npm ci and npm test. Conflicts or failures block merging. Changes to #155 require a new pin and verification. Composition verification does not replace the original candidate's full gate or native Agent verification.
+
+## VNext: Personal Sync target resolution contract (integration pending)
+
+Resolve target identity from the caller's selected, trusted Adapter Catalog. Never rewrite identity by official name or fall back from an empty selection. First verify external IDs, package selectors, unselected packages, empty catalogs, user scope and non-flat layouts independently. A shared physical root does not imply identical Adapter identity; subsequent binding, rendering, receiving and recovery must carry the same resolution and merge writes only for equivalent plans. Resolution itself neither installs extensions nor writes to the user directory. Resolver tests do not establish full sync or native acceptance.
+
+### VNext: explicit source user-skill inventory
+
+This increment connects only the name-free read-only init inventory entry. The source must belong to the Host-selected composition; resolve its identity and declared directory through the trusted Catalog. Test a replacement Grok with a distinct root, external identities, unselected packages and an empty composition. List names only; no persistent state or installation. Selected-skill capture, binding, rendering, receiving and recovery remain outside this increment.
+
+### VNext: selected-skill capture
+
+Capture resolves the source through the same trusted Catalog as inventory and uses the same Adapter's layout and read method in the requested scope. Verify replacement Grok, external package selectors, unselected packages and empty compositions; stage only explicitly selected skills and retain existing conflict and privacy checks. Preview must not write the destination.
+
+### VNext: exact capture selection
+
+Preview and actual capture require the returned skill IDs to match the explicit selection exactly. Reject missing or additional IDs before any destination writes. Verify a real isolated third-party package capture, binary attachment bytes and untouched neighbors; this does not establish binding or native acceptance.
+
+### VNext: sync directory resolution boundary
+
+The skillDirectory helper shared by receive, conflict handling and recovery must validate explicit Host selection before loading. Reject installed but unselected package selectors and explicitly empty compositions; validate user scope and skill support. This increment does not change the persisted binding format or shared physical-directory transactions and does not establish full synchronization.
+
+### VNext: Shared physical path transaction preflight
+
+Identical changes to the same resolved file are written once. Reject non-equivalent repeated paths before a recovery receipt or file write; preview and transaction execution share the preflight. Verify the real transaction, zero writes on conflict, and receipt consistency. This increment does not establish complete Adapter identity binding or shared-directory authorization equivalence.
+
+### VNext: Frozen render identity handoff (verification pending)
+
+Bind preserves the trusted Catalog package selector and Adapter ID. The render child must not remap official names; its internal apply entry must preserve the same selection, explicit project Artifact, user scope and enrolled skills. Verify a distinct Grok root, a third-party package and a multi-Adapter package selector independently. A shared root does not merge identities; only equivalent file plans may be coalesced. Stop and require explicit rebinding when legacy identity or authorization cannot be proven; never silently migrate. Compare, publish and recovery TARGET/NAME must not interpret a slash in a scoped npm package name as the skill separator. These tests are file-level contracts, not native confirmation.
+
+The frozen render child transport must preserve comma-separated Adapter selectors, including scoped npm packages and #Adapter IDs, without remapping official names. Reject empty entries. The frozen apply handler remains responsible for trust and version verification. This increment does not change binding or historical receipts.
+
+### VNext personal sync: persisted key contract (candidate)
+
+Inspect diagnostics, incremental retry and full receive baseline enumeration share exact bound-key decoding. Preserve the full Adapter selector and dotted skill ID; reject unknown or malformed keys. Keep the selected-skill filter and incremental path. Exercise RED/GREEN against the actual source statements with synthetic state, then run personal-sync-bound-key.test.ts, the complete parity suite and CLI type checking. Binding identity cutover, public compare/publish/restore/conflict selection, shared-directory authorization and native end-to-end acceptance remain separate gates.
+
+## Personal sync explicit selection keys (P0 candidate contract)
+
+Compare, Publish, Restore and Accept Remote share one bound-key parser: the last slash separates the skill ID, the target must exactly belong to the binding and the skill must belong to the explicit selection (an empty selection retains all-skills semantics). Never rewrite Grok implicitly to Codex; reject invalid names and unbound packages. Isolated tests cover scoped package selectors, dotted IDs, out-of-selection keys and existing bindings; this contract does not establish Bind or full CLI end-to-end acceptance.
+
+### Bind host selection preflight (candidate)
+Init must pass an explicit Host composition to Bind. Reject an empty composition or an unselected Adapter before creating the device key, runtime directory or starting Git operations. Reuse the trusted user-scope layout resolver. This increment does not change persisted legacy identity, shared physical-root authorization or private repository creation semantics. Full Bind identity persistence, frozen configuration and shared-root transactions require separate acceptance.
+
+
+### Personal Sync repository manifest integration
+
+Exercise manifest preparation using real guarded fixture resolution and the selected Host. Derive dependencies and exact targets from resolved packages, never an official prefix or physical root. Reject omitted targets. This gate is manifest-only, without repository creation or new binding authority; retain existing RED assertions.
+
+## Personal Sync creation: source identity handoff
+
+Binding a new private repository retains the selected capture source identity; Grok must not become Codex. Manifest preparation and capture use the same trusted Host and resolution root. An explicitly empty Host fails before npm or GitHub side effects. This contract does not establish persisted target or shared-root authorization parity. Verify with synthetic directories and mocked GitHub/npm.
+
+### Personal sync shared-root receive authority
+
+Every binding identity for one physical skill directory must independently meet the receive baseline or exact current confirmation. A pending or conflicting identity preserves that directory and every member baseline; another member plan is not authority. Independent non-conflicting skills may still receive. Verify independent baselines, unilateral confirmation, single physical write with both baselines authorized, and neighbor isolation.
+
+### Personal Sync persisted binding identity regression
+
+Complete Bind using real neutral Extensions, a synthetic local bare Git repository
+and an isolated HOME (no remote repository creation). Signed device state must
+retain the trusted Catalog's canonical target selectors rather than physical-root
+aliases; distinct Grok layout and an external Adapter remain independent.
+Binding does not create native assets. Frozen receive must reconstruct the same
+identities from the reviewed commit and locked Extensions, fail on unknown or
+changed identity, and enforce per-asset authority on shared physical roots.
+A successful Bind, frozen receive and verified write are all required for closure.
+
+
+New bindings resolve canonical package selectors through the trusted Host before allocating device state. Shared physical roots do not merge Adapter identities. Verify Grok and external identities via authenticated state from real Git fixtures. Do not commit this candidate before frozen repository resolution verifies declarations, lock and bound identities across receive/compare/publish/restore with per-asset authorization.
+
+### Personal Sync frozen catalog contract (candidate)
+
+After revision review and dependency installation, the frozen catalog must verify the installed location, version and lock evidence of all declared packages before importing any Extension. Persisted targets require their canonical identity; missing, undeclared, mismatched or alias-only selections fail closed without official defaults. Receive, Compare and Publish directories and Capture use the same trusted catalog; frozen render retains its own checks. Synthetic lock fixtures prove rejection and ordering, not npm archive authenticity or native consumption.
+
+Evaluate frozen configuration only in the existing isolated render subprocess. A successful render reports canonical targets, roots and verified package names; the parent rejects missing, duplicate or mismatched reports, revalidates the lock and loads only bound packages, then compares canonical roots before planning file operations. Capture reuses that catalog; repository configuration is never evaluated in the real user HOME.
+
+### Personal Sync canonical identity end-to-end gate
+
+In an offline synthetic repository, an unenrolled Grok selection must be rejected before binding device state, never mapped to Codex. Then run the existing three-device sync smoke with the declared Claude and Codex Adapters; authenticated state, per-asset keys, compare, publish and restore must use canonical package identities. Keep conflict, attachment, neighbor, rollback and zero-diff assertions. Independent third-party package and native consumption verification remain separate.
+
+### Personal Sync reviewed revision enrollment (candidate)
+
+The normal CLI uses `init --sync-repo REPO --adapter ID --trust-revision SHA` to verify the exact branch commit in an isolated temporary checkout, install locked dependencies with scripts disabled, and resolve declared Adapters without rendering or scheduling. Without approval, unenrolled third-party selections remain refused. Stale approval and undeclared identities must fail without device binding state; binding does not grant receive authorization.
+
+
+### External sync file-level contract (#44)
+An independent external Adapter uses the public read/write plan contract and a non-official skill root. After ordinary CLI enrollment, unreviewed Receive writes no target files; reviewed Receive produces the body and repeated Receive has zero changes. Compare, Publish and Restore must preserve canonical identity and unmanaged neighbors. Synthetic file evidence is not native consumption.
+
+
+### Cross-platform third-party enrollment smoke contract
+
+Windows CI 52476446139 failed launching the fixture npm process (spawnSync npm ENOENT), before Adapter assertions. Reuse the existing sync smoke Windows npm.cmd and explicit shell invocation for fixed npm arguments only; Git uses an isolated empty global configuration, no newline conversion or signing, and necessary Windows system environment. Do not remove assertions, increase timeouts, or skip Windows. The two Linux Grok failures are separate; this change is not three-platform proof.
+
+### P0: Multi-Adapter selected-skill contract
+
+- Explicitly selected Adapters use one batch plan and authorization gate; identities must not be collapsed by target name. Preview never writes targets; apply projects skills to each target, and repeated check makes no changes. Missing, disabled or untrusted targets must not cause partial writes. Shared physical paths retain RFC-0010 per-asset ownership. Independent Grok provider and native consumption require separate verification.
+
+### Grok provider contract (#44 P0)
+
+Grok is an independent skills-only Extension using the shared .agents/skills projection for both scopes. Other capabilities remain unsupported. Preserve .grok/skills originals and unmanaged neighbors; file-level tests never imply native confirmation. Default CLI composition and discovery migration are separate integration gates.
+
+Grok catalog integration: declare the independent provider in the replaceable build composition. Its primary projection remains .agents/skills; additional read-only inventory roots must be declared by provider metadata, validated as safe relative paths, and must not become write destinations. Preserve the private .grok/skills originals and deduplicate shared physical inventory roots. Verify the existing two Grok CLI regressions without relaxing assertions.
+
+
+Matrix gate: an Adapter may explicitly declare that it does not project project instructions. By default the instruction marker remains mandatory. Explicit non-support requires absence of instruction output; round-trip evidence still requires both actual contract assertions for the default Artifact, and native consumption remains separate.
+
+### Scope-specific native discovery evidence (#44, 2026-12-30)
+
+On candidate `a3d010e`, native probes used disposable homes and synthetic assets without reading real account configuration. Codex CLI 0.180.0 passed `node scripts/smoke-apply.js --native`: 13 project skills were discovered by path, and the three selected skills and all project rules reached a locally intercepted request without executing a model. `node scripts/verify-codex-native.js` confirmed installation and enablement of the generated plugin via native marketplace/add/list. `node scripts/smoke-personal-sync.js --native` verified user skill discovery for Codex and Claude Code 2.1.353; attachments were checked on disk only. Both positive and negative native Claude plugin validation cases passed.
+
+Grok 1.0.116 ran `inspect --json` in an isolated directory. Neither synthetic marker was present in the baseline inventory. After writing and reading back project/user `.agents/skills` fixtures through the Grok Adapter, the user marker appeared with `source.type=user` and the exact `SKILL.md` path. The project marker was absent and `projectTrusted=false`; trust state is an observed condition, not a proven sole cause. No trust or authentication was changed. User discovery does not establish project usability, and neither the Adapter's `unconfirmed` return nor the capability matrix is changed. Project trust, multiple versions and actual attachment consumption still require independent verification; single-version discovery, plugin validation and intercepted requests do not constitute live model invocation.
+
+2026-12-30: the actual Grok 1.0.116 JSON uses `source.type=user`. Run `node scripts/verify-grok-trust-native.js` to check the native trust negative control in a fresh isolated HOME and Git project: none of four synthetic skills are present at baseline; both project fixtures under `.grok/skills` and `.agents/skills` are absent when `projectTrusted=false`; both user fixtures are discovered with the exact source type and path. The official Skills guide documents that untrusted folders skip project skills. This check grants no trust, reads no account configuration and invokes no model; the negative control does not establish trusted project discovery or complete native confirmation.
+
+For version-specific replay, specify the actual executable and expected version: `node scripts/verify-grok-trust-native.js --binary /absolute/path/to/grok --expect-version 1.0.116`. The two options must be provided together and the version must exactly match the native inspect report; a mismatch fails. Each independent run proves only that version's user discovery and negative project control, not other versions or complete native consumption.
+
+2026-12-30: candidate `a6c27f8` passed the native negative trust control with two actual macOS arm64 Grok versions: 1.0.115 (official npm platform package `@xai-official/grok-darwin-arm64@1.0.115`, archive SHA-512 matched the registry, extracted only into a disposable directory) and the existing 1.0.116. Both runs pinned an absolute executable and expected version: baseline 0/4, user discovery 2/2, untrusted project exclusion 2/2, exit 0, `nativeConfirmation=partial`. No install script, system client change, trust grant or model invocation. Evidence covers only these behaviors in these two versions; trusted project discovery and actual attachment consumption remain unverified.
+
+2026-12-30 follow-up: build Core and the Grok Adapter in an isolated archive of a6c27f8, then run the updated script with 1.0.115 and 1.0.116. Each version passed two actual project/user Adapter projections through the common executor, canonical readback, an empty second plan, attachment bytes and unmanaged original preservation; native user discovery 2/2 (one Adapter output), untrusted project exclusion 2/2. Build Core and the Grok Adapter before the script. Adapter confirmation remains unconfirmed; attachment checks are file evidence, not trusted-project or model consumption.
+
+2026-12-30 CLI integration check: run `npm run build`, then `node scripts/verify-grok-cli-native.js /absolute/path/to/grok 1.0.116` (specify the actual executable and version separately for each other version). In an isolated HOME and Git project verify zero-write preview/check, pending exit 3, apply and repeat check, attachments and unmanaged originals for selected project/user skills. Include a project-local negative control in both scope fixtures, rather than assuming a project without project skills reports untrusted. Native inventory must match the version, scope and exact path; untrusted project fixtures must be absent. This check grants no trust, invokes no model and does not upgrade native confirmation. All four scope fixtures passed on 1.0.115 and 1.0.116; the synthetic HOME and project tree content and mode digests were unchanged by preview, check and repeated apply.
+
+### Native Grok same-name skill discovery contract (#44)
+
+Run `node scripts/verify-grok-collision-native.js BUILT_REPO GROK_BINARY 1.0.116` with an absolute path to the isolated built checkout and exact 1.0.116 binary. Seed an inert project skill as the untrusted negative control in an isolated HOME; the trust status of an empty project is not a substitute. With only the user-level `.grok/skills` original, discover the original. After the Adapter projects the same name into `.agents/skills`, discover only the original while preserving both files and attachments and producing a zero-difference second plan. Remove only the synthetic original and discover the shared projection. This contract is specific to native inventory for the stated version; it grants no trust and proves neither model consumption, actual retirement, nor other versions’ precedence.
+
+2026-12-31: replayed against the exact source files and previously built dependencies of candidate d2f2561 with actual Grok 1.0.115 and 1.0.116 binaries. Both versions passed the four native inventory cases: baseline, private only, same-name shadowing, and shared discovery after removing the synthetic private original; attachments and originals were preserved, and the second plan was empty. The script accepts only these two verified versions; supply the actual absolute binary path and version separately. Other versions or a native version mismatch fail. Adapter confirmation remains unconfirmed.

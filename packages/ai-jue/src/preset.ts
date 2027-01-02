@@ -3,7 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { ConfigError, McpSourceSchema, type MergedConfig, PresetMetadataSchema } from './config';
 import { t } from './i18n';
-import { mergeConfigWithLayeredContext } from './merge';
+import { mergeConfigWithLayeredContext, mergeOrderedSkillLayer } from './merge';
 import { loadCapabilityRefs } from './capability-source';
 import type {
   CapabilitySourceOptions,
@@ -245,12 +245,17 @@ export async function loadPreset(
   return (await resolvePreset(presetName, sourceOptions)).config;
 }
 
+/** Internal diagnostic metadata; never serialized or used for ownership. */
+interface ResolvedPreset extends LoadedCapabilities {
+  skillOrigins: ReadonlyMap<string, string>;
+}
+
 export async function resolvePreset(
   presetName: string,
   sourceOptions: CapabilitySourceOptions = {},
-): Promise<LoadedCapabilities> {
+): Promise<ResolvedPreset> {
   if (!presetName) {
-    return { config: {} };
+    return { config: {}, skillOrigins: new Map() };
   }
   return loadPresetRecursive(presetName, [], sourceOptions);
 }
@@ -260,7 +265,7 @@ async function loadPresetRecursive(
   resolvingStack: string[],
   sourceOptions: CapabilitySourceOptions,
   parentPresetPath?: string,
-): Promise<LoadedCapabilities> {
+): Promise<ResolvedPreset> {
   const packageName = normalizePresetPackageName(presetName);
 
   if (resolvingStack.includes(packageName)) {
@@ -294,6 +299,7 @@ async function loadPresetRecursive(
   let mergedConfig: MergedConfig = {};
   let mergedExtensions: Record<string, Record<string, unknown>> | undefined;
 
+  const skillOwners = new Map<string, string>();
   for (const nestedPresetName of metadata.data?.presets ?? []) {
     const nestedPreset = await loadPresetRecursive(
       nestedPresetName,
@@ -301,7 +307,7 @@ async function loadPresetRecursive(
       sourceOptions,
       presetPath,
     );
-    mergedConfig = mergeConfigWithLayeredContext(mergedConfig, nestedPreset.config);
+    mergedConfig = mergeOrderedSkillLayer(mergedConfig, nestedPreset.config, normalizePresetPackageName(nestedPresetName), skillOwners, nestedPreset.skillOrigins);
     const nestedExtensions = mergeCapabilityExtensions(
       mergedExtensions,
       nestedPreset.extensions,
@@ -315,9 +321,9 @@ async function loadPresetRecursive(
     presetPath,
     { ...sourceOptions, archiveRoot },
   );
-  mergedConfig = mergeConfigWithLayeredContext(
-    mergedConfig,
-    capabilityResult.config,
+  const referenceOrigin = packageName + ' (capability references)';
+  mergedConfig = mergeOrderedSkillLayer(
+    mergedConfig, capabilityResult.config, referenceOrigin, skillOwners,
   );
   mergedExtensions = mergeCapabilityExtensions(
     mergedExtensions,
@@ -326,7 +332,19 @@ async function loadPresetRecursive(
   );
 
   const selfConfig = await loadAssetsFromDir(presetPath, sourceOptions.selectedSkills);
+  // Propagate winning declaration chains, marking layers that can retain
+  // inherited fields instead of claiming a single leaf owns the whole bundle.
+  const skillOrigins = new Map(
+    Array.from(skillOwners, ([name, origin]) => [
+      name, origin === referenceOrigin ? origin : packageName + ' -> ' + origin,
+    ]),
+  );
+  for (const name of Object.keys(selfConfig.skills ?? {})) {
+    const inherited = skillOrigins.get(name);
+    if (inherited) skillOrigins.set(name, inherited + ' + self assets');
+  }
   return {
+    skillOrigins,
     config: mergeConfigWithLayeredContext(mergedConfig, selfConfig),
     ...(mergedExtensions ? { extensions: mergedExtensions } : {}),
   };

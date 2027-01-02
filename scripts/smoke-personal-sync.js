@@ -216,16 +216,15 @@ try {
   );
   for (const home of [a, b, c]) {
     put(home, ".claude/skills/private/SKILL.md", "private");
+    // The unknown-target contract must not depend on an actual Agent remaining
+    // absent from the distribution catalog (Grok now has its own Adapter).
+    assert.match(run(home, [
+      "init", "--sync-repo", remote, "--adapter", "claude",
+      "--adapter", "codex", "--adapter", "jue-smoke-unknown-adapter",
+    ], false), /Unknown selected Adapter: jue-smoke-unknown-adapter/);
+    assert.ok(!fs.existsSync(path.join(home, ".ai-jue/sync/device.json")));
     run(home, [
-      "init",
-      "--sync-repo",
-      remote,
-      "--adapter",
-      "claude",
-      "--adapter",
-      "codex",
-      "--adapter",
-      "grok",
+      "init", "--sync-repo", remote, "--adapter", "claude", "--adapter", "codex",
     ]);
     assert.match(
       run(home, ["apply", "--sync", "--dry-run"], false),
@@ -236,10 +235,10 @@ try {
     run(home, ["apply", "--sync", "--trust-revision", first]);
     if (home === a) {
       const state = JSON.parse(run(home, ["inspect", "--sync"]));
-      assert.ok(!state.managed.includes("claude/review"), "must not claim pre-existing copy");
-      run(home, ["apply", "--sync", "--trust-revision", first, "--accept-remote", "claude/review"]);
+      assert.ok(!state.managed.includes("ai-jue-adapter-claude/review"), "must not claim pre-existing copy");
+      run(home, ["apply", "--sync", "--trust-revision", first, "--accept-remote", "ai-jue-adapter-claude/review"]);
     }
-    assert.deepEqual(JSON.parse(run(home, ["inspect", "--sync"])).targets, ["claude", "codex"]);
+    assert.deepEqual(JSON.parse(run(home, ["inspect", "--sync"])).targets, ["ai-jue-adapter-claude", "ai-jue-adapter-codex"]);
     assert.match(get(home, skill), /version one/);
     assert.equal(
       get(home, ".agents/skills/review/references/check.md"),
@@ -357,14 +356,14 @@ try {
   put(a, ".claude/" + reference, publishedMarker);
   put(a, skill, doc("version two"));
   assert.match(run(a, ["apply", "--sync"]), /"files":\[\]/);
-  run(a, ["apply", "--sync", "--publish", "claude/review"]);
+  run(a, ["apply", "--sync", "--publish", "ai-jue-adapter-claude/review"]);
   // The body already matches the published form. A missing attachment must not look up to date.
   run(a, ["apply", "--sync"]);
   const ignored = ".claude/skills/review/references/notes.local.md";
   const published = git("--git-dir", remote, "rev-parse", "main");
   put(a, ignored, "local note");
   for (const flags of [["--dry-run"], []]) {
-    const result = run(a, ["apply", "--sync", "--publish", "claude/review", ...flags], false);
+    const result = run(a, ["apply", "--sync", "--publish", "ai-jue-adapter-claude/review", ...flags], false);
     assert.match(result, /Git excluded/);
     assert.doesNotMatch(result, /Already published/);
     assert.equal(git("--git-dir", remote, "rev-parse", "main"), published);
@@ -372,10 +371,10 @@ try {
   }
   fs.unlinkSync(path.join(a, ignored));
   put(b, skill, doc("offline edit"));
-  assert.match(run(b, ["apply", "--sync"], false), /Conflict: claude\/review/);
+  assert.match(run(b, ["apply", "--sync"], false), /Conflict: ai-jue-adapter-claude\/review/);
   assert.match(get(b, skill), /offline edit/);
   assert.match(get(b, canonical), /version two/);
-  assert.match(run(b, ["apply", "--sync"], false), /Conflict: claude\/review/);
+  assert.match(run(b, ["apply", "--sync"], false), /Conflict: ai-jue-adapter-claude\/review/);
   assert.equal(get(b, ".claude/" + reference), "test marker");
   assert.equal(get(b, ".agents/" + reference), publishedMarker);
   // Keep the last fetched revision visible offline, even while only one target has applied it.
@@ -402,7 +401,7 @@ try {
   assert.equal(JSON.parse(run(c, ["inspect", "--sync"])).version, published);
   assert.deepEqual(JSON.parse(run(c, ["apply", "--sync"])).files, []);
   const comparison = JSON.parse(
-    run(b, ["apply", "--sync", "--compare", "claude/review"]),
+    run(b, ["apply", "--sync", "--compare", "ai-jue-adapter-claude/review"]),
   );
   assert.equal(comparison.version, fetched[0].revision);
   assert.ok(comparison.pairs.some((p) => p.file === "SKILL.md"));
@@ -410,7 +409,7 @@ try {
     "apply",
     "--sync",
     "--accept-remote",
-    "claude/review",
+    "ai-jue-adapter-claude/review",
     "--trust-revision",
     comparison.version,
   ]);
@@ -419,7 +418,7 @@ try {
     for (const dir of [".agents/", ".claude/"])
       assert.equal(get(home, dir + reference), publishedMarker);
   // Selecting a commit from before the skill existed must never publish its deletion.
-  const restore = ["apply", "--sync", "--restore", "claude/review", "--revision"];
+  const restore = ["apply", "--sync", "--restore", "ai-jue-adapter-claude/review", "--revision"];
   for (const flags of [["--dry-run"], []]) {
     assert.match(run(b, [...restore, beforeReview, ...flags], false), /does not contain/);
     assert.equal(git("--git-dir", remote, "rev-parse", "main"), comparison.version);
@@ -430,7 +429,7 @@ try {
     "apply",
     "--sync",
     "--restore",
-    "claude/review",
+    "ai-jue-adapter-claude/review",
     "--revision",
     first,
   ]);
@@ -528,11 +527,11 @@ try {
   git("commit", "-m", "remove upstream skill");
   git("push", "origin", "main");
   assert.match(run(b, ["apply", "--sync", "--trust-revision", git("rev-parse", "HEAD"),
-    "--accept-remote", "claude/review"], false), /Local copy preserved/);
+    "--accept-remote", "ai-jue-adapter-claude/review"], false), /Local copy preserved/);
   assert.match(get(b, skill), /version one/);
   run(b, ["apply", "--sync", "--trust-revision", git("rev-parse", "HEAD")]);
   assert.match(get(b, skill), /version one/);
-  assert.ok(!JSON.parse(run(b, ["inspect", "--sync"])).managed.includes("claude/review"));
+  assert.ok(!JSON.parse(run(b, ["inspect", "--sync"])).managed.includes("ai-jue-adapter-claude/review"));
   if (process.argv.includes("--scale")) {
     // One active target tree with 100 enrolled skills and 900 unrelated originals.
     for (let i = 1; i < 100; i++)
@@ -544,7 +543,7 @@ try {
     git("push", "origin", "main");
     run(b, ["apply", "--sync", "--trust-revision", git("rev-parse", "HEAD")]);
     const state = JSON.parse(run(b, ["inspect", "--sync"]));
-    assert.equal(state.managed.filter(key => key.startsWith("codex/")).length, 100);
+    assert.equal(state.managed.filter(key => key.startsWith("ai-jue-adapter-codex/")).length, 100);
     // Instrument the Node filesystem methods only in the two isolated receive processes.
     const probe = path.join(tmp, "reads.cjs");
     const log = path.join(tmp, "reads.log");
@@ -590,3 +589,6 @@ try {
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
 }
+
+// The normal CLI must also enroll a reviewed, locked external Adapter.
+execFileSync(process.execPath, [path.join(__dirname, "smoke-personal-sync-enrollment.js")], { stdio: "inherit" });

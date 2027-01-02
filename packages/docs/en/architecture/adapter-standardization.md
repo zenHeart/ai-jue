@@ -32,6 +32,52 @@ layout. Detect plugins from directory markers only in project scope. Direct
 Adapter calls must check an explicit `artifactKind` against `scope` before
 reading files, planning changes or delegating to another writer.
 
+## Runtime negotiation and target binding (#44 target contract)
+
+The same trusted Extension protocol applies to official and third-party
+implementations. Core orchestrates probing and strategy selection; Adapters
+supply target versions, available capabilities, native discovery evidence and
+compatible strategies. Core owns no Agent-specific version table or branch.
+Core/Extension API, extension package, Canonical Schema and target runtime
+versions are independent; none substitutes for another.
+
+- Select a verified strategy using real probes. Unknown or incompatible versions
+  must not be assumed supported. An explicit offline target version permits
+  planning, but must be marked unprobed and cannot establish native confirmation.
+- Bind each plan to the trusted package identity and version, Adapter ID,
+  target root, scope, artifactKind, selected strategy and runtime evidence.
+  External conversion contributions follow the same binding. Caller mutation
+  must not alter the bound target; asynchronous operations use an independent
+  target snapshot while preserving the caller-owned private read outbox.
+- Preview, execution and confirmation use the same target and strategy. Reject
+  stale plans and confirmations after root, scope, kind, strategy or runtime
+  evidence drift; probe, preview and authorize again. Binding grants no write,
+  adoption, deletion, network or execution permission.
+- In explicitly ordered user composition, later same-name Adapters/Skills
+  override earlier entries. The actual CLI warns on stderr with the conflicting
+  name and both provider identities; clean inputs produce no warning and stdout
+  remains machine-readable. This applies only to explicit composition, not
+  duplicate identity within an Extension, conversion-provider conflicts,
+  native discovery collisions or Artifact ownership (RFC-0006 and RFC-0010).
+  Recursive Preset conflict diagnostics include both declaration chains. Treat
+  a direct Skill reference as a complete bundle at its explicit precedence
+  layer (after Presets), reporting both declaration identities without source
+  URLs or native paths. Mark self-asset overlays as composite rather than
+  attributing them to a single leaf. Declaration chains are diagnostic, not write or
+  deletion authority or field-level provenance.
+
+Acceptance: official Adapters and an external fixture share the contract.
+Cover two verified versions, unknown versions, offline targets, scope and
+kind changes. Mutate each bound field and assert read/write/confirm reject
+before callbacks; use an asynchronous barrier to prove operation-time
+mutation cannot change the target. Old confirmations cannot replay across
+targets or strategies; failure paths perform zero target writes. Exercise both
+explicit composition orders, clean inputs and stderr/stdout separation through
+the real CLI, including nested Preset declaration chains, previews with zero
+target writes, and diagnostics that do not expose local paths. Distinguish
+actual native confirmation from file verification.
+These are pending #44 acceptance requirements, not claims of current delivery.
+
 ## Three required behaviors
 
 | Method | Purpose | Side effects |

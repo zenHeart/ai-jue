@@ -18,6 +18,10 @@ import {
 
 export interface ExtensionPackageIssue {
   code:
+    | 'invalid-package-name'
+    | 'package-name-mismatch'
+    | 'invalid-package-version'
+    | 'invalid-entry'
     | 'missing-entry'
     | 'missing-peer-dependency'
     | 'invalid-peer-range'
@@ -61,14 +65,18 @@ function resolveEntryRelativePath(packageJson: Record<string, unknown>): string 
   return typeof packageJson.main === 'string' ? packageJson.main : undefined;
 }
 
+function isLocalExtensionPath(selection: string): boolean {
+  return path.isAbsolute(selection) || selection === '.' || selection === '..' ||
+    /^\.\.?[\\/]/.test(selection);
+}
+
 function resolveExtensionLocation(
   pathOrPackage: string,
   baseDir: string,
 ): { packageJsonPath: string; manifest: Record<string, any>; resolvedEntryPath?: string } {
-  const localPath = path.resolve(baseDir, pathOrPackage);
-  const localPackageJson = path.join(localPath, 'package.json');
-  if (fs.existsSync(localPackageJson)) {
-    return { packageJsonPath: localPackageJson, manifest: readPackageManifest(localPackageJson) };
+  if (isLocalExtensionPath(pathOrPackage)) {
+    const packageJsonPath = path.join(path.resolve(baseDir, pathOrPackage), 'package.json');
+    return { packageJsonPath, manifest: readPackageManifest(packageJsonPath) };
   }
 
   // Resolve only the package's public entry. Package `exports` intentionally
@@ -108,6 +116,17 @@ export function resolveExtensionPackage(
   const version = typeof packageJson.version === 'string' ? packageJson.version : 'unknown';
   const actualHostCoreVersion = hostCoreVersion();
 
+  // A directory label or a placeholder cannot identify the admitted provider.
+  if (typeof packageJson.name !== 'string' || !name.trim() || name !== name.trim()) {
+    issues.push({ code: 'invalid-package-name', message: 'Extension package.json must declare a nonempty package name' });
+  } else if (!isLocalExtensionPath(pathOrPackage) && name !== pathOrPackage) {
+    // Trust in a named installation must not silently authorize another provider.
+    issues.push({ code: 'package-name-mismatch', message: `Extension package name mismatch: expected ${pathOrPackage}, resolved ${name}` });
+  }
+  if (typeof packageJson.version !== 'string' || !semver.valid(version) || version !== version.trim()) {
+    issues.push({ code: 'invalid-package-version', message: 'Extension package.json must declare a concrete semantic version' });
+  }
+
   const entryRelative = resolveEntryRelativePath(packageJson);
   let entryPath = resolvedEntryPath ?? '';
   if (!resolvedEntryPath && !entryRelative) {
@@ -116,6 +135,16 @@ export function resolveExtensionPackage(
     entryPath = path.resolve(packageDir, entryRelative);
     if (!fs.existsSync(entryPath)) {
       issues.push({ code: 'missing-entry', message: `Resolved entry does not exist: ${entryPath}` });
+    }
+  }
+
+  // The admitted package identity must own the executable entry, including
+  // after resolving links. This is an entry boundary, not a sandbox.
+  if (entryPath && !issues.some(issue => issue.code === 'missing-entry')) {
+    const relative = path.relative(fs.realpathSync(packageDir), fs.realpathSync(entryPath));
+    if (!relative || relative === '..' || relative.startsWith('..' + path.sep) ||
+        path.isAbsolute(relative) || !fs.statSync(entryPath).isFile()) {
+      issues.push({ code: 'invalid-entry', message: 'Extension entry must be a file inside its declared package' });
     }
   }
 
@@ -298,6 +327,17 @@ export function bindSelectedAdapterConversions(
   return bindAdapterConversions(adapter, target, context, entries, registry);
 }
 
+/** Reuse the frozen installed-package check before executing an Extension entry. */
+export function assertFrozenExtension(
+  packageName: string, baseDir: string, resolved: ResolvedExtensionPackage,
+  checkPackage: ReturnType<typeof lockedPackages>,
+): void {
+  const installed = resolvePackageEntry(packageName, [baseDir]);
+  if (installed.packageDir !== resolved.packageDir || installed.entryPath !== resolved.entryPath)
+    throw new Error('Frozen Extension must resolve to the installed package: ' + packageName);
+  checkPackage(baseDir, packageName, installed.packageDir);
+}
+
 export function loadCapabilityRegistry(
   pathOrPackages: readonly string[],
   baseDir: string = process.cwd(),
@@ -314,12 +354,7 @@ export function loadCapabilityRegistry(
     const packageName = separator > 0 ? selection.slice(0, separator) : selection;
     const resolved = resolveExtensionPackage(packageName, baseDir);
     assertExtensionPackageCompatible(resolved);
-    if (checkPackage) {
-      const installed = resolvePackageEntry(packageName, [baseDir]);
-      if (installed.packageDir !== resolved.packageDir || installed.entryPath !== resolved.entryPath)
-        throw new Error('Frozen Extension must resolve to the installed package: ' + packageName);
-      checkPackage(baseDir, packageName, installed.packageDir);
-    }
+    if (checkPackage) assertFrozenExtension(packageName, baseDir, resolved, checkPackage);
     // Adapter selectors share a package's registrations. Separate installs must still conflict.
     const directory = fs.realpathSync(resolved.packageDir);
     if (registered.has(directory)) continue;

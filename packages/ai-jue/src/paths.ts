@@ -44,12 +44,12 @@ function overlaps(a: string, b: string): boolean {
 /** Resolve existing ancestors too. Reject aliases to managed inputs before any creation or cleanup. */
 function validateRuntime(root: string, runtime: string, scope: "project" | "user",
   composition: readonly BuiltinAdapterBootstrap[]): string {
-  const reserved = new Set([".git", ".grok", ASSET_DIR, "AGENTS.md", CONFIG_FILE, "node_modules"]);
+  const reserved = new Set([".git", ASSET_DIR, "AGENTS.md", CONFIG_FILE, "node_modules"]);
   // Retain historical native-path protection even when an Adapter is disabled.
   // Additional host profiles can reserve paths, never remove baseline protection.
-  for (const { discovery, skillRoots } of [...BUILTIN_ADAPTER_BOOTSTRAP, ...composition]) {
+  for (const { discovery, skillRoots, inventorySkillRoots = [] } of [...BUILTIN_ADAPTER_BOOTSTRAP, ...composition]) {
     for (const marker of discovery) reserved.add(marker.split("/")[0]);
-    for (const layout of skillRoots) {
+    for (const layout of [...skillRoots, ...inventorySkillRoots]) {
       const relative = layout[scope];
       if (relative) reserved.add(relative.split("/")[0]);
     }

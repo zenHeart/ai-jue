@@ -14,13 +14,9 @@ export function hasNativeMarker(root: string, markers: readonly string[]): boole
 // Inventory metadata is intentionally non-executable. A read-only profile does
 // not grant permission to resolve, import or install an Adapter.
 type InventoryProfile = Pick<BuiltinAdapterBootstrap,
-  "inventoryId" | "aliases" | "inventoryDiscovery" | "skillRoots">;
+  "inventoryId" | "aliases" | "inventoryDiscovery" | "skillRoots" | "inventorySkillRoots">;
 
-const DEFAULT_INVENTORY_PROFILES: readonly InventoryProfile[] = [
-  ...BUILTIN_ADAPTER_BOOTSTRAP,
-  { inventoryId: "grok", aliases: [], inventoryDiscovery: [".grok"],
-    skillRoots: [{ project: ".grok/skills", user: ".grok/skills" }] },
-];
+const DEFAULT_INVENTORY_PROFILES: readonly InventoryProfile[] = BUILTIN_ADAPTER_BOOTSTRAP;
 
 export function detectAgents(root: string, profiles: readonly InventoryProfile[] = DEFAULT_INVENTORY_PROFILES) {
   return profiles.flatMap(({ inventoryId: id, inventoryDiscovery }) =>
@@ -59,8 +55,8 @@ export function discoverAssets(cwd: string, home: string, env: NodeJS.ProcessEnv
     // Codex and Antigravity can share a physical root. A categorized layout
     // may also coexist with a flat layout, so enumerate each directory once.
     const roots = new Map<string, Set<"flat" | "category">>();
-    for (const { skillRoots } of profiles) {
-      for (const layout of skillRoots) {
+    for (const { skillRoots, inventorySkillRoots = [] } of profiles) {
+      for (const layout of [...skillRoots, ...inventorySkillRoots]) {
         const dir = layout[scope];
         if (!dir) continue;
         const modes = roots.get(dir) ?? new Set();

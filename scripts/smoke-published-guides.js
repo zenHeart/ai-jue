@@ -419,7 +419,7 @@ function verifyExtension() {
 }
 
 // Verify a real registry baseline before installing candidate archives into the same project.
-function verifyUpgrade(names, archives, from) {
+function verifyUpgrade(baselineNames, candidateNames, archives, from) {
   assert.match(from, /^\d+\.\d+\.\d+$/);
   const cwd = path.join(tmp, "upgrade");
   const upgradeHome = path.join(tmp, "upgrade-home");
@@ -434,7 +434,7 @@ function verifyUpgrade(names, archives, from) {
   put(path.join(cwd, "package.json"), '{"private":true}');
   fs.mkdirSync(upgradeHome);
   const versionOf = name => JSON.parse(read(path.join(cwd, "node_modules", name, "package.json"))).version;
-  for (const name of names) {
+  for (const name of baselineNames) {
     const metadata = JSON.parse(execFileSync("npm", ["view", name, "dist-tags", "versions", "--json"],
       { ...options, stdio: "pipe", encoding: "utf8" }));
     const version = JSON.parse(read(path.join(docs, "..", name, "package.json"))).version;
@@ -449,8 +449,8 @@ function verifyUpgrade(names, archives, from) {
   const cli = (...args) => execFileSync(process.execPath, [
     path.join(cwd, "node_modules/ai-jue/dist/cli.js"), ...args,
   ], { ...options, timeout: 30000, stdio: "pipe" });
-  npmInstall(names.map(name => name + "@" + from));
-  for (const name of names) assert.equal(versionOf(name), from, name);
+  npmInstall(baselineNames.map(name => name + "@" + from));
+  for (const name of baselineNames) assert.equal(versionOf(name), from, name);
   put(path.join(cwd, "jue.config.js"), "module.exports=" + JSON.stringify({
     extensions: ["ai-jue-adapter-claude"],
     skills: { review: { prompt: "Return the synthetic upgrade marker." } },
@@ -467,10 +467,10 @@ function verifyUpgrade(names, archives, from) {
   const snapshots = new Map([neighbor, managed, mcp].map(file => [file, read(path.join(cwd, file))]));
   npmInstall(archives);
   execFileSync("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"], options);
-  for (const name of names) {
+  for (const name of candidateNames) {
     const expected = JSON.parse(read(path.join(docs, "..", name, "package.json"))).version;
     assert.equal(versionOf(name), expected, name);
-    console.log("Verified upgrade", name + "@" + from, "->", expected);
+    console.log(baselineNames.includes(name) ? "Verified upgrade" : "Verified new candidate", name, "->", expected);
   }
   cli(...apply, "--check");
   cli(...apply);
@@ -487,7 +487,10 @@ async function verifyGuides() {
   const compose = path.join(tmp, "compose");
   const capture = path.join(tmp, "capture");
   const local = path.join(tmp, "local");
-  const names = ["ai-jue-core", "ai-jue", "ai-jue-adapter-claude", "ai-jue-adapter-codex", "ai-jue-adapter-workbuddy", "ai-jue-adapter-hermes", "ai-jue-adapter-openclaw", "ai-jue-adapter-antigravity", "jue-preset-base"];
+  const { consumerPackageNames } = require("./consumer-package-list");
+  const composition = require("./adapter-bootstrap-composition.json");
+  const baselineNames = consumerPackageNames(false, composition);
+  const names = consumerPackageNames(candidate, composition);
   const dependencies = names.map(name => {
     const cwd = path.join(docs, "..", name);
     const {version} = JSON.parse(read(path.join(cwd, "package.json")));
@@ -501,7 +504,7 @@ async function verifyGuides() {
     return path.join(tmp, pkg.filename);
   });
   console.log(candidate ? "Candidate archives" : "Registry packages", names);
-  if (upgradeFrom) verifyUpgrade(names, dependencies, upgradeFrom);
+  if (upgradeFrom) verifyUpgrade(baselineNames, names, dependencies, upgradeFrom);
   for (const cwd of [project, capture, compose, local, other]) put(path.join(cwd, "package.json"), '{"private":true}');
   const team = path.join(tmp, "team/skills/review");
   put(path.join(tmp, "team/package.json"), '{"name":"jue-preset-team","private":true,"version":"1.0.0"}');
@@ -548,6 +551,26 @@ async function verifyGuides() {
     put(path.join(root, layout.user, layout.categorized ? "general" : "", "probe/SKILL.md"), skill("User"));
     const doc = await adapter.read({ scope: "user", artifactRoot: root });
     assert.equal(doc.skills?.probe?.content, "User", name);
+  }
+  if (candidate && names.includes("ai-jue-adapter-grok")) {
+    const cwd = path.join(project, "grok-archive");
+    put(path.join(cwd, "jue.config.js"), "module.exports=" + JSON.stringify({
+      extensions: ["ai-jue-adapter-grok"],
+      skills: { probe: { name: "probe", description: "Archive check", prompt: "Synthetic Grok archive marker" } },
+    }));
+    const file = path.join(cwd, ".agents/skills/probe/SKILL.md");
+    const privateSkill = path.join(cwd, ".grok/skills/keep/SKILL.md");
+    put(privateSkill, "---\nname: keep\ndescription: Unmanaged marker\n---\nKeep.\n");
+    const before = read(privateSkill);
+    const command = "apply --adapter grok --scope project";
+    jue(null, command + " --dry-run", cwd);
+    assert.ok(!fs.existsSync(file));
+    jue(null, command, cwd);
+    jue(null, command + " --check", cwd);
+    assert.ok(read(file).includes("Synthetic Grok archive marker"));
+    assert.equal(read(privateSkill), before);
+    assert.ok(!fs.existsSync(path.join(cwd, "AGENTS.md")));
+    console.log("Verified installed Grok archive CLI projection (not native consumption).");
   }
   verifyExtension();
   verifyCapturedProvider();

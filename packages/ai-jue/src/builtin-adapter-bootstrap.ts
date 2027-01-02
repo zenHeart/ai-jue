@@ -6,17 +6,20 @@
 export interface BuiltinAdapterBootstrap {
   packageName: string;
   autoInstall: boolean;
+  defaultTarget?: boolean;
   inventoryId: string;
   aliases: readonly string[];
   discovery: readonly string[];
   inventoryDiscovery: readonly string[];
   skillRoots: readonly NonNullable<import('ai-jue-core').AdapterMetadata['skillRoots']>[];
+  inventorySkillRoots?: readonly NonNullable<import('ai-jue-core').AdapterMetadata['skillRoots']>[];
 }
 
 export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   {
     "packageName": "ai-jue-adapter-claude",
     "autoInstall": true,
+    "defaultTarget": true,
     "inventoryId": "claude",
     "aliases": [
       "claude-code",
@@ -41,6 +44,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   {
     "packageName": "ai-jue-adapter-codex",
     "autoInstall": true,
+    "defaultTarget": true,
     "inventoryId": "codex",
     "aliases": [
       "codex"
@@ -63,8 +67,36 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
     ]
   },
   {
+    "packageName": "ai-jue-adapter-grok",
+    "autoInstall": true,
+    "defaultTarget": false,
+    "inventoryId": "grok",
+    "aliases": [
+      "grok"
+    ],
+    "discovery": [
+      ".grok"
+    ],
+    "inventoryDiscovery": [
+      ".grok"
+    ],
+    "skillRoots": [
+      {
+        "project": ".agents/skills",
+        "user": ".agents/skills"
+      }
+    ],
+    "inventorySkillRoots": [
+      {
+        "project": ".grok/skills",
+        "user": ".grok/skills"
+      }
+    ]
+  },
+  {
     "packageName": "ai-jue-adapter-hermes",
     "autoInstall": true,
+    "defaultTarget": true,
     "inventoryId": "hermes",
     "aliases": [
       "hermes"
@@ -86,6 +118,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   {
     "packageName": "ai-jue-adapter-openclaw",
     "autoInstall": true,
+    "defaultTarget": true,
     "inventoryId": "openclaw",
     "aliases": [
       "openclaw"
@@ -106,6 +139,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   {
     "packageName": "ai-jue-adapter-antigravity",
     "autoInstall": true,
+    "defaultTarget": true,
     "inventoryId": "antigravity",
     "aliases": [
       "antigravity",
@@ -133,6 +167,7 @@ export const BUILTIN_ADAPTER_BOOTSTRAP: readonly BuiltinAdapterBootstrap[] = [
   {
     "packageName": "ai-jue-adapter-workbuddy",
     "autoInstall": true,
+    "defaultTarget": true,
     "inventoryId": "workbuddy",
     "aliases": [
       "workbuddy"

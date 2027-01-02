@@ -558,6 +558,8 @@ it("refuses edited, linked and replaced Markdown files and restores their mode",
   write(false);
   const retire = outputArgs(args);
   const before = fs.readFileSync(file, "utf8");
+  // Establish a different mode from the later 0600 regardless of the runner's umask.
+  if (process.platform !== "win32") fs.chmodSync(file, 0o644);
   const token = preview(...retire);
   put(file, "local");
   apply(1, ...retire, ...token);
@@ -572,8 +574,18 @@ it("refuses edited, linked and replaced Markdown files and restores their mode",
     fs.linkSync(other, file);
     apply(1, ...retire, "--dry-run");
     fs.unlinkSync(other);
+    // Keep the original inode alive while substituting identical bytes and mode.
+    fs.renameSync(file, other);
+    put(file, before);
+    fs.chmodSync(file, 0o644);
+    expect(fs.statSync(file).ino).not.toBe(fs.statSync(other).ino);
+    apply(1, ...retire, ...token);
+    expect(fs.readFileSync(file, "utf8")).toBe(before);
+    fs.unlinkSync(file);
+    fs.renameSync(other, file);
     fs.chmodSync(file, 0o600);
     apply(1, ...retire, ...token);
+    expect(fs.readFileSync(file, "utf8")).toBe(before);
   }
   apply(0, ...retire, ...preview(...retire));
   const restore = outputArgs(args, "--restore-output");

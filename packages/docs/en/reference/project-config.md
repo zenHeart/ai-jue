@@ -22,6 +22,8 @@ When the target reads the same root `AGENTS.md`, Jue preserves user text in plac
 - `runtimeDir` is a relative project path, default `.ai-jue`. `JUE_HOME` is an absolute personal path, default `~/.ai-jue`. Choose separate empty directories. Keep both out of version control and packages.
 - Maintain original skills under `.agents/skills/<id>/`. Generated files use local receipts. A matching existing file retains its owner. Preserve unresolved local edits.
 
+Without an explicit target or a selected source, `init` generates `targets` from the distribution composition’s default target list. Available Adapters remain in `extensions`. A default recommendation is not evidence of compatibility with arbitrary presets. Use `--adapter` to select another target explicitly; unsupported assets still follow the existing error policy.
+
 [Preset](preset-manifest.md) · [Capability](../specs/capability-source.md) · [CLI](cli/workflow.md)
 
 ## Local Git exclusions

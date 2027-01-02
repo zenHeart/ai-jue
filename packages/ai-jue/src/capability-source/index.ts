@@ -1003,13 +1003,28 @@ export async function loadCapabilityRefs(
     throw new Error('ai.capabilities must be an object');
   }
 
-  let config: MergedConfig = {};
-  let extensions: Record<string, Record<string, unknown>> | undefined;
+  // Admit the selected batch before resolving any sources.
+  const selected: Array<[string, CapabilityRef]> = [];
+  const registry = options.registry;
   for (const name of Object.keys(refs as Record<string, unknown>).sort()) {
     const value = (refs as Record<string, unknown>)[name];
     assertCapabilityRef(name, value);
     if (options.selectedSkills && (value.type !== 'skill' ||
         (options.selectedSkills.size && !options.selectedSkills.has(name)))) continue;
+    if (isExtensionCapabilityType(value.type)) {
+      if (!registry) {
+        throw new Error(
+          `Capability type "${value.type}" requires a trusted Extension registry`,
+        );
+      }
+      registry.identity(value.type);
+    }
+    selected.push([name, value]);
+  }
+
+  let config: MergedConfig = {};
+  let extensions: Record<string, Record<string, unknown>> | undefined;
+  for (const [name, value] of selected) {
     const forceRefresh =
       options.forceRefresh instanceof Set
         ? options.forceRefresh.has(name)
@@ -1017,18 +1032,13 @@ export async function loadCapabilityRefs(
     const resolved = await resolveSource(name, value, baseDir, { ...options, forceRefresh });
     assertNoSymlinks(resolved);
     if (isExtensionCapabilityType(value.type)) {
-      if (!options.registry) {
-        throw new Error(
-          `Capability type "${value.type}" requires a trusted Extension registry`,
-        );
-      }
-      options.registry.identity(value.type);
-      const loaded = await options.registry.require(value.type).load({
+      // The preflight admitted this type against the same frozen registry.
+      const loaded = await registry!.require(value.type).load({
         name,
         ref: value,
         sourceDir: resolved,
       });
-      const parsed = options.registry.parse(value.type, loaded);
+      const parsed = registry!.parse(value.type, loaded);
       const separator = value.type.indexOf('/');
       const namespace = value.type.slice(0, separator);
       const capabilityName = value.type.slice(separator + 1);
@@ -1037,7 +1047,7 @@ export async function loadCapabilityRefs(
       const previous = extensions[namespace][capabilityName];
       extensions[namespace][capabilityName] = previous === undefined
         ? parsed
-        : options.registry.merge(value.type, previous, parsed);
+        : registry!.merge(value.type, previous, parsed);
     } else {
       const converted = await convertCapability(name, value, resolved);
       config = mergeConfigWithLayeredContext(config, converted);
