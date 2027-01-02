@@ -1,0 +1,88 @@
+[
+  {
+    "schemaVersion": 1,
+    "version": "3.2.8",
+    "status": "published",
+    "releaseDate": "2026-12-27T13:38:40.000Z",
+    "recordedAt": "2027-01-02T04:09:43.308Z",
+    "sourceCommit": "141057395aa5be2cc480cf13dae3ed61bef60e44",
+    "summary": "3.2.8 发布。npm 包已发布并完成 Registry 校验。",
+    "packages": [
+      {
+        "name": "ai-jue-core",
+        "version": "3.2.8",
+        "npmUrl": "https://www.npmjs.com/package/ai-jue-core",
+        "npmVersionUrl": "https://www.npmjs.com/package/ai-jue-core/v/3.2.8"
+      },
+      {
+        "name": "ai-jue",
+        "version": "3.2.8",
+        "npmUrl": "https://www.npmjs.com/package/ai-jue",
+        "npmVersionUrl": "https://www.npmjs.com/package/ai-jue/v/3.2.8"
+      },
+      {
+        "name": "ai-jue-adapter-antigravity",
+        "version": "3.2.8",
+        "npmUrl": "https://www.npmjs.com/package/ai-jue-adapter-antigravity",
+        "npmVersionUrl": "https://www.npmjs.com/package/ai-jue-adapter-antigravity/v/3.2.8"
+      },
+      {
+        "name": "ai-jue-adapter-claude",
+        "version": "3.2.8",
+        "npmUrl": "https://www.npmjs.com/package/ai-jue-adapter-claude",
+        "npmVersionUrl": "https://www.npmjs.com/package/ai-jue-adapter-claude/v/3.2.8"
+      },
+      {
+        "name": "ai-jue-adapter-codex",
+        "version": "3.2.8",
+        "npmUrl": "https://www.npmjs.com/package/ai-jue-adapter-codex",
+        "npmVersionUrl": "https://www.npmjs.com/package/ai-jue-adapter-codex/v/3.2.8"
+      },
+      {
+        "name": "ai-jue-adapter-hermes",
+        "version": "3.2.8",
+        "npmUrl": "https://www.npmjs.com/package/ai-jue-adapter-hermes",
+        "npmVersionUrl": "https://www.npmjs.com/package/ai-jue-adapter-hermes/v/3.2.8"
+      },
+      {
+        "name": "ai-jue-adapter-openclaw",
+        "version": "3.2.8",
+        "npmUrl": "https://www.npmjs.com/package/ai-jue-adapter-openclaw",
+        "npmVersionUrl": "https://www.npmjs.com/package/ai-jue-adapter-openclaw/v/3.2.8"
+      },
+      {
+        "name": "ai-jue-adapter-workbuddy",
+        "version": "3.2.8",
+        "npmUrl": "https://www.npmjs.com/package/ai-jue-adapter-workbuddy",
+        "npmVersionUrl": "https://www.npmjs.com/package/ai-jue-adapter-workbuddy/v/3.2.8"
+      },
+      {
+        "name": "jue-preset-base",
+        "version": "3.2.8",
+        "npmUrl": "https://www.npmjs.com/package/jue-preset-base",
+        "npmVersionUrl": "https://www.npmjs.com/package/jue-preset-base/v/3.2.8"
+      }
+    ],
+    "channels": {
+      "npm": {
+        "status": "published",
+        "verified": true
+      },
+      "site": {
+        "status": "recorded",
+        "verified": true
+      },
+      "githubRelease": {
+        "status": "optional",
+        "required": false
+      }
+    },
+    "verification": {
+      "registryVerified": true,
+      "workflowUrl": null,
+      "ciRun": null,
+      "testSummary": null
+    },
+    "releaseNote": "# Release 2026-12-27\n\n- ai-jue-core@v3.2.8\n- ai-jue@v3.2.8\n- ai-jue-adapter-antigravity@v3.2.8\n- ai-jue-adapter-claude@v3.2.8\n- ai-jue-adapter-codex@v3.2.8\n- ai-jue-adapter-hermes@v3.2.8\n- ai-jue-adapter-openclaw@v3.2.8\n- ai-jue-adapter-workbuddy@v3.2.8\n- jue-preset-base@v3.2.8"
+  }
+]

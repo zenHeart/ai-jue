@@ -142,3 +142,42 @@ jobs:
         run: node .github/scripts/wait-for-registry.js
       - name: Verify installed npm packages against both guides
         run: node scripts/smoke-published-guides.js
+
+  record-release:
+    name: Record verified npm release
+    needs: [prepare, verify-registry]
+    if: needs.verify-registry.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Generate release record
+        env:
+          RELEASE_ITEMS: ${{ needs.prepare.outputs.items }}
+          REGISTRY_VERIFIED: 'true'
+          SOURCE_COMMIT: ${{ github.sha }}
+          RELEASE_WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/release-record.js --write
+
+      - name: Commit release record
+        run: |
+          if git diff --quiet -- packages/docs/releases/releases.json; then
+            echo "Release record is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/docs/releases/releases.json
+          git commit -m "docs(release): record verified npm release"
+          git push origin HEAD:main
