@@ -168,6 +168,10 @@ const zhDeveloperSidebar = [
         text: "RFC-0010 共享资产与运行时分离（实施中）",
         link: "/developer/rfcs/0010-shared-assets-and-runtime",
       },
+      {
+        text: "RFC-0020 共享文件的保留要求（提议）",
+        link: "/developer/rfcs/0020-shared-output",
+      },
     ],
   },
 ];
@@ -347,6 +351,10 @@ const enDeveloperSidebar = [
       {
         text: "RFC-0010 Shared assets and runtime state (implementing)",
         link: "/en/developer/rfcs/0010-shared-assets-and-runtime",
+      },
+      {
+        text: "RFC-0020 Preserving shared files (proposed)",
+        link: "/en/developer/rfcs/0020-shared-output",
       },
     ],
   },
