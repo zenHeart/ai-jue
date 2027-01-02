@@ -666,6 +666,15 @@ describe("documentation contract", () => {
     );
   });
 
+  it("keeps cross-project discovery evidence separate from the proposed skill policy", () => {
+    for (const locale of ["", "en"]) {
+      const proposal = readRepoFile("packages/docs", locale, "developer/rfcs/0006-skill-same-runtime-collision.md");
+      for (const term of ["Proposed", "issues/31", "skills/list", "initialize", "projectTrusted: false", "1 → 0"]) {
+        expect(proposal).toContain(term);
+      }
+    }
+  });
+
   it("keeps RFC directories symmetric and canonically named", () => {
     expect(listRfcDirectoryFiles("en")).toEqual(listRfcDirectoryFiles("zh"));
     for (const locale of ["zh", "en"] as const) {
